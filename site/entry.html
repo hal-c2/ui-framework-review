@@ -15,7 +15,7 @@
 <script src="site.js"></script>
 <script>
 (async () => {
-  const { el, $, load, blob, tree, fmt, byId, shots } = site;
+  const { el, $, load, blob, tree, fmt, byId, shots, others } = site;
   const data = await load();
   const ids = byId(data);
   const e = ids[document.body.dataset.entry];
@@ -34,15 +34,19 @@
   }
   main.append(el("p", { text: e.summary || "" }));
   const facts = [
+    ["Platform", e.platform], ["Strategy", e.strategy],
+    ["Status", e.status && e.status !== "ok" ? e.status : null],
+    ["Missing", e.missing?.length ? el("ul", { class: "missing" }, e.missing.map((m) => el("li", { text: m }))) : null],
     ["Version", e.version], ["Language", e.language], ["Code", e.loc],
     [e.kind === "web" ? "Bundle" : "Binary", e.binary],
     ["Source", e.dir ? el("a", { href: tree(data, e.dir), text: e.dir + "/" }) : "not in the repository yet"],
-    ["Notes", e.dir ? el("a", { href: blob(data, e.dir + "/NOTES.md"), text: e.dir + "/NOTES.md" }) : null],
+    ["Notes", e.dir ? el("a", { href: blob(data, e.dir + "/NOTES.md"), text: e.dir + "/NOTES.md" })
+      : e.notes ? el("a", { href: blob(data, e.notes), text: e.notes }) : null],
     ["Measured", e.measured === false ? "not yet: this entry is not in the results" : null],
   ];
-  const other = (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
-  if (other.length) facts.push([e.kind === "web" ? "Native build" : "Web build",
-    other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name })])]);
+  const other = others(data, e);
+  if (other.length) facts.push(["Other builds",
+    other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name }), ` (${o.kind === "web" ? "web" : "native"})`])]);
   main.append(el("dl", { class: "facts" }, facts.filter(([, v]) => v).map(([k, v]) => [el("dt", { text: k }), el("dd", {}, v)])));
   main.append(el("h2", { text: "Screenshots" }),
     el("p", { class: "muted", text: "1280×800, taken off-screen with the session's own clicks (SPEC §9)." }), shots(e));

@@ -105,15 +105,30 @@ function resultNames(data) {
   return m;
 }
 
+// Which pictures an entry has: all three unless `shots` lists fewer.
+const SHOTS = [
+  ["light", "Light theme, row 0 selected with its detail"],
+  ["dark", "Dark theme, row 0 selected"],
+  ["settings-light", "The settings dialog"],
+];
+function shotList(e) {
+  return SHOTS.filter(([k]) => !Array.isArray(e.shots) || e.shots.includes(k));
+}
+
 function shots(e) {
+  const list = shotList(e);
+  if (!list.length) return el("p", { class: "muted", text: "No screenshots: there is no build to take them from." });
   const fig = (file, caption) => el("figure", {},
     el("a", { href: `screenshots/${e.id}/${file}` },
       el("img", { src: `screenshots/${e.id}/${file}`, alt: `${e.name}: ${caption}`, width: 1280, height: 800, loading: "lazy" })),
     el("figcaption", { text: caption }));
-  return el("div", { class: "shots" },
-    fig("light.png", "Light theme, row 0 selected with its detail"),
-    fig("dark.png", "Dark theme, row 0 selected"),
-    fig("settings-light.png", "The settings dialog"));
+  return el("div", { class: "shots" }, list.map(([k, c]) => fig(`${k}.png`, c)));
 }
 
-window.site = { $, el, load, byId, blob, tree, fmt, num, resultTable, resultNames, shots };
+// An entry's other builds, each with its platform, as links.
+function others(data, e) {
+  const ids = Object.fromEntries(data.entries.map((x) => [x.id, x]));
+  return (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
+}
+
+window.site = { $, el, load, byId, blob, tree, fmt, num, resultTable, resultNames, shots, shotList, others };

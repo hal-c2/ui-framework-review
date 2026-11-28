@@ -54,19 +54,22 @@
       el("th", { class: "hide-narrow" }), el("th", { text: "entry" }), el("th", { text: "version" }),
       el("th", { text: kind === "web" ? "first answer, Chromium (ms)" : "first answer (ms)" }),
       el("th", { text: "idle CPU (%)" }),
-      el("th", { text: kind === "web" ? "native build" : "web build" }),
+      el("th", { text: "other builds" }),
       kind === "web" ? el("th", { text: "run" }) : null)));
     const body = el("tbody");
     for (const e of data.entries.filter((e) => e.kind === kind)) {
-      const other = (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
+      const other = site.others(data, e);
+      const thumb = site.shotList(e).length
+        ? el("img", { class: "thumb", src: `screenshots/${e.id}/light.png`, alt: "", loading: "lazy", width: 120, height: 75 })
+        : el("span", { class: "muted", text: "–" });
       body.append(el("tr", {},
         el("td", { class: "hide-narrow" }, el("a", { href: `${e.id}.html`, tabindex: "-1", "aria-hidden": "true" },
-          el("img", { class: "thumb", src: `screenshots/${e.id}/light.png`, alt: "", loading: "lazy", width: 120, height: 75 }))),
+          thumb)),
         el("th", { scope: "row" }, el("a", { href: `${e.id}.html`, text: e.name }),
-          el("div", { class: "muted", style: "font-weight:400;font-size:13px", text: e.language || "" })),
+          el("div", { class: "muted", style: "font-weight:400;font-size:13px", text: [e.language, e.status && e.status !== "ok" ? e.status.split(":")[0] : null].filter(Boolean).join(" · ") })),
         el("td", { text: e.version || "" }),
         cell(metric(e, "start")), cell(metric(e, "idle")),
-        el("td", {}, other.length ? other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name })]) : el("span", { class: "muted", text: "–" })),
+        el("td", {}, other.length ? other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name }), o.kind === kind ? ` (${kind === "web" ? "web" : "native"})` : ""]) : el("span", { class: "muted", text: "–" })),
         kind === "web" ? el("td", {}, e.run === false
           ? el("span", { class: "muted", text: "not here" })
           : el("a", { class: "run", href: `run/${e.id}/`, text: "Run ▸" })) : null));

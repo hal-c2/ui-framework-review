@@ -85,3 +85,4 @@ footer { max-width: 1100px; margin: 48px auto 24px; padding: 0 16px; font-size: 
   dl.facts { grid-template-columns: 1fr; }
   dl.facts dd { margin-bottom: 6px; }
 }
+ul.missing { margin: 0; padding-left: 18px; }
