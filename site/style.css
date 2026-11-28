@@ -1,4 +1,5 @@
 :root {
+  --warn: #8a5300;
   --bg: #fbfbfa;
   --fg: #1d1d1f;
   --muted: #5d5d66;
@@ -10,6 +11,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --warn: #f0b45a;
     --bg: #141417;
     --fg: #ececef;
     --muted: #a4a4ad;
@@ -21,6 +23,7 @@
   }
 }
 :root[data-theme="dark"] {
+  --warn: #f0b45a;
   --bg: #141417;
   --fg: #ececef;
   --muted: #a4a4ad;
@@ -86,3 +89,9 @@ footer { max-width: 1100px; margin: 48px auto 24px; padding: 0 16px; font-size: 
   dl.facts dd { margin-bottom: 6px; }
 }
 ul.missing { margin: 0; padding-left: 18px; }
+.callout.loaded { border-left-color: var(--warn); }
+.callout.loaded strong, .dropped, abbr.mark { color: var(--warn); }
+.dropped { font-size: 0.88em; white-space: nowrap; }
+abbr.mark { text-decoration: none; margin-left: 2px; cursor: help; }
+.warn { color: var(--warn); }
+.env code { overflow-wrap: anywhere; }

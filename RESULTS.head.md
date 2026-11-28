@@ -1,101 +1,142 @@
-# Inbox: results
+# Inbox, round 2: results
 
-One application, the team issue inbox of `SPEC.md`, written in 14 toolkits and driven by one
-scripted session (SPEC §9). This file has the measurements. `RESULTS.json` has the same numbers
-as data: every run's value, and the median, min, max and spread of each metric. Each app's
-`NOTES.md` covers everything that is not a measurement.
+One application, the team issue inbox of `SPEC.md`, written for every entry in `ENTRIES-2.json` and
+driven by one scripted session (SPEC §9). Native entries ran in four renderer passes and web entries
+in three browsers. `RESULTS.json` holds the same numbers as data: every run's value plus the median,
+min, max and spread of each metric. The fact sheets in `facts/` cover everything that is not a
+measurement.
 
 ## How it was measured
 
-- **Who wrote the apps.** Every app was written by an AI coding agent, one agent per toolkit,
-  from the same SPEC. The Ljós app was written by the comparison's lead, who also wrote the
-  harness and this file. So "time to write" is agent time, and the code size reflects one agent's
-  choices, not the toolkit's best.
-- **The machine.** An AMD Ryzen AI Max+ 395 (32 CPUs, 94 GiB), Linux 7.2.15. It was **shared
-  and loaded**: other work was building on it throughout. Load averages were 0.8–30 during the
-  main native runs, 1.0–5.0 during the GPU runs, and 6.6–90 during the first runs with the
-  machine as configured. Each table gives the load average its runs saw.
-- **Native apps.** Release builds, measured by `ljos bench` (commit 33a6bf858) in a headless
-  sway of their own, as Wayland clients, at 1280×800, scale 1.
-  - **The main tables run without a GPU.** sway draws with pixman, and the apps get Mesa's
-    llvmpipe (software GL and Vulkan), the same for every app. **The same run was repeated with the
-    machine's GPU** (an AMD Radeon 8060S, through Mesa's radeonsi and RADV) passed into the sandbox,
-    under "Native, on the machine's GPU". Checked by reading each process's DRM file descriptors:
-    on the GPU every app drew on it (GPU engine time and 37–223 MiB of video memory each), and
-    without it none did.
-  - **The same drivers for everyone.** This machine has NVIDIA's user-space drivers installed and
-    no NVIDIA card. The EGL and Vulkan loaders load them into every process that draws anyway, and
-    starting NVIDIA's Vulkan driver costs seconds: egui, Iced and gpui start a Vulkan instance, and
-    took about 1–4.5 s to a first frame with it (medians; one run 13.6 s). Ljós leaves NVIDIA's drivers out of itself when no
-    NVIDIA kernel driver is loaded (`crates/ljos_shell/src/drivers.rs` in ljos-ui); the others do not. So that
-    the machine's quirk is not counted against them, **every app in the main and GPU tables is
-    started with the environment Ljós gives itself**: `__EGL_VENDOR_LIBRARY_FILENAMES` naming only
-    Mesa's EGL vendor, and `VK_LOADER_DRIVERS_DISABLE=*nvidia*` (`harness/native/fair.sh`,
-    `apps-fair.json`). The same runs with the machine as configured are under "Native, with the
-    machine's NVIDIA drivers loaded".
-  - **One difference is left in.** Without a GPU, Ljós caps Mesa's software rasteriser at four
-    threads (`LP_NUM_THREADS`) unless the user chose; the others get llvmpipe's default, a thread
-    per core up to Mesa's own limit. That is what each toolkit does on a machine without a GPU, so it stays, and
-    it shows in the CPU and wakeup rows of the main tables. On the GPU it plays no part.
-  - **When the list is shown** was timed apart from the bench, by screen captures (`harness/native/shown.py`),
-    because an app may map an empty window and load its data afterwards.
-  - **Rotation.** Seven rounds, one run of each app per round. Each round is one `ljos bench`
-    call with the order rotated by one, so each app takes every place in the order once and a
-    load that rises or falls during a round lands on all of them alike. Round 0 warms up first.
-  - The session (SPEC §9) and the wheel run are separate reports. Each has 7 runs per app.
-  - **Lag** is from an input to the first frame that changed after it. **Settle** is to the
-    last changed frame before 500 ms of stillness (or before the next step).
-  - **First frame** is process start to the compositor mapping the app's drawn window. **First
-    answering frame** is to the first frame the app draws in answer to the compositor after that
-    (a resize asked for at the map), which is when a click would first be answered. It does not wait
-    for the data: an app that maps an empty window and loads afterwards gets a good number here.
-  - Memory comes from the app's cgroup. **PSS** counts shared pages by share. **Anon PSS**
-    leaves out file-backed pages (mapped libraries and the binary), so it is the heap the app made.
-    Both are taken after the start, before the first step, and again after step 18.
-  - **gpui ran as an X11 client** of the sandbox's XWayland (column `gpui-x11`). Under sway,
-    its Wayland backend panicked when the bench's virtual keyboard sent its first key, in 2 of
-    2 tries. See Failures.
-- **Web apps.** Production builds, served gzip from localhost by `harness/web/server.mjs`, and
-  driven by `harness/web/session.mjs` through Playwright in Playwright's own headless Chromium
-  and Firefox builds, at a 1280×800 viewport. Five runs per framework and browser, one framework at a
-  time. A step's lag runs from its first input event's timestamp to the first animation frame
-  after the document changed. A change is a DOM mutation, an `input` event or a `scroll` event.
-  So a step that changes only CSS state, a focus ring for example, has no lag on the web (`—`),
-  while natively it has one, because there any changed pixel counts. First answering frame is
-  navigation start to the first frame after a probe click on row 0 changed the document; the
-  probe is clicked every 50 ms from the first paint. CPU and memory are for the **whole browser
-  process tree**, read from /proc over the last 8 s of the idle step, so they include the browser's
-  own cost, which is the same for every framework. Transfer is every response's body and headers.
-- **What a number looks like.** `median (min–max)` over the runs. Every table names its run count.
-  Where two ranges overlap heavily, the apps are about the same; read nothing into the medians.
+- **Who wrote the apps.** AI coding agents wrote every app, one agent per toolkit, all from the
+  same SPEC. The comparison's lead wrote the Ljós app, the harness and this file. Code size and
+  build effort therefore reflect one agent's choices, not each toolkit's best.
+- **The machine.** An AMD Ryzen AI Max+ 395 (32 CPUs, 94 GiB) running Linux 7.2.15, with an
+  AMD Radeon 8060S. The machine was **shared**: other projects' builds and test runs used it
+  during some passes. Every table gives the load average its runs saw, and passes that ran on a
+  loaded machine are marked.
+- **Like for like.** Each native pass gives every app the same driver environment, Ljós included
+  (`harness/native/like.sh`, `DRIVER_ENV`). The commands in `apps-like*.json` carry only what an
+  app needs to find its data and its window system. NVIDIA's EGL vendor and Vulkan driver are
+  left out for everyone, because this machine has NVIDIA's user-space drivers but no NVIDIA card.
+  The four passes:
+  - **GPU**: the machine's GPU (`/dev/dri/renderD128`, Mesa radeonsi / RADV) with every app's
+    default renderer on it.
+  - **Software, llvmpipe** (`sw-default`): Mesa's llvmpipe for every app at its default of one
+    thread per CPU. That is 32 threads here, set explicitly so that Ljós does not cap itself.
+    Ljós is told to draw with GL (`LJOS_PAINTER=gl`), like the GL and Vulkan apps.
+  - **Software, llvmpipe, 4 threads** (`sw-4`): the same with `LP_NUM_THREADS=4` for everyone.
+  - **Software, each toolkit's own** (`sw-own`): each toolkit's own way to draw without a GPU:
+    - Ljós: its processor renderer (its default without a GPU);
+    - Slint: its software renderer;
+    - Iced: tiny-skia;
+    - Qt Quick, CXX-Qt and Qt Bridge: Qt Quick's software adaptation.
 
-## Reproduce
+    egui, gpui, Flutter and Dioxus desktop have no software renderer of their own, so they stay
+    on llvmpipe at its default. The variables that pick these renderers are given to every app,
+    and each one is read by one toolkit only.
+- **Native apps.** Release builds (profiles in `harness/profiles.json`), measured by `ljos bench`
+  (commit 33a6bf858). Each app runs as a Wayland client in a headless sway of its own, at
+  1280×800 and scale 1.
+  - gpui runs as an X11 client of XWayland (`gpui-x11`), because its Wayland backend panicked on
+    the bench's virtual keyboard.
+  - Each pass runs 8 rounds, one run of each app per round. Each round rotates the order by one,
+    so a load that rises or falls lands on every app alike.
+  - The session and the wheel run are separate reports.
+  - **When the list is shown** is timed apart from the bench, from screen captures
+    (`harness/native/shown.py`, 5 runs), because an app may map an empty window and load its
+    data afterwards.
+- **Qt driven from Rust.** CXX-Qt (KDAB, 0.10.0) and Qt Bridge (`qtbridge` 0.4.1, The Qt Company,
+  a Technology Preview) are the same inbox: the Qt Quick entry's QML for the UI, with the app logic
+  in Rust through each binding. They were added after the main run.
+  - On the GPU, `sw-4` and `sw-own`, they were measured in a **supplementary run** of their own,
+    with Ljós and Qt Quick repeated in it as anchors (`results/like-<pass>-qtrust`, 4 rounds).
+    Compare them with those anchors in the table after each pass, not with the main run's columns.
+  - The `sw-default` rerun includes all ten native apps, so in that pass they are like for like
+    with everyone.
+- **Lag** runs from an input to the first frame that changed after it. **Settle** runs to the last
+  changed frame before 500 ms of stillness, or before the next step. **First frame** runs from
+  process start to the compositor mapping the app's drawn window. **PSS** counts shared pages by
+  share, and **anon PSS** leaves out file-backed pages, so it is the heap the app made. Memory
+  comes from the app's cgroup.
+- **Web entries.** Each entry runs in three browsers:
+  - `chromium-gpu`: Chromium with ANGLE on EGL, on the GPU;
+  - `chromium`: Chromium with SwiftShader, in software;
+  - `firefox`: Firefox.
 
-```sh
-# from this repository's root, after building every app (README.md); LJOS_UI is a checkout of
-# hal-c2/ljos-ui and LJOS its `ljos` binary
-export LJOS_UI=<ljos-ui checkout> LJOS=<ljos-ui target>/release/ljos
-# native, every app with Ljós's driver environment: 7 rounds of the session and of the wheel
-# run without a GPU, then on the GPU (any render node), each followed by the list-shown probe
-harness/native/fair.sh
-# one pass by hand (APPS=apps.json / apps-gpu.json for the machine as configured)
-APPS=harness/native/apps-fair.json OUT=results/native-fair \
-  harness/native/run.sh ljos,qtquick,slint,egui,iced,gpui-x11,flutter
-LJOS_CUA_HOME=harness/native/cua APPS=harness/native/apps-fair.json \
-  python3 harness/native/shown.py ljos,qtquick,slint,egui,iced,gpui-x11,flutter
-# web: 5 runs of each framework in Chromium and Firefox
-harness/web/run.sh                          # or: run.sh solid,leptos chromium
-# the tables and RESULTS.json, then this file from them and the RESULTS.*.md parts
-python3 harness/aggregate.py
-python3 harness/assemble.py
-```
+  All are Playwright's own headless builds at a 1280×800 viewport, with production builds served
+  gzip from localhost. There are 5 rounds, and each round runs every entry once in each browser
+  (`harness/web/like.sh`). Canvas entries (egui-web, iced-web, slint-wasm, Flutter web, qt-wasm,
+  declare-canvas) run in Chromium only, and skwasm and qt-wasm run cross-origin isolated.
+  - A step's lag runs from its first input event to the first animation frame after the
+    document changed.
+  - CPU and memory are for the whole browser process tree.
+  - A canvas entry's lag step sees a document change only where its framework touches the DOM.
+    Its a11y row count is what the browser's accessibility tree exposes.
+- **What a number looks like.** Each value is `median (min–max)` over the runs, and every table
+  names its run count. Where two ranges overlap heavily, treat the apps as about the same and
+  read nothing into the medians.
 
-The native apps' commands are in `harness/native/apps-fair.json` (`apps-gpu-fair.json` on the GPU;
-`apps.json` and `apps-gpu.json` without the driver environment), and each app's own build command
-is in its `NOTES.md`. The raw reports are in `results/native-fair/{session,scroll}/round-N/report.json`,
-`results/native-gpu-fair/` and `results/web/<framework>.<browser>.json`; the list-shown probe's in
-`results/native-shown-fair.json` and `results/native-shown-gpu-fair.json`, with the last capture of
-each app's first run in `results/shown-fair-caps/` and `results/shown-gpu-fair-caps/`. The runs with
-the machine as configured are in `results/native/`, `results/native-gpu/` and
-`results/native-shown{,-gpu}.json`. The harness writes `results/` (git-ignored); the raw reports of
-the runs above are not in this repository, but every run's value is in `RESULTS.json`.
+## Loads, per pass
+
+Load averages, min to max over each pass's runs. A pass is marked **loaded** when its highest
+load average went over 15.
+
+| pass | run | load | published |
+|---|---|---|---|
+| GPU | main, 8 rounds | 3.6–7.9 | yes |
+| GPU | CXX-Qt / Qt Bridge supplement, 4 rounds | 10.9–32.7, **loaded** | yes, compared with its own anchors |
+| sw-default | first run, 8 rounds | 1.7–43.2, **loaded** | no: kept in RESULTS.json under `earlier_runs` |
+| sw-default | rerun (`-r2`), 4 rounds, all 10 native apps | 30.3–157.6, **loaded** | yes, marked loaded |
+| sw-4 | main, 8 rounds | 5.5–63.9, **loaded** | yes, marked loaded |
+| sw-4 | supplement | 21.6–81.1, **loaded** | yes, compared with its own anchors |
+| sw-own | main, 8 rounds | 4.5–13.3 | yes |
+| sw-own | supplement | 23.4–51.5, **loaded** | yes, compared with its own anchors |
+
+The two passes whose first run went over 15 were `sw-default` and `sw-4`. The user decided to
+rerun `sw-default` only, once, with 4 rounds, and to publish it under the same rule, marked if it
+went over 15. Other projects' Python, Playwright and Rust test runs then took the machine's load
+to 158, so the rerun is published **marked loaded**. Its first run stays in the data beside it.
+`sw-4` was not rerun; its first run is published, marked loaded (43–63 at its peaks). The
+software passes' CPU, lag and frame rows are the ones a loaded machine moves most.
+Memory, idle CPU and idle wakeups are moved least.
+
+## Measurement faults, left out and counted
+
+- **Session CPU readings that missed the app.** A few session CPU readings came in below the run's
+  own startup CPU, or under a fifth of the same app's median in that pass, for full sessions
+  (290 clicks, frames counted). They are left out of the medians. The table cell says
+  "[n dropped]", and `RESULTS.json` keeps the values under `session_cpu_ms_dropped`.
+  - Flutter: all 4 runs of the `sw-default` rerun (19.7–22.0 ms), 1 run of the first
+    `sw-default` run (25 ms), and 1 run of `sw-own` (14 ms).
+  - Ljós and Qt Quick: `sw-own` round 2 (257 ms and 329 ms, against 4,700–5,600 ms and
+    2,000–2,300 ms in every other round).
+- **Flutter's search step** timed fewer keys than the others in the software passes: 19 and 40
+  of 96. It also settled within tens of ms, where every other app takes about 900–1,400 ms. Its
+  typed-key rows there are not comparable.
+- **slint-wasm's page errors** (15) are all winit's message "Using exceptions for control flow,
+  don't mind me. This isn't actually an error!", so they are harmless.
+
+## Where Ljós loses
+
+These are stated plainly, from the tables below:
+
+- **List shown, every native pass.** Ljós takes 584–1,416 ms from process start until the list
+  is shown and still. Qt Quick takes 237–986 ms, Slint 91–1,051 ms and egui 104–770 ms. On the
+  GPU, Ljós is at 610 ms against Qt Quick's 320, Slint's 146 and egui's 104. Ljós maps its
+  window early (139 ms on the GPU) and fills the list later.
+- **Typed-key lag at the tail.** In every pass Ljós's p95 key lag in the search box is
+  68–85 ms. Qt Quick's is 24–62 ms (GPU: 74.6 against 25.6).
+- **Frames while idle on the GPU.** Ljós draws 12 frames in the final 10 s of idle, against Qt
+  Quick's 2 and Slint's 0, at 0 % idle CPU and 0 wakeups/s. This is not yet explained.
+- **Memory on the GPU and in `sw-own`.** Ljós's PSS after the session is 218 MiB on the GPU,
+  against Slint's 116 and Iced's 93, and 162 MiB in `sw-own`, against Slint's 49 and Iced's 49.
+- **Web.** On `chromium-gpu`:
+  - ljos-web's first contentful paint is 336 ms, against Solid's 112 and Leptos's 100;
+  - its search lag is 68 ms, against Solid's 13;
+  - its idle CPU is 3.4 %, against Solid's 0.9.
+
+  In Firefox, ljos-web, ljos-web-compile and ljos-web-wasm have 187, 173 and 200 PageDown frames
+  over 50 ms, while Solid, Declare, Yew, Sycamore, Dioxus and Leptos have 0 (median). On
+  `chromium-gpu`, ljos-web-wasm has 12 PageDown frames over 50 ms. The three Ljós web entries
+  expose 17 rows to the accessibility tree, against 59–76 for the other DOM entries.

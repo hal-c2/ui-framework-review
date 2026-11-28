@@ -41,18 +41,25 @@
   const r = data.results || {};
   const metric = (e, which) => {
     if (e.kind === "web") {
-      const w = r.web?.[e.results || e.id]?.chromium;
+      const w = r.web?.[e.results || e.id]?.["chromium-gpu"];
       return fmt(which === "start" ? w?.first_answering_frame_ms : w?.idle_cpu_percent_browser_tree);
     }
-    const s = r.native?.runtimes?.[e.results || e.id]?.session;
-    return fmt(which === "start" ? s?.first_answering_frame_ms : s?.idle_cpu_percent);
+    const gpu = r.native?.gpu;
+    const key = e.results || e.id;
+    const s = gpu?.runtimes?.[key]?.session;
+    const f = fmt(which === "start" ? s?.first_answering_frame_ms : s?.idle_cpu_percent);
+    // An entry merged in from a loaded supplement run says so beside its number.
+    const sup = (gpu?.supplements || []).find((x) => x.added?.includes(key));
+    if (f && sup?.load?.loaded) f.loaded = `from the ${sup.tag} run, ${sup.load.note}`;
+    return f;
   };
-  const cell = (c) => el("td", { class: "num" }, c ? c.text : "–");
+  const cell = (c) => el("td", { class: "num" }, c ? c.text : "–",
+    c?.loaded ? el("abbr", { class: "mark", title: c.loaded }, " loaded") : null);
   for (const kind of ["native", "web"]) {
     const t = $("#t-" + kind);
     t.append(el("thead", {}, el("tr", {},
       el("th", { class: "hide-narrow" }), el("th", { text: "entry" }), el("th", { text: "version" }),
-      el("th", { text: kind === "web" ? "first answer, Chromium (ms)" : "first answer (ms)" }),
+      el("th", { text: kind === "web" ? "first answer, Chromium GPU (ms)" : "first answer, GPU (ms)" }),
       el("th", { text: "idle CPU (%)" }),
       el("th", { text: "other builds" }),
       kind === "web" ? el("th", { text: "run" }) : null)));

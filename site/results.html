@@ -9,46 +9,85 @@
 <body>
 <header class="top">
   <a class="home" href="./">UI framework review</a>
-  <nav><a href="#native">Native, software</a><a href="#native_gpu">Native, GPU</a><a href="#web-chromium">Web, Chromium</a><a href="#web-firefox">Web, Firefox</a></nav>
+  <nav id="nav"></nav>
 </header>
 <main id="main">
   <h1>Results</h1>
   <p class="lede">Every number in <code>RESULTS.json</code>, as median (min–max) over the runs. The
     lowest median in a row is bold, the highest where more is better (frames per second, rows seen by
-    the screen reader). <a id="md" href="#">RESULTS.md</a> says how each was measured and what it means.</p>
+    the screen reader). <a id="md" href="#">RESULTS.md</a> says how each was measured and what it means.
+    A pass marked <strong class="warn">loaded</strong> ran while other work shared the machine; read its
+    numbers within that pass. <span class="dropped">[n dropped]</span> counts readings left out as
+    measurement faults (hover for why). The <a id="r1" href="#">first round's results</a> are kept in the repository.</p>
   <p id="meta" class="muted"></p>
 </main>
 <script src="site.js"></script>
 <script>
 (async () => {
-  const { el, $, load, blob, resultTable, resultNames } = site;
+  const { el, $, load, blob, tree, resultTable, resultNames, passes, loadedMark } = site;
   const data = await load();
   $("#md").href = blob(data, "RESULTS.md");
+  $("#r1").href = tree(data, "round-1");
   const r = data.results;
   const main = $("#main");
+  const put = (...xs) => main.append(...xs.filter((x) => x != null));
   if (!r) { main.append(el("p", { text: "RESULTS.json did not load." })); return; }
   const names = resultNames(data);
+  const nav = $("#nav");
   if (r.spread) $("#meta").textContent = r.spread + (r.generated_by ? ` · made by ${r.generated_by}` : "");
-  const section = (id, title, intro, runtimes, meta) => {
-    if (!runtimes || !Object.keys(runtimes).length) return;
-    main.append(el("h2", { id, text: title }));
-    if (intro) main.append(el("p", { text: intro }));
-    if (meta?.notes?.length) main.append(el("details", {}, el("summary", { text: "How these runs were set up" }),
-      el("ul", {}, meta.notes.map((n) => el("li", { text: n })))));
-    main.append(resultTable(runtimes, names));
-  };
-  section("native", "Native, software rendering", "Each app on a headless sway of its own, rendered by pixman/llvmpipe.", r.native?.runtimes, r.native?.meta);
-  section("native_gpu", "Native, GPU", "The same session, the compositor and apps on the GPU.", r.native_gpu?.runtimes, r.native_gpu?.meta);
-  for (const [k, v] of Object.entries(r.native_list_shown || {}))
-    section(`shown-${k}`, `Native, list shown (${k})`, v.gpu ? `Time until the list is on screen, ${v.gpu}.` : null, v.runtimes);
-  if (r.native_as_configured) {
-    for (const [k, v] of Object.entries(r.native_as_configured.runtimes || {}))
-      section(`configured-${k}`, `Native as configured (${k})`, r.native_as_configured.note, v);
+  const notes = (meta) => meta?.notes?.length ? el("details", {}, el("summary", { text: "How these runs were set up" }),
+    el("ul", {}, meta.notes.map((n) => el("li", { text: n })))) : null;
+  const shownIntro = (ls) => el("p", { class: "muted", text: "Time from process start until the window is mapped and until the list is on screen." +
+    (ls?.gpu ? ` Device: ${ls.gpu}.` : "") });
+
+  for (const [k, p] of passes(r)) {
+    const id = `native-${k}`;
+    nav.append(el("a", { href: `#${id}`, text: `Native, ${p.label}` }));
+    main.append(el("h2", { id, text: `Native, ${p.label}` }));
+    main.append(el("p", {}, p.renderer, p.load ? el("span", { class: "muted" }, ` · load average ${p.load.min}–${p.load.max}`) : null));
+    put(loadedMark(p.load, "This pass"));
+    if (p.rerun) main.append(el("p", {}, `Rerun once (${p.rerun.tag}): ${p.rerun.why}. The first run is kept in RESULTS.json under `,
+      el("code", { text: "earlier_runs" }), "."));
+    // Columns merged in from a supplement run come from another run of the machine: mark them.
+    const sups = (p.supplements || []).filter((s) => s.added?.length);
+    const marks = {};
+    for (const s of sups) for (const a of s.added)
+      if (p.runtimes?.[a]) marks[a] = ["†", `from the ${s.tag} run${s.load?.loaded ? ", which was loaded" : ""}: compare it in the ${s.tag} table below`];
+    if (Object.keys(marks).length) main.append(el("p", { class: "muted" },
+      el("strong", { class: "warn", text: "† " }), `${Object.keys(marks).join(" and ")} come from a later run (${sups.map((s) => s.tag).join(", ")}), not this one; their own comparison is in the table after this pass's.`));
+    if (p.env) main.append(el("p", { class: "muted env" }, "Environment: ", el("code", { text: p.env })));
+    put(notes(p.meta));
+    main.append(resultTable(p.runtimes || {}, names, { marks }));
+    if (p.list_shown?.runtimes) {
+      main.append(el("h3", { id: `${id}-shown`, text: `Native, ${p.label}: list shown` }), shownIntro(p.list_shown));
+      main.append(resultTable(p.list_shown.runtimes, names, { marks }));
+    }
+    for (const s of sups) {
+      const sid = `${id}${s.tag}`;
+      main.append(el("h3", { id: sid, text: `Native, ${p.label}: ${s.added.join(", ")} beside the anchors of their own run (${s.tag})` }));
+      main.append(el("p", { text: `${s.compare_within[0].toUpperCase()}${s.compare_within.slice(1)}. Anchors: ${Object.keys(s.anchors || {}).join(", ")}.` }));
+      put(loadedMark(s.load, `The ${s.tag} run`));
+      put(notes(s.meta));
+      const cols = { ...(s.anchors || {}) };
+      for (const a of s.added) if (p.runtimes?.[a]) cols[a] = p.runtimes[a];
+      main.append(resultTable(cols, names));
+      const shown = { ...(s.anchors_list_shown || {}) };
+      for (const a of s.added) if (p.list_shown?.runtimes?.[a]) shown[a] = p.list_shown.runtimes[a];
+      if (Object.keys(shown).length) {
+        main.append(el("h4", { text: `List shown (${s.tag})` }));
+        main.append(resultTable(shown, names));
+      }
+    }
   }
-  for (const b of ["chromium", "firefox"]) {
+  for (const [b, label] of Object.entries(r.web_renderers || {})) {
     const rt = {};
     for (const [e, v] of Object.entries(r.web || {})) if (v[b]) rt[e] = v[b];
-    section(`web-${b}`, `Web, ${b[0].toUpperCase() + b.slice(1)}`, null, rt);
+    if (!Object.keys(rt).length) continue;
+    const id = `web-${b}`;
+    const version = Object.values(rt).find((v) => v.version)?.version;
+    nav.append(el("a", { href: `#${id}`, text: `Web, ${b}` }));
+    main.append(el("h2", { id, text: `Web, ${b}${version ? " " + version : ""}` }), el("p", { text: label }));
+    main.append(resultTable(rt, names));
   }
 })();
 </script>

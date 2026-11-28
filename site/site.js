@@ -47,9 +47,15 @@ function num(x) {
 }
 
 // Flattens one runtime's results into path -> stat, e.g. "session · steps · select row 0 · lag_ms".
-function flatten(obj, prefix = [], out = new Map()) {
+// A reading left out as a measurement fault sits beside its metric as `<metric>_dropped`
+// ({n, values, why}); it goes to `out.drops` under the metric's path, not into a row of its own.
+function flatten(obj, prefix = [], out = Object.assign(new Map(), { drops: new Map() })) {
   for (const [k, v] of Object.entries(obj || {})) {
     if (k === "values") continue;
+    if (k.endsWith("_dropped") && v && typeof v === "object") {
+      out.drops.set([...prefix, k.slice(0, -"_dropped".length)].join(" · "), v);
+      continue;
+    }
     if (v && typeof v === "object" && !Array.isArray(v)) {
       if ("median" in v || "p50" in v) out.set([...prefix, k].join(" · "), v);
       else flatten(v, [...prefix, k], out);
@@ -64,13 +70,19 @@ function flatten(obj, prefix = [], out = new Map()) {
 const higherBetter = /(fps|a11y_rows|frame_count)$/;
 const noBest = /(runs|load_average|threads|requests|version|n)$/;
 
-// One table: rows are metrics, columns are runtimes. Cells are median (min–max).
-function resultTable(runtimes, names = {}) {
+// One table: rows are metrics, columns are runtimes. Cells are median (min–max), plus
+// "[n dropped]" where readings were left out as faults. `opts.marks` maps a column to a short
+// mark and its explanation, e.g. a column that comes from another, loaded run.
+function resultTable(runtimes, names = {}, opts = {}) {
+  const marks = opts.marks || {};
   const cols = Object.keys(runtimes);
   const flat = cols.map((c) => flatten(runtimes[c]));
   const rows = [];
   for (const f of flat) for (const k of f.keys()) if (!rows.includes(k)) rows.push(k);
-  const head = el("tr", {}, el("th", { text: "metric" }), cols.map((c) => el("th", { scope: "col" }, names[c] ? el("a", { href: `${names[c]}.html`, text: c }) : c)));
+  for (const f of flat) for (const k of f.drops.keys()) if (!rows.includes(k)) rows.push(k);
+  const head = el("tr", {}, el("th", { text: "metric" }), cols.map((c) => el("th", { scope: "col" },
+    names[c] ? el("a", { href: `${names[c]}.html`, text: c }) : c,
+    marks[c] ? el("abbr", { class: "mark", title: marks[c][1] }, marks[c][0]) : null)));
   const body = [];
   let group = null;
   for (const r of rows) {
@@ -81,21 +93,32 @@ function resultTable(runtimes, names = {}) {
       if (g) body.push(el("tr", { class: "group" }, el("th", { colspan: cols.length + 1, text: g })));
     }
     const cells = flat.map((f) => fmt(f.get(r)));
+    const drops = flat.map((f) => f.drops.get(r));
     const metric = parts[parts.length - 1];
     let best = null;
     if (!noBest.test(metric)) {
       const ms = cells.map((c) => (c && typeof c.median === "number" ? c.median : null)).filter((x) => x != null);
       if (ms.length > 1) best = higherBetter.test(metric) ? Math.max(...ms) : Math.min(...ms);
     }
+    const dropped = (d) => d ? el("span", { class: "dropped", title: d.why || "" }, ` [${d.n} dropped]`) : null;
     body.push(
       el("tr", {}, el("th", { scope: "row", text: metric }),
-        cells.map((c) => c == null
-          ? el("td", { class: "num muted", text: "–" })
+        cells.map((c, i) => c == null
+          ? el("td", { class: "num muted" }, "–", dropped(drops[i]))
           : el("td", { class: "num" + (best != null && c.median === best ? " best" : "") }, c.text,
-              c.range ? el("span", { class: "range" }, ` (${c.range})`) : null))),
+              c.range ? el("span", { class: "range" }, ` (${c.range})`) : null, dropped(drops[i])))),
     );
   }
   return el("div", { class: "scroll" }, el("table", {}, el("thead", {}, head), el("tbody", {}, body)));
+}
+
+// The native passes, in RESULTS.json's order, and a pass's "loaded" mark: a callout saying the
+// machine was shared while it ran, with its load average.
+const passes = (r) => Object.entries(r?.native || {});
+function loadedMark(load, what = "This run") {
+  if (!load?.loaded) return null;
+  return el("p", { class: "callout loaded" }, el("strong", { text: "Loaded. " }),
+    `${what} was ${load.note || `measured on a loaded machine: load average ${load.min}–${load.max}`}.`);
 }
 
 // The results key of an entry, and the reverse: results key -> entry id.
@@ -131,4 +154,4 @@ function others(data, e) {
   return (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
 }
 
-window.site = { $, el, load, byId, blob, tree, fmt, num, resultTable, resultNames, shots, shotList, others };
+window.site = { $, el, load, byId, blob, tree, fmt, num, resultTable, resultNames, shots, shotList, others, passes, loadedMark };

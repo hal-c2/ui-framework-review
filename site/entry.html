@@ -15,7 +15,7 @@
 <script src="site.js"></script>
 <script>
 (async () => {
-  const { el, $, load, blob, tree, fmt, byId, shots, others } = site;
+  const { el, $, load, blob, tree, fmt, byId, shots, others, passes } = site;
   const data = await load();
   const ids = byId(data);
   const e = ids[document.body.dataset.entry];
@@ -55,31 +55,53 @@
   const r = data.results || {};
   const key = e.results || e.id;
   const rows = [];
-  const add = (label, stat) => { const f = fmt(stat); if (f) rows.push(el("tr", {}, el("th", { scope: "row", text: label }), el("td", { class: "num" }, f.text, f.range ? el("span", { class: "range" }, ` (${f.range})`) : null))); };
+  const loadedPasses = [];
+  // One group row per pass or browser, then its metrics; a group with no numbers is dropped.
+  let pending = null;
+  const group = (label) => { pending = el("tr", { class: "group" }, el("th", { colspan: 2, text: label })); };
+  const add = (label, stat, drop) => {
+    const f = fmt(stat);
+    if (!f && !drop) return;
+    if (pending) { rows.push(pending); pending = null; }
+    const d = drop ? el("span", { class: "dropped", title: drop.why || "" }, ` [${drop.n} dropped]`) : null;
+    rows.push(el("tr", {}, el("th", { scope: "row", text: label }), f
+      ? el("td", { class: "num" }, f.text, f.range ? el("span", { class: "range" }, ` (${f.range})`) : null, d)
+      : el("td", { class: "num muted" }, "–", d)));
+  };
   if (e.kind === "web") {
-    for (const b of ["chromium", "firefox"]) {
+    for (const b of Object.keys(r.web_renderers || {})) {
       const w = r.web?.[key]?.[b];
       if (!w) continue;
-      add(`${b}: first contentful paint (ms)`, w.fcp_ms);
-      add(`${b}: first answering frame (ms)`, w.first_answering_frame_ms);
-      add(`${b}: startup transfer (KiB)`, w.startup_transfer_kib);
-      add(`${b}: idle CPU, browser (%)`, w.idle_cpu_percent_browser_tree);
-      add(`${b}: memory after session, browser PSS (MiB)`, w.pss_after_session_mib_browser_tree);
+      group(b);
+      add("first contentful paint (ms)", w.fcp_ms);
+      add("first answering frame (ms)", w.first_answering_frame_ms);
+      add("startup transfer (KiB)", w.startup_transfer_kib);
+      add("idle CPU, browser (%)", w.idle_cpu_percent_browser_tree);
+      add("memory after session, browser PSS (MiB)", w.pss_after_session_mib_browser_tree);
     }
   } else {
-    for (const [label, part] of [["software", r.native], ["GPU", r.native_gpu]]) {
-      const s = part?.runtimes?.[key]?.session;
+    for (const [, part] of passes(r)) {
+      const rt = part.runtimes?.[key];
+      const s = rt?.session;
       if (!s) continue;
-      add(`${label}: first answering frame (ms)`, s.first_answering_frame_ms);
-      add(`${label}: idle CPU (%)`, s.idle_cpu_percent);
-      add(`${label}: PSS after session (MiB)`, s.pss_after_session_mib);
-      add(`${label}: session CPU (ms)`, s.session_cpu_ms);
-      add(`${label}: scroll frame p95 (ms)`, part.runtimes[key].scroll?.frame_p95_ms);
+      // An entry merged in from a supplement run carries that run's load, not the pass's.
+      const sup = (part.supplements || []).find((x) => x.added?.includes(key));
+      const ld = sup ? sup.load : part.load;
+      const label = part.label + (sup ? ` (${sup.tag} run)` : "") + (ld?.loaded ? ", loaded" : "");
+      if (ld?.loaded) loadedPasses.push(label);
+      group(label);
+      add("first answering frame (ms)", s.first_answering_frame_ms);
+      add("idle CPU (%)", s.idle_cpu_percent);
+      add("PSS after session (MiB)", s.pss_after_session_mib);
+      add("session CPU (ms)", s.session_cpu_ms, s.session_cpu_ms_dropped);
+      add("scroll frame p95 (ms)", rt.scroll?.frame_p95_ms);
     }
   }
-  if (rows.length) main.append(el("h2", { text: "Headline numbers" }),
+  if (rows.length) main.append(...[el("h2", { text: "Headline numbers" }),
     el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, rows))),
-    el("p", {}, "Median (min–max) over the runs. ", el("a", { href: "results.html", text: "All results" }), "."));
+    el("p", {}, "Median (min–max) over the runs. ", el("a", { href: "results.html", text: "All results" }), "."),
+    loadedPasses.length ? el("p", { class: "callout loaded" }, el("strong", { text: "Loaded. " }),
+      `Other work shared the machine during ${loadedPasses.join("; ")}: compare those numbers only within their own pass on the results page.`) : null].filter(Boolean));
 })();
 </script>
 </body>

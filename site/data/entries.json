@@ -205,8 +205,7 @@
     "dioxus-native",
     "dioxus"
    ],
-   "measured": false,
-   "summary": "The Dioxus web inbox built for Dioxus's desktop renderer: the same components and CSS, with the VirtualDom in a native Rust process and the DOM in the system WebView (wry over WebKitGTK). Data is read from disk at start-up and avatars come through an asset handler; DOM access goes through eval instead of web-sys. The window is undecorated, because GTK 3 draws its own title bar on Wayland. Title sort is a lowercase compare, not locale-aware, since the WebView's collator is only reachable asynchronously. A one-round smoke measured 2.9 % idle CPU, from WebKit's processes.",
+   "summary": "The Dioxus web inbox built for Dioxus's desktop renderer: the same components and CSS, with the VirtualDom in a native Rust process and the DOM in the system WebView (wry over WebKitGTK). Data is read from disk at start-up and avatars come through an asset handler; DOM access goes through eval instead of web-sys. The window is undecorated, because GTK 3 draws its own title bar on Wayland. Title sort is a lowercase compare, not locale-aware, since the WebView's collator is only reachable asynchronously.",
    "version": "Dioxus 0.7.10, wry 0.53.5, tao 0.34.8, WebKitGTK 2.54.1",
    "language": "Rust",
    "loc": "1,164 (898 Rust, 147 CSS, 119 Fluent)",
@@ -291,7 +290,6 @@
    "results": "ljos-web-wasm",
    "dir": null,
    "notes": "notes/ljos-web-wasm.md",
-   "measured": false,
    "counterparts": [
     "ljos",
     "ljos-web",
@@ -319,7 +317,6 @@
    "results": "ljos-web-compile",
    "dir": null,
    "notes": "notes/ljos-web-compile.md",
-   "measured": false,
    "counterparts": [
     "ljos",
     "ljos-web",
@@ -369,7 +366,6 @@
    "results": "declare-canvas",
    "dir": null,
    "notes": "notes/declare-canvas.md",
-   "measured": false,
    "counterparts": [
     "declare"
    ],
@@ -492,9 +488,8 @@
    ],
    "version": "Qt 6.11.2 wasm_singlethread kit, Emscripten 4.0.7",
    "language": "QML + C++20",
-   "summary": "The native Qt Quick inbox compiled against Qt's WebAssembly kit; one wasm holds QtCore, Gui, Qml, Quick, Controls (Basic), the compiled QML, both translations and the app. The page fetches the fixture, avatars and shared Noto subsets and writes them into Emscripten's in-memory file system, so the C++ data code is the native build's byte for byte. A Japanese fallback is registered because Qt on wasm cannot reach the browser's fonts. In one smoke run every session step answered; not yet in the measured results.",
+   "summary": "The native Qt Quick inbox compiled against Qt's WebAssembly kit; one wasm holds QtCore, Gui, Qml, Quick, Controls (Basic), the compiled QML, both translations and the app. The page fetches the fixture, avatars and shared Noto subsets and writes them into Emscripten's in-memory file system, so the C++ data code is the native build's byte for byte. A Japanese fallback is registered because Qt on wasm cannot reach the browser's fonts.",
    "run_note": "inbox.wasm is stored gzipped on this site (25 MB raw); the page inflates it as it loads.",
-   "measured": false,
    "platform": "web",
    "results": "qt-wasm",
    "dir": null,
@@ -531,7 +526,6 @@
    "results": "slint-wasm",
    "dir": null,
    "notes": "notes/slint-wasm.md",
-   "measured": false,
    "counterparts": [
     "slint"
    ]
@@ -560,7 +554,6 @@
    "results": "egui-web",
    "dir": null,
    "notes": "notes/egui-web.md",
-   "measured": false,
    "counterparts": [
     "egui"
    ]
@@ -589,7 +582,6 @@
    "results": "iced-web",
    "dir": null,
    "notes": "notes/iced-web.md",
-   "measured": false,
    "counterparts": [
     "iced"
    ]
@@ -619,7 +611,6 @@
    "results": "flutter-web-canvaskit",
    "dir": null,
    "notes": "notes/flutter-web-canvaskit.md",
-   "measured": false,
    "counterparts": [
     "flutter",
     "flutter-web-skwasm"
@@ -649,7 +640,6 @@
    "results": "flutter-web-skwasm",
    "dir": null,
    "notes": "notes/flutter-web-skwasm.md",
-   "measured": false,
    "counterparts": [
     "flutter",
     "flutter-web-canvaskit"
