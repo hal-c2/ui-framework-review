@@ -15,6 +15,8 @@ spec. The code is one agent's take on each toolkit, not the toolkit's best possi
 |---|---|---|---|
 | [`ljos/`](ljos) | [Ljós](https://ljos.dev) | ljos-ui 33a6bf858 | native |
 | [`qt/`](qt) | [Qt Quick](https://www.qt.io/) | Qt 6.12.0 (C++ + QML) | native |
+| [`cxx-qt/`](cxx-qt) | [Qt Quick + CXX-Qt](https://kdab.github.io/cxx-qt/book/) | CXX-Qt 0.10.0, Qt 6.12.0 (Rust + QML) | native |
+| [`qt-bridge/`](qt-bridge) | [Qt Quick + Qt Bridge](https://doc.qt.io/qtbridges/) | qtbridge 0.4.1, Qt 6.12.0 (Rust + QML) | native |
 | [`slint/`](slint) | [Slint](https://slint.dev) | 1.19.1 | native |
 | [`egui/`](egui) | [egui](https://github.com/emilk/egui) | egui/eframe 0.37.0 | native |
 | [`iced/`](iced) | [Iced](https://iced.rs) | 0.14.0 | native |

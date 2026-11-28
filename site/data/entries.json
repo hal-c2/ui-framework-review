@@ -30,7 +30,9 @@
    "results": "qtquick",
    "url": "https://www.qt.io/",
    "counterparts": [
-    "qt-wasm"
+    "qt-wasm",
+    "cxx-qt",
+    "qt-bridge"
    ],
    "summary": "QML with a C++ model (QAbstractListModel behind a QSortFilterProxyModel), a ListView with fixed 64 px rows, and qsTr with lupdate/lrelease. The chart is Rectangles, since Qt Charts needs QtWidgets. Unmet: reduced motion follows an environment variable, not the system; no theme cross-fade; dialog role and focus return were not checked over AT-SPI. Qt was 6.12.0, not the 6.11 in the brief. The fixture gives 133 results, not the spec's 221.",
    "version": "Qt 6.12.0",
@@ -40,6 +42,57 @@
    "platform": "native (Linux desktop)",
    "strategy": "QML with a C++ model, Qt Quick's scene graph on OpenGL",
    "status": "ok"
+  },
+  {
+   "id": "cxx-qt",
+   "name": "Qt Quick + CXX-Qt",
+   "framework": "Qt Quick",
+   "kind": "native",
+   "dir": "cxx-qt",
+   "results": "cxx-qt",
+   "url": "https://kdab.github.io/cxx-qt/book/",
+   "counterparts": [
+    "qtquick",
+    "qt-bridge"
+   ],
+   "summary": "The Qt Quick inbox with its C++ model rewritten in Rust through KDAB's CXX-Qt: the QML is the qtquick entry's, compiled ahead of time by qmlcachegen, and the list model, filtering, sorting and edits are a Rust QAbstractListModel. A 59-line C++ file covers what CXX-Qt 0.10 does not bind: the translator, the style, the avatar image provider and loading the QML module. Its pictures match the qtquick entry's to the pixel. Title sort is a lowercase compare, not a locale collation.",
+   "version": "CXX-Qt 0.10.0, CXX 1.0.205, Qt 6.12.0",
+   "language": "QML + Rust (+ C++ glue)",
+   "loc": "1,710 (877 Rust, 774 QML, 59 C++ glue); 3,405 lines of generated bridge C++ not counted",
+   "binary": "2,372,832 B stripped, dynamically linked to system Qt",
+   "platform": "native (Linux desktop)",
+   "strategy": "QML UI + Rust logic via CXX-Qt",
+   "status": "ok",
+   "missing": [
+    "locale-aware title collation (lowercase compare)",
+    "C++ glue (71 lines) for translator, style, image provider, loadFromModule"
+   ]
+  },
+  {
+   "id": "qt-bridge",
+   "name": "Qt Quick + Qt Bridge",
+   "framework": "Qt Quick",
+   "kind": "native",
+   "dir": "qt-bridge",
+   "results": "qt-bridge",
+   "url": "https://doc.qt.io/qtbridges/",
+   "counterparts": [
+    "qtquick",
+    "cxx-qt"
+   ],
+   "summary": "The Qt Quick inbox with its model in Rust through The Qt Company's Qt Bridge for Rust (a Technology Preview, built on CXX-Qt), with no C++ of its own. The QML is the qtquick entry's, packed into an rcc resource and compiled by the engine at load rather than ahead of time. Qt Bridge binds no image provider or row move, so avatars are resampled in Rust and passed as data: URLs (about 155 pixels differ from the qtquick pictures), and a moved row is a remove and an insert. Title sort is a lowercase compare.",
+   "version": "qtbridge 0.4.1 (Technology Preview), Qt 6.12.0",
+   "language": "QML + Rust",
+   "loc": "1,648 (873 Rust, 775 QML, no C++)",
+   "binary": "2,036,128 B stripped, dynamically linked to system Qt",
+   "platform": "native (Linux desktop)",
+   "strategy": "QML UI + Rust logic via Qt Bridge",
+   "status": "ok",
+   "missing": [
+    "locale-aware title collation (lowercase compare)",
+    "no row move (remove + insert)",
+    "avatars resampled in Rust (data: URLs)"
+   ]
   },
   {
    "id": "slint",
@@ -447,7 +500,9 @@
    "dir": null,
    "notes": "notes/qt-wasm.md",
    "counterparts": [
-    "qtquick"
+    "qtquick",
+    "cxx-qt",
+    "qt-bridge"
    ],
    "loc": "the native build's (QML 758, C++ 370 + headers 188), plus 17 lines of wasm setup and a 48-line index.html",
    "binary": "inbox.wasm 25,332,993 B (9,344,272 gzip); 10,750,772 B in 35 requests at start"
