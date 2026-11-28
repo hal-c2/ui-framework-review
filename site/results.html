@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measured Results · UI Framework Review</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./">UI framework review</a>
+  <nav><a href="#native">Native, software</a><a href="#native_gpu">Native, GPU</a><a href="#web-chromium">Web, Chromium</a><a href="#web-firefox">Web, Firefox</a></nav>
+</header>
+<main id="main">
+  <h1>Results</h1>
+  <p class="lede">Every number in <code>RESULTS.json</code>, as median (min–max) over the runs. The
+    lowest median in a row is bold, the highest where more is better (frames per second, rows seen by
+    the screen reader). <a id="md" href="#">RESULTS.md</a> says how each was measured and what it means.</p>
+  <p id="meta" class="muted"></p>
+</main>
+<script src="site.js"></script>
+<script>
+(async () => {
+  const { el, $, load, blob, resultTable, resultNames } = site;
+  const data = await load();
+  $("#md").href = blob(data, "RESULTS.md");
+  const r = data.results;
+  const main = $("#main");
+  if (!r) { main.append(el("p", { text: "RESULTS.json did not load." })); return; }
+  const names = resultNames(data);
+  if (r.spread) $("#meta").textContent = r.spread + (r.generated_by ? ` · made by ${r.generated_by}` : "");
+  const section = (id, title, intro, runtimes, meta) => {
+    if (!runtimes || !Object.keys(runtimes).length) return;
+    main.append(el("h2", { id, text: title }));
+    if (intro) main.append(el("p", { text: intro }));
+    if (meta?.notes?.length) main.append(el("details", {}, el("summary", { text: "How these runs were set up" }),
+      el("ul", {}, meta.notes.map((n) => el("li", { text: n })))));
+    main.append(resultTable(runtimes, names));
+  };
+  section("native", "Native, software rendering", "Each app on a headless sway of its own, rendered by pixman/llvmpipe.", r.native?.runtimes, r.native?.meta);
+  section("native_gpu", "Native, GPU", "The same session, the compositor and apps on the GPU.", r.native_gpu?.runtimes, r.native_gpu?.meta);
+  for (const [k, v] of Object.entries(r.native_list_shown || {}))
+    section(`shown-${k}`, `Native, list shown (${k})`, v.gpu ? `Time until the list is on screen, ${v.gpu}.` : null, v.runtimes);
+  if (r.native_as_configured) {
+    for (const [k, v] of Object.entries(r.native_as_configured.runtimes || {}))
+      section(`configured-${k}`, `Native as configured (${k})`, r.native_as_configured.note, v);
+  }
+  for (const b of ["chromium", "firefox"]) {
+    const rt = {};
+    for (const [e, v] of Object.entries(r.web || {})) if (v[b]) rt[e] = v[b];
+    section(`web-${b}`, `Web, ${b[0].toUpperCase() + b.slice(1)}`, null, rt);
+  }
+})();
+</script>
+</body>
+</html>

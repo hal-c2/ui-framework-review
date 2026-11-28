@@ -14,6 +14,8 @@ ephemeral/
 /declare/app/data/
 /*/data/
 /*/public/data/
+# but not the site's own data (entries.json)
+!/site/data/
 # Declare's compiler, cloned by declare/build.sh
 /declare/upstream/
 # what the harness writes
@@ -22,3 +24,5 @@ ephemeral/
 /harness/native/cua-gpu/
 __pycache__/
 *.log
+# what bin/site.py assembles
+/_site/

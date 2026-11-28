@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI Framework Review</title>
+<meta name="description" content="The same team inbox app written in each UI toolkit, measured the same way, with screenshots and the web builds to run in your browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./">UI framework review</a>
+  <nav><a href="results.html">Results</a><a id="spec" href="#">Spec</a><a id="repo" href="#">Source</a></nav>
+</header>
+<main>
+  <h1>One inbox app, many UI toolkits</h1>
+  <p class="lede">The same application, a team's issue inbox with 10 000 records, written once in each
+    toolkit from one <a id="spec2" href="#">spec</a>, then measured with the same scripts on the same
+    machine. Native apps ran off-screen in a headless compositor; web builds ran in Chromium and Firefox.</p>
+  <p>Every app was written by an AI coding agent, one agent per toolkit. Each is one agent's take on
+    the toolkit, not its best possible app. The numbers are in <a href="results.html">the results</a>
+    (from <a id="resultsmd" href="#">RESULTS.md</a>), and every entry's page has its screenshots and
+    a summary of its notes. Web entries run here in your browser.</p>
+
+  <h2 id="native">Native</h2>
+  <div class="scroll"><table id="t-native"></table></div>
+  <h2 id="web">Web</h2>
+  <div class="scroll"><table id="t-web"></table></div>
+  <p class="muted" id="missing"></p>
+</main>
+<footer>Numbers are medians over repeated runs, with the range in brackets. Lower is better unless the metric says otherwise.</footer>
+<script src="site.js"></script>
+<script>
+(async () => {
+  const { el, $, load, blob, fmt, byId } = site;
+  const data = await load();
+  for (const id of ["spec", "spec2"]) $("#" + id).href = blob(data, "SPEC.md");
+  $("#resultsmd").href = blob(data, "RESULTS.md");
+  $("#repo").href = data.repo;
+  const ids = byId(data);
+  const r = data.results || {};
+  const metric = (e, which) => {
+    if (e.kind === "web") {
+      const w = r.web?.[e.results || e.id]?.chromium;
+      return fmt(which === "start" ? w?.first_answering_frame_ms : w?.idle_cpu_percent_browser_tree);
+    }
+    const s = r.native?.runtimes?.[e.results || e.id]?.session;
+    return fmt(which === "start" ? s?.first_answering_frame_ms : s?.idle_cpu_percent);
+  };
+  const cell = (c) => el("td", { class: "num" }, c ? c.text : "–");
+  for (const kind of ["native", "web"]) {
+    const t = $("#t-" + kind);
+    t.append(el("thead", {}, el("tr", {},
+      el("th", { class: "hide-narrow" }), el("th", { text: "entry" }), el("th", { text: "version" }),
+      el("th", { text: kind === "web" ? "first answer, Chromium (ms)" : "first answer (ms)" }),
+      el("th", { text: "idle CPU (%)" }),
+      el("th", { text: kind === "web" ? "native build" : "web build" }),
+      kind === "web" ? el("th", { text: "run" }) : null)));
+    const body = el("tbody");
+    for (const e of data.entries.filter((e) => e.kind === kind)) {
+      const other = (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
+      body.append(el("tr", {},
+        el("td", { class: "hide-narrow" }, el("a", { href: `${e.id}.html`, tabindex: "-1", "aria-hidden": "true" },
+          el("img", { class: "thumb", src: `screenshots/${e.id}/light.png`, alt: "", loading: "lazy", width: 120, height: 75 }))),
+        el("th", { scope: "row" }, el("a", { href: `${e.id}.html`, text: e.name }),
+          el("div", { class: "muted", style: "font-weight:400;font-size:13px", text: e.language || "" })),
+        el("td", { text: e.version || "" }),
+        cell(metric(e, "start")), cell(metric(e, "idle")),
+        el("td", {}, other.length ? other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name })]) : el("span", { class: "muted", text: "–" })),
+        kind === "web" ? el("td", {}, e.run === false
+          ? el("span", { class: "muted", text: "not here" })
+          : el("a", { class: "run", href: `run/${e.id}/`, text: "Run ▸" })) : null));
+    }
+    t.append(body);
+  }
+  if (data.missing?.length) $("#missing").textContent = "Not here yet: " + data.missing.join(", ") + ".";
+})();
+</script>
+</body>
+</html>

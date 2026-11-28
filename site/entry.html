@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entry · UI Framework Review</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-entry="">
+<header class="top">
+  <a class="home" href="./">UI framework review</a>
+  <nav><a href="./#native">Native</a><a href="./#web">Web</a><a href="results.html">Results</a></nav>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<script src="site.js"></script>
+<script>
+(async () => {
+  const { el, $, load, blob, tree, fmt, byId, shots } = site;
+  const data = await load();
+  const ids = byId(data);
+  const e = ids[document.body.dataset.entry];
+  const main = $("#main");
+  main.textContent = "";
+  if (!e) { main.append(el("h1", { text: "No such entry" })); return; }
+  document.title = `${e.name} · UI Framework Review`;
+  main.append(el("h1", { text: e.name }),
+    el("p", {}, el("span", { class: "chip", text: e.kind === "web" ? "web" : "native" }), " ",
+      e.url ? el("a", { href: e.url, text: e.framework || e.name }) : null));
+  if (e.kind === "web") {
+    main.append(e.run === false
+      ? el("p", { class: "callout", text: e.run_note || "This build is not on this site." })
+      : el("p", { class: "callout" }, el("a", { class: "run", href: `run/${e.id}/`, text: "Run in your browser ▸" }),
+          e.run_note ? el("span", { class: "muted" }, " ", e.run_note) : null));
+  }
+  main.append(el("p", { text: e.summary || "" }));
+  const facts = [
+    ["Version", e.version], ["Language", e.language], ["Code", e.loc],
+    [e.kind === "web" ? "Bundle" : "Binary", e.binary],
+    ["Source", el("a", { href: tree(data, e.dir), text: e.dir + "/" })],
+    ["Notes", el("a", { href: blob(data, e.dir + "/NOTES.md"), text: e.dir + "/NOTES.md" })],
+  ];
+  const other = (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
+  if (other.length) facts.push([e.kind === "web" ? "Native build" : "Web build",
+    other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name })])]);
+  main.append(el("dl", { class: "facts" }, facts.filter(([, v]) => v).map(([k, v]) => [el("dt", { text: k }), el("dd", {}, v)])));
+  main.append(el("h2", { text: "Screenshots" }),
+    el("p", { class: "muted", text: "1280×800, taken off-screen with the session's own clicks (SPEC §9)." }), shots(e));
+
+  // A few headline numbers; results.html has all of them.
+  const r = data.results || {};
+  const key = e.results || e.id;
+  const rows = [];
+  const add = (label, stat) => { const f = fmt(stat); if (f) rows.push(el("tr", {}, el("th", { scope: "row", text: label }), el("td", { class: "num" }, f.text, f.range ? el("span", { class: "range" }, ` (${f.range})`) : null))); };
+  if (e.kind === "web") {
+    for (const b of ["chromium", "firefox"]) {
+      const w = r.web?.[key]?.[b];
+      if (!w) continue;
+      add(`${b}: first contentful paint (ms)`, w.fcp_ms);
+      add(`${b}: first answering frame (ms)`, w.first_answering_frame_ms);
+      add(`${b}: startup transfer (KiB)`, w.startup_transfer_kib);
+      add(`${b}: idle CPU, browser (%)`, w.idle_cpu_percent_browser_tree);
+      add(`${b}: memory after session, browser PSS (MiB)`, w.pss_after_session_mib_browser_tree);
+    }
+  } else {
+    for (const [label, part] of [["software", r.native], ["GPU", r.native_gpu]]) {
+      const s = part?.runtimes?.[key]?.session;
+      if (!s) continue;
+      add(`${label}: first answering frame (ms)`, s.first_answering_frame_ms);
+      add(`${label}: idle CPU (%)`, s.idle_cpu_percent);
+      add(`${label}: PSS after session (MiB)`, s.pss_after_session_mib);
+      add(`${label}: session CPU (ms)`, s.session_cpu_ms);
+      add(`${label}: scroll frame p95 (ms)`, part.runtimes[key].scroll?.frame_p95_ms);
+    }
+  }
+  if (rows.length) main.append(el("h2", { text: "Headline numbers" }),
+    el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, rows))),
+    el("p", {}, "Median (min–max) over the runs. ", el("a", { href: "results.html", text: "All results" }), "."));
+})();
+</script>
+</body>
+</html>
