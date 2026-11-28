@@ -110,9 +110,12 @@ for (const name of names) {
     await click(0.0859, 0.955);
     await save("settings-light");
     // The dialog's Close button, where the session clicks it unless an entry put it elsewhere
-    // (Declare's is right of that point): then the button itself, found by its name.
+    // (Declare's is right of that point): then the button itself, found by its name, or, on a
+    // canvas where it has no name, at the entry's close_at.
+    const entry = entries.find((e) => e.id === name) ?? {};
     const close = page.getByRole("button", { name: /^close$/i });
-    if (await close.count() === 1 && !(await hits(close, 0.6406, 0.685))) await close.click();
+    if (entry.close_at) await page.mouse.click(entry.close_at[0] * W, entry.close_at[1] * H);
+    else if (await close.count() === 1 && !(await hits(close, 0.6406, 0.685))) await close.click();
     else await page.mouse.click(0.6406 * W, 0.685 * H);
     await sleep(300);
     await still(page);
