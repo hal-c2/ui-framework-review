@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inbox</title>
+    <link rel="stylesheet" href="./style-85216df82d72ee97.css" data-integrity="none"/>
+    
+    
+<script type="module">
+import init, * as bindings from './inbox-sycamore-81443047a3d70fa4.js';
+
+const wasm = await init({ module_or_path: './inbox-sycamore-7691e258c86827e1_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <link rel="modulepreload" href="./inbox-sycamore-81443047a3d70fa4.js" crossorigin="anonymous"><link rel="preload" href="./inbox-sycamore-7691e258c86827e1_bg.wasm" crossorigin="anonymous" as="fetch" type="application/wasm"></head>
+  <body></body>
+</html>

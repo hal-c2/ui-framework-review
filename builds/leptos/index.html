@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inbox</title>
+    <link rel="stylesheet" href="./main-60886fc8f3bf110a.css" data-integrity="none"/>
+    
+    
+<script type="module">
+import init, * as bindings from './inbox-a0199a3ad835428.js';
+
+const wasm = await init({ module_or_path: './inbox-3aebe7e6164a0615_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <link rel="modulepreload" href="./inbox-a0199a3ad835428.js" crossorigin="anonymous"><link rel="preload" href="./inbox-3aebe7e6164a0615_bg.wasm" crossorigin="anonymous" as="fetch" type="application/wasm"></head>
+  <body></body>
+</html>
