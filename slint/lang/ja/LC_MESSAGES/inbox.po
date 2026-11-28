@@ -1,0 +1,204 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgctxt "Inbox"
+msgid "Inbox"
+msgstr "受信トレイ"
+
+msgctxt "Inbox"
+msgid "Assigned to me"
+msgstr "自分の担当"
+
+msgctxt "Inbox"
+msgid "Starred"
+msgstr "スター付き"
+
+msgctxt "Inbox"
+msgid "Closed"
+msgstr "クローズ済み"
+
+msgctxt "Inbox"
+msgid "Labels"
+msgstr "ラベル"
+
+msgctxt "Inbox"
+msgid "Search issues"
+msgstr "課題を検索"
+
+msgctxt "Inbox"
+msgid "Updated"
+msgstr "更新日"
+
+msgctxt "Inbox"
+msgid "Created"
+msgstr "作成日"
+
+msgctxt "Inbox"
+msgid "Priority"
+msgstr "優先度"
+
+msgctxt "Inbox"
+msgid "Title"
+msgstr "タイトル"
+
+msgctxt "Inbox"
+msgid "Sort"
+msgstr "並べ替え"
+
+msgctxt "Inbox"
+msgid "New issue"
+msgstr "新しい課題"
+
+msgctxt "Inbox"
+msgid "No issues match"
+msgstr "一致する課題はありません"
+
+msgctxt "Inbox"
+msgid "Select an issue"
+msgstr "課題を選択してください"
+
+msgctxt "Inbox"
+msgid "Conversation"
+msgstr "会話"
+
+msgctxt "Inbox"
+msgid "Edit"
+msgstr "編集"
+
+msgctxt "Inbox"
+msgid "Insights"
+msgstr "分析"
+
+msgctxt "Inbox"
+msgid "Open"
+msgstr "オープン"
+
+msgctxt "Inbox"
+msgid "Close issue"
+msgstr "課題をクローズ"
+
+msgctxt "Inbox"
+msgid "Reopen"
+msgstr "再オープン"
+
+msgctxt "Inbox"
+msgid "Tags"
+msgstr "タグ"
+
+msgctxt "Inbox"
+msgid "Assignee"
+msgstr "担当者"
+
+msgctxt "Inbox"
+msgid "Description"
+msgstr "説明"
+
+msgctxt "Inbox"
+msgid "Urgent"
+msgstr "緊急"
+
+msgctxt "Inbox"
+msgid "High"
+msgstr "高"
+
+msgctxt "Inbox"
+msgid "Normal"
+msgstr "中"
+
+msgctxt "Inbox"
+msgid "Low"
+msgstr "低"
+
+msgctxt "Inbox"
+msgid "Nobody"
+msgstr "未割り当て"
+
+msgctxt "Inbox"
+msgid "Save"
+msgstr "保存"
+
+msgctxt "Inbox"
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgctxt "Inbox"
+msgid "Title is required"
+msgstr "タイトルは必須です"
+
+msgctxt "Inbox"
+msgid "At most 120 characters"
+msgstr "120 文字以内で入力してください"
+
+msgctxt "Inbox"
+msgid "Tags are lowercase words"
+msgstr "タグは半角小文字の単語にしてください"
+
+msgctxt "Inbox"
+msgid "At most 6 tags"
+msgstr "タグは 6 個までです"
+
+msgctxt "Inbox"
+msgid "At most 10 000 characters"
+msgstr "10,000 文字以内で入力してください"
+
+msgctxt "Inbox"
+msgid "Settings"
+msgstr "設定"
+
+msgctxt "Inbox"
+msgid "Language"
+msgstr "言語"
+
+msgctxt "Inbox"
+msgid "Theme"
+msgstr "テーマ"
+
+msgctxt "Inbox"
+msgid "Light"
+msgstr "ライト"
+
+msgctxt "Inbox"
+msgid "Dark"
+msgstr "ダーク"
+
+msgctxt "Inbox"
+msgid "System"
+msgstr "システム"
+
+msgctxt "Inbox"
+msgid "Reduce motion"
+msgstr "動きを減らす"
+
+msgctxt "Inbox"
+msgid "Close"
+msgstr "閉じる"
+
+msgctxt "Inbox"
+msgid "Created per week"
+msgstr "週ごとの作成数"
+
+msgctxt "Fmt"
+msgid "just now"
+msgstr "たった今"
+
+msgctxt "Fmt"
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "{n} 時間前"
+
+msgctxt "Fmt"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "{n} 日前"
+
+msgctxt "Fmt"
+msgid "{0} issue"
+msgid_plural "{0} issues"
+msgstr[0] "{0} 件"
+
+msgctxt "week label"
+msgid "{0}/{1}"
+msgstr "{0}月{1}日"

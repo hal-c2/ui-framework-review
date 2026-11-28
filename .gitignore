@@ -1,0 +1,24 @@
+# build output
+target/
+node_modules/
+build/
+build-clean/
+dist/
+pkg/
+.dart_tool/
+.gradle/
+ephemeral/
+# the fixture copies bin/data.sh puts next to each app
+/ljos/data/
+/ljos-web/app/data/
+/declare/app/data/
+/*/data/
+/*/public/data/
+# Declare's compiler, cloned by declare/build.sh
+/declare/upstream/
+# what the harness writes
+/results/
+/harness/native/cua/
+/harness/native/cua-gpu/
+__pycache__/
+*.log

@@ -1,0 +1,20 @@
+{
+ "egui": {
+  "command": [
+   "env",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "INBOX_DATA={repo}/fixture",
+   "{target:egui}/release/inbox-egui"
+  ],
+  "note": "egui/eframe 0.37.0 (wgpu), opt 3 thin LTO, native Wayland, NVIDIA's Vulkan driver left out"
+ },
+ "iced": {
+  "command": [
+   "env",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "INBOX_DATA={repo}/fixture",
+   "{target:iced}/release/inbox-iced"
+  ],
+  "note": "Iced 0.14.0 (wgpu, tiny-skia fallback), opt 3 thin LTO, native Wayland, NVIDIA's Vulkan driver left out"
+ }
+}

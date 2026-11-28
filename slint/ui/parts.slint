@@ -1,0 +1,195 @@
+import { Theme, Motion, Fmt, RowData } from "theme.slint";
+
+export component Avatar inherits Rectangle {
+    in property <image> source;
+    in property <length> diameter: 32px;
+    width: diameter;
+    height: diameter;
+    border-radius: diameter / 2;
+    clip: true;
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.source;
+        image-fit: cover;
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    height: 20px;
+    width: label.preferred-width + 16px;
+    border-radius: 10px;
+    background: Theme.chip;
+    label := Text {
+        x: 8px;
+        text: root.text;
+        color: Theme.chip-fg;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+}
+
+export component Icon inherits Image {
+    in property <color> tint: Theme.muted;
+    colorize: tint;
+    width: 18px;
+    height: 18px;
+}
+
+// A row of the sidebar: a focusable, clickable item that is part of the tab order.
+export component NavRow inherits FocusScope {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    in property <length> row-height: 40px;
+    callback activated();
+    height: row-height;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.active;
+    accessible-action-default => { root.activated(); }
+    key-pressed(event) => {
+        if (event.text == Key.Return || event.text == " ") {
+            root.activated();
+            return accept;
+        }
+        return reject;
+    }
+    Rectangle {
+        x: 8px;
+        width: parent.width - 16px;
+        border-radius: 6px;
+        background: root.active ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        Icon {
+            x: 12px;
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            tint: root.active ? Theme.text : Theme.muted;
+        }
+        Text {
+            x: 40px;
+            width: parent.width - 48px;
+            height: parent.height;
+            text: root.label;
+            color: Theme.text;
+            font-size: 14px;
+            font-weight: root.active ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    area := TouchArea {
+        clicked => {
+            root.focus();
+            root.activated();
+        }
+    }
+}
+
+export component IssueRow inherits Rectangle {
+    in property <RowData> data;
+    in property <bool> selected;
+    in property <int> index;
+    in property <int> total;
+    callback clicked();
+    height: 64px;
+
+    // For screen readers: a list item named by the title, "n of N", selected or not.
+    accessible-role: list-item;
+    accessible-label: root.data.title;
+    accessible-description: root.data.key;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.selected;
+    accessible-item-index: root.index;
+    accessible-item-count: root.total;
+    accessible-action-default => { root.clicked(); }
+
+    // The row's body moves and fades on its own, inside the fixed 64 px slot the
+    // ListView gives it: ListView needs equal row heights to virtualise.
+    body := Rectangle {
+        background: root.selected ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+
+        states [
+            fading when root.data.fading: {
+                opacity: 0;
+                in { animate opacity { duration: 200ms; easing: ease-out; } }
+            }
+            fresh when root.data.fresh: {
+                opacity: 0;
+                in { animate opacity { duration: 0ms; } }
+                out { animate opacity { duration: 200ms; easing: ease-out; } }
+            }
+            displaced when Motion.slide-pre && root.index >= Motion.slide-from: {
+                y: Motion.slide-dy;
+                in { animate y { duration: 0ms; } }
+                out { animate y { duration: Motion.move-ms; easing: ease-out; } }
+            }
+        ]
+
+        Rectangle {
+            x: 0px;
+            y: 10px;
+            width: 3px;
+            height: parent.height - 20px;
+            background: Theme.prio(root.data.priority);
+        }
+        Avatar {
+            x: 16px;
+            y: 16px;
+            source: root.data.avatar;
+        }
+        Text {
+            x: 60px;
+            y: 8px;
+            width: 360px;
+            text: root.data.title;
+            color: Theme.text;
+            font-size: 15px;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            x: 60px;
+            y: 34px;
+            height: 22px;
+            width: 380px;
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: root.data.key + " · " + root.data.author + " · " + Fmt.ago(root.data.rel-kind, root.data.rel-n);
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+            if root.data.tag0 != "": Chip { text: root.data.tag0; }
+            if root.data.tag1 != "": Chip { text: root.data.tag1; }
+            if root.data.tag2 != "": Chip { text: root.data.tag2; }
+        }
+        if root.data.starred: Image {
+            x: parent.width - 56px;
+            y: 12px;
+            width: 14px;
+            height: 14px;
+            source: @image-url("icons/star.svg");
+            colorize: Theme.star;
+        }
+        Text {
+            x: parent.width - 60px;
+            y: 34px;
+            width: 44px;
+            text: root.data.comments;
+            horizontal-alignment: right;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+            height: 22px;
+        }
+    }
+
+    area := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}

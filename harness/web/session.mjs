@@ -1,0 +1,257 @@
+// The inbox session of SPEC §9 in a browser, measured the way `ljos bench`
+// measures it natively, as far as a browser allows.
+//
+//   node session.mjs --url http://127.0.0.1:8700/ --browser chromium|firefox
+//        [--repeat 3] [--session ../session.json] [--out report.json] [--name solid]
+//
+// Per repeat, two fresh browsers: one for startup alone (so the probe click
+// that finds the first answering frame does not change what the session
+// sees), and one for the session.
+//
+// - first contentful paint: the page's own paint entry, from navigation start.
+// - first answering frame: from navigation start to the first frame painted
+//   after a probe click on list row 0 changed the document; clicked every
+//   50 ms from the first paint until one does. This is "the data is in and the
+//   app answers", the web's nearest to the bench's resize answer.
+// - a step's lag: from its first input event's timestamp to the first
+//   animation frame after a document change; its settle: to the last such
+//   frame before 500 ms without change, or the next step. Changes are seen by
+//   a MutationObserver and the input and scroll events (a field's echo and a
+//   scroll change no node), so CSS-only motion counts in frames, not in lag.
+// - frames: requestAnimationFrame intervals while a step runs; the loop is
+//   stopped for the idle step, so it costs nothing there.
+// - idle CPU and memory: the whole browser's process tree, from /proc, over
+//   the last 8 s of the 10 s idle step; PSS summed from smaps_rollup.
+// - transfer: the encoded body bytes of every response (gzip from server.mjs).
+import { chromium, firefox } from "playwright";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => {
+  if (x.startsWith("--")) a.push([x.slice(2), all[i + 1] && !all[i + 1].startsWith("--") ? all[i + 1] : true]);
+  return a;
+}, []));
+const url = args.url;
+if (!url) throw new Error("--url is required");
+const browserName = args.browser || "chromium";
+const repeat = Number(args.repeat || 3);
+const session = JSON.parse(fs.readFileSync(args.session || path.join(here, "..", "session.json"), "utf8"));
+const W = 1280, H = 800;
+const engine = { chromium, firefox }[browserName];
+
+const keyName = (k) => k.replace(/^Ctrl\+/, "Control+").replace(/^Return$/, "Enter")
+  .replace(/^BackSpace$/, "Backspace").replace(/^Down$/, "ArrowDown").replace(/^Up$/, "ArrowUp");
+
+const probe = () => {
+  const f = (window.__f = { muts: 0, seen: 0, changes: [], frames: [], inputs: [], armed: false });
+  new MutationObserver(() => { f.muts++; }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  for (const type of ["pointerdown", "keydown"]) {
+    addEventListener(type, (e) => f.inputs.push(e.timeStamp), true);
+  }
+  // A field's typed text and a scroll are painted without a change to the
+  // document; the frame after them is their answer too.
+  for (const type of ["input", "scroll"]) {
+    addEventListener(type, () => { f.muts++; }, true);
+  }
+  const tick = (t) => {
+    f.frames.push(t);
+    // A frame's own time is when it began, which can be before the input
+    // it answers; a change is stamped when its frame's callbacks run.
+    if (f.muts !== f.seen) { f.changes.push(performance.now()); f.seen = f.muts; }
+    if (f.armed) requestAnimationFrame(tick);
+  };
+  window.__arm = (on) => {
+    const was = f.armed;
+    f.armed = on;
+    if (on && !was) requestAnimationFrame(tick);
+  };
+  window.__arm(true);
+};
+
+function tree(root) {
+  const kids = new Map();
+  for (const d of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      const stat = fs.readFileSync(`/proc/${d}/stat`, "utf8");
+      const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
+      if (!kids.has(ppid)) kids.set(ppid, []);
+      kids.get(ppid).push(Number(d));
+    } catch { /* gone */ }
+  }
+  const out = [root];
+  for (let i = 0; i < out.length; i++) out.push(...(kids.get(out[i]) || []));
+  return out;
+}
+function cpuTicks(pids) {
+  let t = 0;
+  for (const p of pids) {
+    try {
+      const s = fs.readFileSync(`/proc/${p}/stat`, "utf8");
+      const f = s.slice(s.lastIndexOf(")") + 2).split(" ");
+      t += Number(f[11]) + Number(f[12]);
+    } catch { /* gone */ }
+  }
+  return t;
+}
+function memory(pids) {
+  let pss = 0, rss = 0;
+  for (const p of pids) {
+    try {
+      const s = fs.readFileSync(`/proc/${p}/smaps_rollup`, "utf8");
+      pss += Number(/^Pss:\s+(\d+)/m.exec(s)?.[1] || 0);
+      rss += Number(/^Rss:\s+(\d+)/m.exec(s)?.[1] || 0);
+    } catch { /* gone */ }
+  }
+  return { pss_kib: pss, rss_kib: rss };
+}
+const HZ = 100;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pct = (xs, p) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+
+async function open() {
+  const browser = await engine.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "en-US", reducedMotion: "no-preference", colorScheme: "light" });
+  await context.addInitScript(probe);
+  const page = await context.newPage();
+  let transfer = 0, requests = 0;
+  page.on("requestfinished", async (req) => {
+    try { const s = await req.sizes(); transfer += s.responseBodySize + s.responseHeadersSize; requests++; } catch { /* */ }
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  return { browser, page, errors, sizes: () => ({ transfer, requests }) };
+}
+
+async function startup() {
+  const { browser, page, errors, sizes } = await open();
+  await page.goto(url, { waitUntil: "commit" });
+  const fcp = await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime, null, { timeout: 30000, polling: 10 })
+    .then((h) => h.jsonValue()).catch(() => null);
+  let ready = null;
+  for (let i = 0; i < 600 && ready == null; i++) {
+    const before = await page.evaluate(() => window.__f.changes.length);
+    await page.mouse.click(0.3594 * W, 0.15 * H);
+    await sleep(50);
+    ready = await page.evaluate((n) => {
+      const f = window.__f, at = f.inputs[f.inputs.length - 1];
+      const c = f.changes.slice(n).find((t) => t >= at);
+      return c ?? null;
+    }, before);
+  }
+  await page.waitForLoadState("load").catch(() => {});
+  await sleep(500);
+  const out = { fcp_ms: fcp, input_ready_ms: ready, ...sizes(), errors };
+  await browser.close();
+  return out;
+}
+
+async function run() {
+  const { browser, page, errors, sizes } = await open();
+  await page.goto(url, { waitUntil: "load" });
+  // The browser is this script's child; the script itself is left out.
+  const pids = () => tree(process.pid).slice(1);
+  const marks = [];
+  let idle = null;
+  for (const step of session) {
+    const t = await page.evaluate(() => performance.now());
+    if (step.name) marks.push({ name: step.name, at: t });
+    if (step.name === "idle") {
+      await page.evaluate(() => window.__arm(false));
+      await sleep(2000);
+      const p = pids(), c0 = cpuTicks(p), w0 = Date.now();
+      await sleep(Math.max(0, (step.wait || 10000) - 2000));
+      const p2 = pids();
+      idle = { cpu_percent: ((cpuTicks(p2) - c0) / HZ) / ((Date.now() - w0) / 1000) * 100, ...memory(p2), processes: p2.length };
+      continue;
+    }
+    if (step.click) await page.mouse.click(step.click[0] * W, step.click[1] * H);
+    if (step.key) {
+      for (let i = 0; i < (step.repeat || 1); i++) {
+        await page.keyboard.press(keyName(step.key));
+        if (step.every && i + 1 < (step.repeat || 1)) await sleep(step.every);
+      }
+    }
+    if (step.type) await page.keyboard.type(step.type, { delay: 80 });
+    if (step.wait) await sleep(step.wait);
+    // The next step starts after the bench's own gap between inputs.
+    if (!step.wait) await sleep(step.type ? 600 : 250);
+  }
+  const end = await page.evaluate(() => performance.now());
+  const f = await page.evaluate(() => ({ changes: window.__f.changes, frames: window.__f.frames, inputs: window.__f.inputs }));
+  const steps = marks.filter((m) => m.name !== "idle").map((m, i, all) => {
+    const until = all[i + 1]?.at ?? end;
+    const input = f.inputs.find((t) => t >= m.at && t < until) ?? m.at;
+    const changes = f.changes.filter((t) => t >= input && t < until);
+    let settle = changes[0];
+    for (const c of changes) { if (c - settle >= 500) break; settle = c; }
+    const frames = f.frames.filter((t) => t >= m.at && t < until);
+    const gaps = frames.slice(1).map((t, j) => t - frames[j]);
+    return {
+      name: m.name,
+      lag_ms: changes.length ? changes[0] - input : null,
+      settle_ms: changes.length ? settle - input : null,
+      p95_ms: pct(gaps, 0.95), max_ms: gaps.length ? Math.max(...gaps) : null,
+      long: gaps.filter((g) => g > 50).length, frames: frames.length,
+    };
+  });
+  const a11y = await page.locator("body").ariaSnapshot().catch((e) => `(no snapshot: ${e})`);
+  const out = { steps, idle, ...sizes(), errors, a11y_rows: (a11y.match(/^\s*- (option|row|listitem|treeitem)\b/gm) || []).length };
+  await browser.close();
+  return out;
+}
+
+// SPEC §9's separate wheel run, as the bench's `scroll` gesture does it
+// natively: 10 notches down and 10 up, 50 ms apart, over the list's centre,
+// in a fresh browser. A notch is the browser's own wheel event (deltaY 100,
+// pixel mode); the distance it scrolled the list is recorded beside the
+// frame times, as toolkits disagree on it.
+async function wheel() {
+  const { browser, page, errors } = await open();
+  await page.goto(url, { waitUntil: "load" });
+  await sleep(1500);
+  const x = 0.36 * W, y = 0.5 * H;
+  await page.mouse.move(x, y);
+  const offset = () => page.evaluate(([x, y]) => {
+    for (let e = document.elementFromPoint(x, y); e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(s.overflowY)) return e.scrollTop;
+    }
+    return document.scrollingElement ? document.scrollingElement.scrollTop : null;
+  }, [x, y]);
+  const top0 = await offset();
+  const t0 = await page.evaluate(() => performance.now());
+  for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 100); await sleep(50); }
+  await sleep(300);
+  const top1 = await offset();
+  for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, -100); await sleep(50); }
+  await sleep(500);
+  const t1 = await page.evaluate(() => performance.now());
+  const frames = (await page.evaluate(() => window.__f.frames)).filter((t) => t >= t0 && t <= t1);
+  const gaps = frames.slice(1).map((t, j) => t - frames[j]);
+  const out = {
+    frames: frames.length, p50_ms: pct(gaps, 0.5), p95_ms: pct(gaps, 0.95), p99_ms: pct(gaps, 0.99),
+    max_ms: gaps.length ? Math.max(...gaps) : null, long: gaps.filter((g) => g > 50).length,
+    px_per_notch: top0 != null && top1 != null ? (top1 - top0) / 10 : null, errors,
+  };
+  await browser.close();
+  return out;
+}
+
+const report = { name: args.name || url, browser: browserName, version: null, url, repeat, startups: [], runs: [], wheels: [] };
+for (let r = 0; r < repeat; r++) {
+  report.startups.push(await startup());
+  report.runs.push(await run());
+  report.wheels.push(await wheel());
+  console.error(`${report.name} ${browserName} #${r}: fcp ${report.startups.at(-1).fcp_ms?.toFixed(0)} ms, answers ${report.startups.at(-1).input_ready_ms?.toFixed(0)} ms, idle ${report.runs.at(-1).idle?.cpu_percent?.toFixed(2)} %, wheel p95 ${report.wheels.at(-1).p95_ms?.toFixed(1)} ms, ${report.wheels.at(-1).px_per_notch} px/notch`);
+}
+{
+  const b = await engine.launch({ headless: true });
+  report.version = b.version();
+  await b.close();
+}
+const text = JSON.stringify(report, null, 1);
+if (args.out) fs.writeFileSync(args.out, text); else console.log(text);

@@ -1,0 +1,78 @@
+{
+ "qtquick": {
+  "command": [
+   "env",
+   "-u",
+   "QT_IM_MODULE",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "QT_QPA_PLATFORM=wayland",
+   "{repo}/qt/build/inbox",
+   "{repo}/fixture"
+  ],
+  "note": "Qt 6.12.0 Quick + Controls (Basic), C++ host, qmlcachegen AOT, CMake Release, system Qt shared libs, native Wayland; NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ },
+ "slint": {
+  "command": [
+   "env",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "{target:slint}/release/inbox",
+   "{repo}/fixture"
+  ],
+  "note": "Slint 1.19.1, winit + femtovg, fluent style, opt 3 thin LTO, native Wayland; NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ },
+ "egui": {
+  "command": [
+   "env",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "INBOX_DATA={repo}/fixture",
+   "{target:egui}/release/inbox-egui"
+  ],
+  "note": "egui/eframe 0.37.0 (wgpu), opt 3 thin LTO, native Wayland; NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ },
+ "iced": {
+  "command": [
+   "env",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "INBOX_DATA={repo}/fixture",
+   "{target:iced}/release/inbox-iced"
+  ],
+  "note": "Iced 0.14.0 (wgpu, tiny-skia fallback), opt 3 thin LTO, native Wayland; NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ },
+ "gpui": {
+  "command": [
+   "env",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "{target:gpui}/release/inbox-gpui",
+   "{repo}/fixture"
+  ],
+  "note": "gpui-pre 0.3.14 via gpui-kit 0.11.0 + gpui-component 0.11.0 (Vulkan on llvmpipe), opt 3 thin LTO, native Wayland; NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ },
+ "flutter": {
+  "command": [
+   "env",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "GDK_BACKEND=wayland",
+   "GDK_SCALE=1",
+   "INBOX_DATA={repo}/fixture",
+   "{repo}/flutter/build/linux/x64/release/bundle/inbox"
+  ],
+  "note": "Flutter desktop (GTK embedder, Impeller on GLES), release AOT, native Wayland; NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ },
+ "gpui-x11": {
+  "command": [
+   "env",
+   "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+   "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
+   "{repo}/harness/native/x11.sh",
+   "{target:gpui}/release/inbox-gpui",
+   "{repo}/fixture"
+  ],
+  "note": "gpui-pre 0.3.14 via gpui-kit 0.11.0 + gpui-component 0.11.0 (Vulkan on llvmpipe), opt 3 thin LTO, X11 client of the sandbox's XWayland (its Wayland backend panics under the bench's virtual keyboard); NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
+ }
+}

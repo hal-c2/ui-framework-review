@@ -1,0 +1,506 @@
+/*
+# Inbox
+
+An issue inbox in Declare: 10 000 records, one virtualised list, a detail pane
+with three tabs, an edit form that refuses bad input, a settings dialog, English
+and Japanese. The layout is pinned in logical pixels (1280 x 800), as the
+comparison's spec asks.
+
+The shape follows the framework's own: `issues` holds the records, `shown` is a
+Dataset derived from them and from the view facts (filter, query, sort,
+language), and every view is a constraint over those.
+*/
+
+script [ "inbox-data.ts" ]
+
+schema Issue [ id: number, key: string, title: string, author: string, avatar: string,
+    assignee: string, status: "open" | "closed", priority: number, tags[]: string,
+    starred: boolean, comments: number, created: string, updated: string, body: string ]
+
+// ── the records ───────────────────────────────────────────────────────────
+
+class Issues extends DataSource [ url = { app.hostProvided("base", "") + "data/issues.json" }, autoFetch = true,
+    schema = [ issues[]: Issue ],
+
+    all() -> Issue[] { return this.read(["issues"]) ?? [] },
+    indexOf(id: number) -> number { return this.all().findIndex((it) => it.id == id) },
+    nextId() -> number { return this.all().reduce((m, it) => Math.max(m, it.id), 0) + 1 },
+
+    add(it: Issue) { this.insert(["issues"], 0, ({ ...it })) },
+
+    save(id: number, title: string, tags: string[], body: string, priority: number, assignee: string) {
+        const i = this.indexOf(id)
+        if (i < 0) return
+        this.set(["issues", i, "title"], title)
+        this.set(["issues", i, "tags"], tags)
+        this.set(["issues", i, "body"], body)
+        this.set(["issues", i, "priority"], priority)
+        this.set(["issues", i, "assignee"], assignee)
+        this.set(["issues", i, "updated"], NOW_ISO)
+        },
+
+    setStatus(id: number, status: string) {
+        const i = this.indexOf(id)
+        if (i >= 0) this.set(["issues", i, "status"], status)
+        }
+    ]
+
+
+// ── small pieces ──────────────────────────────────────────────────────────
+
+theme InboxTokens [
+    urgent = #D6336C, high = #E8590C, normal = #5C7CFA, low = #868E96,
+    star = #F59F00, onFill = #FFFFFF
+    ]
+
+class Dot [ width = 10, height = 10, cornerRadius = 5, p: number = 2,
+    fill = { p == 0 ? provided("theme").urgent : p == 1 ? provided("theme").high : p == 2 ? provided("theme").normal : provided("theme").low }
+    ]
+
+class Chip [ height = 18, cornerRadius = 9, padding = [0, 8, 0, 8], t: string = "",
+    fill = { provided("theme").control },
+    layout: SimpleLayout [ axis = x, align = center ],
+    cap: Text [ fontSize = 10.5, wrap = false, textColor = { provided("theme").textMuted }, text = { t } ]
+    ]
+
+class Pill [ height = 20, cornerRadius = 10, padding = [0, 10, 0, 10], open: boolean = true,
+    fill = { open ? 0x2F9E44 : 0x868E96 },
+    layout: SimpleLayout [ axis = x, align = center ],
+    cap: Text [ fontSize = 11, fontWeight = semibold, wrap = false, textColor = #FFFFFF,
+        text = { tr(app.lang, open ? "status.open" : "status.closed") } ]
+    ]
+
+// a sidebar row: one filter, the active one highlighted
+
+class NavRow extends Control [ width = 220, height = 40, padding = [0, 0, 0, 20],
+    fid: string = "", label: string = "",
+    accessibilityRole = toggle,
+    accessibilityPressed = { app.filter == fid },
+    fill = { app.filter == fid ? provided("theme").controlSelected : hovered ? provided("theme").control : null },
+    layout: SimpleLayout [ axis = x, align = center ],
+    cap: Text [ fontSize = 13.5, wrap = false, fontWeight = { app.filter == classroot.fid ? "semibold" : "normal" },
+        text = { classroot.label } ],
+    press() { app.setFilter(fid) }
+    ]
+
+
+// ── the list row ──────────────────────────────────────────────────────────
+//
+// 64 px tall. An inserted or removed row scales its height and opacity by the
+// app's one insert spring / one remove spring, so there is a spring per
+// motion, not one per row.
+
+class IssueRow extends TableRow [ width = 100%,
+    height = { 64 * app.heightScale(:id) },
+    opacity = { app.fade(:id) },
+    clip = true,
+    accessibilityLabel = { :title ?? "" },
+    fill = { selected ? provided("theme").controlSelected : hovered ? provided("theme").surface : null },
+
+    avatar: Image [ x = 12, y = 16, width = 32, height = 32, cornerRadius = 16, clip = true,
+        accessibilityRole = none, source = { app.hostProvided("base", "") + "data/" + (:avatar ?? "avatars/00.png") } ],
+    title: Text [ x = 56, y = 10, width = 270, fontSize = 14, fontWeight = semibold, wrap = false, maxLines = 1,
+        text = { :title ?? "" } ],
+    meta: Text [ x = 56, y = 34, width = 270, fontSize = 11.5, wrap = false, maxLines = 1,
+        textColor = { provided("theme").textMuted },
+        text = { (:key ?? "") + " · " + (:author ?? "") + " · " + ago(app.lang, :created ?? "") } ],
+    prio: Dot [ x = 340, y = 14, p = { :priority ?? 2 } ],
+    tags: View [ x = 358, y = 11, height = 18,
+        layout: SimpleLayout [ axis = x, spacing = 4, align = center ],
+        Chip [ datapath = :tags[0:3][], t = :@ ]
+        ],
+    star: Text [ x = 340, y = 38, fontSize = 13, wrap = false, textColor = { provided("theme").star },
+        visible = { :starred == true }, text = "★" ],
+    cmts: Text [ x = 440, y = 38, width = 28, textAlign = right, fontSize = 11.5, wrap = false,
+        textColor = { provided("theme").textMuted }, text = { "" + (:comments ?? 0) } ],
+    sep: View [ x = 0, y = 63, width = 100%, height = 1, fill = { provided("theme").line } ]
+    ]
+
+
+// ── the application ───────────────────────────────────────────────────────
+
+App [ fill = { provided("theme").background }, textColor = { provided("theme").text }, appName = "Inbox",
+    fontSize = 13,
+
+    // ── appearance and language ───────────────────────────────────────────
+
+    themeMode: "light" | "dark" | "system" = "system",
+    darkUI: boolean = { themeMode == "dark" || (themeMode == "system" && app.systemDark) },
+    theme = { { ...(app.darkUI ? SanFranciscoDark : SanFrancisco), ...InboxTokens } },
+    lang: "en" | "ja" = "en",
+    reduce: boolean = false,
+    onReady() { app.reduce = prefersReduced() },
+
+    // ── the facts of the view ─────────────────────────────────────────────
+
+    issues: Issues [ onLoad() { app.rev = app.rev + 1 } ],
+    rev: number = 0,              // bumped by every write, so the sort cache knows
+    filter: string = "inbox",
+    query: string = "",
+    sortOn: "updated" | "created" | "priority" | "title" = "updated",
+    selId: number = 0,
+    tab: "conversation" | "edit" | "insights" = "conversation",
+    tabDir: number = 1,
+
+    trackChanges = ["filter", "query", "sortOn"],
+    onChange(e: ChangeEvent) { this.list.scrollTo(0) },
+
+    setFilter(f: string) { filter = f },
+
+    tagData: Dataset [ schema = [ tags[]: [ t: string ] ], contents = { { tags: tagsOf(app.issues.all()).map((t) => ({ t: t })) } } ],
+    people: string[] = { peopleOf(app.issues.all()) },
+
+    // the one derived dataset the list renders
+    shown: Dataset [ schema = [ rows[]: Issue, total: number ],
+        contents = { project(app.issues.all(), app.rev, app.filter, app.query, app.sortOn, app.lang, app.remId) } ],
+    shownTotal: number = { app.shown.value?.total ?? 0 },
+    ready: boolean = { app.issues.all().length > 0 },
+
+    selRec: Issue? = { app.selId == 0 ? null : app.issues.all()[app.issues.indexOf(app.selId)] ?? null },
+    // the list's own selection holds records of the projection
+    convData: Dataset [ schema = [ tags[]: [ t: string ], paras[]: [ t: string ] ],
+        contents = { { tags: (app.selRec?.tags ?? []).map((t) => ({ t: t })), paras: (app.selRec?.body ?? "").split("\n\n").map((t) => ({ t: t })) } } ],
+    selRow: Issue? = { app.selId == 0 ? null : (app.shown.value?.rows ?? []).find((r) => r.id == app.selId) ?? null },
+
+    // ── motion: one spring per motion ─────────────────────────────────────
+    //
+    // Each is written to its start and the spring carries it to its target
+    // (a write moves the attribute from where the spring has it).
+
+    insId: number = 0, insT: number = 1,
+    insSpring: Spring [ attribute = insT, to = 1, stiffness = 520, damping = 46 ],
+    remId: number = 0, remT: number = 1, remTarget: number = 1, remNext: number = 0,
+    remSpring: Spring [ attribute = remT, to = { app.remTarget }, stiffness = 520, damping = 46,
+        onStop() { if (app.remId != 0 && app.remT < 0.02) app.finishClose() } ],
+    tabT: number = 1,
+    tabSpring: Spring [ attribute = tabT, to = 1, stiffness = 700, damping = 53 ],
+    selT: number = 1,
+    selSpring: Spring [ attribute = selT, to = 1, stiffness = 900, damping = 60 ],
+
+    // reduced motion takes the movement, never the fade
+    heightScale(id: number) -> number {
+        if (reduce) return 1
+        return id == insId ? insT : id == remId ? remT : 1
+        },
+    fade(id: number) -> number { return id == insId ? insT : id == remId ? remT : 1 },
+
+    // ── verbs ─────────────────────────────────────────────────────────────
+
+    select(rec: Issue?) {
+        const id = rec == null ? 0 : rec.id
+        if (id == selId) return
+        selId = id
+        selT = 0
+        if (tab == "edit") this.seedDraft()
+        },
+
+    setTab(t: string) {
+        if (t == tab) return
+        const order = ["conversation", "edit", "insights"]
+        tabDir = order.indexOf(t) > order.indexOf(tab) ? 1 : -1
+        tab = t as "conversation" | "edit" | "insights"
+        tabT = 0
+        if (t == "edit") this.seedDraft()
+        },
+
+    // ── the edit form's working copy ─────────────────────────────────────
+
+    dTitle: string = "", dTags: string = "", dBody: string = "", dPrio: number = 2, dAssignee: string = "",
+    errTitle: string = { titleError(app.lang, app.dTitle) },
+    errTags: string = { tagsError(app.lang, app.dTags) },
+    errBody: string = { bodyError(app.lang, app.dBody) },
+    valid: boolean = { app.errTitle == "" && app.errTags == "" && app.errBody == "" },
+
+    seedDraft() {
+        const r = this.selRec
+        if (r == null) return
+        dTitle = r.title; dTags = (r.tags ?? []).join(" "); dBody = r.body
+        dPrio = r.priority; dAssignee = r.assignee ?? ""
+        },
+
+    saveDraft() {
+        if (!valid || selId == 0) return
+        issues.save(selId, dTitle.trim(), splitTags(dTags), dBody, dPrio, dAssignee)
+        rev = rev + 1
+        this.setTab("conversation")
+        },
+
+    newIssue() {
+        const id = issues.nextId()
+        issues.add(({ id: id, key: "INB-" + id, title: "Untitled issue", author: ME, avatar: "avatars/00.png",
+            assignee: "", status: "open", priority: 2, tags: [], starred: false, comments: 0,
+            created: NOW_ISO, updated: NOW_ISO, body: "" }))
+        query = ""
+        filter = "inbox"
+        rev = rev + 1
+        insId = id
+        insT = 0
+        selId = id
+        selT = 0
+        this.setTab("edit")
+        this.seedDraft()
+        this.list.scrollTo(0)
+        },
+
+    // closing: the row leaves the view with an animation, then the record is
+    // closed and the selection moves to the next row
+    leavesView(status: string) -> boolean {
+        return filter == "closed" ? status == "open" : filter == "starred" ? false : status == "closed"
+        },
+    toggleStatus() {
+        const r = this.selRec
+        if (r == null) return
+        const to = r.status == "open" ? "closed" : "open"
+        if (!this.leavesView(to)) { issues.setStatus(r.id, to); rev = rev + 1; return }
+        const rows = shown.value?.rows ?? []
+        const i = rows.findIndex((x) => x.id == r.id)
+        remNext = i >= 0 && i + 1 < rows.length ? rows[i + 1].id : (i > 0 ? rows[i - 1].id : 0)
+        remId = r.id
+        remTarget = 0
+        },
+    finishClose() {
+        const id = remId
+        const r = issues.all()[issues.indexOf(id)]
+        issues.setStatus(id, r.status == "open" ? "closed" : "open")
+        remId = 0
+        remT = 1
+        remTarget = 1
+        rev = rev + 1
+        selId = remNext
+        selT = 0
+        },
+
+    // ── menus ─────────────────────────────────────────────────────────────
+
+    sortMenu: Menu [
+        items = { [ ({ id: "updated", label: tr(app.lang, "sort.updated"), group: "sort", checked: app.sortOn == "updated" }),
+                    ({ id: "created", label: tr(app.lang, "sort.created"), group: "sort", checked: app.sortOn == "created" }),
+                    ({ id: "priority", label: tr(app.lang, "sort.priority"), group: "sort", checked: app.sortOn == "priority" }),
+                    ({ id: "title", label: tr(app.lang, "sort.title"), group: "sort", checked: app.sortOn == "title" }) ] },
+        picked(id: string) { app.sortOn = id as "updated" | "created" | "priority" | "title" }
+        ],
+    prioMenu: Menu [
+        items = { [ ({ id: "0", label: tr(app.lang, "priority.0"), checked: app.dPrio == 0 }),
+                    ({ id: "1", label: tr(app.lang, "priority.1"), checked: app.dPrio == 1 }),
+                    ({ id: "2", label: tr(app.lang, "priority.2"), checked: app.dPrio == 2 }),
+                    ({ id: "3", label: tr(app.lang, "priority.3"), checked: app.dPrio == 3 }) ] },
+        picked(id: string) { app.dPrio = parseInt(id) }
+        ],
+    assigneeMenu: Menu [
+        items = { [ ({ id: "", label: tr(app.lang, "nobody"), checked: app.dAssignee == "" }),
+                    ...app.people.map((p) => ({ id: p, label: p, checked: app.dAssignee == p })) ] },
+        picked(id: string) { app.dAssignee = id }
+        ],
+
+    // ── keyboard: Escape in the search field clears it ───────────────────
+
+    // ── the top bar ───────────────────────────────────────────────────────
+
+    top: View [ x = 220, y = 0, width = 1060, height = 56,
+        stroke = { [null, null, Stroke(1, provided("theme").line), null] },
+        search: SearchField [ x = 16, y = 12, width = 400, height = 32,
+            accessibilityLabel = { tr(app.lang, "search.placeholder") },
+            placeholder = { tr(app.lang, "search.placeholder") },
+            value = { app.query },
+            commit(t: string) { app.query = t },
+            onKeyDown(e: KeyEvent) {
+                if (e.key == "Escape") app.query = ""
+                else if (e.key == "ArrowDown") app.firstHit()
+                else super.onKeyDown(e)
+                }
+            ],
+        sort: Button [ x = 452, y = 12, width = 120, height = 32, menu = { app.sortMenu },
+            accessibilityLabel = { tr(app.lang, "sort.label") },
+            label = { tr(app.lang, "sort." + app.sortOn) } ],
+        newBtn: Button [ x = 624, y = 12, width = 120, height = 32, primary = true,
+            label = { tr(app.lang, "new") }, onClick() { app.newIssue() } ],
+        appear: AppearanceSwitch [ x = 1004, y = 14, width = 28, height = 28,
+            accessibilityLabel = { tr(app.lang, "toggleTheme") },
+            dark = { app.darkUI },
+            commit(v: boolean) { app.themeMode = v ? "dark" : "light" } ]
+        ],
+
+    firstHit() {
+        const rows = shown.value?.rows ?? []
+        if (rows.length == 0) return
+        const i = Math.max(0, rows.findIndex((r) => r.id == selId) + 1)
+        const rec = rows[Math.min(i, rows.length - 1)]
+        this.list.commit([rec])
+        Focus.focus(this.list)
+        },
+
+    // ── the sidebar ───────────────────────────────────────────────────────
+
+    side: View [ x = 0, y = 0, width = 220, height = 800,
+        stroke = { [null, Stroke(1, provided("theme").line), null, null] },
+        fill = { provided("theme").surface },
+        brand: Text [ x = 20, y = 18, fontSize = 17, fontWeight = semibold, wrap = false, text = { tr(app.lang, "app.title") } ],
+        nav: View [ x = 0, y = 72, width = 220, height = 656, clip = true, scrolls = y,
+            layout: SimpleLayout [ axis = y ],
+            NavRow [ fid = "inbox", label = { tr(app.lang, "nav.inbox") } ],
+            NavRow [ fid = "assigned", label = { tr(app.lang, "nav.assigned") } ],
+            NavRow [ fid = "starred", label = { tr(app.lang, "nav.starred") } ],
+            NavRow [ fid = "closed", label = { tr(app.lang, "nav.closed") } ],
+            Text [ height = 40, padding = [12, 0, 0, 20], fontSize = 11.5, fontWeight = semibold, wrap = false,
+                textColor = { provided("theme").textMuted }, text = { tr(app.lang, "nav.labels") } ],
+            tagRows: View [ datapath = { app.tagData.value }, width = 220,
+                layout: SimpleLayout [ axis = y ],
+                NavRow [ datapath = :tags[], fid = { "tag:" + :t }, label = { :t } ] ]
+            ],
+        settingsBtn: Button [ x = 20, y = 748, width = 180, height = 32,
+            label = { "⚙  " + tr(app.lang, "settings") }, onClick() { app.dialog.show() } ]
+        ],
+
+    // ── the list ──────────────────────────────────────────────────────────
+
+    listHead: View [ x = 220, y = 56, width = 480, height = 32,
+        stroke = { [null, null, Stroke(1, provided("theme").line), null] },
+        cnt: Text [ x = 16, y = 8, fontSize = 12.5, fontWeight = semibold, wrap = false,
+            text = { countText(app.lang, app.shownTotal) } ],
+        by: Text [ x = 300, y = 9, width = 164, textAlign = right, fontSize = 11.5, wrap = false,
+            textColor = { provided("theme").textMuted }, text = { tr(app.lang, "sort." + app.sortOn) } ]
+        ],
+
+    list: Table [ x = 220, y = 88, width = 480, height = 712,
+        accessibilityLabel = { tr(app.lang, "list") },
+        datapath = { app.shown.value },
+        selects = "single",
+        selectedItem = { app.selRow },
+        commit(sel: array) { app.select(sel != null && sel.length > 0 ? sel[0] : null) },
+        // a "page" is exactly 10 rows
+        onKeyDown(e: KeyEvent) {
+            if (e.key == "PageDown") this.step(Math.max(0, this.activeIndex) + 10, e, 1)
+            else if (e.key == "PageUp") this.step(Math.max(0, this.activeIndex) - 10, e, -1)
+            else super.onKeyDown(e)
+            },
+        IssueRow [ datapath = :rows[], virtualize = true ]
+        ],
+
+    empty: Text [ x = 220, y = 300, width = 480, textAlign = center, fontSize = 15, ignoreLayout = true,
+        textColor = { provided("theme").textMuted },
+        visible = { app.ready && app.shownTotal == 0 }, text = { tr(app.lang, "empty") } ],
+
+    // ── the detail pane ───────────────────────────────────────────────────
+
+    tabs: TabBar [ x = 700, y = 62, width = 480, height = 32,
+        value = { app.tab },
+        items = { [ ({ id: "conversation", label: tr(app.lang, "tab.conversation") }),
+                    ({ id: "edit", label: tr(app.lang, "tab.edit") }),
+                    ({ id: "insights", label: tr(app.lang, "tab.insights") }) ] },
+        commit(v: string) { app.setTab(v) } ],
+
+    none: Text [ x = 700, y = 120, width = 580, textAlign = center, fontSize = 15,
+        textColor = { provided("theme").textMuted },
+        visible = { app.tab != "insights" && app.selRec == null }, text = { tr(app.lang, "select") } ],
+
+    // Conversation
+    conv: View [ x = { 700 + (app.reduce ? 0 : (1 - app.tabT) * 24 * app.tabDir) }, y = 100, width = 580, height = 700,
+        opacity = { app.tabT * app.selT }, clip = true,
+        visible = { app.tab == "conversation" && app.selRec != null },
+        accessibilityRole = tabPanel,
+        title: Text [ x = 20, y = 12, width = 380, fontSize = 20, fontWeight = semibold,
+            text = { app.selRec?.title ?? "" } ],
+        closeBtn: Button [ x = 426, y = 18, width = 140, height = 28,
+            label = { tr(app.lang, app.selRec?.status == "open" ? "action.close" : "action.reopen") },
+            onClick() { app.toggleStatus() } ],
+        avatar: Image [ x = 20, y = 100, width = 48, height = 48, cornerRadius = 24, clip = true,
+            accessibilityRole = none,
+            source = { app.hostProvided("base", "") + "data/" + (app.selRec?.avatar ?? "avatars/00.png") } ],
+        who: Text [ x = 80, y = 98, fontSize = 14, fontWeight = semibold, wrap = false, text = { app.selRec?.author ?? "" } ],
+        when: Text [ x = 80, y = 120, fontSize = 12, wrap = false, textColor = { provided("theme").textMuted },
+            text = { fmtDate(app.lang, app.selRec?.created ?? NOW_ISO) + " · " + ago(app.lang, app.selRec?.created ?? NOW_ISO) } ],
+        pill: Pill [ x = 20, y = 160, open = { app.selRec?.status == "open" } ],
+        assignee: Text [ x = 100, y = 162, fontSize = 12.5, wrap = false,
+            text = { tr(app.lang, "field.assignee") + ": " + ((app.selRec?.assignee ?? "") == "" ? tr(app.lang, "nobody") : (app.selRec?.assignee ?? "")) } ],
+        tags: View [ x = 20, y = 192, height = 18, datapath = { app.convData.value },
+            layout: SimpleLayout [ axis = x, spacing = 6, align = center ],
+            Chip [ datapath = :tags[], t = :t ] ],
+        bodyScroll: View [ x = 20, y = 226, width = 540, height = 470, scrolls = y, clip = true,
+            layout: SimpleLayout [ axis = y, spacing = 12 ],
+            datapath = { app.convData.value },
+            Text [ datapath = :paras[], width = 540, lineHeight = 1.4, fontSize = 14,
+                selectable = true, text = { :t } ] ]
+        ],
+
+    // Edit
+    edit: View [ x = { 700 + (app.reduce ? 0 : (1 - app.tabT) * 24 * app.tabDir) }, y = 100, width = 580, height = 700,
+        opacity = { app.tabT * app.selT },
+        visible = { app.tab == "edit" && app.selRec != null },
+        accessibilityRole = tabPanel,
+        lTitle: Text [ x = 20, y = 18, fontSize = 11.5, wrap = false, textColor = { provided("theme").textMuted }, text = { tr(app.lang, "field.title") } ],
+        count: Text [ x = 440, y = 18, width = 120, textAlign = right, fontSize = 11.5, wrap = false,
+            visible = { app.dTitle.length > 100 },
+            textColor = { app.dTitle.length > 120 ? provided("theme").error : provided("theme").textMuted },
+            text = { app.dTitle.length + "/120" } ],
+        fTitle: TextInput [ x = 20, y = 40, width = 540, height = 40,
+            accessibilityLabel = { tr(app.lang, "field.title") }, accessibilityHint = { app.errTitle },
+            value <-> app.dTitle ],
+        eTitle: Text [ x = 20, y = 84, width = 540, height = 20, fontSize = 12, textColor = { provided("theme").error }, text = { app.errTitle } ],
+        lTags: Text [ x = 20, y = 112, fontSize = 11.5, wrap = false, textColor = { provided("theme").textMuted }, text = { tr(app.lang, "field.tags") } ],
+        fTags: TextInput [ x = 20, y = 132, width = 540, height = 36,
+            accessibilityLabel = { tr(app.lang, "field.tags") }, accessibilityHint = { app.errTags },
+            value <-> app.dTags ],
+        eTags: Text [ x = 20, y = 172, width = 540, height = 20, fontSize = 12, textColor = { provided("theme").error }, text = { app.errTags } ],
+        lBody: Text [ x = 20, y = 196, fontSize = 11.5, wrap = false, textColor = { provided("theme").textMuted }, text = { tr(app.lang, "field.body") } ],
+        fBody: TextInput [ x = 20, y = 200, width = 540, height = 320, multiline = true,
+            accessibilityLabel = { tr(app.lang, "field.body") }, accessibilityHint = { app.errBody },
+            value <-> app.dBody ],
+        eBody: Text [ x = 20, y = 524, width = 540, height = 20, fontSize = 12, textColor = { provided("theme").error }, text = { app.errBody } ],
+        prio: Button [ x = 20, y = 544, width = 130, height = 32, menu = { app.prioMenu },
+            accessibilityLabel = { tr(app.lang, "field.priority") },
+            label = { tr(app.lang, "priority." + app.dPrio) } ],
+        asg: Button [ x = 160, y = 544, width = 190, height = 32, menu = { app.assigneeMenu },
+            accessibilityLabel = { tr(app.lang, "field.assignee") },
+            label = { app.dAssignee == "" ? tr(app.lang, "nobody") : app.dAssignee } ],
+        cancel: Button [ x = 340, y = 544, width = 100, height = 32,
+            label = { tr(app.lang, "cancel") }, onClick() { app.setTab("conversation") } ],
+        save: Button [ x = 476, y = 544, width = 88, height = 32, primary = true, disabled = { !app.valid },
+            label = { tr(app.lang, "save") }, onClick() { app.saveDraft() } ]
+        ],
+
+    // Insights
+    chart: Dataset [ schema = [ bars[]: [ i: number, n: number, h: number, label: string ], counts: string ],
+        contents = { app.tab == "insights" ? chartOf(app.lang, app.shown.value?.rows ?? []) : ({ bars: [], counts: "" }) } ],
+    ins: View [ x = { 700 + (app.reduce ? 0 : (1 - app.tabT) * 24 * app.tabDir) }, y = 100, width = 580, height = 700,
+        opacity = { app.tabT },
+        visible = { app.tab == "insights" },
+        accessibilityRole = tabPanel,
+        h: Text [ x = 20, y = 14, fontSize = 15, fontWeight = semibold, wrap = false, text = { tr(app.lang, "chart.title") } ],
+        base: View [ x = 20, y = 288, width = 540, height = 1, fill = { provided("theme").line } ],
+        bars: View [ x = 20, y = 0, width = 540, height = 320, datapath = { app.chart.value },
+            View [ datapath = :bars[], x = { 8 + :i * 44 }, width = 32, y = { 288 - :h }, height = { :h },
+                fill = { provided("theme").accent }, cornerRadius = 3,
+                accessibilityRole = image, accessibilityLabel = { :label + ": " + :n } ],
+            Text [ datapath = :bars[], x = { 2 + :i * 44 }, width = 44, textAlign = center,
+                y = { 288 - :h - 18 }, fontSize = 11, wrap = false, text = { "" + :n } ],
+            Text [ datapath = :bars[], x = { 2 + :i * 44 }, width = 44, textAlign = center,
+                y = 296, fontSize = 10.5, wrap = false, textColor = { provided("theme").textMuted }, text = { :label } ]
+            ],
+        counts: Text [ x = 20, y = 340, width = 540, fontSize = 13, lineHeight = 1.6, text = { app.chart.value.counts } ]
+        ],
+
+    // ── the settings dialog ──────────────────────────────────────────────
+
+    dialog: Dialog [ title = { tr(app.lang, "settings") },
+        buttons = { [ ({ id: "close", label: tr(app.lang, "close"), default: true, cancel: true }) ] },
+        width = 480, y = 220,
+        scale = { app.reduce ? 1 : 0.96 + 0.04 * this.openT },
+        View [ width = 440, height = 240,
+            lLang: Text [ x = 0, y = 13, fontSize = 12, wrap = false, textColor = { provided("theme").textMuted }, text = { tr(app.lang, "language") } ],
+            langs: RadioGroup [ x = 0, y = 37, value = { app.lang },
+                commit(v: string) { app.lang = v as "en" | "ja" },
+                layout: SimpleLayout [ axis = x, spacing = 20 ],
+                Radio [ choice = "en", label = { tr(app.lang, "english") } ],
+                Radio [ choice = "ja", label = { tr(app.lang, "japanese") } ] ],
+            lTheme: Text [ x = 0, y = 83, fontSize = 12, wrap = false, textColor = { provided("theme").textMuted }, text = { tr(app.lang, "theme") } ],
+            themes: RadioGroup [ x = 0, y = 107, value = { app.themeMode },
+                commit(v: string) { app.themeMode = v as "light" | "dark" | "system" },
+                layout: SimpleLayout [ axis = x, spacing = 20 ],
+                Radio [ choice = "light", label = { tr(app.lang, "light") } ],
+                Radio [ choice = "dark", label = { tr(app.lang, "dark") } ],
+                Radio [ choice = "system", label = { tr(app.lang, "system") } ] ],
+            red: Checkbox [ x = 0, y = 180, label = { tr(app.lang, "reduce") }, checked = { app.reduce },
+                commit(v: boolean) { app.reduce = v } ]
+            ]
+        ]
+    ]
