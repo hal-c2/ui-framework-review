@@ -93,14 +93,17 @@ node harness/web/server.mjs solid/dist 8931   # then open http://127.0.0.1:8931/
 
 - **Native apps.** These are driven by `ljos bench` in a headless sway sandbox started by
   ljos-ui's `scripts/cua-sandbox.sh`. You need a ljos-ui checkout and its `ljos` binary:
-  `export LJOS_UI=<checkout> LJOS=<its ljos binary>`. Then run `harness/native/fair.sh`.
-  `harness/native/apps*.json` hold each app's command; `{repo}` and `{target:<app>}` in them are
-  filled in by `harness/native/apps.py`.
+  `export LJOS_UI=<checkout> LJOS=<its ljos binary>`. Then run `harness/native/like.sh` (every
+  pass, one driver environment for every app). `harness/native/like2.sh` is the same with
+  `LIKE_TAG` added to the reports' names: `harness/chain2.sh` runs the CXX-Qt / Qt Bridge
+  supplement with it (`-qtrust`), `harness/chain3.sh` the `sw-default` rerun (`-r2`).
+  `harness/native/apps-like*.json` hold each app's command; `{repo}` and `{target:<app>}` in them
+  are filled in by `harness/native/apps.py`.
 - **Web apps.** In `harness/web`, run `npm ci`, then `npx playwright install chromium firefox`,
-  then `harness/web/run.sh`.
-- **Tables.** `python3 harness/aggregate.py` turns `results/` into the tables and
-  `RESULTS.json`. `python3 harness/assemble.py` then writes `RESULTS.md` from them and the
-  `RESULTS.*.md` parts.
+  then `harness/web/like.sh`.
+- **Tables.** `python3 harness/aggregate2.py` turns `results/` into `results-tables.md` and
+  `RESULTS.json`; `RESULTS.md` is `RESULTS.head.md`, a "Tables" heading, then those tables. The
+  first round's files, made by `harness/aggregate.py` and `harness/assemble.py`, are in `round-1/`.
 
 The raw per-run reports, logs and screenshots of the published runs are not in this repository.
 Every run's value is in `RESULTS.json`. Some `NOTES.md` files mention screenshots and working
@@ -111,9 +114,10 @@ scripts that the implementers kept for themselves; those are not here either.
 The measurements were taken on one machine:
 
 - AMD Ryzen AI Max+ 395 (32 CPUs, 94 GiB) with its integrated Radeon 8060S, on Linux 7.2.15.
-- It was shared and loaded during the runs, and `RESULTS.md` gives the load average each table
-  saw.
-- The main native tables ran without a GPU, on Mesa's llvmpipe. A second set ran on the GPU.
+- It was shared during the runs, and `RESULTS.md` gives the load average each pass saw; a pass
+  over 15 is marked loaded.
+- The native passes ran on the GPU and, without one, on Mesa's llvmpipe and each toolkit's own
+  software renderer.
 
 Your numbers will differ. Compare the apps on one machine against each other, not against these
 figures.

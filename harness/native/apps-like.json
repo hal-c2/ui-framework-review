@@ -59,5 +59,27 @@
    "{repo}/fixture"
   ],
   "note": "Dioxus 0.7.10 desktop (wry 0.53.5 / tao 0.34.8, system WebKitGTK 2.54.1 + GTK 3.24.52), undecorated 1280x800 window, opt 3 thin LTO strip, native Wayland"
+ },
+ "cxx-qt": {
+  "command": [
+   "env",
+   "-u",
+   "QT_IM_MODULE",
+   "QT_QPA_PLATFORM=wayland",
+   "{target:cxx-qt}/release/inbox-cxx-qt",
+   "{repo}/fixture"
+  ],
+  "note": "CXX-Qt 0.10.0 (KDAB): QML UI in a qml_module, Rust QAbstractListModel singleton, 71-line C++ glue (translator, style, image provider, loadFromModule); Qt 6.12.0 system shared libs, Controls Basic, opt 3 thin LTO strip, native Wayland"
+ },
+ "qt-bridge": {
+  "command": [
+   "env",
+   "-u",
+   "QT_IM_MODULE",
+   "QT_QPA_PLATFORM=wayland",
+   "{target:qt-bridge}/release/inbox-qt-bridge",
+   "{repo}/fixture"
+  ],
+  "note": "Qt Bridge for Rust 0.4.1 (qtbridge crate, Qt Group, beta/technology preview): QML UI from an rcc resource, Rust QListModel singleton, no C++; Qt 6.12.0 system shared libs, Controls Basic, opt 3 thin LTO strip, native Wayland"
  }
 }

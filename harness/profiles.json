@@ -8,7 +8,9 @@
   "iced": "cargo release: opt 3, thin LTO, stripped",
   "gpui-x11": "cargo release: opt 3, thin LTO, codegen-units 16, stripped",
   "flutter": "flutter build linux --release (AOT)",
-  "dioxus-desktop": "see compare/dioxus-desktop/NOTES.md"
+  "dioxus-desktop": "see compare/dioxus-desktop/NOTES.md",
+  "cxx-qt": "cargo release: opt 3, thin LTO, stripped; CXX-Qt 0.10.0, QML AOT-compiled by qmlcachegen, the system's Qt 6.12 shared libraries",
+  "qt-bridge": "cargo release: opt 3, thin LTO, stripped; qtbridge 0.4.1, QML from an rcc resource (no qmlcachegen), the system's Qt 6.12 shared libraries"
  },
  "web": {
   "dioxus": "cargo release for wasm: opt z, fat LTO, codegen-units 1, panic abort, stripped",

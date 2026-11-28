@@ -135,7 +135,21 @@ def native(root):
             s["rss_after_session_mib"] = stat([mib(get(x, "loaded", "rss")) for x in ok])
             s["idle_cpu_percent"] = stat([get(x, "idle", "cpu_percent") for x in ok])
             s["idle_wakeups_per_s"] = stat([get(x, "idle", "wakeups_per_s") for x in ok])
-            s["session_cpu_ms"] = stat([get(x, "load", "cpu_ms") for x in ok])
+            # A session types hundreds of keys and scrolls 2000 rows, so its CPU cannot be below the app's
+            # own startup CPU; a reading below that missed the app's process (seen for Flutter, and once
+            # each for Ljós and Qt Quick). Those readings are left out and counted, not averaged in.
+            # Also a reading under a fifth of the same app's median in the same pass: sw-own round 2 gave
+            # Ljós 257 ms and Qt Quick 329 ms for full sessions (290 clicks, frames counted) that ran
+            # 4700-5600 and 2000-2300 ms in every other round.
+            cpus = sorted(c for c in (get(x, "load", "cpu_ms") for x in ok) if c is not None)
+            med = cpus[len(cpus) // 2] if cpus else None
+            bad = [x for x in ok if get(x, "load", "cpu_ms") is not None and (
+                   (x.get("startup_cpu_ms") is not None and get(x, "load", "cpu_ms") < x["startup_cpu_ms"])
+                   or (med and len(cpus) >= 3 and get(x, "load", "cpu_ms") < med / 5))]
+            s["session_cpu_ms"] = stat([get(x, "load", "cpu_ms") for x in ok if x not in bad])
+            if bad:
+                s["session_cpu_ms_dropped"] = {"n": len(bad), "values": [round(get(x, "load", "cpu_ms"), 1) for x in bad],
+                                               "why": "below the run's own startup CPU, or under a fifth of the app's median in this pass, for a full session: the reading missed the app's CPU"}
             s["threads"] = stat([get(x, "loaded", "threads") for x in ok])
             steps = {}
             for want in STEP_NAMES:
@@ -236,6 +250,24 @@ def shown_of(path):
         "changes": stat([x.get("changes") for x in xs])} for n, xs in by.items()}}
 
 
+RERUN = "-r2"
+LOADED = 15  # a pass whose load average went over this is marked as measured on a loaded machine
+
+
+def load_of(nat):
+    vals = [v for r in nat.values() for k in ("session", "scroll")
+            for v in ((r.get(k) or {}).get("load_average") or {}).get("values", []) if v is not None]
+    if not vals:
+        return None
+    lo, hi = min(vals), max(vals)
+    out = {"min": lo, "max": hi, "loaded": hi > LOADED}
+    if hi > LOADED:
+        out["note"] = (f"measured on a loaded machine: load average {lo:.1f}-{hi:.1f} over the runs "
+                       f"(the other passes ran at about 4-13); other lanes' test runs shared the machine")
+    return out
+
+
+SUPPLEMENTS = ["-qtrust"]
 passes = {}
 for p, info in PASSES.items():
     d = f"{R}/like-{p}"
@@ -243,6 +275,40 @@ for p, info in PASSES.items():
         continue
     meta, nat = native(d)
     passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown_of(f"{R}/like-shown-{p}.json")}
+    passes[p]["load"] = load_of(nat)
+    # The user's decision (2026-11-28): sw-default was rerun once (tag -r2, 4 rounds, all native apps)
+    # because its first run shared the machine with other lanes' test runs. The rerun is the published
+    # pass; the first run stays under earlier_runs, marked loaded. sw-4 was not rerun: it is marked loaded.
+    rd = f"{d}{RERUN}"
+    if os.path.isdir(rd):
+        first = passes[p]
+        meta, nat = native(rd)
+        passes[p] = {**info, "meta": meta, "runtimes": nat,
+                     "list_shown": shown_of(f"{R}/like-shown-{p}{RERUN}.json"), "load": load_of(nat),
+                     "rerun": {"tag": RERUN, "why": "the first run shared the machine with other lanes' test runs"},
+                     "earlier_runs": [{"meta": first["meta"], "load": first["load"], "runtimes": first["runtimes"],
+                                       "list_shown": first["list_shown"]}]}
+    nat = passes[p]["runtimes"]
+    # A later supplementary run (like2.sh, LIKE_TAG) adds entries to the same pass. Its new runtimes join
+    # the pass; the anchors it repeats (runtimes already in the main run) stay under "supplements", so a
+    # reader can see how far the two runs' conditions drift.
+    for tag in SUPPLEMENTS:
+        sd = f"{R}/like-{p}{tag}"
+        if not os.path.isdir(sd):
+            continue
+        smeta, snat = native(sd)
+        sshown = shown_of(f"{R}/like-shown-{p}{tag}.json")
+        added = [n for n in snat if n not in nat]
+        anchors = {n: snat[n] for n in snat if n in nat}
+        for n in added:
+            passes[p]["runtimes"][n] = snat[n]
+            if sshown and passes[p]["list_shown"] is not None and n in sshown.get("runtimes", {}):
+                passes[p]["list_shown"]["runtimes"][n] = sshown["runtimes"][n]
+        passes[p].setdefault("supplements", []).append({
+            "tag": tag, "meta": smeta, "added": added, "load": load_of(snat),
+            "compare_within": "compare the added entries with the anchors of this same run, not with the main run",
+            "anchors": anchors,
+            "anchors_list_shown": {n: v for n, v in (sshown or {}).get("runtimes", {}).items() if n in anchors}})
 wb = web()
 entries = json.load(open(f"{C}/ENTRIES-2.json")) if os.path.exists(f"{C}/ENTRIES-2.json") else None
 profiles = json.load(open(os.path.join(REPO, "harness", "profiles.json"))) if os.path.exists(os.path.join(REPO, "harness", "profiles.json")) else None
@@ -255,6 +321,7 @@ results = {
     "entries": entries,
     "build_profiles": profiles,
 }
+os.makedirs(out_dir, exist_ok=True)
 json.dump(results, open(os.path.join(out_dir, "RESULTS.json"), "w"), indent=1, ensure_ascii=False)
 
 
@@ -270,7 +337,7 @@ def pcell(p):
     return f"{p['p50']:.1f} / {p['p95']:.1f} / {p['max']:.1f} ({p['n']})"
 
 
-NATIVE_ORDER = ["ljos", "qtquick", "slint", "egui", "iced", "gpui-x11", "flutter", "dioxus-desktop"]
+NATIVE_ORDER = ["ljos", "qtquick", "cxx-qt", "qt-bridge", "slint", "egui", "iced", "gpui-x11", "flutter", "dioxus-desktop"]
 TYPED = ["search", "title typed", "description typed"]
 lines = []
 def native_tables(nat, tag):
@@ -292,7 +359,7 @@ def native_tables(nat, tag):
             ("idle CPU after start, %", lambda m: cell(m["session"].get("idle_cpu_percent"), "{:.2f}")),
             ("idle wakeups/s", lambda m: cell(m["session"].get("idle_wakeups_per_s"))),
             ("frames in the final 10 s idle", lambda m: cell(m["session"].get("frames_in_final_idle_10s"))),
-            ("CPU for the whole session, ms", lambda m: cell(m["session"].get("session_cpu_ms"))),
+            ("CPU for the whole session, ms", lambda m: cell(m["session"].get("session_cpu_ms")) + (f" [{m['session']['session_cpu_ms_dropped']['n']} dropped]" if m["session"].get("session_cpu_ms_dropped") else "")),
             ("load average", lambda m: cell(m["session"].get("load_average"), "{:.1f}")),
         ]
         for label, f in rows:
@@ -337,6 +404,16 @@ def native_tables(nat, tag):
 
 for p, d in passes.items():
     lines.append(f"\n## Native, {d['label']}\n\nRenderer: {d['renderer']}. Environment, the same for every app: `{d['env']}`.\n")
+    if (d.get("load") or {}).get("loaded"):
+        lines.append(f"**{d['load']['note'][0].upper() + d['load']['note'][1:]}.**\n")
+    if d.get("rerun"):
+        el = d["earlier_runs"][0]["load"] or {}
+        lines.append(f"Rerun once ({d['rerun']['tag']}, 4 rounds): {d['rerun']['why']} "
+                     f"(load {el.get('min', 0):.1f}-{el.get('max', 0):.1f}); that first run is kept in RESULTS.json under earlier_runs.\n")
+    late = [n for x in (d.get("supplements") or []) for n in x["added"]]
+    if late:
+        lines.append(f"The {', '.join(late)} columns come from a later run of their own (see the table after this pass's tables, "
+                     "which puts them beside that run's anchors); read them against those anchors.\n")
     native_tables(d["runtimes"], f", {d['label']}")
     sh = d.get("list_shown")
     if sh:
@@ -346,6 +423,35 @@ for p, d in passes.items():
         lines.append("|---|" + "---|" * len(cols))
         for key, lab in [("runs", "runs"), ("mapped_ms", "window mapped, ms"), ("shown_ms", "list shown and still, ms"), ("capture_ms_p50", "capture interval p50, ms")]:
             lines.append(f"| {lab} | " + " | ".join(str(sh["runtimes"][n]["runs"]) if key == "runs" else cell(sh["runtimes"][n][key]) for n in cols) + " |")
+
+    for sup in [x for x in (d.get("supplements") or []) if x["added"]]:
+        both = dict(sup["anchors"]); both.update({n: d["runtimes"][n] for n in sup["added"]})
+        cols = [n for n in NATIVE_ORDER if n in both]
+        sl = sup.get("load") or {}
+        lines.append(f"\n### Native, {d['label']}: {', '.join(sup['added'])} beside the anchors of their own run ({sup['tag']})\n")
+        lines.append(f"{', '.join(sup['added'])} were measured later, in a run of their own with {', '.join(sup['anchors'])} repeated as anchors "
+                     f"(load {sl.get('min', 0):.1f}-{sl.get('max', 0):.1f}). Compare them with the anchors here, not with the main run's columns above.\n")
+        lines.append("| | " + " | ".join(cols) + " |")
+        lines.append("|---|" + "---|" * len(cols))
+        ash = sup.get("anchors_list_shown") or {}
+        msh = (d.get("list_shown") or {}).get("runtimes", {})
+        def shown(n):
+            v = ash.get(n) if n in sup["anchors"] else msh.get(n)
+            return cell(v["shown_ms"]) if v else "—"
+        rows = [
+            ("runs (session)", lambda n: str(both[n]["session"].get("runs", 0))),
+            ("first frame, ms", lambda n: cell(both[n]["session"].get("first_frame_ms"))),
+            ("list shown and still, ms", shown),
+            ("PSS after session, MiB", lambda n: cell(both[n]["session"].get("pss_after_session_mib"))),
+            ("anon PSS after session, MiB", lambda n: cell(both[n]["session"].get("anon_pss_after_session_mib"))),
+            ("idle CPU after start, %", lambda n: cell(both[n]["session"].get("idle_cpu_percent"), "{:.2f}")),
+            ("CPU for the whole session, ms", lambda n: cell(both[n]["session"].get("session_cpu_ms"))),
+            ("search, every key p50 / p95 / max", lambda n: pcell(get(both[n], "session", "steps", "search", "every_input_lag_ms"))),
+            ("PageDown: frame p95, ms", lambda n: cell(get(both[n], "session", "steps", "2000 rows down", "frame_p95_ms"), "{:.1f}")),
+            ("load average", lambda n: cell(both[n]["session"].get("load_average"), "{:.1f}")),
+        ]
+        for label, f in rows:
+            lines.append(f"| {label} | " + " | ".join(f(n) for n in cols) + " |")
 
 WEB_ORDER = ["ljos-web", "solid", "declare", "yew", "sycamore", "dioxus", "leptos"]
 worder = [n for n in WEB_ORDER if n in wb] + sorted(n for n in wb if n not in WEB_ORDER)
