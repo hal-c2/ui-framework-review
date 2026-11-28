@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Phase 4, web: every framework's production build, served gzip by server.mjs,
 # measured by session.mjs in headless Chromium and Firefox (Playwright's own
-# builds: `npx playwright install chromium firefox` in harness/web), one
-# framework at a time so no two pages share the machine.
+# builds: `npx playwright install chromium firefox` in harness/web, or PLAYWRIGHT_BROWSERS_PATH),
+# one framework at a time so no two pages share the machine.
 #
 #   run.sh [frameworks, comma separated] [browsers, comma separated]
 #   REPEAT=5 (default)
@@ -10,26 +10,43 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 out="${OUT:-$repo/results/web}"
+# The same drivers for every page and browser: Mesa's only (the measuring machine has NVIDIA's
+# user-space drivers and no NVIDIA card), as the native passes do.
+export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE='*nvidia*'
+# Where each entry's dist is: <repo>/<entry>/dist by default, or DISTS=<dir> holding <entry>/dist.
+dists="${DISTS:-$repo}"
 fws="${1:-solid,declare,yew,sycamore,dioxus,leptos,ljos-web}"
 browsers="${2:-chromium,firefox}"
 repeat="${REPEAT:-5}"
+# GPU=1: Chromium on the machine's GPU (session.mjs --gpu), reports as <fw>.chromium-gpu.json.
+gpu="${GPU:-}"
 mkdir -p "$out"
 port=8790
 status=0
 IFS=, read -r -a fw_list <<< "$fws"
 IFS=, read -r -a browser_list <<< "$browsers"
+# A UI drawn into one canvas is timed by its frames' pixels (session.mjs --canvas, Chromium only, so
+# these run in Chromium alone); skwasm and Qt's threaded build need a cross-origin isolated page.
+CANVAS=" egui-web iced-web slint-wasm flutter-web-canvaskit flutter-web-skwasm declare-canvas qt-wasm "
+ISOLATE=" flutter-web-skwasm qt-wasm "
 for fw in "${fw_list[@]}"; do
   port=$((port + 1))
-  node "$here/server.mjs" "$repo/$fw/dist" "$port" > "$out/$fw.server.log" 2>&1 &
+  canvas=""; isolate=""
+  [[ "$CANVAS" == *" $fw "* ]] && canvas=1
+  [[ "$ISOLATE" == *" $fw "* ]] && isolate=1
+  node "$here/server.mjs" "$dists/$fw/dist" "$port" ${isolate:+--isolate} > "$out/$fw.server.log" 2>&1 &
   server=$!
   for _ in $(seq 50); do
     curl -fsS -o /dev/null "http://127.0.0.1:$port/" && break
     sleep 0.1
   done
   for browser in "${browser_list[@]}"; do
+    if [ -n "$canvas" ] && [ "$browser" != chromium ]; then
+      echo "== $fw $browser: skipped, a canvas UI is measured in Chromium only"; continue
+    fi
     echo "== $fw $browser (load $(cut -d' ' -f1 /proc/loadavg))"
     node "$here/session.mjs" --url "http://127.0.0.1:$port/" --browser "$browser" --repeat "$repeat" \
-      --name "$fw" --out "$out/$fw.$browser.json" || status=$?
+      --name "$fw" ${gpu:+--gpu} ${canvas:+--canvas} --out "$out/$fw.$browser${gpu:+-gpu}.json" || status=$?
   done
   kill "$server" 2>/dev/null || true
   wait "$server" 2>/dev/null || true

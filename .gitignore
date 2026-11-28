@@ -22,6 +22,7 @@ ephemeral/
 /results/
 /harness/native/cua/
 /harness/native/cua-gpu/
+/harness/native/cua-shots/
 __pycache__/
 *.log
 # what bin/site.py assembles

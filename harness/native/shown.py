@@ -53,6 +53,10 @@ for k in ["WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_CONFIG_HOME", "XDG
           "XDG_STATE_HOME", "LJOS_SCREEN_READER"]:
     app_env[k] = senv[k]
 app_env.pop("DISPLAY", None)
+# run.sh's DRIVER_ENV: the same driver environment for every runtime, Ljós included.
+for kv in os.environ.get("DRIVER_ENV", "").split():
+    k, v = kv.split("=", 1)
+    app_env[k] = v
 tool_env = dict(os.environ, WAYLAND_DISPLAY=senv["WAYLAND_DISPLAY"], SWAYSOCK=senv["SWAYSOCK"])
 
 
@@ -136,6 +140,6 @@ for r in range(a.runs):
               f"{x['captures']} captures of {x.get('capture_ms_p50') or 0:.0f} ms, {x.get('changes')} changes",
               flush=True)
         time.sleep(1)
-json.dump({"sandbox": senv.get("LJOS_CUA_HOME"), "gpu": os.environ.get("LJOS_CUA_GPU") or "pixman/llvmpipe",
+json.dump({"driver_env": os.environ.get("DRIVER_ENV", ""), "sandbox": senv.get("LJOS_CUA_HOME"), "gpu": os.environ.get("LJOS_CUA_GPU") or "pixman/llvmpipe",
            "runs": runs}, open(a.out, "w"), indent=1)
 print(f"shown.py: {a.out}")

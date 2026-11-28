@@ -24,6 +24,13 @@ export LJOS_CUA_HOME="${LJOS_CUA_HOME:-$here/cua}"
 runtimes="${1:-}"
 which="${2:-all}"
 rounds="${ROUNDS:-}"
+# DRIVER_ENV="K=V K=V …": the driver environment, given to every runtime alike (Ljós included) through
+# `ljos bench --app-env`, so no app gets a variable another does not. The commands in apps-like*.json
+# carry only what an app needs to find its data and its window system.
+driver_env=()
+set -f  # VK_LOADER_DRIVERS_DISABLE=*nvidia* is a value, not a glob
+for kv in ${DRIVER_ENV:-}; do driver_env+=(--app-env "$kv"); done
+set +f
 
 python3 "$repo/fixture/generate.py" --check "$repo/ljos/data" >/dev/null 2>&1 || "$repo/bin/data.sh"
 
@@ -53,7 +60,8 @@ sandbox="$("$sandbox_script" env)"
 value() { sed -n "s/^$1=//p" <<< "$sandbox"; }
 
 notes=(--note "ljos: $("$ljos" --version 2>/dev/null | head -1) at $(git -C "$LJOS_UI" rev-parse --short HEAD 2>/dev/null), mise run build --release"
-       --note "all on a headless sway of their own (${LJOS_CUA_GPU:-pixman/llvmpipe}), as Wayland clients unless apps.json says otherwise; a shared, loaded machine")
+       --note "all on a headless sway of their own (${LJOS_CUA_GPU:-pixman/llvmpipe}), as Wayland clients unless apps.json says otherwise; a shared, loaded machine"
+       --note "driver environment, the same for every runtime: ${DRIVER_ENV:-none}")
 while IFS= read -r n; do [ -n "$n" ] && notes+=(--note "$n"); done < <(
   python3 -c 'import json,sys; [print(f"{k}: {v.get(\"note\",\"\")}") for k,v in json.load(open(sys.argv[1])).items()]' "$apps" 2>/dev/null || true)
 
@@ -75,6 +83,7 @@ bench() {
       --app-env "XDG_CONFIG_HOME=$(value XDG_CONFIG_HOME)" --app-env "XDG_DATA_HOME=$(value XDG_DATA_HOME)" \
       --app-env "XDG_STATE_HOME=$(value XDG_STATE_HOME)" \
       --app-env "LJOS_SCREEN_READER=$(value LJOS_SCREEN_READER)" \
+      ${driver_env[@]+"${driver_env[@]}"} \
       "$@" --repeat 1 ${warm[@]+"${warm[@]}"} "${notes[@]}" --note "round $r of $rounds, order $order" \
       --out "$out/$name/round-$r" || status=$?
   done

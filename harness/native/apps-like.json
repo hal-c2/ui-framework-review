@@ -1,0 +1,63 @@
+{
+ "qtquick": {
+  "command": [
+   "env",
+   "-u",
+   "QT_IM_MODULE",
+   "QT_QPA_PLATFORM=wayland",
+   "{repo}/qt/build/inbox",
+   "{repo}/fixture"
+  ],
+  "note": "Qt 6.12.0 Quick + Controls (Basic), C++ host, qmlcachegen AOT, CMake Release, system Qt shared libs, native Wayland"
+ },
+ "slint": {
+  "command": [
+   "env",
+   "{target:slint}/release/inbox",
+   "{repo}/fixture"
+  ],
+  "note": "Slint 1.19.1, winit + femtovg, fluent style, opt 3 thin LTO, native Wayland"
+ },
+ "egui": {
+  "command": [
+   "env",
+   "INBOX_DATA={repo}/fixture",
+   "{target:egui}/release/inbox-egui"
+  ],
+  "note": "egui/eframe 0.37.0 (wgpu), opt 3 thin LTO, native Wayland"
+ },
+ "iced": {
+  "command": [
+   "env",
+   "INBOX_DATA={repo}/fixture",
+   "{target:iced}/release/inbox-iced"
+  ],
+  "note": "Iced 0.14.0 (wgpu, tiny-skia fallback), opt 3 thin LTO, native Wayland"
+ },
+ "flutter": {
+  "command": [
+   "env",
+   "GDK_BACKEND=wayland",
+   "GDK_SCALE=1",
+   "INBOX_DATA={repo}/fixture",
+   "{repo}/flutter/build/linux/x64/release/bundle/inbox"
+  ],
+  "note": "Flutter desktop (GTK embedder, Impeller on GLES), release AOT, native Wayland"
+ },
+ "gpui-x11": {
+  "command": [
+   "env",
+   "{repo}/harness/native/x11.sh",
+   "{target:gpui}/release/inbox-gpui",
+   "{repo}/fixture"
+  ],
+  "note": "gpui-pre 0.3.14 via gpui-kit 0.11.0 + gpui-component 0.11.0 (Vulkan on llvmpipe), opt 3 thin LTO, X11 client of the sandbox's XWayland (its Wayland backend panics under the bench's virtual keyboard)"
+ },
+ "dioxus-desktop": {
+  "command": [
+   "{target:dioxus-desktop}/release/inbox-dioxus-desktop",
+   "{repo}/fixture"
+  ],
+  "note": "Dioxus 0.7.10 desktop (wry 0.53.5 / tao 0.34.8, system WebKitGTK 2.54.1 + GTK 3.24.52), undecorated 1280x800 window, opt 3 thin LTO strip, native Wayland"
+ }
+}

@@ -2,7 +2,11 @@
 // measures it natively, as far as a browser allows.
 //
 //   node session.mjs --url http://127.0.0.1:8700/ --browser chromium|firefox
-//        [--repeat 3] [--session ../session.json] [--out report.json] [--name solid]
+//        [--repeat 3] [--session ../session.json] [--out report.json] [--name solid] [--gpu]
+//
+// --gpu (Chromium only): draw on the machine's GPU, through ANGLE on EGL (Mesa's radeonsi here),
+// instead of headless Chromium's default software path (SwiftShader). The report's `renderer` is
+// the WebGL renderer string each launch saw, so a run that fell back to software shows it.
 //
 // Per repeat, two fresh browsers: one for startup alone (so the probe click
 // that finds the first answering frame does not change what the session
@@ -23,7 +27,20 @@
 // - idle CPU and memory: the whole browser's process tree, from /proc, over
 //   the last 8 s of the 10 s idle step; PSS summed from smaps_rollup.
 // - transfer: the encoded body bytes of every response (gzip from server.mjs).
+//
+// --canvas (Chromium only; for UIs drawn into a canvas: egui, Iced, Slint, Flutter, Qt for wasm).
+// Their pixels change with no change to the document, so a MutationObserver sees nothing. With
+// --canvas a "change" is instead a composited frame whose pixels differ from the one before: a
+// CDP screencast (PNG, 1280x800, every frame) runs while the page is measured, each frame's
+// pixels are hashed, and a frame whose hash differs is stamped at its compositor timestamp,
+// moved onto the page's performance.now() clock. Lag, settle, the startup probe's answer and
+// the frame counts then follow the same rules as for DOM entries. The screencast stops for the
+// idle step, so idle CPU and memory do not include it. Any pixel change counts, so a blinking
+// caret or a running animation is a change too, as it is for the native bench's screencopy.
+// The wheel run's px_per_notch is null (no element scrolls). Without the flag nothing here
+// changes: DOM entries are measured exactly as before.
 import { chromium, firefox } from "playwright";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +57,11 @@ const repeat = Number(args.repeat || 3);
 const session = JSON.parse(fs.readFileSync(args.session || path.join(here, "..", "session.json"), "utf8"));
 const W = 1280, H = 800;
 const engine = { chromium, firefox }[browserName];
+const gpu = Boolean(args.gpu);
+if (gpu && browserName !== "chromium") throw new Error("--gpu is for chromium only");
+const canvas = Boolean(args.canvas);
+if (canvas && browserName !== "chromium") throw new Error("--canvas is for chromium only");
+const launchOptions = { headless: true, args: gpu ? ["--enable-gpu", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"] : [] };
 
 const keyName = (k) => k.replace(/^Ctrl\+/, "Control+").replace(/^Return$/, "Enter")
   .replace(/^BackSpace$/, "Backspace").replace(/^Down$/, "ArrowDown").replace(/^Up$/, "ArrowUp");
@@ -112,7 +134,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pct = (xs, p) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 
 async function open() {
-  const browser = await engine.launch({ headless: true });
+  const browser = await engine.launch(launchOptions);
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "en-US", reducedMotion: "no-preference", colorScheme: "light" });
   await context.addInitScript(probe);
   const page = await context.newPage();
@@ -123,16 +145,59 @@ async function open() {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  return { browser, page, errors, sizes: () => ({ transfer, requests }) };
+  const pixels = canvas ? await screencast(page) : null;
+  return { browser, page, errors, sizes: () => ({ transfer, requests }), pixels };
+}
+
+// --canvas: the epoch-ms stamps of composited frames whose pixels changed.
+async function screencast(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const stamps = [];
+  let last = null, on = false;
+  cdp.on("Page.screencastFrame", (e) => {
+    cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {});
+    const h = createHash("sha1").update(e.data).digest("hex");
+    if (h !== last) { last = h; stamps.push(e.metadata.timestamp * 1000); }
+  });
+  const start = () => { if (!on) { on = true; return cdp.send("Page.startScreencast", { format: "png", maxWidth: W, maxHeight: H, everyNthFrame: 1 }); } };
+  const stop = () => { if (on) { on = false; return cdp.send("Page.stopScreencast"); } };
+  await start();
+  // performance.now() of the current document for each epoch stamp.
+  const changes = async () => {
+    const origin = await page.evaluate(() => performance.timeOrigin);
+    return stamps.map((t) => t - origin);
+  };
+  return { start, stop, changes };
 }
 
 async function startup() {
-  const { browser, page, errors, sizes } = await open();
+  const { browser, page, errors, sizes, pixels } = await open();
   await page.goto(url, { waitUntil: "commit" });
-  const fcp = await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime, null, { timeout: 30000, polling: 10 })
-    .then((h) => h.jsonValue()).catch(() => null);
+  let fcp = null, firstFrame = null;
+  if (pixels) {
+    // Chromium gives some WebGL canvases (Slint's) no first-contentful-paint at all, and waiting
+    // out the timeout would stand in for the answer below. A canvas UI is up at its first changed
+    // frame too, whichever comes first.
+    for (let i = 0; i < 3000 && fcp == null && firstFrame == null; i++) {
+      fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
+      firstFrame = (await pixels.changes().catch(() => []))[0] ?? null;
+      if (fcp == null && firstFrame == null) await sleep(10);
+    }
+  } else {
+    fcp = await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime, null, { timeout: 30000, polling: 10 })
+      .then((h) => h.jsonValue()).catch(() => null);
+  }
   let ready = null;
   for (let i = 0; i < 600 && ready == null; i++) {
+    if (pixels) {
+      // A canvas UI's answer is the first changed frame after the click.
+      await page.mouse.click(0.3594 * W, 0.15 * H);
+      await sleep(50);
+      const at = await page.evaluate(() => window.__f.inputs.at(-1));
+      if (at == null) continue;
+      ready = (await pixels.changes()).find((t) => t >= at) ?? null;
+      continue;
+    }
     const before = await page.evaluate(() => window.__f.changes.length);
     await page.mouse.click(0.3594 * W, 0.15 * H);
     await sleep(50);
@@ -144,13 +209,15 @@ async function startup() {
   }
   await page.waitForLoadState("load").catch(() => {});
   await sleep(500);
-  const out = { fcp_ms: fcp, input_ready_ms: ready, ...sizes(), errors };
+  if (pixels && fcp == null) fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
+  if (pixels && firstFrame == null) firstFrame = (await pixels.changes().catch(() => []))[0] ?? null;
+  const out = { fcp_ms: fcp, first_frame_ms: firstFrame, input_ready_ms: ready, ...sizes(), errors };
   await browser.close();
   return out;
 }
 
 async function run() {
-  const { browser, page, errors, sizes } = await open();
+  const { browser, page, errors, sizes, pixels } = await open();
   await page.goto(url, { waitUntil: "load" });
   // The browser is this script's child; the script itself is left out.
   const pids = () => tree(process.pid).slice(1);
@@ -161,6 +228,7 @@ async function run() {
     if (step.name) marks.push({ name: step.name, at: t });
     if (step.name === "idle") {
       await page.evaluate(() => window.__arm(false));
+      if (pixels) await pixels.stop();
       await sleep(2000);
       const p = pids(), c0 = cpuTicks(p), w0 = Date.now();
       await sleep(Math.max(0, (step.wait || 10000) - 2000));
@@ -182,6 +250,7 @@ async function run() {
   }
   const end = await page.evaluate(() => performance.now());
   const f = await page.evaluate(() => ({ changes: window.__f.changes, frames: window.__f.frames, inputs: window.__f.inputs }));
+  if (pixels) f.changes = await pixels.changes();
   const steps = marks.filter((m) => m.name !== "idle").map((m, i, all) => {
     const until = all[i + 1]?.at ?? end;
     const input = f.inputs.find((t) => t >= m.at && t < until) ?? m.at;
@@ -235,13 +304,14 @@ async function wheel() {
   const out = {
     frames: frames.length, p50_ms: pct(gaps, 0.5), p95_ms: pct(gaps, 0.95), p99_ms: pct(gaps, 0.99),
     max_ms: gaps.length ? Math.max(...gaps) : null, long: gaps.filter((g) => g > 50).length,
-    px_per_notch: top0 != null && top1 != null ? (top1 - top0) / 10 : null, errors,
+    // A canvas UI scrolls inside its own drawing: no element's offset says how far.
+    px_per_notch: !canvas && top0 != null && top1 != null ? (top1 - top0) / 10 : null, errors,
   };
   await browser.close();
   return out;
 }
 
-const report = { name: args.name || url, browser: browserName, version: null, url, repeat, startups: [], runs: [], wheels: [] };
+const report = { name: args.name || url, browser: browserName, gpu, canvas, renderer: null, version: null, url, repeat, startups: [], runs: [], wheels: [] };
 for (let r = 0; r < repeat; r++) {
   report.startups.push(await startup());
   report.runs.push(await run());
@@ -249,8 +319,16 @@ for (let r = 0; r < repeat; r++) {
   console.error(`${report.name} ${browserName} #${r}: fcp ${report.startups.at(-1).fcp_ms?.toFixed(0)} ms, answers ${report.startups.at(-1).input_ready_ms?.toFixed(0)} ms, idle ${report.runs.at(-1).idle?.cpu_percent?.toFixed(2)} %, wheel p95 ${report.wheels.at(-1).p95_ms?.toFixed(1)} ms, ${report.wheels.at(-1).px_per_notch} px/notch`);
 }
 {
-  const b = await engine.launch({ headless: true });
+  const b = await engine.launch(launchOptions);
   report.version = b.version();
+  const p = await b.newPage();
+  report.renderer = await p.evaluate(() => {
+    const c = document.createElement("canvas");
+    const g = c.getContext("webgl2") || c.getContext("webgl");
+    if (!g) return "no WebGL";
+    const e = g.getExtension("WEBGL_debug_renderer_info");
+    return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER);
+  });
   await b.close();
 }
 const text = JSON.stringify(report, null, 1);

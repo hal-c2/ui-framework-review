@@ -1,0 +1,17 @@
+{
+ "note": "Release settings as each build used them; not equalised, so they are listed. Opt level 3 unless said; no app sets its own global allocator except Ljós's counting wrapper around the system allocator.",
+ "native": {
+  "ljos": "cargo release: opt 3, thin LTO, codegen-units 16, panic unwind, not stripped; global allocator ljos_shell::CountingAlloc (counts, then the system allocator)",
+  "qtquick": "CMake Release, no LTO, the system's Qt 6.12 shared libraries",
+  "slint": "cargo release: opt 3, thin LTO, codegen-units 4, panic abort, stripped",
+  "egui": "cargo release: opt 3, thin LTO, stripped",
+  "iced": "cargo release: opt 3, thin LTO, stripped",
+  "gpui-x11": "cargo release: opt 3, thin LTO, codegen-units 16, stripped",
+  "flutter": "flutter build linux --release (AOT)",
+  "dioxus-desktop": "see compare/dioxus-desktop/NOTES.md"
+ },
+ "web": {
+  "dioxus": "cargo release for wasm: opt z, fat LTO, codegen-units 1, panic abort, stripped",
+  "other": "each framework's own production build; see each entry's NOTES.md"
+ }
+}
