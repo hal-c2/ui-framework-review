@@ -107,6 +107,24 @@
    "binary": "About 24 MB bundle (6.3 MB libapp.so, 17.4 MB engine library, small launcher)"
   },
   {
+   "id": "dioxus-desktop",
+   "name": "Dioxus (desktop)",
+   "framework": "Dioxus",
+   "kind": "native",
+   "dir": null,
+   "results": "dioxus-desktop",
+   "url": "https://dioxuslabs.com",
+   "counterparts": [
+    "dioxus"
+   ],
+   "measured": false,
+   "summary": "The Dioxus web inbox built for Dioxus's desktop renderer: the same components and CSS, with the VirtualDom in a native Rust process and the DOM in the system WebView (wry over WebKitGTK). Data is read from disk at start-up and avatars come through an asset handler; DOM access goes through eval instead of web-sys. The window is undecorated, because GTK 3 draws its own title bar on Wayland. Title sort is a lowercase compare, not locale-aware, since the WebView's collator is only reachable asynchronously. A one-round smoke measured 2.9 % idle CPU, from WebKit's processes.",
+   "version": "Dioxus 0.7.10, wry 0.53.5, tao 0.34.8, WebKitGTK 2.54.1",
+   "language": "Rust",
+   "loc": "1,164 (898 Rust, 147 CSS, 119 Fluent)",
+   "binary": "5,674,416 B stripped (WebKitGTK and GTK are system libraries)"
+  },
+  {
    "id": "ljos-web",
    "name": "Ljós on the web",
    "framework": "Ljós",
@@ -180,7 +198,9 @@
    "dir": "dioxus",
    "results": "dioxus",
    "url": "https://dioxuslabs.com",
-   "counterparts": [],
+   "counterparts": [
+    "dioxus-desktop"
+   ],
    "data": "plain",
    "summary": "Rust compiled to wasm, with a hand-written windowed list (about 60 lines) and a 150 ms search debounce. i18n uses dioxus-i18n with Fluent. A local macro strips the bidi isolation marks Fluent adds. The chart is SVG, the dialog is native and animation is CSS only. Hard parts: static keys are rejected, Dioxus.toml schema errors, and hashed asset names. Idle CPU was 0.5 % in Chromium and 0.75 % in Firefox.",
    "version": "Dioxus 0.7.10",

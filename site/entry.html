@@ -36,8 +36,9 @@
   const facts = [
     ["Version", e.version], ["Language", e.language], ["Code", e.loc],
     [e.kind === "web" ? "Bundle" : "Binary", e.binary],
-    ["Source", el("a", { href: tree(data, e.dir), text: e.dir + "/" })],
-    ["Notes", el("a", { href: blob(data, e.dir + "/NOTES.md"), text: e.dir + "/NOTES.md" })],
+    ["Source", e.dir ? el("a", { href: tree(data, e.dir), text: e.dir + "/" }) : "not in the repository yet"],
+    ["Notes", e.dir ? el("a", { href: blob(data, e.dir + "/NOTES.md"), text: e.dir + "/NOTES.md" }) : null],
+    ["Measured", e.measured === false ? "not yet: this entry is not in the results" : null],
   ];
   const other = (e.counterparts || []).map((c) => ids[c]).filter(Boolean);
   if (other.length) facts.push([e.kind === "web" ? "Native build" : "Web build",
