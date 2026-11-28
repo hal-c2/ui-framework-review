@@ -1,0 +1,1 @@
+export{n as Settings}from"./QtCore-TAx13ZH4.js";

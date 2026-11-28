@@ -9,7 +9,10 @@ What goes in:
   RESULTS.json                copied to data/RESULTS.json for results.html
   screenshots/<entry>/        copied to screenshots/<entry>/
   builds/<entry>/             every web build, copied to run/<entry>/, with the fixture placed in
-                              run/<entry>/data/ the way bin/data.sh places it for that app
+                              run/<entry>/data/ (or the entry's `data_dir`) the way bin/data.sh
+                              places it for that app. An entry with `build_base` is stored as only
+                              the files that differ from that other build: the other build is copied
+                              first and this one over it.
   <entry>.html                one page per entry, made from site/entry.html with the id filled in
 
 Every build fetches its data as `data/issues.json` relative to its page, so the builds cannot
@@ -51,9 +54,11 @@ for e in entries:
     build = os.path.join(REPO, "builds", e["id"])
     if e.get("kind") == "web" and os.path.isdir(build):
         run = os.path.join(out, "run", e["id"])
-        shutil.copytree(build, run)
+        if e.get("build_base"):
+            shutil.copytree(os.path.join(REPO, "builds", e["build_base"]), run)
+        shutil.copytree(build, run, dirs_exist_ok=True)
         if e.get("data", "plain"):
-            place_fixture(os.path.join(run, "data"), e.get("data", "plain"))
+            place_fixture(os.path.join(run, e.get("data_dir", "data")), e.get("data", "plain"))
     page = template.replace('data-entry=""', f'data-entry="{e["id"]}"', 1)
     page = page.replace("<title>Entry", f"<title>{e['name']}", 1)
     open(os.path.join(out, f"{e['id']}.html"), "w", encoding="utf-8").write(page)

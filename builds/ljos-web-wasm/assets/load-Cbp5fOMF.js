@@ -1,0 +1,1 @@
+var e,t=()=>e??=WebAssembly.compileStreaming(fetch(new URL(new URL(`ljos_web_kernel-j9zlxLtJ.wasm`,import.meta.url).href,``+import.meta.url)));export{t};

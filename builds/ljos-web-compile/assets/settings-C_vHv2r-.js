@@ -1,0 +1,1 @@
+var e=new Map,t=new Map;function n(n,r){t.set(n,r),e.has(n)&&r(e.get(n))}export{n as t};
