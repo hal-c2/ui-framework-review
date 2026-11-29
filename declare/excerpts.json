@@ -233,7 +233,7 @@
       "file": "declare/app/mail.declare",
       "lines": [
         548,
-        556
+        558
       ]
     },
     {
@@ -264,8 +264,8 @@
       "step": "Plain paragraphs as HTMLText",
       "file": "declare/app/mail.declare",
       "lines": [
-        557,
-        563
+        559,
+        565
       ]
     }
   ],
@@ -282,8 +282,8 @@
       "step": "the strip",
       "file": "declare/app/mail.declare",
       "lines": [
-        566,
-        576
+        568,
+        578
       ]
     },
     {
@@ -330,8 +330,8 @@
       "step": "the image preview dialog",
       "file": "declare/app/mail.declare",
       "lines": [
-        624,
-        634
+        626,
+        636
       ]
     }
   ],
@@ -380,8 +380,8 @@
       "step": "fields with their errors under them",
       "file": "declare/app/mail.declare",
       "lines": [
-        581,
-        620
+        583,
+        622
       ]
     },
     {

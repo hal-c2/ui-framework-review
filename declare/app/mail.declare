@@ -547,7 +547,9 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
                 EarlierRow [ datapath = :rows[] ] ],
             mail: DOMIsland [ slot = "mail", width = 540,
                 height = { Math.max(app.bodyBottom - app.bodyTop - app.msgView.body.earlier.height - 8, 320) },
-                visible = { app.hasHtmlBody && app.view == "html" },
+                // The island is an overlay above every canvas layer (guide/24-renderers.md), so it
+                // steps aside while a Floating that can open over it is shown.
+                visible = { app.hasHtmlBody && app.view == "html" && !app.dialog.shown && !app.preview.shown && !app.cardMenu.shown },
                 fill = { provided("theme").sheet },
                 stroke = { app.darkUI ? Stroke(1, provided("theme").line) : null },
                 accessibilityLabel = { tr(app.lang, "body") },
