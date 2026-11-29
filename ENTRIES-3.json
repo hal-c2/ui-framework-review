@@ -875,9 +875,9 @@
    "summary": "The mail app is an Iced application in the Elm style, with the egui entry's mail core copied in. Iced has no lazy list, subtree opacity, scale or focus chain, so the app writes each: visible rows between spacers, fades through a cover, a small scaling widget and its own focus model with rings. HTML mail is cleaned with ammonia and drawn as styled lines from html2text, since Iced has no HTML view.",
    "missing": [
     "No accessibility: Iced 0.14 exposes nothing to a screen reader",
-    "Tables keep no layout, block backgrounds are dropped and alignment is ignored",
-    "The caret blinks every 500 ms while a field is focused (Iced's fixed blink), so an idle composer draws"
+    "Tables keep no layout, block backgrounds are dropped and alignment is ignored"
    ],
+   "idle_note": "The caret blinks every 500 ms while a field is focused (Iced's fixed blink, iced/NOTES.md:82), so an idle window with a field focused counts about two frames a second; the idle after start has none focused and draws no frames (iced/NOTES.md:97)",
    "notes": "iced/NOTES.md"
   },
   {
