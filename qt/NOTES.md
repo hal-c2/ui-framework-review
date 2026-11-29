@@ -1,0 +1,179 @@
+# Inbox in Qt Quick (C++ host)
+
+SPEC.md's mail client in Qt Quick and Qt Quick Controls (Basic style), with a C++ store, search
+and sanitiser behind one `Mail` singleton. Two builds of the same code: **qtquick** (QML compiled
+ahead of time by qmlcachegen) and **qtquick-jit** (QML shipped as source and compiled when it
+loads). `qt-wasm/` builds this same code for the browser.
+
+## Versions and licence
+
+- Qt 6.12.0 from the system (Arch `qt6-base 6.12.0-3`, `qt6-declarative 6.12.0-2`,
+  `qt6-svg 6.12.0-1`), shared libraries. Qt is LGPL-3.0 (or GPL, or commercial).
+- KMime 6.31.0, built from the KDE release tarball into `$S/sdk/kmime/install` (not packaged on
+  Arch); KCodecs 6.31.0 from the system. Both LGPL-2.0-or-later.
+- GCC 16.2.1, CMake 4.4.4, Ninja 1.13.2; `CMAKE_BUILD_TYPE=Release`, C++20.
+
+## Build and run
+
+```sh
+# configure once (KMime is the only thing outside the system)
+cmake -S qt -B qt/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$S/sdk/kmime/install
+CAPPED_MIN_FREE_G=90 $S/bin/capped cmake --build qt/build
+MAIL_STORE=$S/review3/corpus-large MAIL_DRAFTS_DIR=$TMPDIR/drafts qt/build/inbox
+
+# qtquick-jit: the same app, QML not compiled ahead of time
+cmake -S qt -B qt/build-jit -G Ninja -DCMAKE_BUILD_TYPE=Release -DINBOX_NO_CACHEGEN=ON \
+      -DCMAKE_PREFIX_PATH=$S/sdk/kmime/install
+CAPPED_MIN_FREE_G=90 $S/bin/capped cmake --build qt/build-jit
+QML_DISABLE_DISK_CACHE=1 MAIL_STORE=… qt/build-jit/inbox
+
+# search check against corpus/search-cases.json, and the sanitiser on one file
+qt/build/searchcheck corpus/search-cases.json large $S/review3/corpus-large
+qt/build/sanitizecheck mail.html remote 516
+```
+
+Harness entries (apps json): `"qtquick": {"command": ["env","-u","QT_IM_MODULE",
+"QT_QPA_PLATFORM=wayland","{repo}/qt/build/inbox"]}` and the same with `qt/build-jit/inbox` and
+`QML_DISABLE_DISK_CACHE=1` for `qtquick-jit`. The binary reads MAIL_STORE, MAIL_DRAFTS_DIR and
+MAIL_SAVE_DIR and ignores its arguments.
+
+## How the QML is compiled
+
+`qt_add_qml_module(inbox URI Inbox …)` (CMakeLists.txt) makes the QML a module compiled into the
+binary. Per Qt's docs ([qt_add_qml_module](https://doc.qt.io/qt-6/qt-add-qml-module.html),
+[qmlcachegen](https://doc.qt.io/qt-6/qtqml-qtquick-compiler-tech.html)) it runs qmlcachegen on
+every QML file unless `NO_CACHEGEN` is given; qmlcachegen writes the byte code, and C++ for the
+bindings and functions whose types it can see.
+
+- **qtquick** (`INBOX_NO_CACHEGEN=OFF`): `build.ninja` has 36 qmlcachegen rules; the build writes
+  `.rcc/qmlcache/inbox_qml_<File>_qml.cpp` for all 18 files plus `inbox_qmlcache_loader.cpp`,
+  each compiled to `CMakeFiles/inbox.dir/.rcc/qmlcache/*.cpp.o`. The loader's rule is
+  `/usr/lib/qt6/qmlcachegen --resource-name qmlcache_inbox -o …/inbox_qmlcache_loader.cpp
+  @…/inbox_qml_loader_file_list.rsp`. The `.aotstats` qmlcachegen writes beside each file count
+  **427 of 501 bindings and functions compiled to C++**; the other 74 stay byte code for the
+  interpreter/JIT, each with its reason, e.g. "Functions without type annotations won't be
+  compiled" (Theme.hex, MessageHeader.people), "Cannot load property hasHtml from
+  MessageView::message with type QVariant" (the `QVariantMap` message), "storing an array in a
+  non-sequence type" (JS array models).
+- **qtquick-jit** (`INBOX_NO_CACHEGEN=ON`, passed as `NO_CACHEGEN`): `build.ninja` has no
+  qmlcachegen rule and `.rcc/qmlcache` holds only `aotstats_empty_modules.txt`; the QML goes into
+  the binary as source and is compiled at load. Run with `QML_DISABLE_DISK_CACHE=1` so no `.qmlc`
+  cache from an earlier run is used.
+
+## MIME: KMime
+
+KMime 6.31 parses every message (`KMime::Message::parse` on the LF-converted bytes): headers with
+RFC 2047 words (`Subject`, `From`, `To`, `Cc` mailboxes), `multipart/alternative`, `mixed` and
+`related`, quoted-printable and base64 bodies, charsets (`decodedText`; the corpus has UTF-8 and ISO-8859-1), `Content-Disposition`
+filenames, `Content-ID`, and
+the `format=flowed` parameter (read here, unwrapped by our own code). What it did not do for us:
+the files are CRLF and KMime wants LF (`KMime::CRLFtoLF` first); it caches charsets in shared
+state without a lock, so parsing on several threads crashed in `KMime::cachedCharset` and every
+KMime call holds one lock (the word work around it still runs on every core); and it has no mbox
+reader: `qt-wasm` reads the corpus's mboxrd files with our own splitter (store.cpp `mboxSpans`).
+
+## HTML: Qt's rich text
+
+The stock way: `Text { textFormat: Text.RichText }`, Qt's
+[supported HTML subset](https://doc.qt.io/qt-6/richtext-html-subset.html). On the corpus:
+
+- **Tables**: yes, with `width`, `cellpadding`, `cellspacing`, `bgcolor`, `align`; cell
+  backgrounds paint. Nested tables lay out; a fixed 600 px newsletter is scaled to fit (below).
+- **Inline CSS**: the subset (colour, background-colour, font family/size/weight/style,
+  text-decoration, margins and padding on blocks and cells, `vertical-align`, `text-align`).
+  Not: `max-width`, `display`, `border-radius`, `box-shadow`, `margin: 0 auto` centring (the
+  `align` attribute centres instead), borders other than table borders.
+- **`<style>`**: read; type, class and id selectors apply, pseudo-classes (`:hover`) do not.
+- **Web fonts**: no (`@font-face` is ignored); families fall back to the system's.
+- **Background colours**: on cells and text; not on `<body>`/`<div>` (the newsletter's grey
+  page shows only as the band of its outer cell).
+- **cid:** images: shown, from the part, through the `image://mail/part/…` provider.
+- **RTL**: `dir="rtl"` and Arabic text lay out right to left.
+- **Links**: http, https and mailto open the system browser through `QDesktopServices` on click;
+  a hover shows the pointing hand.
+- **Fit**: a 600 px mail in the 516 px body is scaled: fixed table widths, margins, paddings and
+  image sizes are multiplied evenly until `QTextDocument::idealWidth` fits (sanitize.cpp).
+- **Remote images** after *Load images*: fetched by the app (below), then shown at their
+  declared, scaled size.
+
+## The sanitiser
+
+Qt has no HTML sanitiser, so Qt's own HTML reader is the filter, then a walk over the document:
+`QTextDocument::setHtml` keeps only the documented subset, so `<script>` (with its text),
+`<form>`/`<input>`, `<iframe>` and every `on…` attribute never reach the document. The walk then
+blocks remote images (each becomes `image://mail/blank/<w>x<h>`, a grey box of the declared size,
+counted for the *Remote images are blocked* bar), resolves `cid:` to the part, sends `data:`,
+`file:` and relative image URLs to the blank box, and unlinks every anchor that is not http,
+https or mailto (`javascript:` among them), drawing it as plain text so it does not look like a
+link. `QTextDocument::toHtml` writes what is left. The hostile mail shows its two paragraphs,
+one live link and *Claim your prize* as text.
+
+## i18n
+
+`qsTr` in the QML, `inbox_ja.ts` and `inbox_en.ts` (English plural forms) through
+`qt_add_translations` (lupdate and lrelease at build time, `.qm` in the resources). Switching the
+language installs the other `QTranslator` and calls `QQmlEngine::retranslate()`; dates and the
+list's day labels use `QLocale(Japanese, Japan)`; numbers in counts follow the catalogue.
+
+## Virtualisation
+
+`ListView` over a `QAbstractListModel` (`ConversationModel`); only the visible rows and the cache
+buffer exist. Archive removes a row with `beginRemoveRows`, so the `remove` transition animates.
+
+## Search
+
+An index built at start-up: every message's subject, sender and body words as sorted dictionary
+ids (text.cpp follows corpus/search.py: Unicode letter/digit runs, lowercased; Han, Hiragana and
+Katakana match as substrings). Each key press resolves the query words to dictionary ids once and
+ranks the folder; no debounce. Highlights: `Marked.qml` draws a rectangle in the theme's highlight
+colour behind each matched span of the row's plain text (`positionToRectangle`). Agreement: small **N/28**, large **N/28** (`searchcheck`).
+
+## Icons
+
+`corpus/icons/*.svg` compiled into the resources and drawn by Qt Svg in the image provider
+(`image://mail/icon/<name>/<rrggbb>`), `currentColor` replaced by the theme's colour.
+
+## Session (§9, large store, off-screen)
+
+(filled in after the run)
+
+## What was hard
+
+- Qt 6.12's `Text` with rich text: changing its text while its images are still loading crashed
+  in `QQuickText::resourceRequestFinished` or kept blank boxes; and the remote images it fetched
+  itself arrived (the server logged all 13) but the window never repainted them, while
+  `grabToImage` of the same item showed them. Both are worked around (fresh `Text` per HTML; the
+  app fetches the images).
+- KMime's unlocked charset cache under parallel parsing.
+- The 600 px newsletter in a 516 px body: Qt's rich text does not shrink fixed widths.
+
+## Missing
+
+- The newsletter's `<body>` background and its rounded button do not render (Qt's subset).
+
+## DECISIONs
+
+- DECISION: Qt's stock rich text (`Text.RichText`) for HTML, with Qt's HTML reader as the
+  sanitiser (Qt ships no sanitiser) plus a walk that blocks images and unlinks unsafe links.
+- DECISION: fit-to-width: fixed widths, margins, paddings and image sizes scaled evenly to 516 px.
+- DECISION: a fresh `Text` per HTML (`Repeater { model: [Mail.html] }`), never a text change.
+- DECISION: *Load images* fetches the remote images with the app's `QNetworkAccessManager` and
+  shows them through `image://mail/remote/<n>` when all have arrived (failures stay blank boxes);
+  Qt's `Text` does not repaint the images it fetches itself.
+- DECISION: KMime is held under one lock; parsing is spread over all cores with
+  `QtConcurrent::blockingMapped`, single-threaded where Qt has no threads (wasm).
+- DECISION: bodies are parsed again when a message opens; start-up keeps headers and words only.
+- DECISION: Cc sits above To in the composer: §2 pins To at y 112–148 and Subject at 176–212.
+- DECISION: no search debounce; the index is built at start-up.
+- DECISION: attachment sizes in SI units (`51.5 kB`).
+- DECISION: earlier messages of a conversation show as collapsed rows above the open one.
+- DECISION: QtWebEngine not used for the entry: Qt Quick's stock way to show text is `Text`,
+  and a Chromium per message is not what a Qt Quick mail view ships. It does run (below).
+
+## QtWebEngine, checked
+
+The system's QtWebEngine 6.11.2 loads under Qt 6.12.0: a `WebEngineView` given the newsletter's
+HTML (`loadHtml`, base `http://localhost:8737/`) reports `LoadSucceededStatus` and draws it in
+full, remote images and CSS included (`webengine-newsletter.png`, 600 × 800, offscreen). It needs
+a Chromium process per profile and its own sanitising (a `WebEngineProfile` with JavaScript off
+and a C++ URL request interceptor), so it would be a different entry, not this one.
