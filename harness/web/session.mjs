@@ -213,10 +213,12 @@ async function answers(page, pixels) {
 // page's time origin; the first frame of this page is the first change at or after 0.
 const firstOf = (changes) => changes.find((t) => t >= 0) ?? null;
 
-// The machine's 1-minute load average as the run starts, so a run on a busy machine shows it.
+// The machine's 1-minute load average, read as each record (startup, session run, wheel run) starts
+// and again once its browser is closed, so a record taken on a busy machine shows it.
 const loadAverage = () => { try { return parseFloat(fs.readFileSync("/proc/loadavg", "utf8")); } catch { return null; } };
 
 async function startup() {
+  const load_average = loadAverage();
   const { browser, page, errors, sizes, pixels } = await open();
   await page.goto(url, { waitUntil: "commit" });
   let fcp = null, firstFrame = null;
@@ -238,8 +240,9 @@ async function startup() {
   await sleep(500);
   if (pixels && fcp == null) fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
   if (pixels && firstFrame == null) firstFrame = firstOf(await pixels.changes().catch(() => []));
-  const out = { fcp_ms: fcp, first_frame_ms: firstFrame, input_ready_ms: ready, ...sizes(), errors };
+  const out = { load_average, fcp_ms: fcp, first_frame_ms: firstFrame, input_ready_ms: ready, ...sizes(), errors };
   await browser.close();
+  out.load_average_end = loadAverage();
   return out;
 }
 
@@ -325,6 +328,7 @@ async function run(ready) {
   });
   const out = { load_average, steps, idle, ...sizes(), errors };
   await browser.close();
+  out.load_average_end = loadAverage();
   return out;
 }
 
@@ -334,6 +338,7 @@ async function run(ready) {
 // pixel mode); the distance it scrolled the list is recorded beside the
 // frame times, as toolkits disagree on it.
 async function wheel() {
+  const load_average = loadAverage();
   const { browser, page, errors, pixels } = await open();
   await page.goto(url, { waitUntil: "load" });
   // Up when it answers a click on row 0, as at startup; a selected row does not change a scroll.
@@ -359,6 +364,7 @@ async function wheel() {
   const frames = (await page.evaluate(() => window.__f.frames)).filter((t) => t >= t0 && t <= t1);
   const gaps = frames.slice(1).map((t, j) => t - frames[j]);
   const out = {
+    load_average,
     frames: frames.length, p50_ms: pct(gaps, 0.5), p95_ms: pct(gaps, 0.95), p99_ms: pct(gaps, 0.99),
     max_ms: gaps.length ? Math.max(...gaps) : null, long: gaps.filter((g) => g > 50).length,
     // A canvas UI scrolls inside its own drawing: no element's offset says how far.
@@ -371,6 +377,7 @@ async function wheel() {
   out.a11y_rows = (a11y.match(/^\s*- '?(option|row|listitem|treeitem)\b/gm) || []).length;
   if (args.trace) out.a11y_head = a11y.slice(0, 1500);
   await browser.close();
+  out.load_average_end = loadAverage();
   return out;
 }
 

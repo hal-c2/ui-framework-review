@@ -185,8 +185,12 @@ def shown_of(path):
 
 
 def load_of(nat):
-    vals = [v for r in nat.values() for k in ("session", "scroll")
-            for v in ((r.get(k) or {}).get("load_average") or {}).get("values", []) if v is not None]
+    return load_note([v for r in nat.values() for k in ("session", "scroll")
+                      for v in ((r.get(k) or {}).get("load_average") or {}).get("values", []) if v is not None])
+
+
+def load_note(vals):
+    vals = [v for v in vals if v is not None]
     if not vals:
         return None
     lo, hi = min(vals), max(vals)
@@ -229,7 +233,11 @@ def web(web_dir):
         m["startup_transfer_kib"] = stat([x["transfer"] / 1024 if x.get("transfer") is not None else None for x in ups])
         m["store_transfer_kib"] = stat([x["store"] / 1024 if x.get("store") is not None else None for x in ups])
         m["requests"] = stat([x.get("requests") for x in ups])
+        # The session run's load as it started (the native rows' own), as it ended, and every reading
+        # of the entry's records (startup, session and wheel runs, each at its start and end).
         m["load_average"] = stat([x.get("load_average") for x in runs])
+        m["load_average_end"] = stat([x.get("load_average_end") for x in runs])
+        m["load_average_all_records"] = stat([x.get(k) for x in [*ups, *runs, *wheels] for k in ("load_average", "load_average_end")])
         m["idle_cpu_percent_browser_tree"] = stat([get(x, "idle", "cpu_percent") for x in runs])
         m["pss_after_session_mib_browser_tree"] = stat([get(x, "idle", "pss_kib") / 1024 if get(x, "idle", "pss_kib") else None for x in runs])
         # Read on the wheel run's page (the whole Inbox); older reports kept it on the session's.
@@ -267,7 +275,11 @@ for p, info in PASSES.items():
     meta, nat = native(d)
     passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown_of(f"{R}/like-shown-{p}.json"), "load": load_of(nat)}
 wb = web(f"{R}/web")
-web_load = load_of({f"{fw}/{b}": {"session": m} for fw, bs in wb.items() for b, m in bs.items()})
+# Every reading of every web record; records from before session.mjs read the load have none, and
+# then there is no web_load.
+web_load = load_note([v for bs in wb.values() for m in bs.values() for v in m["load_average_all_records"]["values"]])
+web_load_by_browser = {b: load_note([v for bs in wb.values() if b in bs for v in bs[b]["load_average_all_records"]["values"]])
+                       for b in WEB_RENDERERS}
 entries_path = os.path.join(REPO, "ENTRIES-3.json")
 results = {
     "generated_by": "harness/aggregate3.py",
@@ -277,6 +289,7 @@ results = {
     "web_renderers": WEB_RENDERERS,
     "web": wb,
     "web_load": web_load,
+    "web_load_by_browser": web_load_by_browser,
     "code": code_measures(),
     "entries": json.load(open(entries_path)) if os.path.exists(entries_path) else None,
 }
@@ -365,6 +378,9 @@ for browser in WEB_RENDERERS:
     version = next((wb[n][browser]["version"] for n in cols if wb[n][browser].get("version")), "")
     lines.append(f"\n## Web, {browser} {version}\n\n{WEB_RENDERERS[browser]}. WebGL renderer seen: "
                  f"{next((wb[n][browser]['renderer'] for n in cols if wb[n][browser].get('renderer')), 'not recorded')}.")
+    if (web_load_by_browser.get(browser) or {}).get("note"):
+        note = web_load_by_browser[browser]["note"]
+        lines.append(f"\n**{note[0].upper() + note[1:]}.**")
     table(lines, f"Web, {browser}: start, memory, idle (median (min–max))", cols, [
         ("runs", lambda m: str(m["runs"])),
         ("first contentful paint, ms", lambda m: cell(m["fcp_ms"])),
@@ -379,6 +395,7 @@ for browser in WEB_RENDERERS:
         ("wheel: px per notch", lambda m: cell(get(m, "wheel", "px_per_notch"))),
         ("a11y rows exposed", lambda m: cell(m["a11y_rows"])),
         ("page errors", lambda m: str(m["page_errors"])),
+        ("load average, session run start", lambda m: cell(m["load_average"], "{:.1f}")),
     ], g)
     table(lines, f"Web, {browser}: session steps, lag ms (median (min–max))", cols,
           [(st, lambda m, st=st: cell(get(m, "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
