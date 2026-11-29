@@ -7,9 +7,12 @@ Popup {
     id: preview
     property url source
     property string name
+    // Whoever had focus before the preview opened gets it back when it closes.
+    property Item returnFocus: null
     function show(url, title) {
         source = url
         name = title
+        returnFocus = content.Window.activeFocusItem
         open()
     }
     parent: Overlay.overlay
@@ -19,6 +22,13 @@ Popup {
     dim: true
     padding: 0
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    // CloseOnEscape acts only while the popup has active focus, which it does not take unasked.
+    focus: true
+    onOpened: forceActiveFocus()
+    onClosed: {
+        if (returnFocus) returnFocus.forceActiveFocus()
+        returnFocus = null
+    }
     Accessible.role: Accessible.Dialog
     Accessible.name: name
     Overlay.modal: Rectangle { color: Theme.scrim }
@@ -34,6 +44,7 @@ Popup {
     }
 
     contentItem: Item {
+        id: content
         Image {
             anchors.centerIn: parent
             width: parent.width * 0.8
