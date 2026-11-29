@@ -1,8 +1,8 @@
 import { Button, CheckBox, LineEdit, ListView, Palette, ScrollView, TextEdit } from "std-widgets.slint";
-import { Theme, Motion, Fmt, Fonts, RowData, Block, Earlier, Card, Errors } from "theme.slint";
+import { Theme, Motion, Fmt, Fonts, RowData, Mark, Block, Earlier, Card, Errors } from "theme.slint";
 import { Icon, IconButton, Segment, FolderRow, Radio, MailRow, BlockView, CardView, FitLine, EarlierView } from "parts.slint";
 
-export { Theme, Motion, Fmt, Fonts, RowData, Block, Earlier, Card, Errors }
+export { Theme, Motion, Fmt, Fonts, RowData, Mark, Block, Earlier, Card, Errors }
 
 // The whole window at SPEC §2's pinned coordinates. Rust owns the store and every list;
 // this file owns layout, focus, keys and motion.
@@ -88,7 +88,6 @@ export component MailWindow inherits Window {
     callback open-link(string);
     callback save-draft(string, string, string, string);
     callback set-language(int);
-    callback theme-changed();
     pure callback validate(string, string, string, string) -> Errors;
 
     property <Errors> errs: root.validate(root.c-to, root.c-cc, root.c-subject, root.c-body);
@@ -98,7 +97,6 @@ export component MailWindow inherits Window {
     function apply-theme() {
         Theme.dark = root.theme-mode == 1 || (root.theme-mode == 2 && root.sys-dark);
         Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
-        root.theme-changed();
     }
     function open-settings() {
         root.settings-open = true;

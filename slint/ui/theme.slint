@@ -1,5 +1,11 @@
 // One theme definition: every colour in the window comes from `Theme`.
 
+// One match in a line of text: the text before it and the matched run.
+export struct Mark {
+    pre: string,
+    hit: string,
+}
+
 export struct RowData {
     sender: string,
     subject: string,
@@ -11,10 +17,10 @@ export struct RowData {
     attachment: bool,
     initials: string,
     avatar: color,
-    // While searching, the sender and subject with their matches marked.
-    marked: bool,
-    sender-marked: styled-text,
-    subject-marked: styled-text,
+    // While searching, the matches in the sender and the subject (SPEC §3), drawn under the
+    // plain text, which keeps its elision (SPEC §2).
+    sender-marks: [Mark],
+    subject-marks: [Mark],
     subject-rtl: bool,
     snippet-rtl: bool,
 }
@@ -102,6 +108,8 @@ export global Theme {
     out property <color> dialog: dark ? #1c1f23 : #ffffff;
     out property <color> card: dark ? #1c1f23 : #f7f8fa;
     out property <color> bar: dark ? #2a2410 : #fff6d6;
+    // Search matches (SPEC §3): light yellow in light, dark amber in dark.
+    out property <color> highlight: dark ? #6b4a00 : #ffe98a;
     // HTML mail is shown as its author styled it: on a white sheet, with an edge in dark.
     out property <color> sheet: #ffffff;
     out property <color> sheet-text: #1b1f24;

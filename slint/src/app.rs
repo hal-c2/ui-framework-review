@@ -14,7 +14,7 @@ use slint::{
 
 use crate::html::{self, Kind};
 use crate::store::{self, Attachment, INBOX, NOW, Row, Store, strip_prefix};
-use crate::{AppWindow, Block as UiBlock, Card, Earlier, Errors, Fmt, Motion, RowData, Theme};
+use crate::{AppWindow, Block as UiBlock, Card, Earlier, Errors, Fmt, Mark, Motion, RowData};
 
 const ME: (&str, &str) = ("Ada Okafor", "ada@example.com");
 
@@ -50,7 +50,6 @@ struct State {
     selected: Option<u32>,
     open: Option<Open>,
     lang: i32,
-    dark: bool,
     reply_to: Option<usize>,
     platform: Platform,
 }
@@ -182,27 +181,13 @@ pub fn avatar(addr: &str) -> Color {
     Color::from_rgb_u8(to(r), to(g), to(b))
 }
 
-/// Text with its matched ranges (char offsets) drawn bold in the accent colour: StyledText
-/// colours runs but has no run background, so SPEC §3's highlight is the declared fallback.
-fn marked(text: &str, ranges: &[(usize, usize)], bold: bool, accent: &str) -> StyledText {
+/// The matched ranges (char offsets) of `text` as the text before each and the run itself: the
+/// row draws each on the highlight colour under the plain, elided text (ui/parts.slint, MarkBox).
+fn marks(text: &str, q: &[String]) -> ModelRc<Mark> {
     let chars: Vec<char> = text.chars().collect();
-    let part = |a: usize, b: usize| html::escape(&chars[a..b].iter().collect::<String>());
-    let mut md = String::new();
-    let mut last = 0;
-    for &(a, b) in ranges {
-        md.push_str(&part(last, a));
-        if bold {
-            md.push_str(&format!("<font color=\"{accent}\">{}</font>", part(a, b)));
-        } else {
-            md.push_str(&format!("<font color=\"{accent}\">**{}**</font>", part(a, b)));
-        }
-        last = b;
-    }
-    md.push_str(&part(last, chars.len()));
-    if bold {
-        md = format!("**{md}**");
-    }
-    StyledText::from_markdown(&md).unwrap_or_else(|_| StyledText::from_plain_text(text))
+    let part = |a: usize, b: usize| chars[a..b].iter().collect::<String>().into();
+    let v: Vec<Mark> = store::marks(text, q).into_iter().map(|(a, b)| Mark { pre: part(0, a), hit: part(a, b) }).collect();
+    ModelRc::new(VecModel::from(v))
 }
 
 fn row_data(s: &State, r: &Row) -> RowData {
@@ -210,7 +195,6 @@ fn row_data(s: &State, r: &Row) -> RowData {
     let subject = strip_prefix(&m.subject);
     let sender = m.sender();
     let searching = !s.q.is_empty();
-    let accent = if s.dark { "#5aa9ff" } else { "#0b63c4" };
     RowData {
         sender: sender.into(),
         subject: subject.into(),
@@ -222,17 +206,8 @@ fn row_data(s: &State, r: &Row) -> RowData {
         attachment: r.attachment,
         initials: initials(&m.from_name, &m.from_addr).into(),
         avatar: avatar(&m.from_addr),
-        marked: searching,
-        sender_marked: if searching {
-            marked(sender, &store::marks(sender, &s.q), r.unread, accent)
-        } else {
-            StyledText::default()
-        },
-        subject_marked: if searching {
-            marked(subject, &store::marks(subject, &s.q), false, accent)
-        } else {
-            StyledText::default()
-        },
+        sender_marks: if searching { marks(sender, &s.q) } else { ModelRc::default() },
+        subject_marks: if searching { marks(subject, &s.q) } else { ModelRc::default() },
         subject_rtl: html::is_rtl(subject),
         snippet_rtl: html::is_rtl(&m.snippet),
     }
@@ -923,7 +898,6 @@ pub fn start(store: Store, platform: Platform) -> AppWindow {
         selected: None,
         open: None,
         lang: 0,
-        dark: false,
         reply_to: None,
         platform,
     }));
@@ -1011,17 +985,6 @@ pub fn start(store: Store, platform: Platform) -> AppWindow {
         c.state.borrow_mut().lang = l;
         c.ui().set_lang(l);
         c.relabel();
-    });
-    ui.on_theme_changed(|| {
-        let c = ctx();
-        let dark = c.ui().global::<Theme>().get_dark();
-        let changed = {
-            let mut s = c.state.borrow_mut();
-            std::mem::replace(&mut s.dark, dark) != dark && !s.q.is_empty()
-        };
-        if changed {
-            c.rows.notify.reset();
-        }
     });
     ui
 }

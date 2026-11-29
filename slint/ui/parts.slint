@@ -1,4 +1,4 @@
-import { Theme, Motion, RowData, Block, Card, Earlier } from "theme.slint";
+import { Theme, Motion, RowData, Mark, Block, Card, Earlier } from "theme.slint";
 
 export component Icon inherits Image {
     in property <color> tint: Theme.muted;
@@ -191,6 +191,56 @@ export component Radio inherits FocusScope {
     }
 }
 
+// A search match under one line of a row (SPEC §3). The line's own Text draws the words and
+// elides them (SPEC §2); this box only lies under the matched run. Slint measures the text before
+// the match and through it in the line's font, and the box stops where the ellipsis starts.
+// A right-to-left line is measured from its right edge.
+component MarkBox inherits Rectangle {
+    in property <Mark> mark;
+    in property <length> size: 14px;
+    in property <int> weight: 400;
+    // The whole line's preferred width: wider than this box means the line is elided.
+    in property <length> full;
+    in property <bool> rtl;
+    pre := Text {
+        visible: false;
+        accessible-role: none;
+        text: root.mark.pre;
+        font-size: root.size;
+        font-weight: root.weight;
+    }
+    through := Text {
+        visible: false;
+        accessible-role: none;
+        text: root.mark.pre + root.mark.hit;
+        font-size: root.size;
+        font-weight: root.weight;
+    }
+    ellipsis := Text {
+        visible: false;
+        accessible-role: none;
+        text: "…";
+        font-size: root.size;
+        font-weight: root.weight;
+    }
+    property <bool> elided: root.full > root.width;
+    // An empty Text still measures a few pixels wide, so a match at the start is measured as 0.
+    property <length> before: root.mark.pre == "" ? 0px : pre.preferred-width;
+    // The part of the box the drawn glyphs cover.
+    property <length> lo: root.rtl ? (root.elided ? ellipsis.preferred-width : root.width - root.full) : 0px;
+    property <length> hi: root.rtl ? root.width : (root.elided ? root.width - ellipsis.preferred-width : root.full);
+    property <length> a: max(root.lo, root.rtl ? root.width - through.preferred-width : root.before);
+    property <length> b: min(root.hi, root.rtl ? root.width - root.before : through.preferred-width);
+    Rectangle {
+        x: root.a;
+        y: 1px;
+        width: max(0px, root.b - root.a);
+        height: root.height - 2px;
+        border-radius: 3px;
+        background: Theme.highlight;
+    }
+}
+
 // A conversation row, drawn as SPEC §2 pins it. ListView virtualises equal 72 px slots, so
 // after an archive the rows below start a slot lower and slide up inside their own slots.
 export component MailRow inherits Rectangle {
@@ -248,31 +298,28 @@ export component MailRow inherits Rectangle {
             vertical-alignment: center;
         }
         property <length> sender-room: date.x - 8px - 60px - (root.data.count > 1 ? count.preferred-width + 6px : 0px);
+        for m in root.data.sender-marks: MarkBox {
+            x: 60px;
+            y: 10px;
+            width: sender.width;
+            height: 20px;
+            mark: m;
+            weight: sender.font-weight;
+            full: sender.preferred-width;
+        }
         sender := Text {
             x: 60px;
             y: 10px;
             width: min(self.preferred-width, body.sender-room);
             height: 20px;
-            visible: !root.data.marked;
             text: root.data.sender;
             color: Theme.text;
             font-weight: root.data.unread ? 700 : 400;
             vertical-alignment: center;
             overflow: elide;
         }
-        if root.data.marked: StyledText {
-            x: 60px;
-            y: 10px;
-            width: body.sender-room;
-            height: 20px;
-            text: root.data.sender-marked;
-            default-color: Theme.text;
-            default-font-size: 14px;
-            vertical-alignment: center;
-            max-lines: 1;
-        }
         count := Text {
-            x: 60px + (root.data.marked ? min(sender.preferred-width, body.sender-room) : sender.width) + 6px;
+            x: 60px + sender.width + 6px;
             y: 10px;
             height: 20px;
             visible: root.data.count > 1;
@@ -283,29 +330,25 @@ export component MailRow inherits Rectangle {
         }
         // Line 2: subject, then the paperclip and the star at the right.
         property <length> marks-width: (root.data.attachment ? 20px : 0px) + (root.data.starred ? 20px : 0px);
-        Text {
+        for m in root.data.subject-marks: MarkBox {
+            x: 60px;
+            y: 30px;
+            width: subject.width;
+            height: 20px;
+            mark: m;
+            full: subject.preferred-width;
+            rtl: root.data.subject-rtl;
+        }
+        subject := Text {
             x: 60px;
             y: 30px;
             width: 404px - body.marks-width;
             height: 20px;
-            visible: !root.data.marked;
             text: root.data.subject;
             color: Theme.text;
             vertical-alignment: center;
             horizontal-alignment: root.data.subject-rtl ? right : left;
             overflow: elide;
-        }
-        if root.data.marked: StyledText {
-            x: 60px;
-            y: 30px;
-            width: 404px - body.marks-width;
-            height: 20px;
-            text: root.data.subject-marked;
-            default-color: Theme.text;
-            default-font-size: 14px;
-            vertical-alignment: center;
-            horizontal-alignment: root.data.subject-rtl ? right : left;
-            max-lines: 1;
         }
         if root.data.attachment: Icon {
             x: 464px - (root.data.starred ? 36px : 16px);
