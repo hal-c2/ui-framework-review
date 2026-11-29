@@ -13,8 +13,25 @@ out="${OUT:-$repo/results/web}"
 # The same drivers for every page and browser: Mesa's only (the measuring machine has NVIDIA's
 # user-space drivers and no NVIDIA card), as the native passes do.
 export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE='*nvidia*'
-# Where each entry's dist is: <repo>/<entry>/dist by default, or DISTS=<dir> holding <entry>/dist.
-dists="${DISTS:-$repo}"
+# Where each entry's dist is: <repo>/builds/<entry> (the measured builds the site serves), or
+# DISTS=<dir> holding <entry>/dist. builds/flutter-web-skwasm holds only the files that differ from
+# the CanvasKit build (builds/README.md), so it is served laid over a copy of that build.
+dists="${DISTS:-}"
+dist_of() {
+  if [ -n "$dists" ]; then echo "$dists/$1/dist"; return; fi
+  if [ "$1" = flutter-web-skwasm ]; then
+    # One merged copy per commit of the two builds, so a rebuilt build is never served stale.
+    local merged="${TMPDIR:?}/web-run-skwasm-$(cd "$repo" && git log -1 --format=%h -- builds/flutter-web-canvaskit builds/flutter-web-skwasm)"
+    if [ ! -f "$merged/.done" ]; then
+      mkdir -p "$merged"
+      cp -r "$repo/builds/flutter-web-canvaskit/." "$merged/"
+      cp -r "$repo/builds/flutter-web-skwasm/." "$merged/"
+      : > "$merged/.done"
+    fi
+    echo "$merged"; return
+  fi
+  echo "$repo/builds/$1"
+}
 fws="${1:-solid,declare,yew,sycamore,dioxus,leptos,ljos-web}"
 browsers="${2:-chromium,firefox}"
 repeat="${REPEAT:-5}"
@@ -39,7 +56,7 @@ for fw in "${fw_list[@]}"; do
   canvas=""; isolate=""
   [[ "$CANVAS" == *" $fw "* ]] && canvas=1
   [[ "$ISOLATE" == *" $fw "* ]] && isolate=1
-  node "$here/server.mjs" "$dists/$fw/dist" "$port" --store "$store" ${isolate:+--isolate} > "$out/$fw.server.log" 2>&1 &
+  node "$here/server.mjs" "$(dist_of "$fw")" "$port" --store "$store" ${isolate:+--isolate} > "$out/$fw.server.log" 2>&1 &
   server=$!
   for _ in $(seq 50); do
     curl -fsS -o /dev/null "http://127.0.0.1:$port/" && break

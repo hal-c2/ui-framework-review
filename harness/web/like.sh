@@ -8,7 +8,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 results="${RESULTS:-$(cd "$here/../.." && pwd)/results}"
-list="${1:-ljos-web,ljos-web-wasm,ljos-web-compile,solid,declare,declare-canvas,yew,sycamore,dioxus,leptos,egui-web,iced-web,slint-wasm,flutter-web-canvaskit,flutter-web-skwasm}"
+list="${1:-ljos-web,ljos-web-wasm,ljos-web-compile,solid,declare,declare-canvas,yew,sycamore,dioxus,leptos,egui-web,iced-web,slint-wasm,flutter-web-canvaskit,flutter-web-skwasm,qt-wasm}"
 rounds="${2:-5}"
 for i in $(seq "$rounds"); do
   out="$results/web/round-$i"
