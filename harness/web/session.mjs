@@ -148,10 +148,17 @@ async function open() {
     } catch { /* */ }
   });
   const errors = [];
+  // A sandboxed message frame refuses scripts, the probe's own and a hostile message's alike, and
+  // says so on the console. That is the sanitiser working, not an error: it is counted apart.
+  let blocked = 0;
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    if (/^Blocked script execution in '[^']*' because the document's frame is sandboxed/.test(m.text())) blocked++;
+    else errors.push(m.text());
+  });
   const pixels = canvas ? await screencast(page) : null;
-  return { browser, page, errors, sizes: () => ({ transfer, requests, store }), pixels };
+  return { browser, page, errors, sizes: () => ({ transfer, requests, store, blocked_scripts: blocked }), pixels };
 }
 
 // --canvas: the epoch-ms stamps of composited frames whose pixels changed.
@@ -167,12 +174,39 @@ async function screencast(page) {
   const start = () => { if (!on) { on = true; return cdp.send("Page.startScreencast", { format: "png", maxWidth: W, maxHeight: H, everyNthFrame: 1 }); } };
   const stop = () => { if (on) { on = false; return cdp.send("Page.stopScreencast"); } };
   await start();
-  // performance.now() of the current document for each epoch stamp.
+  // performance.now() of the current document for each epoch stamp. Frames composited before the
+  // document's navigation began (the blank page before it) are not the document's.
   const changes = async () => {
     const origin = await page.evaluate(() => performance.timeOrigin);
-    return stamps.map((t) => t - origin);
+    return stamps.map((t) => t - origin).filter((t) => t >= 0);
   };
   return { start, stop, changes };
+}
+
+// The first frame painted after a probe click on list row 0 changed the page, clicked every 50 ms
+// until one does (at most 30 s); null if none did.
+async function answers(page, pixels) {
+  for (let i = 0; i < 600; i++) {
+    if (pixels) {
+      // A canvas UI's answer is the first changed frame after the click.
+      await page.mouse.click(0.3594 * W, 0.15 * H);
+      await sleep(50);
+      const at = await page.evaluate(() => window.__f.inputs.at(-1));
+      if (at == null) continue;
+      const ready = (await pixels.changes()).find((t) => t >= at);
+      if (ready != null) return ready;
+      continue;
+    }
+    const before = await page.evaluate(() => window.__f.changes.length);
+    await page.mouse.click(0.3594 * W, 0.15 * H);
+    await sleep(50);
+    const ready = await page.evaluate((n) => {
+      const f = window.__f, at = f.inputs[f.inputs.length - 1];
+      return f.changes.slice(n).find((t) => t >= at) ?? null;
+    }, before);
+    if (ready != null) return ready;
+  }
+  return null;
 }
 
 async function startup() {
@@ -192,26 +226,7 @@ async function startup() {
     fcp = await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime, null, { timeout: 30000, polling: 10 })
       .then((h) => h.jsonValue()).catch(() => null);
   }
-  let ready = null;
-  for (let i = 0; i < 600 && ready == null; i++) {
-    if (pixels) {
-      // A canvas UI's answer is the first changed frame after the click.
-      await page.mouse.click(0.3594 * W, 0.15 * H);
-      await sleep(50);
-      const at = await page.evaluate(() => window.__f.inputs.at(-1));
-      if (at == null) continue;
-      ready = (await pixels.changes()).find((t) => t >= at) ?? null;
-      continue;
-    }
-    const before = await page.evaluate(() => window.__f.changes.length);
-    await page.mouse.click(0.3594 * W, 0.15 * H);
-    await sleep(50);
-    ready = await page.evaluate((n) => {
-      const f = window.__f, at = f.inputs[f.inputs.length - 1];
-      const c = f.changes.slice(n).find((t) => t >= at);
-      return c ?? null;
-    }, before);
-  }
+  const ready = await answers(page, pixels);
   await page.waitForLoadState("load").catch(() => {});
   await sleep(500);
   if (pixels && fcp == null) fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
@@ -221,9 +236,28 @@ async function startup() {
   return out;
 }
 
-async function run() {
+// SPEC §9 starts the session once the program is up. A page that loads its store after its first
+// paint is up when it answers, and the session cannot probe for that without changing what its
+// first step measures. So this waits until one and a half times the repeat's own measured answer
+// time (startup's input_ready_ms, from another fresh page) has passed, then for 500 ms without a
+// change (at most 10 s more), so the first step's click lands on the list, not on a page still
+// filling it. (Still is not enough alone: a page parsing in a worker changes nothing meanwhile.)
+async function upAndStill(page, pixels, ready) {
+  const now = () => page.evaluate(() => performance.now());
+  const changes = async () => (pixels ? await pixels.changes() : await page.evaluate(() => window.__f.changes));
+  while (ready != null && (await now()) < 1.5 * ready) await sleep(25);
+  const t0 = await now();
+  for (;;) {
+    const t = await now(), last = (await changes()).at(-1) ?? 0;
+    if (t - last >= 500 || t - t0 >= 10000) return;
+    await sleep(25);
+  }
+}
+
+async function run(ready) {
   const { browser, page, errors, sizes, pixels } = await open();
   await page.goto(url, { waitUntil: "load" });
+  await upAndStill(page, pixels, ready);
   // The browser is this script's child; the script itself is left out.
   const pids = () => tree(process.pid).slice(1);
   const marks = [];
@@ -266,14 +300,17 @@ async function run() {
     const gaps = frames.slice(1).map((t, j) => t - frames[j]);
     return {
       name: m.name,
+      ...(args.trace ? { trace: {
+        at: m.at, until, inputs: f.inputs.filter((t) => t >= m.at && t < until),
+        changes: f.changes.filter((t) => t >= m.at - 50 && t < until).slice(0, 20),
+      } } : {}),
       lag_ms: changes.length ? changes[0] - input : null,
       settle_ms: changes.length ? settle - input : null,
       p95_ms: pct(gaps, 0.95), max_ms: gaps.length ? Math.max(...gaps) : null,
       long: gaps.filter((g) => g > 50).length, frames: frames.length,
     };
   });
-  const a11y = await page.locator("body").ariaSnapshot().catch((e) => `(no snapshot: ${e})`);
-  const out = { steps, idle, ...sizes(), errors, a11y_rows: (a11y.match(/^\s*- (option|row|listitem|treeitem)\b/gm) || []).length };
+  const out = { steps, idle, ...sizes(), errors };
   await browser.close();
   return out;
 }
@@ -284,9 +321,11 @@ async function run() {
 // pixel mode); the distance it scrolled the list is recorded beside the
 // frame times, as toolkits disagree on it.
 async function wheel() {
-  const { browser, page, errors } = await open();
+  const { browser, page, errors, pixels } = await open();
   await page.goto(url, { waitUntil: "load" });
-  await sleep(1500);
+  // Up when it answers a click on row 0, as at startup; a selected row does not change a scroll.
+  await answers(page, pixels);
+  await upAndStill(page, pixels, null);
   const x = 0.36 * W, y = 0.5 * H;
   await page.mouse.move(x, y);
   const offset = () => page.evaluate(([x, y]) => {
@@ -312,6 +351,12 @@ async function wheel() {
     // A canvas UI scrolls inside its own drawing: no element's offset says how far.
     px_per_notch: !canvas && top0 != null && top1 != null ? (top1 - top0) / 10 : null, errors,
   };
+  // What the accessibility tree exposes of the list, read here because this page shows the whole
+  // Inbox (the session's ends on a search with its one result archived), after the timing is done.
+  // A row's line is `- option "…"`, or quoted whole (`- 'option "…"'`) when its name needs it.
+  const a11y = await page.locator("body").ariaSnapshot().catch((e) => `(no snapshot: ${e})`);
+  out.a11y_rows = (a11y.match(/^\s*- '?(option|row|listitem|treeitem)\b/gm) || []).length;
+  if (args.trace) out.a11y_head = a11y.slice(0, 1500);
   await browser.close();
   return out;
 }
@@ -319,7 +364,8 @@ async function wheel() {
 const report = { name: args.name || url, browser: browserName, gpu, canvas, renderer: null, version: null, url, repeat, startups: [], runs: [], wheels: [] };
 for (let r = 0; r < repeat; r++) {
   report.startups.push(await startup());
-  report.runs.push(await run());
+  const ready = report.startups.at(-1).input_ready_ms;
+  report.runs.push(await run(ready));
   report.wheels.push(await wheel());
   console.error(`${report.name} ${browserName} #${r}: fcp ${report.startups.at(-1).fcp_ms?.toFixed(0)} ms, answers ${report.startups.at(-1).input_ready_ms?.toFixed(0)} ms, idle ${report.runs.at(-1).idle?.cpu_percent?.toFixed(2)} %, wheel p95 ${report.wheels.at(-1).p95_ms?.toFixed(1)} ms, ${report.wheels.at(-1).px_per_notch} px/notch`);
 }

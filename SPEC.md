@@ -387,7 +387,12 @@ as window fractions (§2) and key names, with the same pauses. A step is
 `click [fx, fy]`, `key <name>` (with `Ctrl+` modifiers), `type "<text>"`
 (one key each 80 ms), `wait <ms>`. A step's **lag** is from its input to
 the first changed frame; its **settle** is to the last changed frame
-before 500 ms of stillness (or the next step). Run on the **large**
+before 500 ms of stillness (or the next step). A step whose settle is
+measured is followed by a `wait 1000`, so the next input neither cuts its
+settle short nor lands on a view that is still opening. A web page that
+loads its store after its first paint starts the session at one and a half times its measured first answering
+frame, once it has been still for 500 ms; its wheel run starts once it
+answers a click on row 0. Run on the **large**
 corpus, with `serve-remote.py` running.
 
 | # | step | what is measured |
@@ -398,10 +403,10 @@ corpus, with `serve-remote.py` running.
 | 3 | `key PageDown` × 200, one each 33 ms | **scroll**: 2 000 rows; frame times, lag of each |
 | 4 | `wait 1000` | |
 | 5 | `click [0.3406, 0.0350]` (search), `type "quarterly report"` | **search as you type**: per-key lag; latency to the final count (`search-cases.json`) |
-| 6 | `wait 500`, `key Down`, `key Return` | **open a heavy HTML message** (the first result, the quarterly newsletter): lag and settle |
-| 7 | `click [0.9375, 0.2675]` (Load images) | remote images: settle |
+| 6 | `wait 500`, `key Down`, `key Return`, `wait 1000` | **open a heavy HTML message** (the first result, the quarterly newsletter): lag and settle |
+| 7 | `click [0.9375, 0.2675]` (Load images), `wait 1000` | remote images: settle |
 | 8 | `click [0.9594, 0.0975]` (Plain), `click [0.9094, 0.0975]` (HTML) | part switch both ways |
-| 9 | `click [0.3406, 0.0350]`, `key Ctrl+A`, `type "site survey"`, `wait 500`, `key Down`, `key Return` | **open a message with a large attachment** (three JPEGs, an 8 MB PDF): lag, settle, memory after |
+| 9 | `click [0.3406, 0.0350]`, `key Ctrl+A`, `type "site survey"`, `wait 500`, `key Down`, `key Return`, `wait 1000` | **open a message with a large attachment** (three JPEGs, an 8 MB PDF): lag, settle, memory after |
 | 10 | `click [0.6188, 0.9400]` (card 0, a JPEG), `wait 500`, `key Escape` | image preview in and out |
 | 11 | `click [0.5875, 0.0975]` (Reply) | composer opens with the quote |
 | 12 | `click [0.7734, 0.1625]`, `key Ctrl+A`, `key BackSpace` | "Add a recipient" shows; Save draft disables |
