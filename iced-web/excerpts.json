@@ -20,8 +20,8 @@
       "step": "the visible rows between two spacers",
       "file": "iced/src/view.rs",
       "lines": [
-        277,
-        309
+        289,
+        321
       ]
     }
   ],
@@ -30,8 +30,8 @@
       "step": "every input searches, with no debounce",
       "file": "iced/src/view.rs",
       "lines": [
-        196,
-        206
+        208,
+        218
       ]
     },
     {
@@ -64,8 +64,8 @@
       "step": "a line as one rich_text",
       "file": "iced/src/view.rs",
       "lines": [
-        582,
-        624
+        594,
+        636
       ]
     }
   ],
@@ -74,8 +74,8 @@
       "step": "the card strip",
       "file": "iced/src/view.rs",
       "lines": [
-        626,
-        669
+        638,
+        681
       ]
     },
     {
@@ -100,8 +100,8 @@
       "step": "Save validates again, then writes the draft",
       "file": "iced/src/app.rs",
       "lines": [
-        783,
-        814
+        791,
+        822
       ]
     }
   ]

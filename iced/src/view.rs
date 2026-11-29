@@ -28,6 +28,13 @@ type El<'a> = Element<'a, Message>;
 pub const SANS: Font = Font::with_name("Noto Sans");
 pub const BOLD: Font = Font { weight: Weight::Bold, ..SANS };
 pub const SEMI: Font = Font { weight: Weight::Semibold, ..SANS };
+
+/// SemiBold for a heading, but Bold for one with CJK in it: Noto Sans CJK has no 600 weight,
+/// and the font fallback then takes Noto Serif CJK's SemiBold, a serif face in a sans UI.
+pub fn semi(s: &str) -> Font {
+    let cjk = s.chars().any(|c| matches!(c as u32, 0x3000..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF | 0xFF00..=0xFFEF));
+    if cjk { BOLD } else { SEMI }
+}
 const HEADING: [f32; 7] = [14.0, 24.0, 20.0, 17.0, 15.0, 14.0, 13.0];
 
 type Para = <iced::Renderer as atext::Renderer>::Paragraph;
@@ -119,8 +126,13 @@ fn bx<'a>(w: impl Into<Length>, h: impl Into<Length>, c: Color) -> El<'a> {
     container(space()).width(w).height(h).style(move |_| fill(c)).into()
 }
 
+/// Iced's rows and columns drop a child with a `Fixed(0)` side as void, so the
+/// unused side stays `Shrink` (zero anyway) and the gap keeps its length.
 fn gap<'a>(w: f32, h: f32) -> El<'a> {
-    space().width(w).height(h).into()
+    let s = space();
+    let s = if w > 0.0 { s.width(w) } else { s };
+    let s = if h > 0.0 { s.height(h) } else { s };
+    s.into()
 }
 
 fn ico<'a>(name: &str, size: f32, c: Color) -> El<'a> {
@@ -223,7 +235,7 @@ impl App {
         let p = *p;
         let names = ["folder.inbox", "folder.sent", "folder.archive", "folder.drafts"];
         let icons = ["inbox", "sent", "archive", "drafts"];
-        let mut col = column![container(label(t!("app.title"), 18.0, SEMI, p.text)).height(56).center_y(56).padding(Padding { left: 20.0, ..Default::default() }), gap(0.0, 16.0)];
+        let mut col = column![container(label(t!("app.title"), 18.0, semi(&t!("app.title")), p.text)).height(56).center_y(56).padding(Padding { left: 20.0, ..Default::default() }), gap(0.0, 16.0)];
         for k in 0..4 {
             let sel = self.folder == k;
             let unread = self.counts[k];
@@ -500,7 +512,7 @@ impl App {
         let from = if m.from.name.is_empty() { m.from.addr.clone() } else { format!("{} <{}>", m.from.name, m.from.addr) };
         let from = elide(&from, 13.0, SANS, w - dw - 12.0, false);
         let mut col = column![
-            text(&m.subject).size(20).font(SEMI).color(p.text).shaping(Shaping::Advanced).width(w),
+            text(&m.subject).size(20).font(semi(&m.subject)).color(p.text).shaping(Shaping::Advanced).width(w),
             gap(0.0, 2.0),
             row![label(from, 13.0, SANS, p.text), space().width(Fill), label(date, 12.0, SANS, p.muted)].align_y(Vertical::Center),
         ]
@@ -732,20 +744,31 @@ impl App {
             .height(32)
             .into()
         };
-        let y = |v: f32| v - 57.0 + dy;
-        let layers = stack![
-            space().width(579).height(Fill),
-            pin(field("cc", t!("compose.cc").to_string(), &c.cc, 32.0, cc_err.is_some(), Message::Cc)).x(19).y(y(64.0)),
-            pin(err_text(&cc_err)).x(19).y(y(99.0)),
-            pin(field(TO, t!("compose.to").to_string(), &c.to, 36.0, to_err.is_some(), Message::To)).x(19).y(y(112.0)),
-            pin(err_text(&to_err)).x(19).y(y(151.0)),
-            pin(field("subject", t!("compose.subject").to_string(), &c.subject, 36.0, subj_err.is_some(), Message::Subject)).x(19).y(y(176.0)),
-            pin(err_text(&subj_err)).x(19).y(y(215.0)),
-            pin(container(editor).width(540)).x(19).y(y(228.0)),
-            pin(err_text(&body_err)).x(19).y(y(744.0)),
-            pin(button(t!("discard").to_string(), Some(Message::Discard), false)).x(1040.0 - 701.0).y(y(752.0)),
-            pin(button(t!("save").to_string(), valid.then_some(Message::SaveDraft), valid)).x(1146.0 - 701.0).y(y(752.0)),
-        ];
+        // One column, not pinned layers: a Stack hands a press to its top layer first and stops
+        // once that layer captures it, so a field under the body editor never heard the click
+        // that should unfocus it, and two carets blinked at once.
+        fn slot(e: El<'_>, h: f32, top: f32) -> El<'_> {
+            container(e).height(h).padding(Padding::ZERO.top(top)).into()
+        }
+        let layers = column![
+            gap(0.0, 64.0 - 57.0 + dy),
+            field("cc", t!("compose.cc").to_string(), &c.cc, 32.0, cc_err.is_some(), Message::Cc),
+            slot(err_text(&cc_err), 16.0, 3.0),
+            field(TO, t!("compose.to").to_string(), &c.to, 36.0, to_err.is_some(), Message::To),
+            slot(err_text(&to_err), 28.0, 3.0),
+            field("subject", t!("compose.subject").to_string(), &c.subject, 36.0, subj_err.is_some(), Message::Subject),
+            slot(err_text(&subj_err), 16.0, 3.0),
+            container(editor).width(540),
+            slot(err_text(&body_err), 16.0, 8.0),
+            row![
+                gap(1040.0 - 701.0 - 19.0, 0.0),
+                button(t!("discard").to_string(), Some(Message::Discard), false),
+                gap(6.0, 0.0),
+                button(t!("save").to_string(), valid.then_some(Message::SaveDraft), valid),
+            ],
+        ]
+        .padding(Padding::ZERO.left(19.0))
+        .width(579);
         let main: El<'_> = container(layers).width(Fill).height(Fill).clip(true).into();
         if cp < 1.0 {
             stack![main, container(space()).width(Fill).height(Fill).style(move |_| fill(alpha(p.bg, 1.0 - cp)))].into()
@@ -803,7 +826,7 @@ impl App {
         let prefs = [(ThemePref::Light, "light"), (ThemePref::Dark, "dark"), (ThemePref::System, "system")];
         let mut body = stack![
             space().width(480).height(360),
-            pin(label(t!("settings"), 18.0, SEMI, c(p.text))).x(24).y(20),
+            pin(label(t!("settings"), 18.0, semi(&t!("settings")), c(p.text))).x(24).y(20),
             pin(label(t!("language"), 12.0, SANS, c(p.muted))).x(24).y(62),
             pin(radio(0, !self.ja, "English".into(), Message::Lang(false))).x(12).y(84),
             pin(radio(1, self.ja, "日本語".into(), Message::Lang(true))).x(112).y(84),
@@ -863,7 +886,7 @@ fn field_style(p: &Pal, s: text_input::Status, err: bool) -> text_input::Style {
 }
 
 fn html_span<'a>(sp: &'a RSpan, heading: bool, size: f32) -> Span<'a, String, Font> {
-    let mut font = if sp.bold || heading { if heading { SEMI } else { BOLD } } else { SANS };
+    let mut font = if sp.bold || heading { if heading { semi(&sp.text) } else { BOLD } } else { SANS };
     if sp.italic {
         font.style = FontStyle::Italic;
     }

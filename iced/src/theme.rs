@@ -5,7 +5,6 @@ use iced::{Color, Theme};
 
 #[derive(Clone, Copy)]
 pub struct Pal {
-    pub dark: bool,
     pub bg: Color,
     pub panel: Color,
     pub text: Color,
@@ -37,7 +36,6 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color {
 pub fn pal(dark: bool) -> Pal {
     if dark {
         Pal {
-            dark,
             bg: rgb(24, 26, 30),
             panel: rgb(31, 34, 39),
             text: rgb(232, 234, 238),
@@ -56,7 +54,6 @@ pub fn pal(dark: bool) -> Pal {
         }
     } else {
         Pal {
-            dark,
             bg: rgb(248, 249, 251),
             panel: rgb(239, 241, 244),
             text: rgb(30, 34, 40),

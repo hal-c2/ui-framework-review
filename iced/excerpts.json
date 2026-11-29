@@ -44,16 +44,16 @@
       "step": "no lazy list in Iced: the visible rows between two spacers, and the archived row's ghost",
       "file": "iced/src/view.rs",
       "lines": [
-        277,
-        309
+        289,
+        321
       ]
     },
     {
       "step": "a row's drawn fields",
       "file": "iced/src/view.rs",
       "lines": [
-        311,
-        380
+        323,
+        392
       ]
     }
   ],
@@ -62,16 +62,16 @@
       "step": "every input searches, with no debounce",
       "file": "iced/src/view.rs",
       "lines": [
-        196,
-        206
+        208,
+        218
       ]
     },
     {
       "step": "store the query and refresh",
       "file": "iced/src/app.rs",
       "lines": [
-        285,
-        292
+        284,
+        291
       ]
     },
     {
@@ -102,16 +102,16 @@
       "step": "marked text: mark-background spans",
       "file": "iced/src/view.rs",
       "lines": [
-        134,
-        153
+        146,
+        165
       ]
     },
     {
       "step": "elision by measuring Paragraphs",
       "file": "iced/src/view.rs",
       "lines": [
-        77,
-        112
+        84,
+        119
       ]
     }
   ],
@@ -144,24 +144,24 @@
       "step": "a line: one rich_text, right-aligned when RTL; images cid:, remote, or a blocked box",
       "file": "iced/src/view.rs",
       "lines": [
-        582,
-        624
+        594,
+        636
       ]
     },
     {
       "step": "a span's style",
       "file": "iced/src/view.rs",
       "lines": [
-        865,
-        886
+        888,
+        909
       ]
     },
     {
       "step": "fetch remote images on Load images",
       "file": "iced/src/app.rs",
       "lines": [
-        654,
-        667
+        662,
+        675
       ]
     }
   ],
@@ -178,24 +178,24 @@
       "step": "the card strip",
       "file": "iced/src/view.rs",
       "lines": [
-        626,
-        669
+        638,
+        681
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "iced/src/view.rs",
       "lines": [
-        957,
-        974
+        980,
+        997
       ]
     },
     {
       "step": "the image preview layer",
       "file": "iced/src/view.rs",
       "lines": [
-        829,
-        843
+        852,
+        867
       ]
     },
     {
@@ -228,16 +228,16 @@
       "step": "the composer re-validates on every view and shows each field's message",
       "file": "iced/src/view.rs",
       "lines": [
-        671,
-        705
+        683,
+        778
       ]
     },
     {
       "step": "Save validates again, then writes the draft",
       "file": "iced/src/app.rs",
       "lines": [
-        783,
-        814
+        791,
+        822
       ]
     },
     {

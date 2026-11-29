@@ -10,5 +10,5 @@
     "../iced/src/widgets.rs",
     "../iced/index.html"
   ],
-  "note": "No source of its own: the iced entry's crate for wasm32 by trunk. Every Rust file is shared with iced. Not counted: locales/app.yml, web/fonts/, Cargo files. Never compiled (capped exit 75)."
+  "note": "No source of its own: the iced entry's crate built for wasm32 by trunk (iced on wgpu's WebGL backend, drawn to a canvas). Every Rust file is shared with iced; platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"), both counted. mail.rs and rich.rs are copies of the egui entry's. Not counted: locales/app.yml, web/fonts/ (subsets made by egui/web/make-fonts.mjs), Cargo files and the lock."
 }

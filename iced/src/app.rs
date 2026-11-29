@@ -102,7 +102,6 @@ pub enum Message {
     ToggleTheme,
     OpenUrl(String),
     Remote(String, Option<Vec<u8>>),
-    Noop,
 }
 
 /// A decoded image and its pixel size.
@@ -404,6 +403,16 @@ impl App {
             Key::Named(n) => Some(*n),
             _ => None,
         };
+        // Iced's fields select all on Ctrl and a lowercase `a` only; Caps Lock, or a driver that
+        // sends the `A` keysym (wtype, which the bench uses), gives an uppercase one.
+        if mods.command() && matches!(&key, Key::Character(c) if c.as_str() == "A") {
+            if self.search_focused {
+                return operation::select_all(SEARCH);
+            }
+            if self.composer.is_some() {
+                return Task::batch([TO, "cc", "subject"].map(operation::select_all));
+            }
+        }
         if captured {
             // The search field takes Escape (and unfocuses itself); Escape there clears the
             // search and keeps the selection.
@@ -616,7 +625,6 @@ impl App {
             Message::Reduce(r) => self.reduce = r,
             Message::ToggleTheme => self.pref = if self.dark() { ThemePref::Light } else { ThemePref::Dark },
             Message::OpenUrl(u) => platform::open_url(&u),
-            Message::Noop => {}
         }
         Task::none()
     }

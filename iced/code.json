@@ -9,5 +9,5 @@
     "src/view.rs",
     "src/widgets.rs"
   ],
-  "note": "One crate for iced and iced-web: every file is shared. platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"), both counted. mail.rs and rich.rs are copies of the egui entry's. Not counted: locales/app.yml, web/fonts/ (subsets made by egui/web/make-fonts.mjs), index.html (web only), Cargo files. Never compiled (capped exit 75)."
+  "note": "One crate for iced and iced-web: every file is shared. platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"), both counted. mail.rs and rich.rs are copies of the egui entry's. Not counted: locales/app.yml, web/fonts/ (subsets made by egui/web/make-fonts.mjs), index.html (web only), Cargo files."
 }
