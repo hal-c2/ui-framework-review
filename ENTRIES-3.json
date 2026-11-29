@@ -390,7 +390,9 @@
    "missing": [
     "The newsletter's <body> background and its rounded button do not render (Qt's HTML subset)"
    ],
-   "notes": "qt/NOTES.md"
+   "notes": "qt/NOTES.md",
+   "screenshots_from": "qtquick",
+   "screenshots_note": "the same QML and C++ as qtquick, compiled when it loads instead of ahead of time (qt/NOTES.md:4), so it draws the same pictures: show qtquick's"
   },
   {
    "id": "qt-wasm",
@@ -1550,7 +1552,9 @@
     "Everything visible: the window never shows anything but white, on software GL and on the GPU alike, so there is no screenshot and no step changes a frame",
     "The dark theme could not be checked"
    ],
-   "notes": "dioxus-native/NOTES.md"
+   "notes": "dioxus-native/NOTES.md",
+   "screenshots_from": null,
+   "screenshots_note": "none: in the off-screen sandbox the window never shows anything but white, on software GL and on the GPU alike (dioxus-native/NOTES.md:5, :46)"
   },
   {
    "id": "sycamore",
