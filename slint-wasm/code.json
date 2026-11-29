@@ -1,0 +1,15 @@
+{
+  "files": [
+    "../slint/src/web.rs",
+    "../slint/src/lib.rs",
+    "../slint/src/app.rs",
+    "../slint/src/store.rs",
+    "../slint/src/html.rs",
+    "../slint/ui/web.slint",
+    "../slint/ui/main.slint",
+    "../slint/ui/parts.slint",
+    "../slint/ui/theme.slint",
+    "../slint/index.html"
+  ],
+  "note": "No source of its own: the slint entry's crate built for wasm32 by trunk with default features off. Shared with slint: lib.rs, app.rs, store.rs, html.rs and ui/{main,parts,theme}.slint. Not counted: build.rs, the lang/*.po catalogues, the embedded font subsets (fonts/), tests/, tools/, Cargo files and the lock, and the native-only main.rs, native.rs and ui/app.slint."
+}
