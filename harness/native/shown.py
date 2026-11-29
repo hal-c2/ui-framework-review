@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""When does each native inbox first show its list, data and all?
+"""When does each native mail app first show its list, data and all?
 
 `ljos bench`'s first frame is when the compositor maps a drawn window, and an
 app may map an empty window and load the 10 000 records afterwards (Ljós
@@ -12,8 +12,8 @@ as the last one, the list complete and still.
 
 Runtimes are `ljos` and the names in apps.json (APPS=<file> for another).
 Runs rotate the order like run.sh. Each capture is `grim -g` of the rows'
-region only (x 230–600, y 60–760 of the window: the count header and rows,
-clear of the scroll bar), hashed, so the resolution is one capture's time,
+region only (x 226–686, y 56–790 of the window: SPEC §2's list header with
+its count, and the rows, clear of the scroll bar), hashed, so the resolution is one capture's time,
 printed per run. LJOS_CUA_HOME picks the sandbox, as for run.sh.
 """
 import argparse, hashlib, json, os, signal, subprocess, sys, time
@@ -33,14 +33,15 @@ LJOS = os.environ.get("LJOS") or shutil.which("ljos") or sys.exit("shown.py: set
 ap = argparse.ArgumentParser()
 ap.add_argument("runtimes")
 ap.add_argument("--runs", type=int, default=5)
-ap.add_argument("--seconds", type=float, default=12)
+ap.add_argument("--seconds", type=float, default=60)
 ap.add_argument("--save", help="write each runtime's last capture of its first run as <dir>/<runtime>.ppm")
 ap.add_argument("--out", default=os.path.join(REPO, "results", "native-shown.json"))
 a = ap.parse_args()
 
 apps = apps_file.load(os.environ.get("APPS", os.path.join(HERE, "apps.json")))
 names = a.runtimes.split(",")
-cmd = {n: ([LJOS, "run", os.path.join(REPO, "ljos", "Main.qml"), "--size", "1280x800"]
+# Ljós's mail app takes the store as arguments (its dialect reads no environment, ljos/NOTES.md G1).
+cmd = {n: ([os.path.join(REPO, "ljos", "run.sh"), "--size", "1280x800"]
            if n == "ljos" else apps[n]["command"]) for n in names}
 
 sandbox = os.path.join(LJOS_UI, "scripts", "cua-sandbox.sh")
@@ -57,6 +58,14 @@ app_env.pop("DISPLAY", None)
 for kv in os.environ.get("DRIVER_ENV", "").split():
     k, v = kv.split("=", 1)
     app_env[k] = v
+# SPEC §1: the large store, and drafts and saved files somewhere of their own.
+import tempfile
+scratch = tempfile.mkdtemp(prefix="mail-shown.", dir=os.environ["TMPDIR"])
+app_env.update(MAIL_STORE=os.path.abspath(os.environ.get("MAIL_STORE", os.path.join(REPO, "store", "large"))),
+               MAIL_DRAFTS_DIR=os.path.join(scratch, "drafts"), MAIL_SAVE_DIR=os.path.join(scratch, "saved"),
+               LJOS=LJOS)
+os.makedirs(app_env["MAIL_DRAFTS_DIR"])
+os.makedirs(app_env["MAIL_SAVE_DIR"])
 tool_env = dict(os.environ, WAYLAND_DISPLAY=senv["WAYLAND_DISPLAY"], SWAYSOCK=senv["SWAYSOCK"])
 
 
@@ -96,7 +105,7 @@ def one(name):
                     time.sleep(0.005)
                 continue
             t = time.monotonic() - t0
-            img = subprocess.run(["grim", "-t", "ppm", "-g", f"{rect[0] + 230},{rect[1] + 60} 370x700", "-"],
+            img = subprocess.run(["grim", "-t", "ppm", "-g", f"{rect[0] + 226},{rect[1] + 56} 460x734", "-"],
                                  env=tool_env, capture_output=True).stdout
             caps.append((t, time.monotonic() - t0, hashlib.sha1(img).hexdigest() if img else None))
             last = img

@@ -19,8 +19,8 @@ reach Wayland and XWayland clients alike. Each picture is grim's PNG of the wind
 Environment:
   APPS     the commands, {"<entry>": {"command": [...]}} (default harness/native/apps-fair.json;
            several files colon separated)
-  LJOS     the ljos binary; LJOS_MAIN the mail app's Main.qml (entry `ljos` is `ljos run LJOS_MAIN`,
-           default ljos/Main.qml here)
+  LJOS     the ljos binary; entry `ljos` is ljos/run.sh, which hands the store to the app as
+           arguments (its dialect reads no environment, ljos/NOTES.md G1)
   MAIL_STORE  the store (default corpus/small); drafts and saved files go to a scratch directory
   SANDBOX  cua-sandbox.sh of a Ljós checkout; LJOS_CUA_HOME its home (use one of its own)
   OUT      the screenshots directory (default screenshots/ in the repository)
@@ -30,7 +30,6 @@ import hashlib, json, os, signal, socket, subprocess, sys, tempfile, time
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPS = os.environ.get("APPS", os.path.join(REPO, "harness", "native", "apps-fair.json"))
 LJOS = os.environ.get("LJOS", "ljos")
-LJOS_MAIN = os.environ.get("LJOS_MAIN", os.path.join(REPO, "ljos", "Main.qml"))
 STORE = os.path.abspath(os.environ.get("MAIL_STORE", os.path.join(REPO, "corpus", "small")))
 PLAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "plan.json")))
 SANDBOX = os.environ.get("SANDBOX", "scripts/cua-sandbox.sh")
@@ -44,7 +43,7 @@ apps = {}
 for f in APPS.split(":"):  # several files, colon separated, as PATH
     apps.update(apps_file.load(f))
 names = sys.argv[1].split(",") if len(sys.argv) > 1 else ["ljos", *apps]
-cmd = {n: ([LJOS, "run", LJOS_MAIN, "--size", f"{W}x{H}"] if n == "ljos" else apps[n]["command"])
+cmd = {n: ([os.path.join(REPO, "ljos", "run.sh"), "--size", f"{W}x{H}"] if n == "ljos" else apps[n]["command"])
        for n in names}
 
 subprocess.run([SANDBOX, "exec", "true"], check=True, stdout=subprocess.DEVNULL)

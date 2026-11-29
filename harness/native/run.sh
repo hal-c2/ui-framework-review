@@ -10,7 +10,7 @@
 #   run.sh [runtimes, comma separated; default: every entry of apps.json] [session|scroll|all]
 #
 # apps.json (or APPS=<file>): {"<runtime>": {"command": [program, args…], "note": "…"}}; the
-# runtime `ljos` is `ljos run ljos/Main.qml` and needs no entry. Every runtime gets MAIL_STORE,
+# runtime `ljos` is `ljos run ljos/Main.qml -- --store …`, as ljos/run.sh starts it, and needs no entry. Every runtime gets MAIL_STORE,
 # MAIL_DRAFTS_DIR and MAIL_SAVE_DIR through --app-env (SPEC §1). Placeholders in apps.json
 # ({repo}, {target:<app>}) are filled in by apps.py.
 # ROUNDS (default: as many as runtimes) rounds of one run per runtime, each round a `ljos bench`
@@ -49,7 +49,8 @@ remote=$!
 trap 'kill "$remote" 2>/dev/null || true' EXIT
 
 mkdir -p "$out"
-runtimes="$(python3 - "$repo" "$apps" "$out/mail.json" "$runtimes" <<'PY'
+runtimes="$(MAIL_STORE="$store" MAIL_DRAFTS_DIR="$scratch/drafts" MAIL_SAVE_DIR="$scratch/saved" \
+  python3 - "$repo" "$apps" "$out/mail.json" "$runtimes" <<'PY'
 import json, os, sys
 repo, apps_path, manifest, wanted = sys.argv[1:]
 sys.path.insert(0, os.path.join(repo, "harness", "native"))
@@ -60,8 +61,13 @@ missing = [n for n in names if n != "ljos" and n not in apps]
 if missing:
     sys.exit(f"run.sh: no command in apps.json for {', '.join(missing)}")
 main = os.path.join(repo, "ljos", "Main.qml")
+store, drafts, saved = (os.environ[k] for k in ("MAIL_STORE", "MAIL_DRAFTS_DIR", "MAIL_SAVE_DIR"))
+# Ljós's app takes the store as arguments, its dialect reading no environment (ljos/NOTES.md G1), as
+# ljos/run.sh hands them; its compat XMLHttpRequest reads file: URLs only with QML_XHR_ALLOW_FILE_READ=1
+# (G2), given to every runtime alike, as the driver environment is.
 mail = {"id": "mail", "file": main, "imports": [os.path.dirname(main)], "qt": False,
-         "size": "1280x800",
+         "size": "1280x800", "env": {"QML_XHR_ALLOW_FILE_READ": "1"},
+         "ljos_args": ["--", "--store", store, "--drafts", drafts, "--save", saved],
          "session": json.load(open(os.path.join(repo, "harness", "session.json"))),
          "commands": {n: apps[n]["command"] for n in names if n != "ljos"}}
 json.dump({"apps": [mail]}, open(manifest, "w"), indent=1)
