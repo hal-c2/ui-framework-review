@@ -141,6 +141,10 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - Typing "quarterly report" took up to 84 ms a frame, because each key runs a full scan of the 12 000 messages. Other steps answer in 3–67 ms.
 - Steps 22–28 (the composer) show no lag numbers, for both runtimes, because of the harness Ctrl+A above: the To text did not change.
 
+## Code measures
+
+`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` `python3 harness/code-measures.py slint`: 30 051 tokens, 134 661 chars, 30 444 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
+
 ## What is missing from SPEC
 
 - Tables keep no layout (see HTML).

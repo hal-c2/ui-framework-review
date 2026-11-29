@@ -70,6 +70,10 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 - Steps answer in 7–163 ms. Opening the first row is the slowest (163 ms); the search step answers in 96 ms and settles in 2.5 s, because every key scans the store.
 - The one console line, "Using exceptions for control flow, don't mind me", is winit's web backend saying it is not an error.
 
+## Code measures
+
+`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` PRETTIER=<prettier 3.6.2> `python3 harness/code-measures.py slint-wasm`: 30 328 tokens, 136 610 chars, 31 285 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
+
 ## What is missing from SPEC
 
 - Everything listed in `slint/NOTES.md` (table layout, clipped marked rows, no system reduced-motion setting).
