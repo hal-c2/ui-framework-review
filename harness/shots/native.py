@@ -37,9 +37,12 @@ SANDBOX = os.environ.get("SANDBOX", "scripts/cua-sandbox.sh")
 OUT = os.environ.get("OUT", os.path.join(REPO, "screenshots"))
 W, H = 1280, 800
 
+sys.path.insert(0, os.path.join(REPO, "harness", "native"))
+import apps as apps_file  # fills in {repo} and {target:<app>}, as run.sh does
+
 apps = {}
 for f in APPS.split(":"):  # several files, colon separated, as PATH
-    apps.update(json.load(open(f)))
+    apps.update(apps_file.load(f))
 names = sys.argv[1].split(",") if len(sys.argv) > 1 else ["ljos", *apps]
 cmd = {n: ([LJOS, "run", LJOS_MAIN, "--size", f"{W}x{H}"] if n == "ljos" else apps[n]["command"])
        for n in names}
