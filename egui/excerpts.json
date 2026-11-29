@@ -44,16 +44,16 @@
       "step": "egui's own virtual list: only the visible 72 px rows are laid out",
       "file": "egui/src/views.rs",
       "lines": [
-        448,
-        462
+        468,
+        482
       ]
     },
     {
       "step": "a row's drawn fields: sender, date, subject, snippet, marks",
       "file": "egui/src/views.rs",
       "lines": [
-        829,
-        903
+        857,
+        931
       ]
     }
   ],
@@ -62,8 +62,8 @@
       "step": "every edit searches, with no debounce",
       "file": "egui/src/views.rs",
       "lines": [
-        267,
-        286
+        285,
+        304
       ]
     },
     {
@@ -144,24 +144,24 @@
       "step": "a span's style: bold family, colour, background, italic, code, strike, link",
       "file": "egui/src/views.rs",
       "lines": [
-        1028,
-        1051
+        1056,
+        1079
       ]
     },
     {
       "step": "draw a line: text, hand-placed RTL, cid: image, remote image or its blocked box",
       "file": "egui/src/views.rs",
       "lines": [
-        1065,
-        1126
+        1093,
+        1154
       ]
     },
     {
       "step": "the white sheet, or the plain text",
       "file": "egui/src/views.rs",
       "lines": [
-        1006,
-        1026
+        1034,
+        1054
       ]
     },
     {
@@ -194,24 +194,24 @@
       "step": "the card strip: thumbnail or file icon, middle-elided name, kind and size, Open and Save",
       "file": "egui/src/views.rs",
       "lines": [
-        1192,
-        1245
+        1220,
+        1273
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "egui/src/views.rs",
       "lines": [
-        1179,
-        1190
+        1207,
+        1218
       ]
     },
     {
       "step": "the image preview overlay",
       "file": "egui/src/views.rs",
       "lines": [
-        704,
-        743
+        730,
+        769
       ]
     },
     {
@@ -244,16 +244,16 @@
       "step": "every frame re-validates the fields and shows each field's message",
       "file": "egui/src/views.rs",
       "lines": [
-        632,
-        664
+        656,
+        688
       ]
     },
     {
       "step": "Save is enabled only when the form is valid",
       "file": "egui/src/views.rs",
       "lines": [
-        689,
-        701
+        715,
+        727
       ]
     },
     {

@@ -222,6 +222,25 @@ fn middle_elide(ui: &Ui, name: &str, font: &FontId, width: f32) -> String {
     "…".into()
 }
 
+/// Where the panes sit in a window of this size. The sidebar keeps 220 and the list 480, giving
+/// way to 360 below 1280 wide; the message pane takes the rest. At 1280 × 800 every edge is
+/// SPEC §2's.
+#[derive(Clone, Copy)]
+struct Lay {
+    w: f32,
+    h: f32,
+    /// The message pane's left edge, which is the list's right edge.
+    x: f32,
+    /// Under 560 px the message pane's Reply and Archive close up to their icons.
+    compact: bool,
+}
+
+fn lay(ctx: &egui::Context) -> Lay {
+    let r = ctx.content_rect();
+    let x = 220.0 + (r.width() - 800.0).clamp(360.0, 480.0);
+    Lay { w: r.width(), h: r.height(), x, compact: r.width() - x < 560.0 }
+}
+
 impl App {
     /// One frame.
     pub fn frame(&mut self, root: &mut Ui) {
@@ -234,11 +253,10 @@ impl App {
         self.preview_overlay(&ctx, &p, &mut acts);
         self.settings_dialog(&ctx, &p);
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(p.bg)).show(root, |ui| {
-            let w = ui.ctx().content_rect().width();
-            let h = ui.ctx().content_rect().height();
+            let Lay { w, h, x, .. } = lay(ui.ctx());
             ui.painter().rect_filled(Rect::from_min_max(pos2(0.0, 0.0), pos2(220.0, h)), 0.0, p.panel);
             ui.painter().vline(220.0, 0.0..=h, Stroke::new(1.0, p.border));
-            ui.painter().vline(700.0, 56.0..=h, Stroke::new(1.0, p.border));
+            ui.painter().vline(x, 56.0..=h, Stroke::new(1.0, p.border));
             ui.painter().hline(220.0..=w, 56.0, Stroke::new(1.0, p.border));
             // Drawn in the Tab order of SPEC §3: search, theme, folders, list, toolbar, message.
             self.top_bar(ui, &p);
@@ -292,7 +310,7 @@ impl App {
             self.move_selection(1);
         }
 
-        let tr = Rect::from_center_size(pos2(1242.0, 28.0), vec2(32.0, 32.0));
+        let tr = Rect::from_center_size(pos2(lay(&ctx).w - 38.0, 28.0), vec2(32.0, 32.0));
         let dark = ui.visuals().dark_mode;
         let b = ui.interact(tr, Id::unique("theme-toggle"), Sense::click());
         if b.hovered() {
@@ -341,14 +359,16 @@ impl App {
                 acts.push(Act::Folder(k));
             }
         }
-        let sr = Rect::from_center_size(pos2(110.0, 764.0), vec2(204.0, 36.0));
+        // Settings sits at the sidebar's foot, whatever the window's height.
+        let y = lay(&ctx).h - 36.0;
+        let sr = Rect::from_center_size(pos2(110.0, y), vec2(204.0, 36.0));
         let b = ui.interact(sr, Id::unique("settings-button"), Sense::click());
         if b.hovered() {
             ui.painter().rect_filled(sr, 8.0, p.hover);
         }
         focus_ring(ui, &b, p);
-        icon(ui, "settings", pos2(28.0, 764.0), p.text);
-        ui.painter().text(pos2(48.0, 764.0), Align2::LEFT_CENTER, t!("settings"), FontId::proportional(14.0), p.text);
+        icon(ui, "settings", pos2(28.0, y), p.text);
+        ui.painter().text(pos2(48.0, y), Align2::LEFT_CENTER, t!("settings"), FontId::proportional(14.0), p.text);
         b.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("settings").to_string()));
         if self.return_focus {
             self.return_focus = false;
@@ -366,10 +386,10 @@ impl App {
         let count = if n == 1 { t!("count.one") } else { t!("count.other", n = mail::group(n)) };
         ui.painter().text(pos2(236.0, 72.0), Align2::LEFT_CENTER, count, FontId::proportional(12.0), p.muted);
         let order = if self.query.is_empty() { t!("order.newest") } else { t!("order.relevance") };
-        ui.painter().text(pos2(684.0, 72.0), Align2::RIGHT_CENTER, order, FontId::proportional(12.0), p.muted);
+        let Lay { h, x, .. } = lay(&ctx);
+        ui.painter().text(pos2(x - 16.0, 72.0), Align2::RIGHT_CENTER, order, FontId::proportional(12.0), p.muted);
 
-        let h = ctx.content_rect().height();
-        let body = Rect::from_min_max(pos2(221.0, 88.0), pos2(700.0, h));
+        let body = Rect::from_min_max(pos2(221.0, 88.0), pos2(x, h));
         self.list_h = body.height();
         let list_id = Id::unique(LIST_ID);
         let lr = ui.interact(body, list_id, Sense::focusable_noninteractive());
@@ -438,7 +458,7 @@ impl App {
                 _ => &rows[k],
             }
         };
-        let ctxr = RowCtx { store, folder: self.folder, query: &self.query, ja: self.ja, p, n: rows.len() };
+        let ctxr = RowCtx { store, folder: self.folder, query: &self.query, ja: self.ja, p, n: rows.len(), right: x - 16.0 };
         let selected = self.selected;
         let mut clicked = None;
         let mut area = egui::ScrollArea::vertical().id_salt("rows").auto_shrink([false, false]);
@@ -499,14 +519,14 @@ impl App {
 
     fn detail(&mut self, ui: &mut Ui, p: &Pal, acts: &mut Vec<Act>) {
         let ctx = ui.ctx().clone();
-        let h = ctx.content_rect().height();
+        let Lay { w, h, x, .. } = lay(&ctx);
         if self.composer.is_some() {
             self.composer_view(ui, p, acts);
             return;
         }
         self.toolbar(ui, p, acts);
         let (Some(o), Some(s)) = (&self.opened, &self.store) else {
-            let r = Rect::from_min_max(pos2(700.0, 100.0), pos2(1280.0, h));
+            let r = Rect::from_min_max(pos2(x, 100.0), pos2(w, h));
             ui.painter().text(r.center(), Align2::CENTER_CENTER, t!("select"), FontId::proportional(14.0), p.muted);
             return;
         };
@@ -514,33 +534,33 @@ impl App {
         let op = ctx.animate_value_with_time(Id::unique(("open", o.serial)), 1.0, 0.12);
         let cp = ctx.animate_value_with_time(Id::unique(("composer", self.comp_serial)), 1.0, 0.18);
         let dy = if self.reduce || self.comp_serial == 0 { 0.0 } else { (1.0 - ease_out(cp)) * 24.0 };
-        let region = Rect::from_min_max(pos2(701.0, 100.0), pos2(1280.0, h));
+        let region = Rect::from_min_max(pos2(x + 1.0, 100.0), pos2(w, h));
         let mut c = ui.new_child(UiBuilder::new().max_rect(region.translate(vec2(0.0, dy))));
         c.set_clip_rect(region);
         c.set_opacity(op.min(if self.comp_serial == 0 { 1.0 } else { cp }));
         let newest = o.newest();
         let Some(v) = o.views.get(&newest) else { return };
         let m = &s.msgs[newest];
-        let dy = Rect::from_min_max(pos2(720.0, 100.0 + dy), pos2(1260.0, 196.0 + dy));
+        let dy = Rect::from_min_max(pos2(x + 20.0, 100.0 + dy), pos2(w - 20.0, 196.0 + dy));
         header(&mut c, dy, m, self.ja, p);
         let blocked = !o.load_images && o.thread.iter().any(|t| (*t == newest || o.expanded.contains(t)) && o.views.get(t).is_some_and(|v| v.remote > 0));
         let top = if blocked { 232.0 } else { 196.0 };
         if blocked {
-            let bar = Rect::from_min_max(pos2(701.0, 196.0), pos2(1280.0, 232.0));
+            let bar = Rect::from_min_max(pos2(x + 1.0, 196.0), pos2(w, 232.0));
             c.painter().rect_filled(bar, 0.0, p.bar);
-            c.painter().text(pos2(720.0, 214.0), Align2::LEFT_CENTER, t!("remote.blocked"), FontId::proportional(13.0), p.text);
-            let b = c.put(Rect::from_center_size(pos2(1200.0, 214.0), vec2(124.0, 28.0)), egui::Button::new(t!("remote.load").to_string()));
+            c.painter().text(pos2(x + 20.0, 214.0), Align2::LEFT_CENTER, t!("remote.blocked"), FontId::proportional(13.0), p.text);
+            let b = c.put(Rect::from_center_size(pos2(w - 80.0, 214.0), vec2(124.0, 28.0)), egui::Button::new(t!("remote.load").to_string()));
             if b.clicked() {
                 acts.push(Act::LoadImages);
             }
         }
         let has_att = !v.body.attachments.is_empty();
-        let bottom = if has_att { 704.0 } else { h };
-        let body = Rect::from_min_max(pos2(720.0, top), pos2(1272.0, bottom));
+        let bottom = if has_att { h - 96.0 } else { h };
+        let body = Rect::from_min_max(pos2(x + 20.0, top), pos2(w - 8.0, bottom));
         let mut heights = Vec::new();
         c.scope_builder(UiBuilder::new().max_rect(body), |ui| {
             egui::ScrollArea::vertical().id_salt(("body", o.conv)).auto_shrink([false, false]).show(ui, |ui| {
-                ui.set_max_width(540.0);
+                ui.set_max_width(w - x - 40.0);
                 ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
                 ui.add_space(8.0);
                 for &t in &o.thread[..o.thread.len() - 1] {
@@ -566,8 +586,9 @@ impl App {
         let starred = self.starred();
         let html = self.opened.as_ref().and_then(|o| o.views.get(&o.newest())).is_some_and(|v| !v.html.is_empty());
         let plain = self.opened.as_ref().is_some_and(|o| o.plain);
+        let Lay { w, x, compact, .. } = lay(ui.ctx());
         let b = |ui: &mut Ui, x0: f32, x1: f32, ic: &str, label: Option<&str>, spoken: &str, enabled: bool| -> bool {
-            let r = Rect::from_min_max(pos2(x0, 64.0), pos2(x1, 92.0));
+            let r = Rect::from_min_max(pos2(x + x0, 64.0), pos2(x + x1, 92.0));
             let resp = ui.interact(r, Id::unique(("tool", ic)), if enabled { Sense::click() } else { Sense::hover() });
             let col = if enabled { p.text } else { p.muted.gamma_multiply(0.6) };
             if enabled && resp.hovered() {
@@ -587,22 +608,25 @@ impl App {
             resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, spoken));
             resp.clicked()
         };
-        if b(ui, 712.0, 792.0, "reply", Some(&t!("action.reply")), &t!("action.reply"), open) {
+        // Left edges from the pane's; a narrow pane drops Reply's and Archive's words, not their names.
+        let xs: [f32; 8] = if compact { [12.0, 52.0, 56.0, 96.0, 100.0, 140.0, 144.0, 184.0] } else { [12.0, 92.0, 96.0, 184.0, 188.0, 236.0, 244.0, 324.0] };
+        let words = |s: &str| (!compact).then(|| s.to_string());
+        if b(ui, xs[0], xs[1], "reply", words(&t!("action.reply")).as_deref(), &t!("action.reply"), open) {
             acts.push(Act::Reply);
         }
-        if b(ui, 796.0, 884.0, "archive", Some(&t!("action.archive")), &t!("action.archive"), open && self.has_inbox()) {
+        if b(ui, xs[2], xs[3], "archive", words(&t!("action.archive")).as_deref(), &t!("action.archive"), open && self.has_inbox()) {
             acts.push(Act::Archive);
         }
         let star = if starred { t!("action.unstar") } else { t!("action.star") };
-        if b(ui, 888.0, 936.0, if starred { "star-filled" } else { "star" }, None, &star, open) {
+        if b(ui, xs[4], xs[5], if starred { "star-filled" } else { "star" }, None, &star, open) {
             acts.push(Act::Star);
         }
-        if b(ui, 944.0, 1024.0, "mail", None, &t!("action.unread"), open) {
+        if b(ui, xs[6], xs[7], "mail", None, &t!("action.unread"), open) {
             acts.push(Act::Unread);
         }
         // HTML | Plain, a two-part toggle; disabled for plain-only mail.
         let enabled = open && html;
-        for (x0, x1, label, is_plain) in [(1132.0, 1196.0, t!("view.html"), false), (1196.0, 1260.0, t!("view.plain"), true)] {
+        for (x0, x1, label, is_plain) in [(w - 148.0, w - 84.0, t!("view.html"), false), (w - 84.0, w - 20.0, t!("view.plain"), true)] {
             let r = Rect::from_min_max(pos2(x0, 64.0), pos2(x1, 92.0));
             let resp = ui.interact(r, Id::unique(("part", is_plain)), if enabled { Sense::click() } else { Sense::hover() });
             let on = enabled && plain == is_plain;
@@ -622,8 +646,8 @@ impl App {
         let ctx = ui.ctx().clone();
         let cp = ctx.animate_value_with_time(Id::unique(("composer", self.comp_serial)), 1.0, 0.18);
         let dy = if self.reduce { 0.0 } else { (1.0 - ease_out(cp)) * 24.0 };
-        let h = ctx.content_rect().height();
-        let region = Rect::from_min_max(pos2(701.0, 57.0), pos2(1280.0, h));
+        let Lay { w, h, x, .. } = lay(&ctx);
+        let region = Rect::from_min_max(pos2(x + 1.0, 57.0), pos2(w, h));
         let mut ui = ui.new_child(UiBuilder::new().max_rect(region));
         ui.set_clip_rect(region);
         ui.set_opacity(cp);
@@ -662,11 +686,13 @@ impl App {
             }
             resp
         };
-        // SPEC §2 pins To, Subject and the body; Cc goes in the toolbar's band, which the composer replaces.
-        field(&mut ui, at(720.0, 64.0, 1260.0, 96.0), &mut c.cc, &t!("compose.cc"), &cc_err, "cc");
-        field(&mut ui, at(720.0, 112.0, 1260.0, 148.0), &mut c.to, &t!("compose.to"), &to_err, "to");
-        field(&mut ui, at(720.0, 176.0, 1260.0, 212.0), &mut c.subject, &t!("compose.subject"), &subject_err, "subject");
-        let br = at(720.0, 228.0, 1260.0, 736.0);
+        // SPEC §2 places To, Subject and the body at 1280 × 800; Cc goes in the toolbar's band, which
+        // the composer replaces. The fields span the pane and the body takes the height left.
+        let (l, r) = (x + 20.0, w - 20.0);
+        field(&mut ui, at(l, 64.0, r, 96.0), &mut c.cc, &t!("compose.cc"), &cc_err, "cc");
+        field(&mut ui, at(l, 112.0, r, 148.0), &mut c.to, &t!("compose.to"), &to_err, "to");
+        field(&mut ui, at(l, 176.0, r, 212.0), &mut c.subject, &t!("compose.subject"), &subject_err, "subject");
+        let br = at(l, 228.0, r, h - 64.0);
         ui.painter().rect(br, 4.0, ui.visuals().extreme_bg_color, Stroke::new(1.0, if body_err.is_some() { p.error } else { p.border }), StrokeKind::Inside);
         ui.scope_builder(UiBuilder::new().max_rect(br.shrink(1.0)), |ui| {
             egui::ScrollArea::vertical().id_salt("compose-body").auto_shrink([false, false]).show(ui, |ui| {
@@ -684,15 +710,15 @@ impl App {
             });
         });
         if let Some(e) = &body_err {
-            ui.painter().text(pos2(720.0, 752.0 + dy), Align2::LEFT_CENTER, e, FontId::proportional(12.0), p.error);
+            ui.painter().text(pos2(l, h - 48.0 + dy), Align2::LEFT_CENTER, e, FontId::proportional(12.0), p.error);
         }
         let valid = to_err.is_none() && cc_err.is_none() && subject_err.is_none() && body_err.is_none();
-        if ui.put(Rect::from_center_size(pos2(1090.0, 768.0 + dy), vec2(100.0, 32.0)), egui::Button::new(t!("discard").to_string())).clicked() {
+        if ui.put(Rect::from_center_size(pos2(w - 190.0, h - 32.0 + dy), vec2(100.0, 32.0)), egui::Button::new(t!("discard").to_string())).clicked() {
             acts.push(Act::Discard);
         }
         let save = ui.add_enabled_ui(valid, |ui| {
             ui.put(
-                Rect::from_center_size(pos2(1196.0, 768.0 + dy), vec2(100.0, 32.0)),
+                Rect::from_center_size(pos2(w - 84.0, h - 32.0 + dy), vec2(100.0, 32.0)),
                 egui::Button::new(RichText::new(t!("save").to_string()).color(if valid { p.on_accent } else { p.muted })).fill(if valid { p.accent } else { p.chip }),
             )
         });
@@ -824,6 +850,8 @@ struct RowCtx<'a> {
     ja: bool,
     p: &'a Pal,
     n: usize,
+    /// Where the row's text ends: 16 in from the list's right edge.
+    right: f32,
 }
 
 /// One list row (SPEC §2), painted into `rect` and clipped to `visible_h` while it leaves.
@@ -852,7 +880,7 @@ fn draw_row(ui: &mut Ui, c: &RowCtx, row: &Row, rect: Rect, visible_h: f32, alph
     ptr.circle_filled(av, 16.0, Color32::from_rgb(r, g, b));
     ptr.text(av, Align2::CENTER_CENTER, mail::initials(&m.from), bold(12.0), Color32::WHITE);
 
-    let (x0, x1) = (280.0, 684.0);
+    let (x0, x1) = (280.0, c.right);
     let date = ptr.layout_no_wrap(mail::row_date(m.date, c.ja), FontId::proportional(12.0), p.muted);
     let count = s.convs[row.conv].msgs.len();
     let count = (count > 1).then(|| ptr.layout_no_wrap(format!("({count})"), FontId::proportional(12.0), p.muted));
@@ -1191,11 +1219,11 @@ fn file_icon(mime: &str, name: &str) -> &'static str {
 
 /// The attachment strip: 160 × 72 cards that scroll sideways (SPEC §4).
 fn strip(ui: &mut Ui, v: &View, p: &Pal, acts: &mut Vec<Act>) {
-    let h = ui.ctx().content_rect().height();
-    let r = Rect::from_min_max(pos2(701.0, 704.0), pos2(1280.0, h));
+    let Lay { w, h, x, .. } = lay(ui.ctx());
+    let r = Rect::from_min_max(pos2(x + 1.0, h - 96.0), pos2(w, h));
     ui.painter().rect_filled(r, 0.0, p.panel);
-    ui.painter().hline(r.x_range(), 704.0, Stroke::new(1.0, p.border));
-    ui.scope_builder(UiBuilder::new().max_rect(Rect::from_min_max(pos2(701.0, 712.0), pos2(1280.0, 796.0))), |ui| {
+    ui.painter().hline(r.x_range(), h - 96.0, Stroke::new(1.0, p.border));
+    ui.scope_builder(UiBuilder::new().max_rect(Rect::from_min_max(pos2(x + 1.0, h - 88.0), pos2(w, h - 4.0))), |ui| {
         egui::ScrollArea::horizontal().id_salt("strip").auto_shrink([false, false]).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
