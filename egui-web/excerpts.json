@@ -1,0 +1,124 @@
+{
+  "list": [
+    {
+      "step": "fetch the four folders' mbox files and flags.json beside the page, then parse",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        79,
+        109
+      ]
+    },
+    {
+      "step": "one mbox per folder through mail-parser's mbox iterator; message k is Folder/k.eml",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        335,
+        351
+      ]
+    },
+    {
+      "step": "egui's own virtual list: only the visible 72 px rows are laid out",
+      "file": "egui/src/views.rs",
+      "lines": [
+        448,
+        462
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "every edit searches, with no debounce",
+      "file": "egui/src/views.rs",
+      "lines": [
+        267,
+        286
+      ]
+    },
+    {
+      "step": "query words become vocabulary ranges",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        395,
+        417
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "sanitise with ammonia",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        646,
+        657
+      ]
+    },
+    {
+      "step": "html2text's rich renderer into lines of styled spans and images",
+      "file": "egui/src/rich.rs",
+      "lines": [
+        50,
+        109
+      ]
+    },
+    {
+      "step": "remote images are served beside the page under store/remote/",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        142,
+        151
+      ]
+    },
+    {
+      "step": "a canvas has no system fonts: Noto subsets are fetched beside the page",
+      "file": "egui/src/main.rs",
+      "lines": [
+        134,
+        174
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "the card strip",
+      "file": "egui/src/views.rs",
+      "lines": [
+        1192,
+        1245
+      ]
+    },
+    {
+      "step": "Save is a download, Open a new tab, both from a Blob URL",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        116,
+        134
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "the four rules (SPEC §5)",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        770,
+        785
+      ]
+    },
+    {
+      "step": "Save is enabled only when the form is valid",
+      "file": "egui/src/views.rs",
+      "lines": [
+        689,
+        701
+      ]
+    },
+    {
+      "step": "a draft saved in the browser stays in memory",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        111,
+        114
+      ]
+    }
+  ]
+}
