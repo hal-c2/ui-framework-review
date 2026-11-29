@@ -1,0 +1,159 @@
+{
+ "tokens": 23781,
+ "chars": 115875,
+ "gzip": 27147,
+ "files": 30,
+ "per_file": [
+  {
+   "file": "src/images.cpp",
+   "tokens": 631,
+   "chars": 2348
+  },
+  {
+   "file": "src/images.h",
+   "tokens": 71,
+   "chars": 385
+  },
+  {
+   "file": "src/mail.cpp",
+   "tokens": 4400,
+   "chars": 17348
+  },
+  {
+   "file": "src/mail.h",
+   "tokens": 928,
+   "chars": 4912
+  },
+  {
+   "file": "src/main.cpp",
+   "tokens": 227,
+   "chars": 995
+  },
+  {
+   "file": "src/sanitize.cpp",
+   "tokens": 1347,
+   "chars": 5455
+  },
+  {
+   "file": "src/sanitize.h",
+   "tokens": 96,
+   "chars": 443
+  },
+  {
+   "file": "src/store.cpp",
+   "tokens": 5714,
+   "chars": 19397
+  },
+  {
+   "file": "src/store.h",
+   "tokens": 798,
+   "chars": 3308
+  },
+  {
+   "file": "src/text.cpp",
+   "tokens": 2056,
+   "chars": 8006
+  },
+  {
+   "file": "src/text.h",
+   "tokens": 153,
+   "chars": 661
+  },
+  {
+   "file": "qml/AttachmentStrip.qml",
+   "tokens": 498,
+   "chars": 4934
+  },
+  {
+   "file": "qml/Composer.qml",
+   "tokens": 694,
+   "chars": 4805
+  },
+  {
+   "file": "qml/ConversationList.qml",
+   "tokens": 494,
+   "chars": 3811
+  },
+  {
+   "file": "qml/ConversationRow.qml",
+   "tokens": 474,
+   "chars": 3580
+  },
+  {
+   "file": "qml/EarlierMessage.qml",
+   "tokens": 206,
+   "chars": 1596
+  },
+  {
+   "file": "qml/Icon.qml",
+   "tokens": 46,
+   "chars": 263
+  },
+  {
+   "file": "qml/IconButton.qml",
+   "tokens": 160,
+   "chars": 1409
+  },
+  {
+   "file": "qml/ImagePreview.qml",
+   "tokens": 200,
+   "chars": 1663
+  },
+  {
+   "file": "qml/Main.qml",
+   "tokens": 310,
+   "chars": 2410
+  },
+  {
+   "file": "qml/Marked.qml",
+   "tokens": 112,
+   "chars": 695
+  },
+  {
+   "file": "qml/MessageHeader.qml",
+   "tokens": 383,
+   "chars": 2408
+  },
+  {
+   "file": "qml/MessageView.qml",
+   "tokens": 779,
+   "chars": 6734
+  },
+  {
+   "file": "qml/PlainText.qml",
+   "tokens": 176,
+   "chars": 1557
+  },
+  {
+   "file": "qml/SettingsDialog.qml",
+   "tokens": 444,
+   "chars": 4043
+  },
+  {
+   "file": "qml/SideBar.qml",
+   "tokens": 392,
+   "chars": 3299
+  },
+  {
+   "file": "qml/Theme.qml",
+   "tokens": 279,
+   "chars": 1841
+  },
+  {
+   "file": "qml/TopBar.qml",
+   "tokens": 168,
+   "chars": 1324
+  },
+  {
+   "file": "tests/searchcheck.cpp",
+   "tokens": 1351,
+   "chars": 5540
+  },
+  {
+   "file": "tests/sanitizecheck.cpp",
+   "tokens": 194,
+   "chars": 705
+  }
+ ],
+ "note": "The app's C++ and QML plus the two check tools in tests/; CMakeLists.txt, the translations (.ts) and the corpus icons are not counted."
+}

@@ -1,0 +1,79 @@
+{
+ "tokens": 19695,
+ "chars": 76110,
+ "gzip": 21734,
+ "files": 14,
+ "per_file": [
+  {
+   "file": "../declare/app/mail.declare",
+   "tokens": 7978,
+   "chars": 31733
+  },
+  {
+   "file": "../declare/app/app.ts",
+   "tokens": 4807,
+   "chars": 17278
+  },
+  {
+   "file": "../declare/app/host.ts",
+   "tokens": 248,
+   "chars": 1059
+  },
+  {
+   "file": "../declare/app/draft.ts",
+   "tokens": 561,
+   "chars": 2295
+  },
+  {
+   "file": "../declare/app/folder.ts",
+   "tokens": 200,
+   "chars": 808
+  },
+  {
+   "file": "../declare/app/format.ts",
+   "tokens": 800,
+   "chars": 2824
+  },
+  {
+   "file": "../declare/app/i18n.ts",
+   "tokens": 860,
+   "chars": 4016
+  },
+  {
+   "file": "../declare/app/loader.ts",
+   "tokens": 621,
+   "chars": 2399
+  },
+  {
+   "file": "../declare/app/mail.ts",
+   "tokens": 610,
+   "chars": 2499
+  },
+  {
+   "file": "../declare/app/mbox.ts",
+   "tokens": 518,
+   "chars": 1634
+  },
+  {
+   "file": "../declare/app/sanitise.ts",
+   "tokens": 520,
+   "chars": 2588
+  },
+  {
+   "file": "../declare/app/search.ts",
+   "tokens": 862,
+   "chars": 2778
+  },
+  {
+   "file": "../declare/app/text.ts",
+   "tokens": 768,
+   "chars": 2902
+  },
+  {
+   "file": "../declare/app/worker.ts",
+   "tokens": 342,
+   "chars": 1297
+  }
+ ],
+ "note": "The same source as the declare entry (../declare), built with declarec --render=canvas by ../declare/build.sh canvas; nothing is canvas-only. The whole app: mail.declare is the interface, app.ts the script block it imports, host.ts the page module that mounts the HTML frame into the DOMIsland, and the rest is the store, MIME, search, sanitiser and draft code (most of it the same logic as the Solid entry). Not counted (as for every entry, no build configuration): build.sh, test/search-cases.mjs, package files, the lock file, upstream/ and node_modules. The icons are corpus/icons, copied at build time."
+}

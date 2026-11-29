@@ -1,0 +1,164 @@
+{
+ "tokens": 23482,
+ "chars": 115220,
+ "gzip": 27190,
+ "files": 31,
+ "per_file": [
+  {
+   "file": "../qt/src/images.cpp",
+   "tokens": 631,
+   "chars": 2348
+  },
+  {
+   "file": "../qt/src/images.h",
+   "tokens": 71,
+   "chars": 385
+  },
+  {
+   "file": "../qt/src/mail.cpp",
+   "tokens": 4400,
+   "chars": 17348
+  },
+  {
+   "file": "../qt/src/mail.h",
+   "tokens": 928,
+   "chars": 4912
+  },
+  {
+   "file": "../qt/src/main.cpp",
+   "tokens": 227,
+   "chars": 995
+  },
+  {
+   "file": "../qt/src/sanitize.cpp",
+   "tokens": 1347,
+   "chars": 5455
+  },
+  {
+   "file": "../qt/src/sanitize.h",
+   "tokens": 96,
+   "chars": 443
+  },
+  {
+   "file": "../qt/src/store.cpp",
+   "tokens": 5714,
+   "chars": 19397
+  },
+  {
+   "file": "../qt/src/store.h",
+   "tokens": 798,
+   "chars": 3308
+  },
+  {
+   "file": "../qt/src/text.cpp",
+   "tokens": 2056,
+   "chars": 8006
+  },
+  {
+   "file": "../qt/src/text.h",
+   "tokens": 153,
+   "chars": 661
+  },
+  {
+   "file": "../qt/qml/AttachmentStrip.qml",
+   "tokens": 498,
+   "chars": 4934
+  },
+  {
+   "file": "../qt/qml/Composer.qml",
+   "tokens": 694,
+   "chars": 4805
+  },
+  {
+   "file": "../qt/qml/ConversationList.qml",
+   "tokens": 494,
+   "chars": 3811
+  },
+  {
+   "file": "../qt/qml/ConversationRow.qml",
+   "tokens": 474,
+   "chars": 3580
+  },
+  {
+   "file": "../qt/qml/EarlierMessage.qml",
+   "tokens": 206,
+   "chars": 1596
+  },
+  {
+   "file": "../qt/qml/Icon.qml",
+   "tokens": 46,
+   "chars": 263
+  },
+  {
+   "file": "../qt/qml/IconButton.qml",
+   "tokens": 160,
+   "chars": 1409
+  },
+  {
+   "file": "../qt/qml/ImagePreview.qml",
+   "tokens": 200,
+   "chars": 1663
+  },
+  {
+   "file": "../qt/qml/Main.qml",
+   "tokens": 310,
+   "chars": 2410
+  },
+  {
+   "file": "../qt/qml/Marked.qml",
+   "tokens": 112,
+   "chars": 695
+  },
+  {
+   "file": "../qt/qml/MessageHeader.qml",
+   "tokens": 383,
+   "chars": 2408
+  },
+  {
+   "file": "../qt/qml/MessageView.qml",
+   "tokens": 779,
+   "chars": 6734
+  },
+  {
+   "file": "../qt/qml/PlainText.qml",
+   "tokens": 176,
+   "chars": 1557
+  },
+  {
+   "file": "../qt/qml/SettingsDialog.qml",
+   "tokens": 444,
+   "chars": 4043
+  },
+  {
+   "file": "../qt/qml/SideBar.qml",
+   "tokens": 392,
+   "chars": 3299
+  },
+  {
+   "file": "../qt/qml/Theme.qml",
+   "tokens": 279,
+   "chars": 1841
+  },
+  {
+   "file": "../qt/qml/TopBar.qml",
+   "tokens": 168,
+   "chars": 1324
+  },
+  {
+   "file": "src/wasm.cpp",
+   "tokens": 574,
+   "chars": 2409
+  },
+  {
+   "file": "src/wasm.h",
+   "tokens": 53,
+   "chars": 263
+  },
+  {
+   "file": "index.html",
+   "tokens": 619,
+   "chars": 2918
+  }
+ ],
+ "note": "The qt entry's C++ and QML (without its two check tools), which this entry builds unchanged but for Q_OS_WASM branches, plus src/wasm.cpp and index.html. Not counted: CMakeLists.txt, build.sh, kf.sh and the font tools (fonts.mjs, emoji.py, chars.py), which only build it."
+}

@@ -1,0 +1,139 @@
+{
+ "tokens": 25856,
+ "chars": 136737,
+ "gzip": 34275,
+ "files": 26,
+ "per_file": [
+  {
+   "file": "src/main.rs",
+   "tokens": 240,
+   "chars": 1186
+  },
+  {
+   "file": "src/mail.rs",
+   "tokens": 4806,
+   "chars": 22439
+  },
+  {
+   "file": "src/images.rs",
+   "tokens": 330,
+   "chars": 1865
+  },
+  {
+   "file": "src/text.rs",
+   "tokens": 1867,
+   "chars": 7918
+  },
+  {
+   "file": "src/fit.rs",
+   "tokens": 2610,
+   "chars": 11542
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/compose.rs",
+   "tokens": 975,
+   "chars": 4554
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/lib.rs",
+   "tokens": 5304,
+   "chars": 22732
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/sanitize.rs",
+   "tokens": 1476,
+   "chars": 6572
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/text.rs",
+   "tokens": 2391,
+   "chars": 11352
+  },
+  {
+   "file": "qml/AttachmentStrip.qml",
+   "tokens": 498,
+   "chars": 4934
+  },
+  {
+   "file": "qml/Composer.qml",
+   "tokens": 694,
+   "chars": 4805
+  },
+  {
+   "file": "qml/ConversationList.qml",
+   "tokens": 492,
+   "chars": 3797
+  },
+  {
+   "file": "qml/ConversationRow.qml",
+   "tokens": 474,
+   "chars": 3580
+  },
+  {
+   "file": "qml/EarlierMessage.qml",
+   "tokens": 206,
+   "chars": 1596
+  },
+  {
+   "file": "qml/Icon.qml",
+   "tokens": 49,
+   "chars": 257
+  },
+  {
+   "file": "qml/IconButton.qml",
+   "tokens": 160,
+   "chars": 1409
+  },
+  {
+   "file": "qml/ImagePreview.qml",
+   "tokens": 200,
+   "chars": 1663
+  },
+  {
+   "file": "qml/Main.qml",
+   "tokens": 337,
+   "chars": 2606
+  },
+  {
+   "file": "qml/Marked.qml",
+   "tokens": 126,
+   "chars": 724
+  },
+  {
+   "file": "qml/MessageHeader.qml",
+   "tokens": 383,
+   "chars": 2408
+  },
+  {
+   "file": "qml/MessageView.qml",
+   "tokens": 779,
+   "chars": 6734
+  },
+  {
+   "file": "qml/PlainText.qml",
+   "tokens": 176,
+   "chars": 1557
+  },
+  {
+   "file": "qml/SettingsDialog.qml",
+   "tokens": 444,
+   "chars": 4043
+  },
+  {
+   "file": "qml/SideBar.qml",
+   "tokens": 392,
+   "chars": 3299
+  },
+  {
+   "file": "qml/Theme.qml",
+   "tokens": 279,
+   "chars": 1841
+  },
+  {
+   "file": "qml/TopBar.qml",
+   "tokens": 168,
+   "chars": 1324
+  }
+ ],
+ "note": "The Rust model, the shared mailstore crate's source (it lives in cxx-qt/mailstore) and the QML (the qt entry's, with six small edits). Not counted: build.rs, the Cargo files and locks, qml/qmldir, the translations (.ts) and the corpus icons."
+}
