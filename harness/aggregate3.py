@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""RESULTS.json and results-tables.md from the round-3 (mail) reports.
+
+    aggregate3.py [results dir] [out dir]
+
+The results dir (default results/r3, or $RESULTS) holds what the interleaved runs wrote:
+
+  like-<pass>/session/round-N/report.json   native/like2.sh (LIKE_TAG empty, RESULTS=results/r3)
+  like-<pass>/scroll/round-N/report.json
+  like-shown-<pass>.json                     native/shown.py, the list shown and still
+  web/round-N/<entry>.<browser>.json          web/like.sh
+
+The step names come from harness/session.json, so the tables follow the session
+the runs played. Every metric is {values, n, median, min, max, spread_pct}, where
+spread_pct is (max - min) / median: how far apart the runs landed, not a
+confidence interval. Only runs whose outcome is Ok count; the others are listed
+under `failed`. Each entry's code measures (<entry>/code-measures.json, from
+code-measures.py) and its facts (ENTRIES-3.json) go in as they are.
+"""
+import json
+import os
+import statistics
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+R = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("RESULTS", f"{REPO}/results/r3")
+out_dir = sys.argv[2] if len(sys.argv) > 2 else REPO
+BASE = "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia*"
+PASSES = {
+    "gpu": {"label": "GPU", "renderer": "the machine's GPU (AMD Radeon 8060S, Mesa radeonsi), each app's default renderer on it",
+            "env": f"{BASE} LP_NUM_THREADS=32"},
+    "sw-default": {"label": "Software, llvmpipe", "renderer": "Mesa llvmpipe for every app, at its default of one thread per CPU (32 here)",
+                   "env": f"{BASE} LJOS_PAINTER=gl LP_NUM_THREADS=32"},
+    "sw-4": {"label": "Software, llvmpipe, 4 threads", "renderer": "Mesa llvmpipe for every app, LP_NUM_THREADS=4",
+             "env": f"{BASE} LJOS_PAINTER=gl LP_NUM_THREADS=4"},
+    "sw-own": {"label": "Software, each toolkit's own", "renderer": "each toolkit's own CPU renderer where it has one (Ljós's, Slint's software renderer, Iced's tiny-skia, Qt Quick's software adaptation); the others on llvmpipe at its default",
+               "env": f"{BASE} LP_NUM_THREADS=32 SLINT_BACKEND=winit-software ICED_BACKEND=tiny-skia QT_QUICK_BACKEND=software"},
+}
+WEB_RENDERERS = {"chromium-gpu": "Chromium headless shell on the GPU (ANGLE on EGL, radeonsi)",
+                 "chromium": "Chromium headless shell, its default software path (SwiftShader)",
+                 "firefox": "Firefox headless, its default (WebRender; WebGL renderer string masked)"}
+MIB = 1024 * 1024
+LOADED = 15  # a run whose load average went over this is marked as measured on a loaded machine
+
+SESSION = json.load(open(os.path.join(REPO, "harness", "session.json")))
+_steps = SESSION["steps"] if isinstance(SESSION, dict) else SESSION
+STEP_NAMES = [s["name"] for s in _steps if s.get("name") and "wait" not in s and s["name"] != "idle"]
+TYPED = [s["name"] for s in _steps if s.get("name") and "type" in s]
+SCROLL_STEP = next(s["name"] for s in _steps if s.get("repeat"))
+
+
+def stat(values):
+    xs = [v for v in values if v is not None]
+    if not xs:
+        return {"values": [], "n": 0, "median": None, "min": None, "max": None, "spread_pct": None}
+    med = statistics.median(xs)
+    return {"values": [round(v, 3) for v in xs], "n": len(xs), "median": round(med, 3), "min": round(min(xs), 3),
+            "max": round(max(xs), 3), "spread_pct": round((max(xs) - min(xs)) / med * 100, 1) if med else None}
+
+
+def pooled(lists):
+    """Every key's lag of a typed step, pooled over the runs."""
+    xs = sorted(v for l in lists for v in (l or []) if v is not None)
+    if not xs:
+        return {"n": 0, "p50": None, "p95": None, "max": None}
+    pick = lambda q: xs[min(len(xs) - 1, int(q * (len(xs) - 1) + 0.5))]
+    return {"n": len(xs), "p50": round(pick(0.5), 3), "p95": round(pick(0.95), 3), "max": round(xs[-1], 3)}
+
+
+def get(d, *path):
+    for p in path:
+        if d is None:
+            return None
+        d = d.get(p) if isinstance(d, dict) else None
+    return d
+
+
+def mib(v):
+    return v / MIB if v is not None else None
+
+
+def reports(kind, root):
+    """The rounds of run.sh (round-N/report.json), merged."""
+    base = os.path.join(root, kind)
+    paths = [os.path.join(base, "report.json")]
+    if os.path.isdir(base):
+        paths += [os.path.join(base, d, "report.json") for d in sorted(os.listdir(base)) if d.startswith("round-")]
+    paths = [p for p in paths if os.path.exists(p)]
+    merged = None
+    for i, p in enumerate(paths):
+        r = json.load(open(p))
+        for run in r["runs"]:
+            run["round"] = i
+        if merged is None:
+            merged = r
+        else:
+            merged["runs"] += r["runs"]
+            merged["notes"] = (merged.get("notes") or []) + [n for n in (r.get("notes") or []) if n.startswith("round ")]
+    return merged
+
+
+def step_stats(rows):
+    return {"lag_ms": stat([get(st, "lag_ms") for st in rows]),
+            "settle_ms": stat([get(st, "settle_ms") for st in rows]),
+            "every_input_lag_ms": pooled([get(st, "lags_ms") for st in rows])}
+
+
+def scroll_stats(rows):
+    return {"frame_p95_ms": stat([get(st, "p95_ms") for st in rows]), "frame_max_ms": stat([get(st, "max_ms") for st in rows]),
+            "long_frames": stat([get(st, "long") for st in rows]), "frames": stat([get(st, "frames") for st in rows])}
+
+
+def native(root):
+    out, meta = {}, {}
+    r = reports("session", root)
+    if r:
+        meta = {"date": r.get("date"), "machine": r.get("machine"), "notes": r.get("notes")}
+        by = {}
+        for run in r["runs"]:
+            by.setdefault(run["runtime"], []).append(run)
+        for name, runs in by.items():
+            ok = [x for x in runs if str(x.get("outcome", "")).lower() == "ok"]
+            m = out.setdefault(name, {"session": {}, "scroll": {}, "failed": []})
+            m["failed"] += [f"session round {x['round']}: {x.get('outcome')} {x.get('exit') or ''}".strip() for x in runs if x not in ok]
+            s = m["session"]
+            s["runs"] = len(ok)
+            s["load_average"] = stat([x.get("load_average") for x in ok])
+            s["first_frame_ms"] = stat([x.get("first_frame_ms") for x in ok])
+            s["first_answering_frame_ms"] = stat([x.get("input_ready_ms") for x in ok])
+            s["startup_cpu_ms"] = stat([x.get("startup_cpu_ms") for x in ok])
+            s["peak_memory_mib"] = stat([mib(x.get("peak_memory")) for x in ok])
+            s["pss_after_start_mib"] = stat([mib(get(x, "idled", "pss")) for x in ok])
+            s["pss_after_session_mib"] = stat([mib(get(x, "loaded", "pss")) for x in ok])
+            s["anon_pss_after_start_mib"] = stat([mib(get(x, "idled", "pss_anon")) for x in ok])
+            s["anon_pss_after_session_mib"] = stat([mib(get(x, "loaded", "pss_anon")) for x in ok])
+            s["rss_after_session_mib"] = stat([mib(get(x, "loaded", "rss")) for x in ok])
+            s["idle_cpu_percent"] = stat([get(x, "idle", "cpu_percent") for x in ok])
+            s["idle_wakeups_per_s"] = stat([get(x, "idle", "wakeups_per_s") for x in ok])
+            # A full session cannot use less CPU than the app's own start; a reading below that missed
+            # the app's process. Such readings are counted and shown, not averaged in.
+            bad = [x for x in ok if get(x, "load", "cpu_ms") is not None and x.get("startup_cpu_ms") is not None
+                   and get(x, "load", "cpu_ms") < x["startup_cpu_ms"]]
+            s["session_cpu_ms"] = stat([get(x, "load", "cpu_ms") for x in ok if x not in bad])
+            if bad:
+                s["session_cpu_ms_dropped"] = {"n": len(bad), "values": [round(get(x, "load", "cpu_ms"), 1) for x in bad],
+                                               "why": "below the run's own startup CPU: the reading missed the app's CPU"}
+            s["threads"] = stat([get(x, "loaded", "threads") for x in ok])
+            steps = {}
+            for want in STEP_NAMES:
+                rows = [next((st for st in (x.get("steps") or []) if st.get("name") == want), None) for x in ok]
+                steps[want] = step_stats(rows)
+                if want == SCROLL_STEP:
+                    steps[want].update(scroll_stats(rows))
+            idle_rows = [next((st for st in (x.get("steps") or []) if st.get("name") == "idle"), None) for x in ok]
+            s["frames_in_final_idle_10s"] = stat([get(st, "frames") for st in idle_rows])
+            s["steps"] = steps
+    r = reports("scroll", root)
+    if r:
+        by = {}
+        for run in r["runs"]:
+            by.setdefault(run["runtime"], []).append(run)
+        for name, runs in by.items():
+            ok = [x for x in runs if str(x.get("outcome", "")).lower() == "ok"]
+            m = out.setdefault(name, {"session": {}, "scroll": {}, "failed": []})
+            m["failed"] += [f"scroll round {x['round']}: {x.get('outcome')} {x.get('exit') or ''}".strip() for x in runs if x not in ok]
+            sc = m["scroll"]
+            sc["runs"] = len(ok)
+            for k in ["p50_ms", "p95_ms", "p99_ms", "max_ms", "fps", "count", "latency_p50_ms", "latency_p95_ms"]:
+                sc[f"frame_{k}"] = stat([get(x, "load", "frames", k) for x in ok])
+            sc["cpu_ms"] = stat([get(x, "load", "cpu_ms") for x in ok])
+    return meta, out
+
+
+def shown_of(path):
+    if not os.path.exists(path):
+        return None
+    d = json.load(open(path))
+    by = {}
+    for x in d["runs"]:
+        by.setdefault(x["runtime"], []).append(x)
+    return {"gpu": d.get("gpu"), "driver_env": d.get("driver_env"), "runtimes": {n: {
+        "runs": len(xs), "mapped_ms": stat([x.get("mapped_ms") for x in xs]), "shown_ms": stat([x.get("shown_ms") for x in xs]),
+        "capture_ms_p50": stat([x.get("capture_ms_p50") for x in xs]), "changes": stat([x.get("changes") for x in xs])}
+        for n, xs in by.items()}}
+
+
+def load_of(nat):
+    vals = [v for r in nat.values() for k in ("session", "scroll")
+            for v in ((r.get(k) or {}).get("load_average") or {}).get("values", []) if v is not None]
+    if not vals:
+        return None
+    lo, hi = min(vals), max(vals)
+    out = {"min": lo, "max": hi, "loaded": hi > LOADED}
+    if hi > LOADED:
+        out["note"] = f"measured on a loaded machine: load average {lo:.1f}-{hi:.1f} over the runs"
+    return out
+
+
+def web_reports(web_dir):
+    """{(entry, browser): report}, web/like.sh's rounds merged."""
+    dirs = [web_dir] + [os.path.join(web_dir, d) for d in sorted(os.listdir(web_dir)) if d.startswith("round-")]
+    merged = {}
+    for d in dirs:
+        for f in sorted(os.listdir(d)):
+            if not f.endswith(".json"):
+                continue
+            key = tuple(f[:-5].rsplit(".", 1))
+            r = json.load(open(os.path.join(d, f)))
+            if key not in merged:
+                merged[key] = r
+            else:
+                for k in ["startups", "runs", "wheels"]:
+                    merged[key][k] = merged[key].get(k, []) + r.get(k, [])
+                merged[key]["renderer"] = merged[key].get("renderer") or r.get("renderer")
+    return merged
+
+
+def web(web_dir):
+    out = {}
+    if not os.path.isdir(web_dir):
+        return out
+    for (fw, browser), r in sorted(web_reports(web_dir).items()):
+        ups, runs, wheels = r.get("startups", []), r.get("runs", []), r.get("wheels", [])
+        m = {"version": r.get("version"), "renderer": r.get("renderer"), "gpu": r.get("gpu"), "runs": len(runs), "cannot": r.get("cannot")}
+        m["fcp_ms"] = stat([x.get("fcp_ms") for x in ups])
+        m["first_frame_ms"] = stat([x.get("first_frame_ms") for x in ups])
+        m["first_answering_frame_ms"] = stat([x.get("input_ready_ms") for x in ups])
+        # The app's own bytes; the mail store is the same for every entry and counted apart.
+        m["startup_transfer_kib"] = stat([x["transfer"] / 1024 if x.get("transfer") is not None else None for x in ups])
+        m["store_transfer_kib"] = stat([x["store"] / 1024 if x.get("store") is not None else None for x in ups])
+        m["requests"] = stat([x.get("requests") for x in ups])
+        m["idle_cpu_percent_browser_tree"] = stat([get(x, "idle", "cpu_percent") for x in runs])
+        m["pss_after_session_mib_browser_tree"] = stat([get(x, "idle", "pss_kib") / 1024 if get(x, "idle", "pss_kib") else None for x in runs])
+        m["a11y_rows"] = stat([x.get("a11y_rows") for x in runs])
+        m["page_errors"] = sum(len(x.get("errors") or []) for x in [*ups, *runs, *wheels])
+        steps = {}
+        for want in STEP_NAMES:
+            rows = [next((st for st in (x.get("steps") or []) if st.get("name") == want), None) for x in runs]
+            steps[want] = step_stats(rows)
+            if want == SCROLL_STEP:
+                steps[want].update(scroll_stats(rows))
+        m["steps"] = steps
+        m["wheel"] = {k: stat([x.get(k) for x in wheels]) for k in ["p50_ms", "p95_ms", "p99_ms", "max_ms", "long", "frames", "px_per_notch"]}
+        out.setdefault(fw, {})[browser] = m
+    return out
+
+
+def code_measures():
+    """<entry>/code-measures.json for every entry directory that has one."""
+    out = {}
+    for d in sorted(os.listdir(REPO)):
+        p = os.path.join(REPO, d, "code-measures.json")
+        if os.path.isfile(p):
+            out[d] = json.load(open(p))
+    return out
+
+
+passes = {}
+for p, info in PASSES.items():
+    d = f"{R}/like-{p}"
+    if not os.path.isdir(d):
+        continue
+    meta, nat = native(d)
+    passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown_of(f"{R}/like-shown-{p}.json"), "load": load_of(nat)}
+wb = web(f"{R}/web")
+entries_path = os.path.join(REPO, "ENTRIES-3.json")
+results = {
+    "generated_by": "harness/aggregate3.py",
+    "session": "harness/session.json",
+    "spread": "spread_pct = (max - min) / median * 100 over the runs listed in values",
+    "native": passes,
+    "web_renderers": WEB_RENDERERS,
+    "web": wb,
+    "code": code_measures(),
+    "entries": json.load(open(entries_path)) if os.path.exists(entries_path) else None,
+}
+os.makedirs(out_dir, exist_ok=True)
+json.dump(results, open(os.path.join(out_dir, "RESULTS.json"), "w"), indent=1, ensure_ascii=False)
+
+
+def cell(s, fmt="{:.0f}"):
+    if not s or s.get("median") is None:
+        return "—"
+    return f"{fmt.format(s['median'])} ({fmt.format(s['min'])}–{fmt.format(s['max'])})"
+
+
+def pcell(p):
+    if not p or not p.get("n"):
+        return "—"
+    return f"{p['p50']:.1f} / {p['p95']:.1f} / {p['max']:.1f} ({p['n']})"
+
+
+def table(lines, title, cols, rows, getter):
+    lines.append(f"\n### {title}\n")
+    lines.append("| | " + " | ".join(cols) + " |")
+    lines.append("|---|" + "---|" * len(cols))
+    for label, f in rows:
+        lines.append(f"| {label} | " + " | ".join(f(getter(n)) for n in cols) + " |")
+
+
+NATIVE_ORDER = ["ljos", "ljos-aot", "qtquick", "qtquick-jit", "cxx-qt", "qt-bridge", "slint", "egui", "iced", "gpui-x11",
+                "flutter", "dioxus-desktop", "dioxus-native"]
+lines = ["# Round 3 tables (mail)", "", "Generated by harness/aggregate3.py from the reports under " + os.path.relpath(R, REPO) + "."]
+for p, d in passes.items():
+    nat = d["runtimes"]
+    order = [n for n in NATIVE_ORDER if n in nat] + [n for n in nat if n not in NATIVE_ORDER]
+    lines.append(f"\n## Native, {d['label']}\n\nRenderer: {d['renderer']}. Environment, the same for every app: `{d['env']}`.")
+    if (d.get("load") or {}).get("note"):
+        lines.append(f"\n**{d['load']['note'][0].upper() + d['load']['note'][1:]}.**")
+    g = lambda n: nat[n]
+    table(lines, f"Native, {d['label']}: start, memory, idle (median (min–max))", order, [
+        ("runs (session)", lambda m: str(m["session"].get("runs", 0))),
+        ("open the folder cold: first frame, ms", lambda m: cell(m["session"].get("first_frame_ms"))),
+        ("first answering frame, ms", lambda m: cell(m["session"].get("first_answering_frame_ms"))),
+        ("startup CPU, ms", lambda m: cell(m["session"].get("startup_cpu_ms"))),
+        ("peak memory, MiB", lambda m: cell(m["session"].get("peak_memory_mib"))),
+        ("PSS after start, MiB", lambda m: cell(m["session"].get("pss_after_start_mib"))),
+        ("PSS after session, MiB", lambda m: cell(m["session"].get("pss_after_session_mib"))),
+        ("anon PSS after session, MiB", lambda m: cell(m["session"].get("anon_pss_after_session_mib"))),
+        ("idle CPU after start, %", lambda m: cell(m["session"].get("idle_cpu_percent"), "{:.2f}")),
+        ("frames in the final 10 s idle", lambda m: cell(m["session"].get("frames_in_final_idle_10s"))),
+        ("CPU for the whole session, ms", lambda m: cell(m["session"].get("session_cpu_ms")) + (f" [{m['session']['session_cpu_ms_dropped']['n']} dropped]" if m["session"].get("session_cpu_ms_dropped") else "")),
+        ("load average", lambda m: cell(m["session"].get("load_average"), "{:.1f}")),
+    ], g)
+    table(lines, f"Native, {d['label']}: session steps, lag ms (median (min–max))", order,
+          [(st, lambda m, st=st: cell(get(m, "session", "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
+    table(lines, f"Native, {d['label']}: session steps, settle ms (median (min–max))", order,
+          [(st, lambda m, st=st: cell(get(m, "session", "steps", st, "settle_ms"))) for st in STEP_NAMES], g)
+    table(lines, f"Native, {d['label']}: typing, every key's lag pooled over the runs, ms (p50 / p95 / max, n keys)", order,
+          [(st, lambda m, st=st: pcell(get(m, "session", "steps", st, "every_input_lag_ms"))) for st in TYPED], g)
+    table(lines, f"Native, {d['label']}: frames ({SCROLL_STEP} in the session; wheel run separately)", order, [
+        ("PageDown: frames", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frames"))),
+        ("PageDown: frame p95, ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frame_p95_ms"), "{:.1f}")),
+        ("PageDown: frame max, ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frame_max_ms"), "{:.1f}")),
+        ("PageDown: frames > 50 ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "long_frames"))),
+        ("runs (wheel)", lambda m: str(m["scroll"].get("runs", 0))),
+        ("wheel: frame p95, ms", lambda m: cell(m["scroll"].get("frame_p95_ms"), "{:.1f}")),
+        ("wheel: frame max, ms", lambda m: cell(m["scroll"].get("frame_max_ms"), "{:.1f}")),
+        ("wheel: CPU, ms", lambda m: cell(m["scroll"].get("cpu_ms"))),
+    ], g)
+    sh = d.get("list_shown")
+    if sh:
+        cols = [n for n in order if n in sh["runtimes"]]
+        table(lines, f"Native, {d['label']}: inbox shown and still (median (min–max), ms from process start)", cols, [
+            ("runs", lambda v: str(v["runs"])), ("window mapped, ms", lambda v: cell(v["mapped_ms"])),
+            ("list shown and still, ms", lambda v: cell(v["shown_ms"]))], lambda n: sh["runtimes"][n])
+    fails = [(n, nat[n]["failed"]) for n in order if nat[n]["failed"]]
+    if fails:
+        lines.append("\nFailed runs (left out of the medians): " + "; ".join(f"{n}: {', '.join(f)}" for n, f in fails))
+
+WEB_ORDER = ["ljos-web", "ljos-web-wasm", "ljos-web-compile", "qt-wasm", "solid", "declare", "declare-canvas", "yew", "sycamore",
+             "dioxus", "leptos", "egui-web", "iced-web", "slint-wasm", "flutter-web-canvaskit", "flutter-web-skwasm"]
+worder = [n for n in WEB_ORDER if n in wb] + sorted(n for n in wb if n not in WEB_ORDER)
+for browser in WEB_RENDERERS:
+    cols = [n for n in worder if browser in wb[n]]
+    if not cols:
+        continue
+    g = lambda n, b=browser: wb[n][b]
+    version = next((wb[n][browser]["version"] for n in cols if wb[n][browser].get("version")), "")
+    lines.append(f"\n## Web, {browser} {version}\n\n{WEB_RENDERERS[browser]}. WebGL renderer seen: "
+                 f"{next((wb[n][browser]['renderer'] for n in cols if wb[n][browser].get('renderer')), 'not recorded')}.")
+    table(lines, f"Web, {browser}: start, memory, idle (median (min–max))", cols, [
+        ("runs", lambda m: str(m["runs"])),
+        ("first contentful paint, ms", lambda m: cell(m["fcp_ms"])),
+        ("first answering frame, ms", lambda m: cell(m["first_answering_frame_ms"])),
+        ("app transfer (gzip, mail store not counted), KiB", lambda m: cell(m["startup_transfer_kib"])),
+        ("mail store transfer, KiB", lambda m: cell(m["store_transfer_kib"])),
+        ("idle CPU, whole browser, %", lambda m: cell(m["idle_cpu_percent_browser_tree"], "{:.2f}")),
+        ("PSS after session, whole browser, MiB", lambda m: cell(m["pss_after_session_mib_browser_tree"])),
+        ("PageDown: frame p95, ms", lambda m: cell(get(m, "steps", SCROLL_STEP, "frame_p95_ms"), "{:.1f}")),
+        ("PageDown: frames > 50 ms", lambda m: cell(get(m, "steps", SCROLL_STEP, "long_frames"))),
+        ("wheel: frame p95, ms", lambda m: cell(get(m, "wheel", "p95_ms"), "{:.1f}")),
+        ("wheel: px per notch", lambda m: cell(get(m, "wheel", "px_per_notch"))),
+        ("a11y rows exposed", lambda m: cell(m["a11y_rows"])),
+        ("page errors", lambda m: str(m["page_errors"])),
+    ], g)
+    table(lines, f"Web, {browser}: session steps, lag ms (median (min–max))", cols,
+          [(st, lambda m, st=st: cell(get(m, "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
+    table(lines, f"Web, {browser}: session steps, settle ms (median (min–max))", cols,
+          [(st, lambda m, st=st: cell(get(m, "steps", st, "settle_ms"))) for st in STEP_NAMES], g)
+
+code = results["code"]
+if code:
+    cols = list(code)
+    table(lines, "Code measures (harness/code-measures.py: comments stripped, each language's formatter)", cols, [
+        ("tokens", lambda c: str(c["tokens"])), ("formatted characters", lambda c: str(c["chars"])),
+        ("gzip bytes", lambda c: str(c["gzip"])), ("files", lambda c: str(c["files"]))], lambda n: code[n])
+
+open(os.path.join(out_dir, "results-tables.md"), "w").write("\n".join(lines) + "\n")
+print(f"wrote {out_dir}/RESULTS.json and {out_dir}/results-tables.md")

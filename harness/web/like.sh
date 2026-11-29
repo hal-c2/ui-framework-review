@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# like.sh (web, COMPARE-2): every entry in every renderer, interleaved: round 1 runs each entry once in
+# like.sh (web): every entry in every renderer, interleaved: round 1 runs each entry once in
 # Chromium on the GPU, Chromium software and Firefox, then round 2 does the same, so a slow stretch of the
 # machine lands on every entry alike. The aggregate merges the rounds.
 #
