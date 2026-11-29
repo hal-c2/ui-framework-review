@@ -1,5 +1,5 @@
 //! One theme definition: two palettes, applied to egui's Visuals once and read by the painter code.
-use eframe::egui::{self, Color32, Theme};
+use egui::{Color32, Theme};
 
 #[derive(Clone, Copy)]
 pub struct Pal {
@@ -15,10 +15,20 @@ pub struct Pal {
     pub chip: Color32,
     pub error: Color32,
     pub star: Color32,
+    /// Search marks: light yellow in light, dark amber in dark (SPEC §3).
+    pub mark: Color32,
+    /// HTML mail is shown on a white sheet in both themes, with a visible edge (SPEC §6).
+    pub sheet_edge: Color32,
+    pub bar: Color32,
 }
 
+/// What HTML mail is drawn with on its sheet, the same in both themes.
+pub const SHEET: Color32 = Color32::WHITE;
+pub const SHEET_TEXT: Color32 = Color32::from_rgb(34, 34, 34);
+pub const SHEET_LINK: Color32 = Color32::from_rgb(0, 92, 178);
+
 pub fn pal(dark: bool) -> Pal {
-    let c = |r, g, b| Color32::from_rgb(r, g, b);
+    let c = Color32::from_rgb;
     if dark {
         Pal {
             bg: c(24, 26, 30),
@@ -33,6 +43,9 @@ pub fn pal(dark: bool) -> Pal {
             chip: c(48, 52, 60),
             error: c(255, 138, 128),
             star: c(255, 190, 80),
+            mark: c(122, 86, 0),
+            sheet_edge: c(120, 126, 136),
+            bar: c(44, 48, 56),
         }
     } else {
         Pal {
@@ -48,6 +61,9 @@ pub fn pal(dark: bool) -> Pal {
             chip: c(228, 232, 237),
             error: c(176, 0, 32),
             star: c(150, 80, 0),
+            mark: c(255, 236, 140),
+            sheet_edge: c(214, 219, 226),
+            bar: c(255, 244, 214),
         }
     }
 }
@@ -68,6 +84,11 @@ fn visuals(theme: Theme) -> egui::Visuals {
     v.widgets.inactive.bg_fill = p.chip;
     v.widgets.hovered.weak_bg_fill = p.hover;
     v.widgets.hovered.bg_fill = p.hover;
+    v.text_cursor.stroke.color = p.text;
+    // The desktop's 1200 ms cursor flash time (GTK's and Ljós's default), not egui's 1 s: SPEC §9's
+    // settle needs 500 ms of stillness, which egui's 500 ms halves only just reach.
+    v.text_cursor.on_duration = 0.6;
+    v.text_cursor.off_duration = 0.6;
     v
 }
 
@@ -77,8 +98,9 @@ pub fn install(ctx: &egui::Context) {
     ctx.all_styles_mut(|s| {
         use egui::{FontId, TextStyle::*};
         s.text_styles.insert(Body, FontId::proportional(14.0));
-        s.text_styles.insert(Button, FontId::proportional(14.0));
+        s.text_styles.insert(Button, FontId::proportional(13.0));
         s.text_styles.insert(Small, FontId::proportional(12.0));
         s.text_styles.insert(Heading, FontId::proportional(20.0));
+        s.interaction.selectable_labels = false;
     });
 }
