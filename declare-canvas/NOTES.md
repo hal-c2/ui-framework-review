@@ -6,7 +6,7 @@ The same program as `../declare`: `app/mail.declare`, its script block and the s
 
 - Declare v0.7.1 (MIT) at `6b3607c9`, `postal-mime` 4.2.1, `dompurify` 3.5.0, Node 26.13.1. Declare's renderers (guide/24-renderers.md): DOM (`../declare`), canvas (this entry), and a native Mac host.
 - Build: `cd declare && CAPPED_MIN_FREE_G=90 $S/bin/capped ./build.sh canvas` runs `declarec app/mail.declare -o ../builds/declare-canvas --render=canvas` and bundles the same `mime-worker.js` and `mail-host.js`.
-- Size: `builds/declare-canvas/` is 1.5 MB, from ufr commit `59a9017` (source as of `2c28073`); `app.f27e9754.js` is 1 283 889 B (329 880 gzipped), against 1 203 519 B for the DOM build.
+- Size: `builds/declare-canvas/` is 1.6 MB, rebuilt with the filling window (main `1b5d936` plus that change); `app.9683fed8.js` is 1 290 112 B (330 527 gzipped), against 1 209 740 B for the DOM build.
 - Serve: `node harness/web/server.mjs builds/declare-canvas 8902 --store $S/review3/corpus-large`. The session needs `--canvas`; no `--isolate`.
 - `code.json` and `excerpts.json` point at `../declare`, because that is the source.
 
@@ -30,7 +30,7 @@ The same program as `../declare`: `app/mail.declare`, its script block and the s
 - No errors. 14 blocked scripts: the harness's probe in the sandboxed frame.
 - Wheel: p95 49.9 ms; the harness reports no px per notch for a canvas, and 0 accessibility rows.
 - What is still slow is what `../declare/NOTES.md` says: the Table keeps every row view it has built (the library's behaviour), so search after a deep scroll is far over budget. The formatter fix is in this build.
-- **Code measures:** the same 14 files as `../declare` (19 695 tokens, 76 110 formatted characters, 21 734 gzip bytes).
+- **Code measures:** the same 14 files as `../declare` (20 269 tokens, 77 845 formatted characters, 21 991 gzip bytes).
 
 ## Screenshots
 
@@ -44,6 +44,7 @@ The same program as `../declare`: `app/mail.declare`, its script block and the s
 
 ## DECISIONs
 
+- DECISION: the window fills the browser the same way as `../declare` (the same `mail.declare`), on the canvas renderer too.
 - DECISION: one source tree; this build is `../declare` with `--render=canvas`, so the two entries cannot drift.
 - DECISION: text input stays the native input Declare lays over the canvas.
 - DECISION: on canvas, HTML mail stays in a DOMIsland, Declare's documented overlay, because the canvas cannot draw an HTML document itself. Its stacking above Dialogs is documented, so it is hidden while a Dialog or Menu is `shown`.

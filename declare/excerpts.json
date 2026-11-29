@@ -76,24 +76,24 @@
       "step": "the derived Dataset the list reads",
       "file": "declare/app/mail.declare",
       "lines": [
-        226,
-        227
+        238,
+        239
       ]
     },
     {
       "step": "the Table: virtualized rows, selection, keys (PageUp/PageDown by 10, u/s/e/r)",
       "file": "declare/app/mail.declare",
       "lines": [
-        451,
-        473
+        463,
+        485
       ]
     },
     {
       "step": "a row",
       "file": "declare/app/mail.declare",
       "lines": [
-        83,
-        113
+        86,
+        116
       ]
     }
   ],
@@ -102,16 +102,16 @@
       "step": "the search field: every key, Escape, Down and Return",
       "file": "declare/app/mail.declare",
       "lines": [
-        410,
-        423
+        422,
+        435
       ]
     },
     {
       "step": "Down from the field selects the first result",
       "file": "declare/app/mail.declare",
       "lines": [
-        430,
-        438
+        442,
+        450
       ]
     },
     {
@@ -150,8 +150,8 @@
       "step": "a new query or folder starts at the top",
       "file": "declare/app/mail.declare",
       "lines": [
-        208,
-        211
+        220,
+        223
       ]
     },
     {
@@ -174,16 +174,16 @@
       "step": "the Mark view and its tag registration",
       "file": "declare/app/mail.declare",
       "lines": [
-        53,
-        56
+        56,
+        59
       ]
     },
     {
       "step": "register Mark as a tag view",
       "file": "declare/app/mail.declare",
       "lines": [
-        196,
-        196
+        208,
+        208
       ]
     }
   ],
@@ -224,16 +224,16 @@
       "step": "the remote-image bar",
       "file": "declare/app/mail.declare",
       "lines": [
-        533,
-        540
+        550,
+        557
       ]
     },
     {
       "step": "the DOMIsland that provides the document",
       "file": "declare/app/mail.declare",
       "lines": [
-        548,
-        558
+        565,
+        575
       ]
     },
     {
@@ -264,8 +264,8 @@
       "step": "Plain paragraphs as HTMLText",
       "file": "declare/app/mail.declare",
       "lines": [
-        559,
-        565
+        576,
+        582
       ]
     }
   ],
@@ -282,32 +282,32 @@
       "step": "the strip",
       "file": "declare/app/mail.declare",
       "lines": [
-        568,
-        578
+        585,
+        595
       ]
     },
     {
       "step": "a card",
       "file": "declare/app/mail.declare",
       "lines": [
-        168,
-        181
+        171,
+        184
       ]
     },
     {
       "step": "a card press: image preview, else the Open/Save menu",
       "file": "declare/app/mail.declare",
       "lines": [
-        372,
-        379
+        384,
+        391
       ]
     },
     {
       "step": "the Open/Save menu",
       "file": "declare/app/mail.declare",
       "lines": [
-        380,
-        386
+        392,
+        398
       ]
     },
     {
@@ -330,8 +330,8 @@
       "step": "the image preview dialog",
       "file": "declare/app/mail.declare",
       "lines": [
-        626,
-        636
+        644,
+        654
       ]
     }
   ],
@@ -348,8 +348,8 @@
       "step": "open the composer and focus the body",
       "file": "declare/app/mail.declare",
       "lines": [
-        341,
-        355
+        353,
+        367
       ]
     },
     {
@@ -372,24 +372,24 @@
       "step": "errors checked as you type; Save only when none",
       "file": "declare/app/mail.declare",
       "lines": [
-        334,
-        339
+        346,
+        351
       ]
     },
     {
       "step": "fields with their errors under them",
       "file": "declare/app/mail.declare",
       "lines": [
-        583,
-        622
+        600,
+        640
       ]
     },
     {
       "step": "save",
       "file": "declare/app/mail.declare",
       "lines": [
-        360,
-        366
+        372,
+        378
       ]
     },
     {

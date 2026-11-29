@@ -1,13 +1,13 @@
 {
- "tokens": 19695,
- "chars": 76110,
- "gzip": 21734,
+ "tokens": 20269,
+ "chars": 77845,
+ "gzip": 21991,
  "files": 14,
  "per_file": [
   {
    "file": "app/mail.declare",
-   "tokens": 7978,
-   "chars": 31733
+   "tokens": 8552,
+   "chars": 33468
   },
   {
    "file": "app/app.ts",

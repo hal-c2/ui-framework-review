@@ -1,10 +1,13 @@
 /*
 # Mail
 
-One email reader (SPEC.md), in Declare. The layout is pinned in logical pixels
-(1280 x 800). The messages live in a script (app.ts): postal-mime parses the store in
-workers, and the program reads them through functions of `rev`, which every change
-bumps, so each constraint that shows the mail re-derives when it moves.
+One email reader (SPEC.md), in Declare. The App fills its host (no size line), and the
+panes are constraints on `app.width` and `app.height`: the sidebar keeps 220, the list
+480 (it gives way to 360 first, below 1280 wide), and the message pane takes the rest.
+The floor is 924 x 480; the measured runs are 1280 x 800. The messages live in a script
+(app.ts): postal-mime parses the store in workers, and the program reads them through
+functions of `rev`, which every change bumps, so each constraint that shows the mail
+re-derives when it moves.
 
 HTML mail is the browser's own: a sandboxed iframe that the page (host.ts) mounts into
 a DOMIsland, fed the sanitised document through the island's `doc` value.
@@ -80,7 +83,7 @@ class FolderRow extends Control [ x = 0, width = 220, height = 40, fid: string =
 // line; the snippet is a plain Text. Archiving fades the row out and takes its
 // height to 0 (reduced motion: the fade, then the gap closes at once).
 
-class MailRow extends TableRow [ width = 480,
+class MailRow extends TableRow [ width = { app.listW },
     height = { 72 * app.rowHeight(:id) },
     opacity = { app.rowFade(:id) },
     clip = true,
@@ -93,29 +96,29 @@ class MailRow extends TableRow [ width = 480,
         accessibilityRole = none,
         ini: TextLabel [ width = 32, textAlign = center, fontSize = 12, fontWeight = semibold, wrap = false,
             textColor = { provided("theme").onAccent }, text = { :initials ?? "" } ] ],
-    date: Text [ x = { 464 - this.width }, y = 10, fontSize = 12, wrap = false,
+    date: Text [ x = { classroot.width - 16 - this.width }, y = 10, fontSize = 12, wrap = false,
         textColor = { provided("theme").textMuted }, text = { :date ?? "" } ],
-    line1: HTMLText [ x = 60, y = 8, width = { 396 - classroot.date.width }, maxLines = 1, fontSize = 14,
+    line1: HTMLText [ x = 60, y = 8, width = { classroot.width - 84 - classroot.date.width }, maxLines = 1, fontSize = 14,
         fontWeight = { :unread == true ? "bold" : "normal" },
         html = { (:senderHtml ?? "") + ((:count ?? "") == "" ? "" : " <span class='count'>" + (:count ?? "") + "</span>") } ],
     line2: HTMLText [ x = 60, y = 29, maxLines = 1, fontSize = 14,
-        width = { 404 - (:attach == true ? 22 : 0) - (:starred == true ? 22 : 0) },
+        width = { classroot.width - 76 - (:attach == true ? 22 : 0) - (:starred == true ? 22 : 0) },
         textAlign = { :subjectRtl == true ? "right" : "left" },
         html = { :subjectHtml ?? "" } ],
-    clip2: Glyph [ x = { :starred == true ? 426 : 448 }, y = 30, name = "paperclip",
+    clip2: Glyph [ x = { classroot.width - (:starred == true ? 54 : 32) }, y = 30, name = "paperclip",
         tint = { provided("theme").textMuted }, visible = { :attach == true } ],
-    star: Glyph [ x = 448, y = 30, name = "star-filled", tint = { provided("theme").star },
+    star: Glyph [ x = { classroot.width - 32 }, y = 30, name = "star-filled", tint = { provided("theme").star },
         visible = { :starred == true } ],
-    snip: Text [ x = 60, y = 50, width = 404, fontSize = 12, wrap = false, maxLines = 1,
+    snip: Text [ x = 60, y = 50, width = { classroot.width - 76 }, fontSize = 12, wrap = false, maxLines = 1,
         textAlign = { :snippetRtl == true ? "right" : "left" },
         textColor = { provided("theme").textMuted }, text = { :snippet ?? "" } ],
-    sep: View [ x = 0, y = 71, width = 480, height = 1, fill = { provided("theme").line } ]
+    sep: View [ x = 0, y = 71, width = { classroot.width }, height = 1, fill = { provided("theme").line } ]
     ]
 
 
 // ── an earlier message in the thread: one line, expands in place ──────────
 
-class EarlierRow extends Control [ width = 540,
+class EarlierRow extends Control [ width = { app.paneW - 40 },
     open: boolean = false,
     t: number = 0,
     grow: Animator [ attribute = t, from = 0, to = 1, duration = 180, easing = quadOut ],
@@ -126,9 +129,9 @@ class EarlierRow extends Control [ width = 540,
     accessibilityExpanded = { open },
     fill = { hovered ? provided("theme").control : null },
     stroke = { [null, null, Stroke(1, provided("theme").line), null] },
-    line: Text [ x = 0, y = 10, width = 540, fontSize = 13, wrap = false, maxLines = 1,
+    line: Text [ x = 0, y = 10, width = { classroot.width }, fontSize = 13, wrap = false, maxLines = 1,
         textColor = { provided("theme").textMuted }, text = { :line ?? "" } ],
-    body: Text [ x = 0, y = 36, width = 540, fontSize = 14, lineHeight = 1.45, selectable = true,
+    body: Text [ x = 0, y = 36, width = { classroot.width }, fontSize = 14, lineHeight = 1.45, selectable = true,
         opacity = { classroot.t }, visible = { classroot.open },
         textAlign = { :rtl == true ? "right" : "left" }, text = { :text ?? "" } ],
     press() {
@@ -146,7 +149,7 @@ class EarlierRow extends Control [ width = 540,
 
 // ── a paragraph of plain text, with a bar per quote level ─────────────────
 
-class ParaView [ width = 540,
+class ParaView [ width = { app.paneW - 40 },
     height = { this.txt.height + 6 },
     q1: View [ x = 0, y = 0, width = 3, height = { classroot.height - 6 }, fill = { provided("theme").line },
         visible = { (:level ?? 0) >= 1 } ],
@@ -155,7 +158,7 @@ class ParaView [ width = 540,
     q3: View [ x = 16, y = 0, width = 3, height = { classroot.height - 6 }, fill = { provided("theme").line },
         visible = { (:level ?? 0) >= 3 } ],
     txt: HTMLText [ x = { app.quoteIndent(:level ?? 0) }, y = 0,
-        width = { 540 - app.quoteIndent(:level ?? 0) },
+        width = { classroot.width - app.quoteIndent(:level ?? 0) },
         fontSize = 14, lineHeight = 1.45,
         bodyColor = { (:level ?? 0) > 0 ? provided("theme").textMuted : provided("theme").text },
         textAlign = { :rtl == true ? "right" : "left" },
@@ -185,6 +188,15 @@ class CardView extends Control [ width = 160, height = 72, cornerRadius = 8,
 
 App [ fill = { provided("theme").background }, textColor = { provided("theme").text },
     appName = { tr(app.lang, "app.title") }, fontSize = 13,
+    minWidth = 924, minHeight = 480,
+
+    // ── the panes: the list gives way first, the message pane takes the rest ──
+
+    listW: number = { Math.max(360, Math.min(480, app.width - 800)) },
+    paneX: number = { 220 + app.listW },
+    paneW: number = { app.width - app.paneX },
+    // Under 560 the toolbar's Reply and Archive keep only their icons.
+    compact: boolean = { app.paneW < 560 },
 
     // ── appearance and language ───────────────────────────────────────────
 
@@ -238,7 +250,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
     cards: Dataset [ schema = [ cards[]: MailCard, count: number ], contents = { cardsFor(app.openRev, app.lang) } ],
     cardCount: number = { app.cards.value?.count ?? 0 },
     bodyTop: number = { app.blocked > 0 ? 232 : 196 },
-    bodyBottom: number = { app.cardCount > 0 ? 704 : 800 },
+    bodyBottom: number = { app.height - (app.cardCount > 0 ? 96 : 0) },
 
     setFolder(f: string) {
         if (f == folder) return
@@ -387,7 +399,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
 
     // ── the sidebar ───────────────────────────────────────────────────────
 
-    side: View [ x = 0, y = 0, width = 220, height = 800,
+    side: View [ x = 0, y = 0, width = 220, height = { app.height },
         stroke = { [null, Stroke(1, provided("theme").line), null, null] },
         fill = { provided("theme").surface },
         brand: Text [ x = 20, y = 18, fontSize = 17, fontWeight = semibold, wrap = false,
@@ -399,13 +411,13 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             FolderRow [ fid = "Sent", glyph = "sent" ],
             FolderRow [ fid = "Archive", glyph = "archive" ],
             FolderRow [ fid = "Drafts", glyph = "drafts" ] ],
-        settingsBtn: Button [ x = 20, y = 748, width = 180, height = 32, iconLeft = "SettingsIcon",
+        settingsBtn: Button [ x = 20, y = { app.height - 52 }, width = 180, height = 32, iconLeft = "SettingsIcon",
             label = { tr(app.lang, "settings") }, onClick() { app.dialog.show() } ]
         ],
 
     // ── the top bar ───────────────────────────────────────────────────────
 
-    top: View [ x = 220, y = 0, width = 1060, height = 56,
+    top: View [ x = 220, y = 0, width = { app.width - 220 }, height = 56,
         stroke = { [null, null, Stroke(1, provided("theme").line), null] },
         search: SearchField [ x = 16, y = 12, width = 400, height = 32,
             accessibilityLabel = { tr(app.lang, "search.placeholder") },
@@ -421,7 +433,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
                 else super.onKeyDown(e)
                 }
             ],
-        appear: AppearanceSwitch [ x = 1008, y = 14, width = 28, height = 28,
+        appear: AppearanceSwitch [ x = { app.width - 272 }, y = 14, width = 28, height = 28,
             accessibilityLabel = { tr(app.lang, app.darkUI ? "toggleTheme.light" : "toggleTheme.dark") },
             dark = { app.darkUI },
             commit(v: boolean) { app.themeMode = v ? "dark" : "light" } ]
@@ -439,16 +451,16 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
 
     // ── the list ──────────────────────────────────────────────────────────
 
-    listHead: View [ x = 220, y = 56, width = 480, height = 32,
+    listHead: View [ x = 220, y = 56, width = { app.listW }, height = 32,
         stroke = { [null, null, Stroke(1, provided("theme").line), null] },
         cnt: Text [ x = 16, y = 8, fontSize = 12.5, fontWeight = semibold, wrap = false,
             text = { countText(app.lang, app.total) } ],
-        by: Text [ x = 300, y = 9, width = 164, textAlign = right, fontSize = 11.5, wrap = false,
+        by: Text [ x = { app.listW - 180 }, y = 9, width = 164, textAlign = right, fontSize = 11.5, wrap = false,
             textColor = { provided("theme").textMuted },
             text = { tr(app.lang, app.query.trim() == "" ? "order.newest" : "order.relevance") } ]
         ],
 
-    list: Table [ x = 220, y = 88, width = 480, height = 712,
+    list: Table [ x = 220, y = 88, width = { app.listW }, height = { app.height - 88 },
         accessibilityLabel = { tr(app.lang, "conversations") },
         datapath = { app.listData.value },
         selects = "single",
@@ -472,33 +484,38 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         MailRow [ datapath = :rows[], virtualize = true ]
         ],
 
-    empty: Text [ x = 220, y = 300, width = 480, textAlign = center, fontSize = 15,
+    empty: Text [ x = 220, y = 300, width = { app.listW }, textAlign = center, fontSize = 15,
         textColor = { provided("theme").textMuted },
         visible = { app.ready && app.total == 0 }, text = { tr(app.lang, "empty") } ],
 
     // ── the message pane ─────────────────────────────────────────────────
 
-    toolbar: View [ x = 700, y = 56, width = 580, height = 44,
+    toolbar: View [ x = { app.paneX }, y = 56, width = { app.paneW }, height = 44,
         stroke = { [null, null, Stroke(1, provided("theme").line), null] },
-        replyBtn: Button [ x = 12, y = 6, width = 80, height = 32, iconLeft = "ReplyIcon", padH = 6, gap = 4, fontSize = 12,
+        replyBtn: Button [ x = 12, y = 6, height = 32, iconLeft = "ReplyIcon", fontSize = 12,
+            width = { app.compact ? 32 : 80 }, padH = { app.compact ? 8 : 6 }, gap = { app.compact ? 0 : 4 },
             disabled = { app.openId == "" || app.composing },
-            label = { tr(app.lang, "action.reply") }, onClick() { app.reply() } ],
-        archiveBtn: Button [ x = 100, y = 6, width = 80, height = 32, iconLeft = "ArchiveIcon", padH = 6, gap = 4, fontSize = 12,
+            accessibilityLabel = { tr(app.lang, "action.reply") },
+            label = { app.compact ? "" : tr(app.lang, "action.reply") }, onClick() { app.reply() } ],
+        archiveBtn: Button [ y = 6, height = 32, iconLeft = "ArchiveIcon", fontSize = 12,
+            x = { app.compact ? 52 : 100 }, width = { app.compact ? 32 : 80 },
+            padH = { app.compact ? 8 : 6 }, gap = { app.compact ? 0 : 4 },
             disabled = { app.openId == "" || app.folder != "Inbox" || app.composing },
-            label = { tr(app.lang, "action.archive") }, onClick() { app.archive() } ],
-        starBtn: Button [ x = 196, y = 6, width = 32, height = 32,
+            accessibilityLabel = { tr(app.lang, "action.archive") },
+            label = { app.compact ? "" : tr(app.lang, "action.archive") }, onClick() { app.archive() } ],
+        starBtn: Button [ x = { app.compact ? 92 : 196 }, y = 6, width = 32, height = 32,
             iconLeft = "StarIcon", padH = 8, gap = 0,
             disabled = { app.openId == "" || app.composing },
             accessibilityPressed = { isStarred(app.rev, app.selId, app.folder) },
             accessibilityLabel = { tr(app.lang, isStarred(app.rev, app.selId, app.folder) ? "action.unstar" : "action.star") },
             onClick() { app.toggleStar() } ],
-        unreadBtn: Button [ x = 268, y = 6, width = 32, height = 32, iconLeft = "MailIcon", padH = 8, gap = 0,
+        unreadBtn: Button [ x = { app.compact ? 132 : 268 }, y = 6, width = 32, height = 32, iconLeft = "MailIcon", padH = 8, gap = 0,
             disabled = { app.openId == "" || app.composing },
             accessibilityLabel = { tr(app.lang, isUnread(app.rev, app.selId, app.folder) ? "action.read" : "action.unread") },
             onClick() { app.toggleRead() } ],
-        starOn: Glyph [ x = 204, y = 14, name = "star-filled", tint = { provided("theme").star },
+        starOn: Glyph [ x = { app.compact ? 100 : 204 }, y = 14, name = "star-filled", tint = { provided("theme").star },
             visible = { app.openId != "" && isStarred(app.rev, app.selId, app.folder) } ],
-        viewSwitch: Segmented [ x = 432, y = 6, width = 128, height = 32,
+        viewSwitch: Segmented [ x = { app.paneW - 148 }, y = 6, width = 128, height = 32,
             accessibilityLabel = { tr(app.lang, "view.html") + " / " + tr(app.lang, "view.plain") },
             disabled = { app.openId == "" || !app.hasHtmlBody || app.composing },
             items = { [ ({ id: "html", label: tr(app.lang, "view.html") }), ({ id: "plain", label: tr(app.lang, "view.plain") }) ] },
@@ -506,46 +523,46 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             commit(v: string) { app.view = v as "html" | "plain" } ]
         ],
 
-    none: Text [ x = 700, y = 440, width = 580, textAlign = center, fontSize = 15,
+    none: Text [ x = { app.paneX }, y = { (app.height + 80) / 2 }, width = { app.paneW }, textAlign = center, fontSize = 15,
         textColor = { provided("theme").textMuted },
         visible = { app.openId == "" }, text = { tr(app.lang, "select") } ],
 
-    msgView: View [ x = 700, y = 100, width = 580, height = 700,
+    msgView: View [ x = { app.paneX }, y = 100, width = { app.paneW }, height = { app.height - 100 },
         visible = { app.openId != "" && (!app.composing || app.compT < 1) },
         opacity = { app.openT * (app.composing ? 1 - app.compT : 1) },
         keyBindings = { [ ({ key: "Escape", command: "toList" }) ] },
         toList() { Focus.focus(app.list) },
 
-        head: View [ x = 20, y = 0, width = 540, height = 96, datapath = { app.header.value },
-            subj: Text [ x = 0, y = 8, width = 540, fontSize = 20, fontWeight = semibold, maxLines = 2,
+        head: View [ x = 20, y = 0, width = { app.paneW - 40 }, height = 96, datapath = { app.header.value },
+            subj: Text [ x = 0, y = 8, width = { app.paneW - 40 }, fontSize = 20, fontWeight = semibold, maxLines = 2,
                 accessibilityRole = heading,
                 textAlign = { :subjectRtl == true ? "right" : "left" }, text = { :subject ?? "" } ],
-            from: Text [ x = 0, y = { app.msgView.head.subj.height + 12 }, width = { 532 - app.msgView.head.when.width },
+            from: Text [ x = 0, y = { app.msgView.head.subj.height + 12 }, width = { app.paneW - 48 - app.msgView.head.when.width },
                 fontSize = 13, wrap = false, maxLines = 1, text = { :from ?? "" } ],
-            when: Text [ x = { 540 - this.width }, y = { app.msgView.head.subj.height + 13 }, fontSize = 12, wrap = false,
+            when: Text [ x = { app.paneW - 40 - this.width }, y = { app.msgView.head.subj.height + 13 }, fontSize = 12, wrap = false,
                 textColor = { provided("theme").textMuted }, text = { :date ?? "" } ],
-            to: Text [ x = 0, y = { app.msgView.head.subj.height + 32 }, width = 540, fontSize = 13, wrap = false, maxLines = 1,
+            to: Text [ x = 0, y = { app.msgView.head.subj.height + 32 }, width = { app.paneW - 40 }, fontSize = 13, wrap = false, maxLines = 1,
                 textColor = { provided("theme").textMuted }, text = { :to ?? "" } ],
-            cc: Text [ x = 0, y = { app.msgView.head.subj.height + 50 }, width = 540, fontSize = 13, wrap = false, maxLines = 1,
+            cc: Text [ x = 0, y = { app.msgView.head.subj.height + 50 }, width = { app.paneW - 40 }, fontSize = 13, wrap = false, maxLines = 1,
                 textColor = { provided("theme").textMuted }, visible = { (:cc ?? "") != "" }, text = { :cc ?? "" } ]
             ],
 
-        remote: View [ x = 0, y = 96, width = 580, height = 36,
+        remote: View [ x = 0, y = 96, width = { app.paneW }, height = 36,
             fill = { provided("theme").control },
             visible = { app.blocked > 0 },
             accessibilityRole = status,
             msg: Text [ x = 20, y = 10, fontSize = 13, wrap = false, text = { tr(app.lang, "remote.blocked") } ],
-            load: Button [ x = 440, y = 4, width = 120, height = 28,
+            load: Button [ x = { app.paneW - 140 }, y = 4, width = 120, height = 28,
                 label = { tr(app.lang, "remote.load") }, onClick() { app.loadImages = true } ]
             ],
 
-        body: View [ x = 20, y = { app.bodyTop - 100 }, width = 540, height = { app.bodyBottom - app.bodyTop },
+        body: View [ x = 20, y = { app.bodyTop - 100 }, width = { app.paneW - 40 }, height = { app.bodyBottom - app.bodyTop },
             scrolls = y, clip = true,
             layout: SimpleLayout [ axis = y ],
-            earlier: View [ width = 540, datapath = { app.early.value },
+            earlier: View [ width = { app.paneW - 40 }, datapath = { app.early.value },
                 layout: SimpleLayout [ axis = y ],
                 EarlierRow [ datapath = :rows[] ] ],
-            mail: DOMIsland [ slot = "mail", width = 540,
+            mail: DOMIsland [ slot = "mail", width = { app.paneW - 40 },
                 height = { Math.max(app.bodyBottom - app.bodyTop - app.msgView.body.earlier.height - 8, 320) },
                 // The island is an overlay above every canvas layer (guide/24-renderers.md), so it
                 // steps aside while a Floating that can open over it is shown.
@@ -556,7 +573,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
                 provides = ["doc", "label"],
                 doc: string = { app.hasHtmlBody ? frameFor(app.openRev, app.loadImages) : "" },
                 label: string = { tr(app.lang, "body") } ],
-            plainText: View [ width = 540, datapath = { app.plain.value },
+            plainText: View [ width = { app.paneW - 40 }, datapath = { app.plain.value },
                 visible = { !app.hasHtmlBody || app.view == "plain" },
                 accessibilityRole = region,
                 accessibilityLabel = { tr(app.lang, "body") },
@@ -565,13 +582,13 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
                 ParaView [ datapath = :paras[] ] ]
             ],
 
-        strip: View [ x = 0, y = 604, width = 580, height = 96,
+        strip: View [ x = 0, y = { app.height - 196 }, width = { app.paneW }, height = 96,
             visible = { app.cardCount > 0 },
             fill = { provided("theme").surface },
             stroke = { [Stroke(1, provided("theme").line), null, null, null] },
             accessibilityRole = list,
             accessibilityLabel = { tr(app.lang, "attachment.attachments") },
-            scroller: View [ x = 0, y = 0, width = 580, height = 96, scrolls = x, clip = true,
+            scroller: View [ x = 0, y = 0, width = { app.paneW }, height = 96, scrolls = x, clip = true,
                 row: View [ x = 12, y = 12, height = 72, datapath = { app.cards.value },
                     layout: SimpleLayout [ axis = x, spacing = 8 ],
                     CardView [ datapath = :cards[] ] ] ]
@@ -580,7 +597,8 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
 
     // ── the composer (SPEC §5) ───────────────────────────────────────────
 
-    composer: View [ x = 700, y = { 100 + (app.reduce ? 0 : (1 - app.compT) * 24) }, width = 580, height = 700,
+    composer: View [ x = { app.paneX }, y = { 100 + (app.reduce ? 0 : (1 - app.compT) * 24) },
+        width = { app.paneW }, height = { app.height - 100 },
         visible = { app.composing },
         opacity = { app.compT },
         accessibilityRole = group,
@@ -588,36 +606,36 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         lTo: Text [ x = 20, y = 21, fontSize = 13, wrap = false, textColor = { provided("theme").textMuted },
             text = { tr(app.lang, "compose.to") } ],
         fTo: TextInput [ x = 76, y = 12, height = 36, spellcheck = false,
-            width = { app.ccShown ? 252 : 440 },
+            width = { app.paneW - (app.ccShown ? 328 : 140) },
             accessibilityLabel = { tr(app.lang, "compose.to") }, accessibilityHint = { app.errTo },
             value <-> app.cTo ],
-        ccLink: Button [ x = 520, y = 16, width = 40, height = 28, padH = 6, visible = { !app.ccShown },
+        ccLink: Button [ x = { app.paneW - 60 }, y = 16, width = 40, height = 28, padH = 6, visible = { !app.ccShown },
             label = { tr(app.lang, "compose.cc") }, onClick() { app.ccShown = true; Focus.focus(app.composer.fCc) } ],
-        lCc: Text [ x = 340, y = 21, fontSize = 13, wrap = false, visible = { app.ccShown },
+        lCc: Text [ x = { app.paneW - 240 }, y = 21, fontSize = 13, wrap = false, visible = { app.ccShown },
             textColor = { provided("theme").textMuted }, text = { tr(app.lang, "compose.cc") } ],
-        fCc: TextInput [ x = 372, y = 12, width = 188, height = 36, spellcheck = false, visible = { app.ccShown },
+        fCc: TextInput [ x = { app.paneW - 208 }, y = 12, width = 188, height = 36, spellcheck = false, visible = { app.ccShown },
             accessibilityLabel = { tr(app.lang, "compose.cc") }, accessibilityHint = { app.errCc },
             value <-> app.cCc ],
-        eTo: Text [ x = 76, y = 50, width = 484, height = 18, fontSize = 12, wrap = false, maxLines = 1,
+        eTo: Text [ x = 76, y = 50, width = { app.paneW - 96 }, height = 18, fontSize = 12, wrap = false, maxLines = 1,
             accessibilityRole = status,
             textColor = { provided("theme").error }, text = { app.errTo != "" ? app.errTo : app.errCc } ],
         lSubject: Text [ x = 20, y = 85, fontSize = 13, wrap = false, textColor = { provided("theme").textMuted },
             text = { tr(app.lang, "compose.subject") } ],
-        fSubject: TextInput [ x = 76, y = 76, width = 484, height = 36,
+        fSubject: TextInput [ x = 76, y = 76, width = { app.paneW - 96 }, height = 36,
             accessibilityLabel = { tr(app.lang, "compose.subject") }, accessibilityHint = { app.errSubject },
             value <-> app.cSubject ],
-        eSubject: Text [ x = 76, y = 113, width = 484, height = 14, fontSize = 12, wrap = false,
+        eSubject: Text [ x = 76, y = 113, width = { app.paneW - 96 }, height = 14, fontSize = 12, wrap = false,
             accessibilityRole = status,
             textColor = { provided("theme").error }, text = { app.errSubject } ],
-        fBody: TextInput [ x = 20, y = 128, width = 540, height = 508, multiline = true,
+        fBody: TextInput [ x = 20, y = 128, width = { app.paneW - 40 }, height = { app.height - 292 }, multiline = true,
             accessibilityLabel = { tr(app.lang, "compose.body") }, accessibilityHint = { app.errBody },
             value <-> app.cBody ],
-        eBody: Text [ x = 20, y = 638, width = 300, height = 16, fontSize = 12, wrap = false,
+        eBody: Text [ x = 20, y = { app.height - 162 }, width = 300, height = 16, fontSize = 12, wrap = false,
             accessibilityRole = status,
             textColor = { provided("theme").error }, text = { app.errBody } ],
-        discardBtn: Button [ x = 342, y = 652, width = 96, height = 32,
+        discardBtn: Button [ x = { app.paneW - 238 }, y = { app.height - 148 }, width = 96, height = 32,
             label = { tr(app.lang, "discard") }, onClick() { app.leaveComposer() } ],
-        saveBtn: Button [ x = 444, y = 652, width = 104, height = 32, primary = true, disabled = { !app.canSave },
+        saveBtn: Button [ x = { app.paneW - 136 }, y = { app.height - 148 }, width = 104, height = 32, primary = true, disabled = { !app.canSave },
             label = { tr(app.lang, "save") }, onClick() { app.save() } ]
         ],
 
@@ -625,10 +643,10 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
 
     preview: Dialog [ presentation = "full", fill = { provided("theme").scrimFill },
         accessibilityLabel = { tr(app.lang, "attachment.preview") },
-        View [ width = 1280, height = 800,
-            closer: Control [ x = 0, y = 0, width = 1280, height = 800, accessibilityRole = none,
+        View [ width = { app.width }, height = { app.height },
+            closer: Control [ x = 0, y = 0, width = { app.width }, height = { app.height }, accessibilityRole = none,
                 press() { app.preview.close() } ],
-            pic: Image [ x = 128, y = 80, width = 1024, height = 640, fit = contain,
+            pic: Image [ x = { app.width * 0.1 }, y = { app.height * 0.1 }, width = { app.width * 0.8 }, height = { app.height * 0.8 }, fit = contain,
                 accessibilityRole = image, accessibilityLabel = { tr(app.lang, "attachment.preview") },
                 opacity = { app.preview.openT },
                 scale = { app.reduce ? 1 : 0.96 + 0.04 * app.preview.openT },
@@ -639,7 +657,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
 
     dialog: Dialog [ title = { tr(app.lang, "settings") },
         buttons = { [ ({ id: "close", label: tr(app.lang, "close"), default: true, cancel: true }) ] },
-        width = 480, y = 220,
+        width = 480, y = { app.height / 2 - 180 },
         scale = { app.reduce ? 1 : 0.96 + 0.04 * this.openT },
         View [ width = 440, height = 240,
             lLang: Text [ x = 0, y = 13, fontSize = 12, wrap = false, textColor = { provided("theme").textMuted }, text = { tr(app.lang, "language") } ],
