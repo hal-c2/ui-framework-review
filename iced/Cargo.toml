@@ -1,14 +1,34 @@
 [package]
-name = "inbox-iced"
+name = "mail-iced"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+publish = false
 
+# One crate for both entries: `iced` (native: wgpu, with iced's tiny-skia fallback when no GPU
+# adapter is found; Wayland) and `iced-web` (wasm32 built by trunk; wgpu on WebGL2).
 [dependencies]
-iced = { version = "0.14", features = ["image", "canvas", "tokio"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+mail-parser = "1.0"
+mail-builder = { version = "2.0", default-features = false }
+ammonia = "4.1"
+html2text = { version = "0.17", features = ["css"] }
+html5ever = "0.40"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
+serde_json = "1"
 rust-i18n = "3"
+crc32fast = "1"
+ehttp = "0.7"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+iced = { version = "0.14", features = ["image-without-codecs", "svg", "advanced"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+iced = { version = "0.14", default-features = false, features = ["wgpu", "webgl", "crisp", "web-colors", "image-without-codecs", "svg", "advanced"] }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlAnchorElement", "Blob", "Url", "Location", "MediaQueryList"] }
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
 
 [profile.release]
 opt-level = 3

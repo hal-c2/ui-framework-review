@@ -1,56 +1,115 @@
-# Inbox in Iced — implementation notes
+# Mail in Iced (native)
 
-## Facts
+> **Status: not built.** This source has never been compiled. The data drive had 82–84 G free, under capped's 90 G floor, so `capped` exited 75 and the build did not run (2026-11-29). There is no binary, no session, no search run and no pictures for this entry. Everything below describes the code as written, not measured behaviour.
 
-- **Framework:** Iced **0.14.0** (iced_widget 0.14.2, crates.io latest stable), features `image`, `canvas`, `tokio`; `rust-i18n` 3, serde_json, chrono. Renderer: Iced's default (wgpu with tiny-skia fallback).
-- **Toolchain:** Rust 1.98.1, edition 2024. **Licence:** Iced MIT (app: none set).
-- **Directory:** `iced/` (`data/` is the fixture, copied there by `bin/data.sh`; `INBOX_DATA` overrides).
-- **Build:** `cd iced && cargo build --release`
-- **Run:** `iced/target/release/inbox-iced`
-- **Binary:** **20 457 352 bytes** stripped (opt 3, `strip`, thin LTO).
-- **Build times** (through capped, load average 35–40, sccache warm; rough): deps-only stub build was quick (sccache hits, not timed precisely); incremental after editing `ui.rs`: **19.7 s** cargo, **88 s** wall including capped's wait. No cold, sccache-less build.
-- **LOC (tokei):** Rust 1 483 code lines (1 585 total; `main.rs` 754, `ui.rs` 663, `data.rs` 183 wc lines; `data.rs` is copied from the egui app) + 56 lines YAML.
-- **Time to write:** about 10 min of file time (Cargo.toml 21:49 → last edit 21:57 on 2026-11-27) after the egui app, whose `data.rs` and locale file were reused. Not a person's time.
-- **Backend:** native **Wayland** was checked for first frame, focus (sway reports the window focused at start) and idle CPU. The click-through walk ran under **X11/XWayland** with xdotool, because the sandbox seat has no pointer.
-- **Reading framework source:** I read the registry source (`~/.cargo/registry/src/*/iced-0.14.0`, `iced_widget-0.14.2`) to get the API right: `application` builder, `listen_with`, `operation::scroll_to`/`focus`, `scrollable::on_scroll`, canvas `Text`, `stack`/`opaque`. No other source.
+This one crate holds two entries:
+- `iced`: the native app. Its notes are this file.
+- `iced-web`: the web build of the same crate. Its notes are in `iced-web/`.
 
-## How each requirement is met
+What differs between them is `src/platform.rs` (behind `cfg(target_arch = "wasm32")`) and the two `main`s in `src/main.rs`.
 
-| Need | Means |
-|---|---|
-| Virtualised list | **Iced has no lazy list.** `scrollable` holds a column of a top spacer, only the visible rows (+3) and a bottom spacer; the offset comes from `on_scroll`, and keyboard moves use `operation::scroll_to`. Row heights are fixed 64 px, and animated rows get an in-between height. |
-| Search / sort / filter | Same plain-Rust view index as the egui app (AND of words over title, author, tag; lowercase sort, id-desc tiebreak). No debounce. |
-| i18n | `rust-i18n` 3, same `locales/app.yml` as egui. Iced has no i18n of its own. |
-| Japanese | Works with no setup: cosmic-text finds the system CJK font by fallback (seen in the screenshots). |
-| Chart | `canvas` widget with `fill_rectangle`/`fill_text` (12 weeks, nice y-max). |
-| Dialog | `stack` + `opaque(mouse_area(..))` over the whole app. Iced cannot scale a subtree, so it fades and rises 8 px (fade only with reduced motion). |
-| Animation | Hand-driven: a `window::frames()` subscription only while something animates, with times kept in state; fades are an alpha-overlay rectangle over the subtree. Nothing is subscribed at rest. |
-| Theme | Custom `Theme::custom` palette plus our own `Pal` for colours; Light / Dark / System (system through `iced::system::theme()`). |
-| Accessibility | **None.** Iced 0.14 has no AccessKit integration. The AT-SPI check showed no `inbox-iced` application at all (egui's app listed 13 named list items). Screen readers cannot use it. |
+## Versions and licences
 
-## Session (SPEC §9) — walked once under XWayland
+- Iced 0.14 (iced 0.14.0, iced_widget 0.14.2, iced_winit 0.14.1), MIT.
+  - Native features: the defaults (wgpu, with iced's tiny-skia fallback when no adapter is found; Wayland and X11 through winit), plus `image-without-codecs`, `svg` and `advanced`.
+  - Web features: `wgpu`, `webgl`, `crisp`, `web-colors`, `image-without-codecs`, `svg`, `advanced`.
+- The mail core is the egui entry's, copied: `mail.rs` is identical, and `rich.rs` differs in one comment.
+  - `mail-parser` 1.0, `mail-builder` 2.0 (no default features), `ammonia` 4, `html2text` 0.17 (`css`), `html5ever` 0.40, `image` 0.25 (PNG, JPEG), `ehttp` 0.7, `rust-i18n` 3, chrono, serde_json, crc32fast.
+- The crate is MIT. The release profile is opt-level 3, thin LTO, stripped.
 
-Steps 2–16 work: detail pane; scrolling the list; search "render crash" gives **133** results; Down+Return opens the first one; Edit tab shows "Title is required" with Save disabled; typing, 3-paragraph body, Save keeps the record on top; theme toggle; Japanese Settings dialog with relayout; Close issue fades the row out and selects the next. Screenshots `a*.png`, `b*.png`, `m1.png`, `m2.png`.
+## Build and run
 
-**Idle CPU:** 0 clock ticks over 10 s (Wayland build). RSS 248 MB with 10 000 records.
+```sh
+cd iced
+CARGO_TARGET_DIR=$S/fix-targets/review-3/iced CAPPED_MIN_FREE_G=90 $S/bin/capped \
+  mise exec -- bash -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ cargo build --release
+MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/iced/release/mail-iced
+```
+
+- The one attempt is logged in the lane's `logs/iced-build.log`: "83G free … under the 90G floor; not starting the build", exit 75.
+- **Harness entry** (`harness/native/apps.json`): `{"bin": "{target:iced}/release/mail-iced"}`, native Wayland, app id `mail-iced`.
+- The environment variables are egui's: `MAIL_STORE`, `MAIL_DRAFTS_DIR`, `MAIL_SAVE_DIR`.
+- The search tests are in `mail.rs` (`cargo test --release`), the same as egui's, where they pass small 28/28 and large 28/28. They have not run in this crate.
+
+## MIME: mail-parser
+
+The same as `../egui/NOTES.md`:
+- `Store::open_dir` parses the `.eml` files on up to 16 threads, run from an iced `Task` (`platform::load`).
+- The web build reads the mbox files through mail-parser's mbox iterator (`Store::open_mbox`).
+- Threading, `format=flowed` and the HTML search text are our own.
+
+## HTML
+
+**How it is shown**
+- Iced has no HTML view.
+- The part is sanitised with ammonia (`mail::sanitize`, as egui) and laid out as lines by html2text's rich renderer (`rich::lines`, as egui).
+- `view::html_line` draws each text line as one `rich_text` of `span`s on the white sheet. Images become `image` widgets.
+
+**What renders** (by the code)
+- Bold and semibold (real weights), italic, code, strike-through, text colour and span background colour.
+- Links, through `span.link` and `on_link_click`, opened with `xdg-open` (a new tab on the web). They are whatever schemes ammonia keeps: `javascript:` is already gone.
+- Headings h1–h6.
+- `cid:` images, decoded with the image crate, at their declared size and capped to the sheet.
+- Remote images after Load images, fetched with ehttp. Before that, each is an empty box of its declared size with its alt text.
+- RTL: a line whose first strong character is RTL is right-aligned. cosmic-text does bidi inside the line, so links in RTL lines stay clickable.
+
+**What does not render**
+- These are html2text's limits, as in egui:
+  - tables (one cell per line);
+  - `<style>` blocks (ammonia removes them);
+  - web fonts;
+  - block backgrounds, widths, padding, borders and alignment.
+- On the web there are no italic or monospace faces: those spans use the regular subset.
+
+**Sanitiser:** ammonia, configured as in egui.
+
+## The rest
+
+- **i18n:** `rust-i18n` with the egui entry's `locales/app.yml` (en, ja). Iced has no i18n of its own.
+- **Virtualisation:**
+  - Iced has no lazy list. `rows_view` puts the visible 72 px rows, plus three, between two spacers in a `scrollable`. The window comes from `on_scroll`.
+  - The archived row is a ghost row whose height shrinks.
+- **Search:** egui's vocabulary index, searched on every `on_input`, with no debounce.
+- **Highlight:** matched ranges are mark-background spans in a `rich_text`. Elision measures Paragraphs (`view::measure`, `view::elide`).
+- **Icons:** the `corpus/icons` SVGs through iced's `svg` widget, tinted with `svg::Style`.
+- **Motion:**
+  - A `window::frames()` subscription runs only while something animates.
+  - Iced cannot fade a subtree, so a fade is a background-coloured cover or palette alpha.
+  - Scaling the dialogs uses a small `Scaled` widget (`widgets.rs`) that applies a `Transformation`.
+  - Reduce motion keeps the fades and drops the movement. Native defaults to off; the web reads `prefers-reduced-motion`.
+- **Focus:** Iced 0.14 has no focus chain for custom widgets, so `app.rs` keeps its own `Focus` model and draws rings.
+- **Accessibility:** none. Iced 0.14 has no AccessKit integration, so screen readers see nothing (round 2's check found no AT-SPI application).
+- **Idle:** nothing subscribes at rest. The 500 ms caret blink is iced's own and cannot be set.
+- **Theme:** Light, Dark or System, through `system::theme()` and `system::theme_changes()`.
+
+## What was hard
+
+- **No lazy list, no subtree opacity, no scale, no focus chain.** Each is written in the app (see above).
+- **No accessibility at all.**
+- **Not compiled.** The API was checked against the iced 0.14 registry source, but nothing has been built, so type errors are likely on a first build.
+
+## The session
+
+Not run: there is no binary.
+
+## What is missing from SPEC
+
+- Everything is unmeasured.
+- Accessibility (SPEC's roles and names) cannot be met in Iced 0.14.
+- Tables keep no layout, as in egui.
 
 ## DECISIONs
 
-- DECISION: same search rule and results as egui (133, not the SPEC's 221; see egui NOTES).
-- DECISION: no debounce; lowercase sort with id-desc tiebreak; dark default in the sandbox.
-- DECISION: titles are cut by an estimated text width and given "…" by hand (Iced text has no ellipsis).
-- DECISION: dialog fades and rises instead of scaling 0.96→1 (no transforms in Iced).
-- DECISION: avatars are decoded to `image::Handle`s at start (24 of them).
-
-## Easy / hard
-
-- **Easy:** Elm-style update/view keeps state obvious; theming and layout with `row`/`column`/`container` is quick; canvas chart is simple; 0 % idle for free.
-- **Hard:** no virtualised list; no ellipsis, transform, scale or text selection; fades need overlay tricks; an absolute pinned layout needs fixed spacers; buttons are not focusable, so Tab traversal and focus return after the dialog are missing; Escape/Down/Enter have to come from a global event subscription; `pick_list` needs a Display wrapper for translated labels; the API shifted between 0.13 and 0.14 (`application(boot, update, view)`, `widget::Id`).
-
-## Unmet SPEC requirements
-
-- "221 results" (fixture gives 133).
-- **Accessibility:** none, not implementable in 0.14.
-- **Keyboard focus:** no Tab order, no focus return to the Settings button after the dialog closes (buttons aren't focusable).
-- Dialog scale animation replaced by fade + rise.
-- Click without prior pointer motion not verified under Wayland (no pointer in the sandbox).
+- DECISION: one crate for `iced` and `iced-web`, with the egui entry's mail core copied in.
+- DECISION: commit the source unbuilt, rather than keep round 2's issue tracker, because capped refused the build (exit 75, disk floor). The lane ran it once, as the brief says.
+- DECISION: the app's own Focus model and focus rings, since Iced has no focus chain.
+- DECISION: fades through a background cover or palette alpha, and dialog scaling through the `Scaled` widget.
+- DECISION: elision by measuring Paragraphs.
+- DECISION: remote images through ehttp.
+- DECISION: the caret blink is iced's fixed 500 ms.
+- DECISION: on the web, fonts are embedded with `.font(include_bytes!)`, and italic and monospace have no face.
+- DECISION: the system theme through `system::theme()` and `theme_changes()`.
+- DECISION: radios and the checkbox in settings are drawn by hand to SPEC's geometry.
+- DECISION: an earlier message's expand height is measured through `sensor`.
+- DECISION: native text uses the system fonts.
+- DECISION: Save validates again before writing.

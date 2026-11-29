@@ -1,0 +1,108 @@
+{
+  "list": [
+    {
+      "step": "fetch the four mbox files and flags.json beside the page, then parse",
+      "file": "iced/src/platform.rs",
+      "lines": [
+        90,
+        98
+      ]
+    },
+    {
+      "step": "one mbox per folder through mail-parser's mbox iterator",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        335,
+        351
+      ]
+    },
+    {
+      "step": "the visible rows between two spacers",
+      "file": "iced/src/view.rs",
+      "lines": [
+        277,
+        309
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "every input searches, with no debounce",
+      "file": "iced/src/view.rs",
+      "lines": [
+        196,
+        206
+      ]
+    },
+    {
+      "step": "query words become vocabulary ranges",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        395,
+        417
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "sanitise with ammonia",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        646,
+        657
+      ]
+    },
+    {
+      "step": "html2text's rich renderer",
+      "file": "iced/src/rich.rs",
+      "lines": [
+        50,
+        109
+      ]
+    },
+    {
+      "step": "a line as one rich_text",
+      "file": "iced/src/view.rs",
+      "lines": [
+        582,
+        624
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "the card strip",
+      "file": "iced/src/view.rs",
+      "lines": [
+        626,
+        669
+      ]
+    },
+    {
+      "step": "Save is a download, Open a new tab",
+      "file": "iced/src/platform.rs",
+      "lines": [
+        106,
+        123
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "the four rules (SPEC §5)",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        770,
+        785
+      ]
+    },
+    {
+      "step": "Save validates again, then writes the draft",
+      "file": "iced/src/app.rs",
+      "lines": [
+        783,
+        814
+      ]
+    }
+  ]
+}

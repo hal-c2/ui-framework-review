@@ -1,0 +1,252 @@
+{
+  "list": [
+    {
+      "step": "read the store from MAIL_STORE as an iced Task",
+      "file": "iced/src/platform.rs",
+      "lines": [
+        28,
+        35
+      ]
+    },
+    {
+      "step": "parse every .eml with mail-parser, on up to 16 threads",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        296,
+        333
+      ]
+    },
+    {
+      "step": "a message's summary: sender, date, threading ids, snippet, search words",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        246,
+        280
+      ]
+    },
+    {
+      "step": "one sorted vocabulary; group into threads",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        353,
+        388
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        429,
+        462
+      ]
+    },
+    {
+      "step": "no lazy list in Iced: the visible rows between two spacers, and the archived row's ghost",
+      "file": "iced/src/view.rs",
+      "lines": [
+        277,
+        309
+      ]
+    },
+    {
+      "step": "a row's drawn fields",
+      "file": "iced/src/view.rs",
+      "lines": [
+        311,
+        380
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "every input searches, with no debounce",
+      "file": "iced/src/view.rs",
+      "lines": [
+        196,
+        206
+      ]
+    },
+    {
+      "step": "store the query and refresh",
+      "file": "iced/src/app.rs",
+      "lines": [
+        285,
+        292
+      ]
+    },
+    {
+      "step": "words, and CJK substrings",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        90,
+        128
+      ]
+    },
+    {
+      "step": "query words become vocabulary ranges",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        395,
+        417
+      ]
+    },
+    {
+      "step": "rank",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        419,
+        427
+      ]
+    },
+    {
+      "step": "marked text: mark-background spans",
+      "file": "iced/src/view.rs",
+      "lines": [
+        134,
+        153
+      ]
+    },
+    {
+      "step": "elision by measuring Paragraphs",
+      "file": "iced/src/view.rs",
+      "lines": [
+        77,
+        112
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "pick the HTML part, cid: parts and attachments with mail-parser",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        560,
+        592
+      ]
+    },
+    {
+      "step": "sanitise with ammonia",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        646,
+        657
+      ]
+    },
+    {
+      "step": "html2text's rich renderer into lines of styled spans and images",
+      "file": "iced/src/rich.rs",
+      "lines": [
+        50,
+        109
+      ]
+    },
+    {
+      "step": "a line: one rich_text, right-aligned when RTL; images cid:, remote, or a blocked box",
+      "file": "iced/src/view.rs",
+      "lines": [
+        582,
+        624
+      ]
+    },
+    {
+      "step": "a span's style",
+      "file": "iced/src/view.rs",
+      "lines": [
+        865,
+        886
+      ]
+    },
+    {
+      "step": "fetch remote images on Load images",
+      "file": "iced/src/app.rs",
+      "lines": [
+        654,
+        667
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "the attachment and inline parts mail-parser finds",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        560,
+        592
+      ]
+    },
+    {
+      "step": "the card strip",
+      "file": "iced/src/view.rs",
+      "lines": [
+        626,
+        669
+      ]
+    },
+    {
+      "step": "file icons from MIME type and extension",
+      "file": "iced/src/view.rs",
+      "lines": [
+        957,
+        974
+      ]
+    },
+    {
+      "step": "the image preview layer",
+      "file": "iced/src/view.rs",
+      "lines": [
+        829,
+        843
+      ]
+    },
+    {
+      "step": "Save into MAIL_SAVE_DIR, Open through xdg-open",
+      "file": "iced/src/platform.rs",
+      "lines": [
+        52,
+        69
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "split one address",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        753,
+        768
+      ]
+    },
+    {
+      "step": "the four rules (SPEC §5)",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        770,
+        785
+      ]
+    },
+    {
+      "step": "the composer re-validates on every view and shows each field's message",
+      "file": "iced/src/view.rs",
+      "lines": [
+        671,
+        705
+      ]
+    },
+    {
+      "step": "Save validates again, then writes the draft",
+      "file": "iced/src/app.rs",
+      "lines": [
+        783,
+        814
+      ]
+    },
+    {
+      "step": "the draft as RFC 5322, written by mail-builder",
+      "file": "iced/src/mail.rs",
+      "lines": [
+        787,
+        809
+      ]
+    }
+  ]
+}

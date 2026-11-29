@@ -1,0 +1,14 @@
+{
+  "files": [
+    "../iced/src/main.rs",
+    "../iced/src/app.rs",
+    "../iced/src/mail.rs",
+    "../iced/src/platform.rs",
+    "../iced/src/rich.rs",
+    "../iced/src/theme.rs",
+    "../iced/src/view.rs",
+    "../iced/src/widgets.rs",
+    "../iced/index.html"
+  ],
+  "note": "No source of its own: the iced entry's crate for wasm32 by trunk. Every Rust file is shared with iced. Not counted: locales/app.yml, web/fonts/, Cargo files. Never compiled (capped exit 75)."
+}

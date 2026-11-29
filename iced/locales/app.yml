@@ -1,44 +1,41 @@
 _version: 2
-app.title: { en: Inbox, ja: 受信トレイ }
-nav.inbox: { en: Inbox, ja: 受信トレイ }
-nav.assigned: { en: Assigned to me, ja: 自分の担当 }
-nav.starred: { en: Starred, ja: スター付き }
-nav.closed: { en: Closed, ja: クローズ済み }
-nav.labels: { en: Labels, ja: ラベル }
-search.placeholder: { en: Search issues, ja: 課題を検索 }
-sort.updated: { en: Updated, ja: 更新日 }
-sort.created: { en: Created, ja: 作成日 }
-sort.priority: { en: Priority, ja: 優先度 }
-sort.title: { en: Title, ja: タイトル }
-new: { en: New issue, ja: 新しい課題 }
-count.one: { en: "%{n} issue", ja: "%{n} 件" }
-count.many: { en: "%{n} issues", ja: "%{n} 件" }
-empty: { en: No issues match, ja: 一致する課題はありません }
-select: { en: Select an issue, ja: 課題を選択してください }
-tab.conversation: { en: Conversation, ja: 会話 }
-tab.edit: { en: Edit, ja: 編集 }
-tab.insights: { en: Insights, ja: 分析 }
-status.open: { en: Open, ja: オープン }
-status.closed: { en: Closed, ja: クローズ }
-action.close: { en: Close issue, ja: 課題をクローズ }
-action.reopen: { en: Reopen, ja: 再オープン }
-field.title: { en: Title, ja: タイトル }
-field.tags: { en: Tags, ja: タグ }
-field.priority: { en: Priority, ja: 優先度 }
-field.assignee: { en: Assignee, ja: 担当者 }
-field.body: { en: Description, ja: 説明 }
-priority.0: { en: Urgent, ja: 緊急 }
-priority.1: { en: High, ja: 高 }
-priority.2: { en: Normal, ja: 中 }
-priority.3: { en: Low, ja: 低 }
-nobody: { en: Nobody, ja: 未割り当て }
-save: { en: Save, ja: 保存 }
-cancel: { en: Cancel, ja: キャンセル }
-err.title.required: { en: Title is required, ja: タイトルは必須です }
-err.title.long: { en: At most 120 characters, ja: 120 文字以内で入力してください }
-err.tags: { en: Tags are lowercase words, ja: タグは半角小文字の単語にしてください }
-err.tags.many: { en: At most 6 tags, ja: タグは 6 個までです }
-err.body.long: { en: At most 10 000 characters, ja: 10,000 文字以内で入力してください }
+app.title: { en: Mail, ja: メール }
+folder.inbox: { en: Inbox, ja: 受信トレイ }
+folder.sent: { en: Sent, ja: 送信済み }
+folder.archive: { en: Archive, ja: アーカイブ }
+folder.drafts: { en: Drafts, ja: 下書き }
+search.placeholder: { en: Search mail, ja: メールを検索 }
+count.one: { en: "1 conversation", ja: "1 件の会話" }
+count.other: { en: "%{n} conversations", ja: "%{n} 件の会話" }
+order.newest: { en: Newest first, ja: 新しい順 }
+order.relevance: { en: Best match, ja: 関連度順 }
+empty: { en: No conversations match, ja: 一致する会話はありません }
+select: { en: Select a conversation, ja: 会話を選択してください }
+action.reply: { en: Reply, ja: 返信 }
+action.archive: { en: Archive, ja: アーカイブ }
+action.star: { en: Star, ja: スター }
+action.unstar: { en: Unstar, ja: スターを外す }
+action.unread: { en: Mark unread, ja: 未読にする }
+view.html: { en: HTML, ja: HTML }
+view.plain: { en: Plain, ja: テキスト }
+remote.blocked: { en: Remote images are blocked, ja: リモート画像はブロックされています }
+remote.load: { en: Load images, ja: 画像を表示 }
+header.to: { en: To, ja: 宛先 }
+header.cc: { en: Cc, ja: Cc }
+more: { en: "+ %{n} more", ja: "他 %{n} 件" }
+attachment.open: { en: Open, ja: 開く }
+attachment.save: { en: Save, ja: 保存 }
+compose.to: { en: To, ja: 宛先 }
+compose.cc: { en: Cc, ja: Cc }
+compose.subject: { en: Subject, ja: 件名 }
+compose.body: { en: Message, ja: 本文 }
+compose.wrote: { en: "On %{date}, %{name} wrote:", ja: "%{date}、%{name} さんが書きました:" }
+save: { en: Save draft, ja: 下書きを保存 }
+discard: { en: Discard, ja: 破棄 }
+err.to.required: { en: Add a recipient, ja: 宛先を入力してください }
+err.to.invalid: { en: "Not an email address: %{entry}", ja: "メールアドレスではありません: %{entry}" }
+err.subject.long: { en: At most 200 characters, ja: 200 文字以内で入力してください }
+err.body.long: { en: "At most 100,000 characters", ja: "100,000 文字以内で入力してください" }
 settings: { en: Settings, ja: 設定 }
 language: { en: Language, ja: 言語 }
 theme: { en: Theme, ja: テーマ }
@@ -46,11 +43,7 @@ light: { en: Light, ja: ライト }
 dark: { en: Dark, ja: ダーク }
 system: { en: System, ja: システム }
 reduce: { en: Reduce motion, ja: 動きを減らす }
-motion: { en: Motion, ja: 動き }
 close: { en: Close, ja: 閉じる }
-chart.title: { en: Created per week, ja: 週ごとの作成数 }
-ago.days: { en: "%{n} days ago", ja: "%{n} 日前" }
-ago.hours: { en: "%{n} hours ago", ja: "%{n} 時間前" }
-ago.now: { en: just now, ja: たった今 }
-open.count: { en: "Open: %{n}", ja: "オープン: %{n}" }
-closed.count: { en: "Closed: %{n}", ja: "クローズ: %{n}" }
+preview: { en: Image preview, ja: 画像のプレビュー }
+list: { en: Conversations, ja: 会話 }
+unread: { en: unread, ja: 未読 }
