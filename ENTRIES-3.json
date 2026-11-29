@@ -640,7 +640,6 @@
    "summary": "The mail app is one Rust crate with .slint files for the UI, built into a native binary. The list is a ListView over a custom Model that builds rows on demand, strings use @tr() with gettext catalogues, and HTML mail is translated into StyledText blocks because Slint has no HTML view.",
    "missing": [
     "Tables keep no layout: every cell becomes its own block",
-    "Marked subject and sender clip at the row edge instead of eliding",
     "Reduce motion does not follow a system setting, because Slint exposes none"
    ],
    "notes": "slint/NOTES.md"
@@ -660,7 +659,7 @@
    "version": "Slint 1.19.1",
    "platform": "web",
    "strategy": "The slint crate built for wasm32 by trunk and drawn by Slint's femtovg renderer into one WebGL canvas.",
-   "status": "partial",
+   "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 0.4.4 writes drafts)",
     "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself.",
@@ -698,10 +697,8 @@
    "compile_mode": ".slint compiled to Rust at build time, then compiled with the crate to WebAssembly (wasm32) by trunk; the page runs the wasm.",
    "summary": "The native crate with the desktop feature off, its own entry point (web.rs) and root (web.slint), and the same shared UI and mail code. The page fetches the mbox files inside Slint's event loop, embeds Noto font subsets because a canvas has no system fonts, and keeps drafts in memory.",
    "missing": [
-    "Everything slint lists: tables keep no layout, marked rows clip, reduce motion does not follow the system",
-    "Arabic text draws as missing-glyph boxes: Slint on the web does not fall back from the one named font family to the embedded Arabic face",
-    "The 月 of Japanese dates draws as a box: the date strings were left out of the font subset",
-    "Emoji do not render: the embedded fonts have none",
+    "Everything slint lists: tables keep no layout, reduce motion does not follow the system",
+    "Emoji draw in one colour, the text's: the colour emoji face's bitmaps do not survive subsetting",
     "Drafts do not outlive the page"
    ],
    "notes": "slint-wasm/NOTES.md",
@@ -879,8 +876,7 @@
    "compile_mode": "Dart compiled ahead of time to native code (flutter build linux --release).",
    "summary": "The mail app is a Flutter Linux app with Material widgets from the material_ui package and a ListView.builder with an extent builder for the virtualised list. Only message headers are parsed at start-up, bodies follow for the search index, and strings come from gen-l10n ARB files. HTML mail goes through flutter_widget_from_html_core.",
    "missing": [
-    "<style> blocks and the class-based layouts they carry are not rendered natively",
-    "An attachment's kind line is elided when the file name is long"
+    "<style> blocks and the class-based layouts they carry are not rendered natively"
    ],
    "notes": "flutter/NOTES.md"
   },
@@ -935,8 +931,7 @@
    "summary": "The same Flutter project as the desktop entry, compiled to JavaScript. The page fetches the mbox files, ships Noto subsets for CJK, Arabic and emoji, splits mbox in Dart and parses bodies in slices between frames because the web has no isolates. HTML mail is a sandboxed iframe.",
    "missing": [
     "The HTML body is an iframe of the pane's width: wide fixed-width mail scrolls inside it instead of scaling down",
-    "The accessibility tree is empty until assistive technology asks for it",
-    "An attachment's kind line is elided when the file name is long"
+    "The accessibility tree is empty until assistive technology asks for it"
    ],
    "notes": "flutter-web-canvaskit/NOTES.md"
   },
@@ -991,8 +986,7 @@
    "summary": "The same Flutter project and source as the other two entries, compiled with dart2wasm. It needs a cross-origin isolated page, so a small service worker supplies the headers, and the page fetches remote images itself because the sandboxed frame cannot.",
    "missing": [
     "The HTML body is an iframe of the pane's width: wide fixed-width mail scrolls inside it instead of scaling down",
-    "The accessibility tree is empty until assistive technology asks for it",
-    "An attachment's kind line is elided when the file name is long"
+    "The accessibility tree is empty until assistive technology asks for it"
    ],
    "notes": "flutter-web-skwasm/NOTES.md"
   },
