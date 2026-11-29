@@ -1,0 +1,412 @@
+{
+  "list": [
+    {
+      "step": "fetch every folder's mbox and parse it in a worker pool",
+      "file": "declare/app/loader.ts",
+      "lines": [
+        21,
+        68
+      ]
+    },
+    {
+      "step": "split an mbox into messages",
+      "file": "declare/app/mbox.ts",
+      "lines": [
+        15,
+        30
+      ]
+    },
+    {
+      "step": "parse a slice with postal-mime in a worker",
+      "file": "declare/app/worker.ts",
+      "lines": [
+        40,
+        49
+      ]
+    },
+    {
+      "step": "summarise a message: sender, date, snippet, search words",
+      "file": "declare/app/mail.ts",
+      "lines": [
+        69,
+        93
+      ]
+    },
+    {
+      "step": "group messages into threads",
+      "file": "declare/app/search.ts",
+      "lines": [
+        22,
+        30
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "declare/app/search.ts",
+      "lines": [
+        33,
+        46
+      ]
+    },
+    {
+      "step": "the open folder's conversations, searched",
+      "file": "declare/app/app.ts",
+      "lines": [
+        85,
+        92
+      ]
+    },
+    {
+      "step": "a conversation as a row record",
+      "file": "declare/app/app.ts",
+      "lines": [
+        122,
+        151
+      ]
+    },
+    {
+      "step": "the rows as the list's dataset contents",
+      "file": "declare/app/app.ts",
+      "lines": [
+        154,
+        159
+      ]
+    },
+    {
+      "step": "the derived Dataset the list reads",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        226,
+        227
+      ]
+    },
+    {
+      "step": "the Table: virtualized rows, selection, keys (PageUp/PageDown by 10, u/s/e/r)",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        451,
+        473
+      ]
+    },
+    {
+      "step": "a row",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        83,
+        113
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field: every key, Escape, Down and Return",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        410,
+        423
+      ]
+    },
+    {
+      "step": "Down from the field selects the first result",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        430,
+        438
+      ]
+    },
+    {
+      "step": "query to words",
+      "file": "declare/app/text.ts",
+      "lines": [
+        11,
+        13
+      ]
+    },
+    {
+      "step": "a query word matches a whole word, the last one as a prefix",
+      "file": "declare/app/search.ts",
+      "lines": [
+        48,
+        51
+      ]
+    },
+    {
+      "step": "score a message: subject, sender, body",
+      "file": "declare/app/search.ts",
+      "lines": [
+        53,
+        63
+      ]
+    },
+    {
+      "step": "keep matching conversations, best first",
+      "file": "declare/app/search.ts",
+      "lines": [
+        66,
+        79
+      ]
+    },
+    {
+      "step": "a new query or folder starts at the top",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        208,
+        211
+      ]
+    },
+    {
+      "step": "find the matched words",
+      "file": "declare/app/search.ts",
+      "lines": [
+        82,
+        95
+      ]
+    },
+    {
+      "step": "wrap them in Mark tags for HTMLText",
+      "file": "declare/app/app.ts",
+      "lines": [
+        99,
+        110
+      ]
+    },
+    {
+      "step": "the Mark view and its tag registration",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        53,
+        56
+      ]
+    },
+    {
+      "step": "register Mark as a tag view",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        196,
+        196
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "parse the opened message in full; cid parts become blob URLs",
+      "file": "declare/app/app.ts",
+      "lines": [
+        242,
+        273
+      ]
+    },
+    {
+      "step": "the frame document, rebuilt when Load images flips",
+      "file": "declare/app/app.ts",
+      "lines": [
+        288,
+        295
+      ]
+    },
+    {
+      "step": "DOMPurify hook: links, url(), cid and remote images",
+      "file": "declare/app/sanitise.ts",
+      "lines": [
+        21,
+        48
+      ]
+    },
+    {
+      "step": "sanitise and add the frame's CSP",
+      "file": "declare/app/sanitise.ts",
+      "lines": [
+        53,
+        67
+      ]
+    },
+    {
+      "step": "the remote-image bar",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        533,
+        540
+      ]
+    },
+    {
+      "step": "the DOMIsland that provides the document",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        548,
+        556
+      ]
+    },
+    {
+      "step": "the page module mounts a sandboxed iframe into the island and follows doc and label",
+      "file": "declare/app/host.ts",
+      "lines": [
+        7,
+        20
+      ]
+    },
+    {
+      "step": "find the island's element once it exists",
+      "file": "declare/app/host.ts",
+      "lines": [
+        24,
+        36
+      ]
+    },
+    {
+      "step": "Plain: the text part with quote levels and links",
+      "file": "declare/app/app.ts",
+      "lines": [
+        417,
+        430
+      ]
+    },
+    {
+      "step": "Plain paragraphs as HTMLText",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        557,
+        563
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "attachment cards for the opened message",
+      "file": "declare/app/app.ts",
+      "lines": [
+        467,
+        483
+      ]
+    },
+    {
+      "step": "the strip",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        566,
+        576
+      ]
+    },
+    {
+      "step": "a card",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        168,
+        181
+      ]
+    },
+    {
+      "step": "a card press: image preview, else the Open/Save menu",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        372,
+        379
+      ]
+    },
+    {
+      "step": "the Open/Save menu",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        380,
+        386
+      ]
+    },
+    {
+      "step": "open a part as a blob URL",
+      "file": "declare/app/app.ts",
+      "lines": [
+        490,
+        493
+      ]
+    },
+    {
+      "step": "save a part",
+      "file": "declare/app/app.ts",
+      "lines": [
+        496,
+        505
+      ]
+    },
+    {
+      "step": "the image preview dialog",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        624,
+        634
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "reply: prefilled To, Re: subject, quoted body",
+      "file": "declare/app/app.ts",
+      "lines": [
+        518,
+        532
+      ]
+    },
+    {
+      "step": "open the composer and focus the body",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        341,
+        355
+      ]
+    },
+    {
+      "step": "address rules",
+      "file": "declare/app/draft.ts",
+      "lines": [
+        68,
+        76
+      ]
+    },
+    {
+      "step": "the error message for each field",
+      "file": "declare/app/app.ts",
+      "lines": [
+        534,
+        550
+      ]
+    },
+    {
+      "step": "errors checked as you type; Save only when none",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        334,
+        339
+      ]
+    },
+    {
+      "step": "fields with their errors under them",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        581,
+        620
+      ]
+    },
+    {
+      "step": "save",
+      "file": "declare/app/mail.declare",
+      "lines": [
+        360,
+        366
+      ]
+    },
+    {
+      "step": "save the draft as a real message",
+      "file": "declare/app/app.ts",
+      "lines": [
+        553,
+        565
+      ]
+    },
+    {
+      "step": "the draft's RFC 5322 bytes",
+      "file": "declare/app/draft.ts",
+      "lines": [
+        47,
+        63
+      ]
+    }
+  ]
+}

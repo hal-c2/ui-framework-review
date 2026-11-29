@@ -1,0 +1,20 @@
+{
+  "files": [
+    "../declare/app/mail.declare",
+    "../declare/app/app.ts",
+    "../declare/app/host.ts",
+    "../declare/app/draft.ts",
+    "../declare/app/folder.ts",
+    "../declare/app/format.ts",
+    "../declare/app/i18n.ts",
+    "../declare/app/loader.ts",
+    "../declare/app/mail.ts",
+    "../declare/app/mbox.ts",
+    "../declare/app/sanitise.ts",
+    "../declare/app/search.ts",
+    "../declare/app/text.ts",
+    "../declare/app/worker.ts",
+    "../declare/build.sh"
+  ],
+  "note": "The same source as the declare entry (../declare), built with declarec --render=canvas by ../declare/build.sh canvas; nothing is canvas-only. The whole app: mail.declare is the interface, app.ts the script block it imports, host.ts the page module that mounts the HTML frame into the DOMIsland, and the rest is the store, MIME, search, sanitiser and draft code (most of it the same logic as the Solid entry). build.sh pins and builds Declare and bundles the worker and host. Not counted: test/search-cases.mjs, package files, the lock file, upstream/ and node_modules. The icons are corpus/icons, copied at build time."
+}
