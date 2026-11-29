@@ -193,6 +193,19 @@ mbox files only (a directory of symlinks to them) **28/28**.
 
 ## DECISIONs
 
+- DECISION: the app fills its window. The panes are anchored: the top bar spans the width, the
+  folder column (220) and the list keep their widths, the message pane and the composer take the
+  rest, every pane runs to the bottom, and Settings is anchored to the bottom of the folder
+  column. The window opens at 1280 × 800, where every control is where it was (the before and
+  after pictures differ only by Qt's own text-rendering noise, at most 5 levels a channel).
+- DECISION: below 1280 wide the list gives way first, from 480 to 360
+  (`Math.max(360, Math.min(480, window.width - 800))`), then the message pane. The window's
+  minimum is 924 × 480 (220 + 360 + 344).
+- DECISION: under 560 px the message pane's Reply and Archive are icons only (each keeps its
+  accessible name), and Star and Mark unread move up beside them.
+- DECISION: the HTML fit-to-width pass still scales to 516 px. A wider pane leaves room at the
+  right; a narrower one cuts a fixed-width newsletter, as before.
+- DECISION: the Settings dialog is centred in the window (`anchors.centerIn: Overlay.overlay`).
 - DECISION: *Load images* on a loaded machine is a matter of time, in both builds: the images
   always arrive, never later than 20 s here. With the machine at a load average of 88–170 on 32
   cores, the plan's `newsletter` shot was taken before the queued Return had opened the message.

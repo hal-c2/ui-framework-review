@@ -51,7 +51,7 @@
   The binary ignores its arguments.
 - **Release profile:** opt-level 3, thin LTO, stripped.
 - **Binary:** `$S/fix-targets/review-3/qt-bridge/release/inbox-qt-bridge`, 4 297 312 bytes (4.1 MiB), linked against the system Qt 6.12 libraries. The QML is inside it as a 45 685-byte rcc resource.
-- **Code** (`harness/code-measures.py qt-bridge --print`): 26 263 tokens, 139 027 characters, 34 721 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
+- **Code** (`harness/code-measures.py qt-bridge --print`): 26 471 tokens, 140 484 characters, 34 872 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
 - **Style:** Basic. Qt Bridge has no style API, so `main.rs` sets `QT_QUICK_CONTROLS_STYLE=Basic` before `QApp::new()`.
 
 ## MIME
@@ -221,6 +221,19 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 
 ## DECISIONs
 
+- DECISION: the app fills its window. The panes are anchored: the top bar spans the width, the
+  folder column (220) and the list keep their widths, the message pane and the composer take the
+  rest, every pane runs to the bottom, and Settings is anchored to the bottom of the folder
+  column. The window opens at 1280 × 800, where every control is where it was (the before and
+  after pictures differ only by Qt's own text-rendering noise, at most 5 levels a channel).
+- DECISION: below 1280 wide the list gives way first, from 480 to 360
+  (`Math.max(360, Math.min(480, window.width - 800))`), then the message pane. The window's
+  minimum is 924 × 480 (220 + 360 + 344).
+- DECISION: under 560 px the message pane's Reply and Archive are icons only (each keeps its
+  accessible name), and Star and Mark unread move up beside them.
+- DECISION: the HTML fit-to-width pass still scales to 516 px. A wider pane leaves room at the
+  right; a narrower one cuts a fixed-width newsletter, as before.
+- DECISION: the Settings dialog is centred in the window (`anchors.centerIn: Overlay.overlay`).
 - DECISION: the Cargo package is named `Inbox`, so qtbridge's QML module is `import Inbox` and the qt QML imports stay unchanged. The binary is still `inbox-qt-bridge`.
 - DECISION: the QML, a qmldir without a `module` line, and the `.qm` files go in one `rcc -binary` resource under `qrc:/inbox/`, not `qrc:/qt/qml/Inbox/` (which is on the default import path and would clash with qtbridge's registered `Inbox`).
 - DECISION: `Mail` is itself the list model (`Base = QListModel, Singleton`), and the QML uses `model: Mail` instead of `Mail.conversations`. This avoids reentrant borrows of a second object.

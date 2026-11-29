@@ -18,7 +18,7 @@ not needed on 6.12.
   `qt_gui`, `qt_qml`), `cxx-qt-build`, all pinned `=0.10.0`, with CXX 1.0.
   It runs over the system Qt **6.12.0** (`qmake6 -query QT_VERSION`): Qt Quick,
   Quick Controls 2 (Basic style), Qt Svg and Qt Linguist's `lrelease`.
-- **Code** (`harness/code-measures.py cxx-qt --print`): 27 820 tokens, 145 810 characters, 35 298 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
+- **Code** (`harness/code-measures.py cxx-qt --print`): 28 028 tokens, 147 267 characters, 35 447 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
 - **Rust:** 1.98.1, edition 2024. The release profile is opt-level 3,
   `lto = "thin"` and `strip = true`.
 - **Licences:**
@@ -245,6 +245,19 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
 
 ## DECISIONs
 
+- DECISION: the app fills its window. The panes are anchored: the top bar spans the width, the
+  folder column (220) and the list keep their widths, the message pane and the composer take the
+  rest, every pane runs to the bottom, and Settings is anchored to the bottom of the folder
+  column. The window opens at 1280 × 800, where every control is where it was (the before and
+  after pictures differ only by Qt's own text-rendering noise, at most 5 levels a channel).
+- DECISION: below 1280 wide the list gives way first, from 480 to 360
+  (`Math.max(360, Math.min(480, window.width - 800))`), then the message pane. The window's
+  minimum is 924 × 480 (220 + 360 + 344).
+- DECISION: under 560 px the message pane's Reply and Archive are icons only (each keeps its
+  accessible name), and Star and Mark unread move up beside them.
+- DECISION: the HTML fit-to-width pass still scales to 516 px. A wider pane leaves room at the
+  right; a narrower one cuts a fixed-width newsletter, as before.
+- DECISION: the Settings dialog is centred in the window (`anchors.centerIn: Overlay.overlay`).
 - DECISION: the `Mail` singleton is the `QAbstractListModel` itself
   (`#[qml_singleton]` with `#[base = QAbstractListModel]`). The only QML change
   for this is `model: Mail` in ConversationList.qml (the qt entry has

@@ -1,7 +1,7 @@
 {
- "tokens": 26263,
- "chars": 139027,
- "gzip": 34721,
+ "tokens": 26471,
+ "chars": 140484,
+ "gzip": 34872,
  "files": 26,
  "per_file": [
   {
@@ -56,8 +56,8 @@
   },
   {
    "file": "qml/Composer.qml",
-   "tokens": 695,
-   "chars": 4837
+   "tokens": 742,
+   "chars": 5159
   },
   {
    "file": "qml/ConversationList.qml",
@@ -91,8 +91,8 @@
   },
   {
    "file": "qml/Main.qml",
-   "tokens": 337,
-   "chars": 2606
+   "tokens": 397,
+   "chars": 3069
   },
   {
    "file": "qml/Marked.qml",
@@ -106,8 +106,8 @@
   },
   {
    "file": "qml/MessageView.qml",
-   "tokens": 779,
-   "chars": 6734
+   "tokens": 872,
+   "chars": 7282
   },
   {
    "file": "qml/PlainText.qml",
@@ -117,12 +117,12 @@
   {
    "file": "qml/SettingsDialog.qml",
    "tokens": 446,
-   "chars": 4059
+   "chars": 4075
   },
   {
    "file": "qml/SideBar.qml",
-   "tokens": 392,
-   "chars": 3299
+   "tokens": 396,
+   "chars": 3355
   },
   {
    "file": "qml/Theme.qml",
@@ -131,8 +131,8 @@
   },
   {
    "file": "qml/TopBar.qml",
-   "tokens": 168,
-   "chars": 1324
+   "tokens": 172,
+   "chars": 1376
   }
  ],
  "note": "The Rust model, the shared mailstore crate's source (it lives in cxx-qt/mailstore) and the QML (the qt entry's, with six small edits). Not counted: build.rs, the Cargo files and locks, qml/qmldir, the translations (.ts) and the corpus icons."

@@ -12,7 +12,7 @@
     {"step": "Sanitise (ammonia) and fit the newsletter to 516 px", "file": "cxx-qt/src/bridge.rs", "lines": [662, 682]},
     {"step": "The sanitiser: an explicit tag and attribute list, remote images blocked", "file": "cxx-qt/mailstore/src/sanitize.rs", "lines": [91, 112]},
     {"step": "Fit to width: declared px sizes scaled to the body", "file": "cxx-qt/src/fit.rs", "lines": [31, 64]},
-    {"step": "A fresh rich Text per HTML", "file": "cxx-qt/qml/MessageView.qml", "lines": [205, 222]}
+    {"step": "A fresh rich Text per HTML", "file": "cxx-qt/qml/MessageView.qml", "lines": [217, 234]}
   ],
   "attachments": [
     {"step": "The open message's attachments as QVariant maps", "file": "cxx-qt/src/bridge.rs", "lines": [620, 634]},

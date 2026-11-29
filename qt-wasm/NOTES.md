@@ -39,8 +39,8 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
     characters `chars.py` collected. Those are the characters in the store and the Japanese
     catalogue, plus the ones `QLocale` writes into Japanese dates (年, 月, 日 and the rest).
 - It ends with `du -sh` to check the 25 MB limit.
-- Code (`PRETTIER=<prettier> harness/code-measures.py qt-wasm --print`): 23727 tokens, 116565
-  chars, 27517 gzip bytes, 31 files.
+- Code (`PRETTIER=<prettier> harness/code-measures.py qt-wasm --print`): 23935 tokens, 118022
+  chars, 27670 gzip bytes, 31 files.
 
 ## How it differs from the desktop entry
 
@@ -133,6 +133,8 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
 
 ## DECISIONs
 
+- DECISION: the page fills the browser window: `#screen` is 100 % of it and the QML is the
+  desktop entry's, which fills its window (qt/NOTES.md).
 - DECISION: KMime and KCodecs are cross-built with `KF_IGNORE_PLATFORM_CHECK=ON`, because KF lists
   no Emscripten platform. They are static, with no tests, QCH or Python bindings.
 - DECISION: `-DHAVE_STRCASESTR=1` for KMime: Emscripten's libc declares and has it.

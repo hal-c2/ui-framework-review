@@ -1,7 +1,7 @@
 {
- "tokens": 27820,
- "chars": 145810,
- "gzip": 35298,
+ "tokens": 28028,
+ "chars": 147267,
+ "gzip": 35447,
  "files": 26,
  "per_file": [
   {
@@ -56,8 +56,8 @@
   },
   {
    "file": "qml/Composer.qml",
-   "tokens": 695,
-   "chars": 4837
+   "tokens": 742,
+   "chars": 5159
   },
   {
    "file": "qml/ConversationList.qml",
@@ -91,8 +91,8 @@
   },
   {
    "file": "qml/Main.qml",
-   "tokens": 310,
-   "chars": 2410
+   "tokens": 370,
+   "chars": 2873
   },
   {
    "file": "qml/Marked.qml",
@@ -106,8 +106,8 @@
   },
   {
    "file": "qml/MessageView.qml",
-   "tokens": 779,
-   "chars": 6734
+   "tokens": 872,
+   "chars": 7282
   },
   {
    "file": "qml/PlainText.qml",
@@ -117,12 +117,12 @@
   {
    "file": "qml/SettingsDialog.qml",
    "tokens": 446,
-   "chars": 4059
+   "chars": 4075
   },
   {
    "file": "qml/SideBar.qml",
-   "tokens": 392,
-   "chars": 3299
+   "tokens": 396,
+   "chars": 3355
   },
   {
    "file": "qml/Theme.qml",
@@ -131,8 +131,8 @@
   },
   {
    "file": "qml/TopBar.qml",
-   "tokens": 168,
-   "chars": 1324
+   "tokens": 172,
+   "chars": 1376
   }
  ],
  "note": "The Rust bridge, the C++ glue, the shared mailstore crate's source and the QML (the qt entry's, two lines changed). Not counted, as the qt entry does not count its CMakeLists.txt: build.rs, the Cargo files and locks, mailstore/tests, the translations (.ts) and the corpus icons."
