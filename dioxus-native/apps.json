@@ -1,0 +1,1 @@
+{"dioxus-native": {"command": ["{target:dioxus}/blitz/mail-dioxus"], "note": "Dioxus 0.7.10 native (Blitz: blitz-dom 0.2.4, Vello on wgpu, winit), the same code as the web entry with --features native, 1280x800 window, opt 3 thin LTO strip; store from MAIL_STORE"}}
