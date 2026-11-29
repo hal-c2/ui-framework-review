@@ -1,0 +1,13 @@
+{
+  "name": "ufr-declare-mail",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh",
+    "test:search": "node test/search-cases.mjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.0",
+    "postal-mime": "4.2.1"
+  }
+}
