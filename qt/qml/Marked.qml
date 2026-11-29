@@ -11,12 +11,38 @@ Text {
     textFormat: Text.PlainText
     verticalAlignment: Text.AlignVCenter
 
+    // Text has no positionToRectangle (neither Qt 6.11 nor 6.12); TextInput has. A hidden
+    // read-only one with the same text, font, size and alignment lays the line out as the Text
+    // does, right-to-left runs included, and says where each mark starts and ends. It exists
+    // only while the line has marks.
+    Loader {
+        id: probe
+        active: line.marks.length > 0
+        visible: false
+        sourceComponent: TextInput {
+            width: line.width
+            height: line.height
+            text: line.text
+            font: line.font
+            horizontalAlignment: line.effectiveHorizontalAlignment
+            verticalAlignment: line.verticalAlignment
+            readOnly: true
+            autoScroll: false
+            activeFocusOnPress: false
+            // positionToRectangle is a method, so a binding that calls it would not hear of a
+            // new text, font or width; reading them here makes the marks follow them.
+            function at(i: int): rect {
+                return text.length >= 0 && width >= 0 && contentWidth >= 0 ? positionToRectangle(i) : Qt.rect(0, 0, 0, 0)
+            }
+        }
+    }
+
     Repeater {
-        model: line.marks
+        model: probe.item ? line.marks : []
         Rectangle {
             required property var modelData
-            readonly property rect from: line.positionToRectangle(modelData[0])
-            readonly property rect to: line.positionToRectangle(modelData[1])
+            readonly property rect from: probe.item ? probe.item.at(modelData[0]) : Qt.rect(0, 0, 0, 0)
+            readonly property rect to: probe.item ? probe.item.at(modelData[1]) : Qt.rect(0, 0, 0, 0)
             x: Math.min(from.x, to.x)
             y: from.y
             z: -1
