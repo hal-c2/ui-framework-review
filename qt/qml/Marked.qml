@@ -12,9 +12,11 @@ Text {
     verticalAlignment: Text.AlignVCenter
 
     // Text has no positionToRectangle (neither Qt 6.11 nor 6.12); TextInput has. A hidden
-    // read-only one with the same text, font, size and alignment lays the line out as the Text
-    // does, right-to-left runs included, and says where each mark starts and ends. It exists
-    // only while the line has marks.
+    // read-only one with the same text, font and size lays the line out as the Text does,
+    // right-to-left runs included, and says where each mark starts and ends. It exists only
+    // while the line has marks. Its horizontal alignment stays unset, so it follows the text's
+    // direction as the Text's does; set, even to the Text's effective AlignRight, it put the
+    // marks of right-aligned Arabic lines at the left edge on 6.12.
     Loader {
         id: probe
         active: line.marks.length > 0
@@ -24,7 +26,6 @@ Text {
             height: line.height
             text: line.text
             font: line.font
-            horizontalAlignment: line.effectiveHorizontalAlignment
             verticalAlignment: line.verticalAlignment
             readOnly: true
             autoScroll: false
