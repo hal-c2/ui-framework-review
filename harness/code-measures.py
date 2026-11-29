@@ -57,10 +57,16 @@ def lexer_for(path):
     return get_lexer_by_name(LANGS[ext][0], stripnl=False, ensurenl=False), LANGS[ext][1]
 
 
+def is_comment(ttype):
+    # Pygments files code under Comment.Preproc: C++'s #include and #define, Rust's #[derive(…)] and a
+    # macro's $x. That is code, so it stays and counts.
+    return ttype in Comment and ttype not in Comment.Preproc and ttype not in Comment.PreprocFile
+
+
 def strip_comments(text, lexer):
     out = []
     for ttype, value in lexer.get_tokens(text):
-        if ttype in Comment:
+        if is_comment(ttype):
             # Keep the line break a line comment ends with, so code after it stays on its own line.
             out.append("\n" * value.count("\n") if value.count("\n") else " ")
         else:
@@ -123,7 +129,7 @@ def fmt(text, key, path):
 def tokens(text, lexer):
     n, in_string = 0, False
     for ttype, value in lexer.get_tokens(text):
-        if ttype in Comment or ttype in Whitespace or (ttype in Text and not value.strip()):
+        if is_comment(ttype) or ttype in Whitespace or (ttype in Text and not value.strip()):
             in_string = False
             continue
         if ttype in String:
