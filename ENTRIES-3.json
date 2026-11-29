@@ -828,6 +828,183 @@
    "notes": "egui-web/NOTES.md"
   },
   {
+   "id": "iced",
+   "name": "Iced",
+   "framework": "Iced",
+   "kind": "native",
+   "dir": "iced",
+   "results": "iced",
+   "url": "https://github.com/iced-rs/iced",
+   "counterparts": [
+    "iced-web"
+   ],
+   "language": "Rust",
+   "version": "iced 0.14.0 (iced_widget 0.14.2, iced_winit 0.14.1)",
+   "platform": "native (Linux desktop)",
+   "strategy": "Elm-style Iced app: state, messages and a view function, drawn through wgpu (tiny-skia when no adapter is found).",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "The egui entry's mail core, copied: encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names come from mail-parser; the entry wrote threading, format=flowed unflowing and the HTML search text itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "charsets",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "attachment names",
+     "address lists"
+    ],
+    "not_handled": [
+     "format=flowed unflowing (the entry's own code)"
+    ]
+   },
+   "html": {
+    "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as rich_text spans on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus the cid: scheme and style, align, width, height, bgcolor, dir, center, font)",
+    "renders": [
+     "bold, semibold, italic, code, strike-through, headings",
+     "text and background colour per span",
+     "links opened on click (javascript: removed first)",
+     "cid: images and loaded remote images at their declared size",
+     "right-to-left lines at the right edge, with bidi inside a line (links stay clickable)"
+    ],
+    "does_not": [
+     "tables (each cell gets its own line)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "block backgrounds, widths, padding, borders, alignment"
+    ]
+   },
+   "compile_mode": "Rust compiled to a native binary (release, thin LTO); the view is ordinary Rust code rebuilt after each update, with no separate UI-language compile step.",
+   "summary": "The mail app is an Iced application in the Elm style, with the egui entry's mail core copied in. Iced has no lazy list, subtree opacity, scale or focus chain, so the app writes each: visible rows between spacers, fades through a cover, a small scaling widget and its own focus model with rings. HTML mail is cleaned with ammonia and drawn as styled lines from html2text, since Iced has no HTML view.",
+   "missing": [
+    "No accessibility: Iced 0.14 exposes nothing to a screen reader",
+    "Tables keep no layout, block backgrounds are dropped and alignment is ignored",
+    "The caret blinks every 500 ms while a field is focused (Iced's fixed blink), so an idle composer draws"
+   ],
+   "notes": "iced/NOTES.md"
+  },
+  {
+   "id": "iced-web",
+   "name": "Iced on the web",
+   "framework": "Iced",
+   "kind": "web",
+   "dir": "iced-web",
+   "results": "iced-web",
+   "url": "https://github.com/iced-rs/iced",
+   "counterparts": [
+    "iced"
+   ],
+   "language": "Rust",
+   "version": "iced 0.14.0 (iced_widget 0.14.2, iced_winit 0.14.1)",
+   "platform": "web",
+   "strategy": "The iced crate built for wasm32 by trunk and drawn by Iced's wgpu on WebGL2 into one canvas.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "The egui entry's mail core, copied: encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names come from mail-parser; the entry wrote threading, format=flowed unflowing and the HTML search text itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "charsets",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "attachment names",
+     "address lists",
+     "mbox files (mail-parser's mbox iterator)"
+    ],
+    "not_handled": [
+     "format=flowed unflowing (the entry's own code)"
+    ]
+   },
+   "html": {
+    "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as rich_text spans on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus the cid: scheme and style, align, width, height, bgcolor, dir, center, font)",
+    "renders": [
+     "bold, semibold, italic, code, strike-through, headings",
+     "text and background colour per span",
+     "links opened on click (javascript: removed first)",
+     "cid: images and loaded remote images at their declared size",
+     "right-to-left lines at the right edge, with bidi inside a line (links stay clickable)"
+    ],
+    "does_not": [
+     "tables (each cell gets its own line)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "block backgrounds, widths, padding, borders, alignment"
+    ]
+   },
+   "compile_mode": "Rust compiled to WebAssembly (wasm32) by trunk with wasm-bindgen; the page runs the wasm.",
+   "summary": "The native crate built for the browser, with platform differences kept in one file. The page fetches the mbox files and parses them on its one thread, embeds Noto font subsets, saves attachments as downloads and reads prefers-reduced-motion. The HTML lines are the same as native, drawn into the canvas with no iframe or DOM overlay.",
+   "missing": [
+    "Everything iced lists: no accessibility, tables keep no layout",
+    "Italic and monospace spans are drawn upright in the sans face: the embedded fonts have no such faces",
+    "Drafts stay in memory",
+    "Input waits for the whole store's parse on the page's one thread"
+   ],
+   "notes": "iced-web/NOTES.md"
+  },
+  {
+   "id": "gpui",
+   "name": "GPUI",
+   "framework": "GPUI",
+   "kind": "native",
+   "dir": "gpui",
+   "results": "gpui-x11",
+   "url": "https://github.com/zed-industries/zed/tree/main/crates/gpui",
+   "counterparts": [],
+   "language": "Rust",
+   "version": "gpui-kit 0.11.0 (gpui-pre 0.3.14, gpui-component 0.11.0)",
+   "platform": "native (Linux desktop, X11 client)",
+   "strategy": "Zed's GPUI with gpui-component's list and inputs, as Rust views drawn through wgpu on Vulkan; run as an X11 client of XWayland.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "The egui entry's mail core, copied: encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names come from mail-parser; the entry wrote threading, format=flowed unflowing and the HTML search text itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "charsets",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "attachment names",
+     "address lists"
+    ],
+    "not_handled": [
+     "format=flowed unflowing (the entry's own code)"
+    ]
+   },
+   "html": {
+    "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as StyledText with InteractiveText links on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus the cid: scheme and style, align, width, height, bgcolor, dir, center, font)",
+    "renders": [
+     "bold, semibold, italic, code, strike-through, headings",
+     "text and background colour per span",
+     "links opened on click (javascript: removed first)",
+     "cid: images and loaded remote images at their declared size",
+     "right-to-left paragraphs placed at the right, with bidi inside a line (links stay clickable)"
+    ],
+    "does_not": [
+     "tables (each cell gets its own line)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "block backgrounds, widths, padding, borders, alignment"
+    ]
+   },
+   "compile_mode": "Rust compiled to a native binary (release, thin LTO); views are ordinary Rust code, with no separate UI-language compile step.",
+   "summary": "The mail app is a GPUI application on the published gpui-kit, with gpui-component's virtual list, inputs and textarea and the egui entry's mail core copied in. HTML mail is cleaned with ammonia and drawn as styled lines from html2text. GPUI's Wayland backend panics under the bench's virtual keyboard, so the entry runs under XWayland.",
+   "missing": [
+    "Accessibility names are set but were not checked with a screen reader",
+    "Tables keep no layout, block backgrounds are dropped and alignment is ignored",
+    "Native Wayland: GPUI panics when a keyboard's modifiers arrive before its keymap, so it runs under XWayland"
+   ],
+   "notes": "gpui/NOTES.md"
+  },
+  {
    "id": "flutter",
    "name": "Flutter",
    "framework": "Flutter",
