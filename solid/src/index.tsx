@@ -1,11 +1,14 @@
 import { render } from "@solidjs/web";
-import { App } from "./App";
-import { state } from "./state";
-import type { Issue } from "./types";
+import { App } from "./App.tsx";
+import { loadStore } from "./loader.ts";
+import { app } from "./state.ts";
 import "./styles.css";
 
 render(() => <App />, document.getElementById("root")!);
 
-// The data is loaded from the same static server as the page; the first
-// paint is the shell, the list fills in when the JSON has parsed.
-fetch("data/issues.json").then((r) => r.json()).then((rows: Issue[]) => state.load(rows));
+// The shell paints first; the list fills in once the workers have read the store.
+loadStore().then((loaded) => {
+  app.load(loaded);
+  performance.mark("store-loaded");
+  requestAnimationFrame(() => performance.mark("rows-painted"));
+});

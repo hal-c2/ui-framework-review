@@ -1,157 +1,198 @@
-// App state: signals for the things that change, memos for what derives from
-// them. The 10 000 records live in one signal holding a plain array (a deep
-// store would wrap every record in a proxy for nothing: records are replaced
-// whole on save, never mutated field by field).
+// App state. The messages are plain records in one array; a revision signal says
+// when any of them moved folder or changed a flag, and memos derive the threads,
+// the open folder's rows and the search from it.
 import { createMemo, createRoot, createSignal, flush } from "solid-js";
-import type { Issue, SortKey, Tab, ThemeMode } from "./types";
-import { lang, setLang } from "./i18n";
+import { badAddress, draftMessage, hasAddress } from "./draft.ts";
+import { fileName, messageBytes } from "./folder.ts";
+import { longDate } from "./format.ts";
+import { lang, t } from "./i18n.ts";
+import type { Loaded } from "./loader.ts";
+import { type Folder, FOLDERS, parse, summarise } from "./mail.ts";
+import { type Conversation, conversations, type Msg, search, threads } from "./search.ts";
+import { stripPrefix, words } from "./text.ts";
 
-export const NOW = Date.parse("2026-11-27T12:00:00Z");
-export const ME = "Ada Okafor";
-const DAY = 86_400_000;
+export type ThemeMode = "light" | "dark" | "system";
 
-export type FilterKey = "inbox" | "assigned" | "starred" | "closed" | `tag:${string}`;
+export interface Compose {
+  to: string;
+  cc: string;
+  subject: string;
+  body: string;
+  replyTo: Msg;
+}
 
-export const state = createRoot(() => {
-  const [all, setAll] = createSignal<Issue[]>([]);
-  const [filter, setFilter] = createSignal<FilterKey>("inbox");
+export const app = createRoot(() => {
+  let store: Loaded | undefined;
+  let msgs: Msg[] = [];
+  const drafts = new Map<string, Uint8Array>();
+  const [ready, setReady] = createSignal(false);
+  const [rev, setRev] = createSignal(0);
+  const touch = () => setRev((r) => r + 1);
+
+  const [folder, setFolder] = createSignal<Folder>("Inbox");
   const [query, setQuery] = createSignal("");
-  const [sort, setSort] = createSignal<SortKey>("updated");
-  const [selectedId, setSelectedId] = createSignal<number | null>(null);
-  const [tab, setTab] = createSignal<Tab>("conversation");
-  const [themeMode, setThemeMode] = createSignal<ThemeMode>("light");
-  const systemDark = matchMedia("(prefers-color-scheme: dark)");
-  const [sysDark, setSysDark] = createSignal(systemDark.matches);
-  systemDark.addEventListener("change", () => setSysDark(systemDark.matches));
-  const reduceMq = matchMedia("(prefers-reduced-motion: reduce)");
-  const [reduce, setReduce] = createSignal(reduceMq.matches);
-  // the row being animated out / in, and whether rows may slide
-  const [retiring, setRetiring] = createSignal<number | null>(null);
-  const [inserted, setInserted] = createSignal<number | null>(null);
-  const [sliding, setSliding] = createSignal(false);
+  const [selectedId, setSelectedId] = createSignal<string | null>(null);
+  const [openId, setOpenId] = createSignal<string | null>(null);
+  const [leaving, setLeaving] = createSignal<string | null>(null);
+  const [compose, setCompose] = createSignal<Compose | null>(null);
 
-  const theme = createMemo(() => (themeMode() === "system" ? (sysDark() ? "dark" : "light") : themeMode()));
-  const collator = createMemo(() => new Intl.Collator(lang() === "ja" ? "ja" : "en"));
+  const [themeMode, setThemeMode] = createSignal<ThemeMode>("system");
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const [systemDark, setSystemDark] = createSignal(darkQuery.matches);
+  darkQuery.addEventListener("change", () => setSystemDark(darkQuery.matches));
+  const reduceQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  const [reduce, setReduce] = createSignal(reduceQuery.matches);
+  const theme = createMemo(() => (themeMode() === "system" ? (systemDark() ? "dark" : "light") : themeMode()));
 
-  // One sorted copy of everything; filtering keeps its order.
-  const sorted = createMemo(() => {
-    const rows = all().slice();
-    switch (sort()) {
-      case "updated": rows.sort((a, b) => b.uMs - a.uMs || a.id - b.id); break;
-      case "created": rows.sort((a, b) => b.cMs - a.cMs || a.id - b.id); break;
-      case "priority": rows.sort((a, b) => a.priority - b.priority || b.uMs - a.uMs || a.id - b.id); break;
-      case "title": { const c = collator(); rows.sort((a, b) => c.compare(a.title, b.title) || a.id - b.id); break; }
-    }
-    return rows;
+  const byRoot = createMemo(() => (rev(), threads(msgs)));
+  const queryWords = createMemo(() => words(query()));
+  const folderRows = createMemo(() => conversations(byRoot(), folder()));
+  const rows = createMemo<Conversation[]>(() => search(folderRows(), queryWords()));
+  const selectedIndex = createMemo(() => rows().findIndex((r) => r.id === selectedId()));
+  /** the open conversation, oldest first, every folder's messages */
+  const thread = createMemo(() => {
+    const id = openId();
+    const t = id ? byRoot().get(id) : undefined;
+    return t ? [...t].sort((a, b) => a.date - b.date) : [];
+  });
+  /** The message a conversation opens on: its newest, unless that is one of my drafts. */
+  const shown = createMemo(() => {
+    const list = thread();
+    return list.filter((m) => m.folder !== "Drafts").at(-1) ?? list.at(-1);
+  });
+  const counts = createMemo(() => {
+    rev();
+    const out = { Inbox: 0, Sent: 0, Archive: 0, Drafts: 0 } as Record<Folder, number>;
+    for (const m of msgs) if (m.folder === "Drafts" || !m.seen) out[m.folder]++;
+    return out;
   });
 
-  const matchesFilter = (i: Issue, f: FilterKey) => {
-    switch (f) {
-      case "inbox": return i.status === "open";
-      case "assigned": return i.status === "open" && i.assignee === ME;
-      case "starred": return i.starred;
-      case "closed": return i.status === "closed";
-      default: return i.status === "open" && i.tags.includes(f.slice(4));
-    }
-  };
-
-  const visible = createMemo(() => {
-    const f = filter(), keep = retiring();
-    const words = query().toLowerCase().split(/\s+/).filter(Boolean);
-    return sorted().filter(
-      (i) => i.id === keep || (matchesFilter(i, f) && words.every((w) => i.hay.includes(w))),
-    );
-  });
-
-  const selIndex = createMemo(() => {
-    const id = selectedId();
-    return id == null ? -1 : visible().findIndex((i) => i.id === id);
-  });
-  const selected = createMemo(() => {
-    const id = selectedId();
-    return id == null ? undefined : all()[id - 1];
-  });
-  const tags = createMemo(() => [...new Set(all().flatMap((i) => i.tags))].sort());
-  const people = createMemo(() => [...new Set(all().flatMap((i) => [i.author, i.assignee]))].filter(Boolean).sort());
-
-  const withUpdate = (id: number, patch: Partial<Issue>) => {
-    setAll((a) => {
-      const next = a.slice();
-      const old = next[id - 1];
-      const r = { ...old, ...patch };
-      r.hay = `${r.title} ${r.author} ${r.tags.join(" ")}`.toLowerCase();
-      r.uMs = Date.parse(r.updated);
-      next[id - 1] = r;
-      return next;
+  async function load(loaded: Loaded) {
+    store = loaded;
+    msgs = loaded.summaries.map((s) => {
+      const f = loaded.flags[s.file] ?? [];
+      return { ...s, folder: s.home, seen: f.includes("seen"), flagged: f.includes("flagged") };
     });
-  };
+    touch();
+    setReady(true);
+  }
 
-  const animate = (set: (v: number | null) => void, id: number) => {
-    set(id);
-    setSliding(true);
-    setTimeout(() => { set(null); setSliding(false); }, 220);
-  };
+  function raw(m: Msg): Uint8Array {
+    const draft = drafts.get(m.file);
+    if (draft) return draft;
+    const f = store!.folders[m.home];
+    return messageBytes(f.bytes, f.ranges[Number(m.file.slice(-9, -4)) - 1]);
+  }
+
+  const inFolder = (id: string) => byRoot().get(id)?.filter((m) => m.folder === folder()) ?? [];
+
+  function open(id: string) {
+    setSelectedId(id);
+    setOpenId(id);
+    setCompose(null);
+    for (const m of byRoot().get(id) ?? []) m.seen = true;
+    touch();
+  }
+
+  function toggleRead(id: string) {
+    const here = inFolder(id);
+    if (here.some((m) => !m.seen)) for (const m of here) m.seen = true;
+    else here.reduce((a, b) => (b.date > a.date ? b : a)).seen = false;
+    touch();
+  }
+
+  function toggleStar(id: string) {
+    const all = byRoot().get(id) ?? [];
+    const starred = inFolder(id).some((m) => m.flagged);
+    if (starred) for (const m of all) m.flagged = false;
+    else for (const m of inFolder(id)) m.flagged = true;
+    touch();
+  }
+
+  /** Archive starts the row's exit; `archived` finishes it when the animation ends. */
+  function archive(id: string) {
+    if (folder() !== "Inbox" || leaving()) return;
+    setLeaving(id);
+    flush();
+    // A row scrolled out of the virtual window has nothing to animate.
+    if (!document.querySelector(".row.leaving")) archived(id);
+  }
+
+  function archived(id: string) {
+    const list = rows();
+    const i = list.findIndex((r) => r.id === id);
+    const next = list[i + 1] ?? list[i - 1];
+    for (const m of byRoot().get(id) ?? []) if (m.folder === "Inbox") m.folder = "Archive";
+    setLeaving(null);
+    touch();
+    if (selectedId() === id) setSelectedId(next ? next.id : null);
+    if (openId() === id) {
+      setOpenId(next ? next.id : null);
+      if (next) for (const m of byRoot().get(next.id) ?? []) m.seen = true;
+      touch();
+    }
+  }
+
+  function startReply(m: Msg) {
+    const name = m.from.name || m.from.address;
+    const subject = `Re: ${stripPrefix(m.subject)}`;
+    const quoted = parse(raw(m)).then(({ text }) => text);
+    setCompose({ to: m.from.name ? `${m.from.name} <${m.from.address}>` : m.from.address, cc: "", subject, body: "", replyTo: m });
+    quoted.then((text) => {
+      const c = compose();
+      if (!c || c.replyTo !== m) return;
+      const head = t("compose.wrote", { date: longDate(m.date, lang()), name });
+      const lines = text.replace(/\n+$/, "").split("\n").map((l) => (l ? `> ${l}` : ">"));
+      setCompose({ ...c, body: `\n${head}\n${lines.join("\n")}\n` });
+    });
+  }
+
+  function reply(id: string) {
+    if (!byRoot().get(id)?.length) return;
+    open(id);
+    const m = shown();
+    if (m) startReply(m);
+  }
+
+  const errors = createMemo(() => {
+    const c = compose();
+    if (!c) return {};
+    const bad = badAddress(c.to);
+    const badCc = badAddress(c.cc);
+    return {
+      to: !hasAddress(c.to) ? t("err.to.required") : bad ? t("err.to.invalid", { entry: bad }) : undefined,
+      cc: badCc ? t("err.to.invalid", { entry: badCc }) : undefined,
+      subject: Array.from(c.subject).length > 200 ? t("err.subject.long") : undefined,
+      body: c.body.length > 100_000 ? t("err.body.long") : undefined,
+    };
+  });
+  const canSave = createMemo(() => !Object.values(errors()).some(Boolean));
+
+  async function saveDraft() {
+    const c = compose();
+    if (!c || !canSave()) return;
+    const seq = msgs.filter((m) => m.home === "Drafts").length;
+    const bytes = new TextEncoder().encode(
+      draftMessage({ ...c, inReplyTo: c.replyTo.mid, references: c.replyTo.references, seq }),
+    );
+    const file = fileName("Drafts", seq);
+    drafts.set(file, bytes);
+    const s = summarise("Drafts", file, await parse(bytes));
+    msgs.push({ ...s, folder: "Drafts", seen: true, flagged: false });
+    setCompose(null);
+    touch();
+  }
 
   return {
-    all, filter, setFilter, query, setQuery, sort, setSort, selectedId, setSelectedId, tab, setTab,
-    themeMode, setThemeMode, theme, reduce, setReduce, retiring, inserted, sliding, visible, selIndex,
-    selected, tags, people, lang, setLang,
-
-    load(rows: Issue[]) {
-      for (const r of rows) {
-        r.hay = `${r.title} ${r.author} ${r.tags.join(" ")}`.toLowerCase();
-        r.cMs = Date.parse(r.created);
-        r.uMs = Date.parse(r.updated);
-      }
-      setAll(rows);
+    ready, load, raw, folder, query, setQuery, queryWords, rows, selectedId, setSelectedId, selectedIndex,
+    openId, thread, shown, counts, open, toggleRead, toggleStar, archive, archived, leaving,
+    compose, setCompose, startReply, reply, errors, canSave, saveDraft,
+    themeMode, setThemeMode, theme, reduce, setReduce,
+    setFolder(f: Folder) {
+      setFolder(f);
+      setSelectedId(null);
     },
-    select(id: number) { setSelectedId(id); },
-    save(id: number, patch: Pick<Issue, "title" | "tags" | "priority" | "assignee" | "body">) {
-      withUpdate(id, { ...patch, updated: new Date(NOW).toISOString().replace(".000", "") });
-      setTab("conversation");
-    },
-    // Close or reopen. A row that leaves the current view is animated out
-    // while the selection moves to its neighbour.
-    toggleStatus(id: number) {
-      const issue = all()[id - 1];
-      const status = issue.status === "open" ? "closed" : "open";
-      const f = filter();
-      const next = { ...issue, status } as Issue;
-      const leaves = !matchesFilter(next, f);
-      const list = visible();
-      const at = list.findIndex((i) => i.id === id);
-      if (leaves && at >= 0) {
-        const neighbour = list[at + 1] ?? list[at - 1];
-        setSelectedId(neighbour ? neighbour.id : id);
-        animate(setRetiring, id);
-      }
-      withUpdate(id, { status });
-    },
-    newIssue() {
-      const id = all().length + 1;
-      const stamp = new Date(NOW).toISOString().replace(".000", "");
-      const rec: Issue = {
-        id, key: `INB-${id}`, title: "Untitled issue", author: ME, assignee: "", avatar: "avatars/00.png",
-        status: "open", priority: 2, tags: [], starred: false, comments: 0, created: stamp, updated: stamp, body: "",
-        hay: "", cMs: NOW, uMs: NOW,
-      };
-      rec.hay = `${rec.title} ${rec.author}`.toLowerCase();
-      // a new record must be visible: clear what would hide it
-      setAll((a) => [...a, rec]);
-      setQuery("");
-      if (!matchesFilter(rec, filter())) setFilter("inbox");
-      setSelectedId(id);
-      setTab("edit");
-      animate(setInserted, id);
-    },
-    flush,
+    inFolder,
+    folders: FOLDERS,
   };
 });
-
-export const relative = (ms: number, t: (k: any, a?: any) => string) => {
-  const d = NOW - ms;
-  if (d >= DAY) { const n = Math.floor(d / DAY); return n === 1 ? t("ago.day") : t("ago.days", { n }); }
-  if (d >= 3_600_000) { const n = Math.floor(d / 3_600_000); return n === 1 ? t("ago.hour") : t("ago.hours", { n }); }
-  return t("ago.now");
-};
-export { setLang, lang };

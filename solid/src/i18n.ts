@@ -1,30 +1,28 @@
-// A plain dictionary per language, run through @solid-primitives/i18n's
-// flatten + translator + template resolver. No ICU: plurals are two keys.
-import { createMemo, createSignal } from "solid-js";
+// The UI's two languages through @solid-primitives/i18n (SPEC §6). Mail content is never translated.
 import * as i18n from "@solid-primitives/i18n";
-import type { Lang } from "./types";
+import { createMemo, createRoot, createSignal } from "solid-js";
 
 const en = {
-  app: { title: "Inbox" },
-  nav: { inbox: "Inbox", assigned: "Assigned to me", starred: "Starred", closed: "Closed", labels: "Labels" },
-  search: { placeholder: "Search issues" },
-  sort: { label: "Sort", updated: "Updated", created: "Created", priority: "Priority", title: "Title" },
-  new: "New issue",
-  count: { one: "{{n}} issue", other: "{{n}} issues" },
-  empty: "No issues match",
-  select: "Select an issue",
-  tab: { conversation: "Conversation", edit: "Edit", insights: "Insights" },
-  status: { open: "Open", closed: "Closed" },
-  action: { close: "Close issue", reopen: "Reopen" },
-  field: { title: "Title", tags: "Tags", priority: "Priority", assignee: "Assignee", body: "Description" },
-  priority: { 0: "Urgent", 1: "High", 2: "Normal", 3: "Low" },
-  nobody: "Nobody",
-  save: "Save",
-  cancel: "Cancel",
+  app: { title: "Mail" },
+  folder: { Inbox: "Inbox", Sent: "Sent", Archive: "Archive", Drafts: "Drafts" },
+  search: { placeholder: "Search mail" },
+  count: { one: "1 conversation", other: "{{ n }} conversations" },
+  order: { newest: "Newest first", relevance: "Best match" },
+  empty: "No conversations match",
+  select: "Select a conversation",
+  action: { reply: "Reply", archive: "Archive", star: "Star", unstar: "Unstar", unread: "Mark unread", read: "Mark read" },
+  view: { html: "HTML", plain: "Plain" },
+  remote: { blocked: "Remote images are blocked", load: "Load images" },
+  header: { from: "From", to: "To", cc: "Cc" },
+  more: "+ {{ n }} more",
+  attachment: { open: "Open", save: "Save", attachments: "Attachments", preview: "Image preview" },
+  compose: { to: "To", cc: "Cc", subject: "Subject", body: "Message", wrote: "On {{ date }}, {{ name }} wrote:", title: "Reply" },
+  save: "Save draft",
+  discard: "Discard",
   err: {
-    title: { required: "Title is required", long: "At most 120 characters" },
-    tags: { bad: "Tags are lowercase words", many: "At most 6 tags" },
-    body: { long: "At most 10 000 characters" },
+    to: { required: "Add a recipient", invalid: "Not an email address: {{ entry }}" },
+    subject: { long: "At most 200 characters" },
+    body: { long: "At most 100 000 characters" },
   },
   settings: "Settings",
   language: "Language",
@@ -34,35 +32,40 @@ const en = {
   system: "System",
   reduce: "Reduce motion",
   close: "Close",
-  toggleTheme: "Toggle theme",
-  chart: { title: "Created per week", status: "By status", priority: "By priority" },
-  ago: { days: "{{n}} days ago", day: "1 day ago", hours: "{{n}} hours ago", hour: "1 hour ago", now: "just now" },
-  by: "by",
-  comments: "comments",
-  starredMark: "Starred",
-  list: "Issues",
+  toggleTheme: { dark: "Switch to dark theme", light: "Switch to light theme" },
+  folders: "Folders",
+  conversations: "Conversations",
+  unread: "unread",
+  starred: "starred",
+  attachmentMark: "has attachments",
+  messages: "{{ n }} messages",
+  earlier: "Earlier messages",
+  body: "Message body",
 };
-const ja: typeof en = {
-  app: { title: "受信トレイ" },
-  nav: { inbox: "受信トレイ", assigned: "自分の担当", starred: "スター付き", closed: "クローズ済み", labels: "ラベル" },
-  search: { placeholder: "課題を検索" },
-  sort: { label: "並べ替え", updated: "更新日", created: "作成日", priority: "優先度", title: "タイトル" },
-  new: "新しい課題",
-  count: { one: "{{n}} 件", other: "{{n}} 件" },
-  empty: "一致する課題はありません",
-  select: "課題を選択してください",
-  tab: { conversation: "会話", edit: "編集", insights: "分析" },
-  status: { open: "オープン", closed: "クローズ" },
-  action: { close: "課題をクローズ", reopen: "再オープン" },
-  field: { title: "タイトル", tags: "タグ", priority: "優先度", assignee: "担当者", body: "説明" },
-  priority: { 0: "緊急", 1: "高", 2: "中", 3: "低" },
-  nobody: "未割り当て",
-  save: "保存",
-  cancel: "キャンセル",
+
+type Dict = typeof en;
+
+const ja: Dict = {
+  app: { title: "メール" },
+  folder: { Inbox: "受信トレイ", Sent: "送信済み", Archive: "アーカイブ", Drafts: "下書き" },
+  search: { placeholder: "メールを検索" },
+  count: { one: "{{ n }} 件の会話", other: "{{ n }} 件の会話" },
+  order: { newest: "新しい順", relevance: "関連度順" },
+  empty: "一致する会話はありません",
+  select: "会話を選択してください",
+  action: { reply: "返信", archive: "アーカイブ", star: "スター", unstar: "スターを外す", unread: "未読にする", read: "既読にする" },
+  view: { html: "HTML", plain: "テキスト" },
+  remote: { blocked: "リモート画像はブロックされています", load: "画像を表示" },
+  header: { from: "差出人", to: "宛先", cc: "Cc" },
+  more: "他 {{ n }} 件",
+  attachment: { open: "開く", save: "保存", attachments: "添付ファイル", preview: "画像のプレビュー" },
+  compose: { to: "宛先", cc: "Cc", subject: "件名", body: "本文", wrote: "{{ date }}、{{ name }} さんが書きました:", title: "返信" },
+  save: "下書きを保存",
+  discard: "破棄",
   err: {
-    title: { required: "タイトルは必須です", long: "120 文字以内で入力してください" },
-    tags: { bad: "タグは半角小文字の単語にしてください", many: "タグは 6 個までです" },
-    body: { long: "10,000 文字以内で入力してください" },
+    to: { required: "宛先を入力してください", invalid: "メールアドレスではありません: {{ entry }}" },
+    subject: { long: "200 文字以内で入力してください" },
+    body: { long: "100,000 文字以内で入力してください" },
   },
   settings: "設定",
   language: "言語",
@@ -72,17 +75,22 @@ const ja: typeof en = {
   system: "システム",
   reduce: "動きを減らす",
   close: "閉じる",
-  toggleTheme: "テーマを切り替える",
-  chart: { title: "週ごとの作成数", status: "ステータス別", priority: "優先度別" },
-  ago: { days: "{{n}} 日前", day: "1 日前", hours: "{{n}} 時間前", hour: "1 時間前", now: "たった今" },
-  by: "作成者",
-  comments: "コメント",
-  starredMark: "スター付き",
-  list: "課題",
+  toggleTheme: { dark: "ダークテーマに切り替え", light: "ライトテーマに切り替え" },
+  folders: "フォルダ",
+  conversations: "会話",
+  unread: "未読",
+  starred: "スター付き",
+  attachmentMark: "添付ファイルあり",
+  messages: "{{ n }} 件のメッセージ",
+  earlier: "以前のメッセージ",
+  body: "本文",
 };
 
+export type Lang = "en" | "ja";
 const dicts = { en: i18n.flatten(en), ja: i18n.flatten(ja) };
-export const [lang, setLang] = createSignal<Lang>("en");
-const dict = createMemo(() => dicts[lang()]);
-export const t = i18n.translator(dict, i18n.resolveTemplate);
-export type Key = Parameters<typeof t>[0];
+
+export const { lang, setLang, t } = createRoot(() => {
+  const [lang, setLang] = createSignal<Lang>("en");
+  const dict = createMemo(() => dicts[lang()]);
+  return { lang, setLang, t: i18n.translator(dict, i18n.resolveTemplate) };
+});

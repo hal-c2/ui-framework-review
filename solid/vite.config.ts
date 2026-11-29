@@ -1,5 +1,11 @@
-import { defineConfig } from "vite";
 import solid from "@solidjs/vite-plugin";
+import { defineConfig } from "vite";
 
-// base "./" so the build also works from any path; data/ is copied from public/.
-export default defineConfig({ base: "./", plugins: [solid()], build: { target: "es2022" } });
+// base "./" so the build loads from any path; the app fetches store/… relative to the page.
+export default defineConfig({
+  base: "./",
+  plugins: [solid()],
+  worker: { format: "es" },
+  build: { target: "es2022", outDir: "../builds/solid", emptyOutDir: true },
+  server: { fs: { allow: [".."] } },
+});

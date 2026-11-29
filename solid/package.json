@@ -1,1 +1,24 @@
-{"name":"inbox-solid","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","check":"tsc --noEmit"},"devDependencies":{"@solidjs/vite-plugin":"^3.0.1","typescript":"^7.0.2","vite":"^8.4.0"},"dependencies":{"@solid-primitives/i18n":"^3.0.1","@solidjs/web":"^2.0.4","@tanstack/solid-virtual":"^3.13.55","solid-js":"^2.0.4"}}
+{
+  "name": "mail-solid",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test:search": "node test/search-cases.mjs"
+  },
+  "dependencies": {
+    "@solid-primitives/i18n": "3.0.1",
+    "@solid-primitives/virtual": "1.1.0",
+    "@solidjs/web": "2.0.4",
+    "dompurify": "3.5.0",
+    "postal-mime": "4.2.1",
+    "solid-js": "2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  }
+}

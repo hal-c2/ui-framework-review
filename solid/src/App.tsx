@@ -1,72 +1,126 @@
-import { For, createEffect, createSignal, onSettled } from "solid-js";
-import { state } from "./state";
-import { t, lang } from "./i18n";
-import { nf } from "./format";
-import { IssueList } from "./IssueList";
-import { Detail } from "./Detail";
-import { SettingsDialog } from "./SettingsDialog";
-import type { SortKey } from "./types";
-import type { FilterKey } from "./state";
+// The window (SPEC §2): top bar, folders, the conversation list and the message pane,
+// every region at its pinned place.
+import { createEffect, createSignal, For, Show } from "solid-js";
+import { Composer } from "./Composer.tsx";
+import { number } from "./format.ts";
+import { Icon } from "./Icon.tsx";
+import { lang, t } from "./i18n.ts";
+import { List } from "./List.tsx";
+import { MessageView } from "./MessageView.tsx";
+import { Settings } from "./Settings.tsx";
+import { app } from "./state.ts";
+import { Toolbar } from "./Toolbar.tsx";
 
-const SORTS: SortKey[] = ["updated", "created", "priority", "title"];
+const FOLDER_ICON = { Inbox: "inbox", Sent: "sent", Archive: "archive", Drafts: "drafts" } as const;
 
 export function App() {
-  const [settingsOpen, setSettingsOpen] = createSignal(false);
-  let search!: HTMLInputElement;
+  let list!: HTMLDivElement;
+  let settingsButton!: HTMLButtonElement;
+  const [settings, setSettings] = createSignal(false);
 
-  createEffect(() => [state.theme(), lang(), state.reduce()] as const, ([theme, l, reduce]) => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.lang = l === "ja" ? "ja" : "en";
-    root.classList.toggle("reduce", reduce);
-  });
-
-  const nav = (key: FilterKey, label: () => string) => (
-    <button class={["nav", { active: state.filter() === key }]} aria-current={state.filter() === key ? "true" : undefined}
-      onClick={() => state.setFilter(key)}>{label()}</button>
+  createEffect(
+    () => [app.theme(), lang(), app.reduce(), t("app.title")] as const,
+    ([theme, l, reduce, title]) => {
+      const root = document.documentElement;
+      root.dataset.theme = theme;
+      root.lang = l;
+      root.classList.toggle("reduce", reduce);
+      document.title = title;
+    },
   );
 
+  function onSearchKey(e: KeyboardEvent) {
+    if (e.key === "ArrowDown" && app.rows().length) {
+      e.preventDefault();
+      app.setSelectedId(app.rows()[0].id);
+      list.scrollTop = 0;
+      list.focus();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      app.setQuery("");
+    }
+  }
+
   return (
-    <div class="app">
-      <header class="top">
-        <h1 class="brand">{t("app.title")}</h1>
-        <input
-          ref={(e) => (search = e)} class="input search" type="search" placeholder={t("search.placeholder")}
-          aria-label={t("search.placeholder")} value={state.query()}
-          onInput={(e) => state.setQuery(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") { state.setQuery(""); search.value = ""; }
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              const list = state.visible();
-              const i = state.selIndex();
-              const n = list[i >= 0 ? Math.min(i + 1, list.length - 1) : 0];
-              if (n) state.select(n.id);
-              document.querySelector<HTMLElement>(".scroller")?.focus();
-            }
-          }}
-        />
-        <select class="input sort" aria-label={t("sort.label")} onChange={(e) => state.setSort(e.currentTarget.value as SortKey)}>
-          <For each={SORTS}>{(s) => <option value={s} selected={state.sort() === s}>{t(`sort.${s}`)}</option>}</For>
-        </select>
-        <button class="btn primary newbtn" onClick={() => state.newIssue()}>{t("new")}</button>
-        <button class="iconbtn theme" aria-label={t("toggleTheme")} title={t("toggleTheme")}
-          onClick={() => state.setThemeMode(state.theme() === "dark" ? "light" : "dark")}>◐</button>
+    <div class="window">
+      <header class="topbar">
+        <span class="app-title">{t("app.title")}</span>
+        <label class="search">
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder={t("search.placeholder")}
+            aria-label={t("search.placeholder")}
+            value={app.query()}
+            onInput={(e) => app.setQuery(e.currentTarget.value)}
+            onKeyDown={onSearchKey}
+            spellcheck={false}
+          />
+        </label>
+        <button
+          class="btn icon-btn theme-toggle"
+          aria-label={app.theme() === "dark" ? t("toggleTheme.light") : t("toggleTheme.dark")}
+          title={app.theme() === "dark" ? t("toggleTheme.light") : t("toggleTheme.dark")}
+          onClick={() => app.setThemeMode(app.theme() === "dark" ? "light" : "dark")}
+        >
+          <Icon name={app.theme() === "dark" ? "sun" : "moon"} />
+        </button>
       </header>
-      <nav class="side" aria-label={t("app.title")}>
-        <div class="navlist">
-          {nav("inbox", () => t("nav.inbox"))}
-          {nav("assigned", () => t("nav.assigned"))}
-          {nav("starred", () => t("nav.starred"))}
-          {nav("closed", () => t("nav.closed"))}
-          <div class="navhead">{t("nav.labels")}</div>
-          <For each={state.tags()}>{(tag) => nav(`tag:${tag}`, () => tag)}</For>
-        </div>
-        <button class="btn settingsbtn" onClick={() => setSettingsOpen(true)}>⚙ {t("settings")}</button>
+
+      <nav class="folders" aria-label={t("folders")}>
+        <For each={app.folders}>
+          {(f) => (
+            <button
+              class={["folder", { active: app.folder() === f }]}
+              aria-current={app.folder() === f ? "true" : undefined}
+              onClick={() => app.setFolder(f)}
+            >
+              <Icon name={FOLDER_ICON[f]} />
+              <span class="folder-name">{t(`folder.${f}`)}</span>
+              <Show when={app.counts()[f] > 0}>
+                <span class="folder-count">{number(app.counts()[f], lang())}</span>
+              </Show>
+            </button>
+          )}
+        </For>
+        <button ref={(e) => (settingsButton = e)} class="btn settings-btn" onClick={() => setSettings(true)}>
+          <Icon name="settings" />{t("settings")}
+        </button>
       </nav>
-      <IssueList />
-      <Detail />
-      <SettingsDialog open={settingsOpen()} onClose={() => setSettingsOpen(false)} />
+
+      <main class="list-pane">
+        <List ref={(e) => (list = e)} />
+      </main>
+
+      <section
+        class="pane"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !app.compose() && !e.defaultPrevented && !(e.target as Element).closest("dialog")) {
+            e.preventDefault();
+            list.focus();
+          }
+        }}
+      >
+        <Toolbar />
+        <Show
+          when={app.compose()}
+          fallback={
+            <Show when={app.openId()} fallback={<div class="placeholder">{t("select")}</div>}>
+              <MessageView />
+            </Show>
+          }
+        >
+          <Composer />
+        </Show>
+      </section>
+
+      <Settings
+        open={settings()}
+        onClose={() => {
+          setSettings(false);
+          settingsButton.focus();
+        }}
+      />
     </div>
   );
 }
