@@ -60,8 +60,7 @@
    "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
    "VK_LOADER_DRIVERS_DISABLE=*nvidia*",
    "{repo}/harness/native/x11-gpu.sh",
-   "{target:gpui}/release/inbox-gpui",
-   "{repo}/fixture"
+   "{target:gpui}/release/mail-gpui"
   ],
   "note": "gpui-pre 0.3.14 via gpui-kit 0.11.0 + gpui-component 0.11.0 (Vulkan on the GPU), opt 3 thin LTO, X11 client of the sandbox's XWayland (its Wayland backend panics under the bench's virtual keyboard); NVIDIA's EGL vendor and Vulkan driver left out, as Lj\u00f3s leaves them out of itself"
  }
