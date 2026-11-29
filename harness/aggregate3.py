@@ -47,6 +47,22 @@ _steps = SESSION["steps"] if isinstance(SESSION, dict) else SESSION
 STEP_NAMES = [s["name"] for s in _steps if s.get("name") and "wait" not in s and s["name"] != "idle"]
 TYPED = [s["name"] for s in _steps if s.get("name") and "type" in s]
 SCROLL_STEP = next(s["name"] for s in _steps if s.get("repeat"))
+WAIT_STEPS = [s["name"] for s in _steps if s.get("name") and "wait" in s and s["name"] != "idle"]
+# ljos bench's own phases before the session (crates/ljos_bench measure.rs): it waits `--settle`
+# (3 s, run.sh keeps the default) after the window answers, idles for the idle span, then waits for
+# the window to be still for at most QUIET_LIMIT (`quiet_ms`, none when it hit the limit) before the
+# first step. Step times are from the session's start, so these place a step on the process's clock.
+BENCH_SETTLE_MS = 3000
+QUIET_LIMIT_MS = 5000
+# Why a step has no settle or no frames, for the page to show; the first reason that applies wins.
+NOT_RECORDED = {
+    "wait": "a wait step: it sends no input, so it has no lag or settle",
+    "failed": "the run failed",
+    "exited": "the app exited",
+    "inside_load": "the step fell inside the store's load: it started before the list was shown",
+    "no_frames_counted": "the frames were not counted on this run",
+    "no_frame": "no frame within the settle limit: nothing changed before the next step's input",
+}
 
 
 def stat(values):
@@ -110,7 +126,44 @@ def scroll_stats(rows):
             "long_frames": stat([get(st, "long") for st in rows]), "frames": stat([get(st, "frames") for st in rows])}
 
 
-def native(root):
+def timeline(run):
+    """Where the run's idle window ended and its session started, in ms from the process's start
+    (ljos bench's gate), from the bench's own phases; None when the run did not get that far."""
+    base = run.get("input_ready_ms") or run.get("first_frame_ms")
+    idle_s = get(run, "idle", "seconds")
+    if base is None or idle_s is None:
+        return None, None
+    idle_end = base + BENCH_SETTLE_MS + idle_s * 1000
+    return idle_end, idle_end + (run.get("quiet_ms") if run.get("quiet_ms") is not None else QUIET_LIMIT_MS)
+
+
+def why_not(run, row, shown_ms, starts):
+    """The NOT_RECORDED code for a step with no settle or no frames, else None."""
+    outcome = str(run.get("outcome", "")).lower()
+    if outcome != "ok":
+        return "exited" if "exit" in outcome else "failed"
+    if row is None:
+        return "failed"
+    if row.get("settle_ms") is not None and row.get("frames") is not None:
+        return None
+    if shown_ms is not None and starts is not None and starts + (row.get("started_ms") or 0) < shown_ms:
+        return "inside_load"
+    if row.get("frames") is None:
+        return "no_frames_counted"
+    return "no_frame"
+
+
+def not_recorded(codes):
+    """{why, code, runs, of, reasons} for a step some runs could not time, else None."""
+    hit = [c for c in codes if c]
+    if not hit:
+        return None
+    counts = {c: hit.count(c) for c in NOT_RECORDED if c in hit}
+    code = max(counts, key=lambda c: counts[c])
+    return {"code": code, "why": NOT_RECORDED[code], "runs": len(hit), "of": len(codes), "reasons": counts}
+
+
+def native(root, shown=None):
     out, meta = {}, {}
     r = reports("session", root)
     if r:
@@ -145,12 +198,43 @@ def native(root):
                 s["session_cpu_ms_dropped"] = {"n": len(bad), "values": [round(get(x, "load", "cpu_ms"), 1) for x in bad],
                                                "why": "below the run's own startup CPU: the reading missed the app's CPU"}
             s["threads"] = stat([get(x, "loaded", "threads") for x in ok])
+            # When the list was shown (like-shown-<pass>.json, the same app on the same pass) against
+            # this run's own timeline: steps that started before it timed the store's load, not the
+            # step, and an idle window that ended before it was the load's CPU, not idle.
+            shown_ms = get(shown, "runtimes", name, "shown_ms", "median")
+            lines = {id(x): timeline(x) for x in runs}
+            if shown_ms is not None:
+                idle_ends = [lines[id(x)][0] for x in ok if lines[id(x)][0] is not None]
+                starts = [lines[id(x)][1] for x in ok if lines[id(x)][1] is not None]
+                before = [w for w in STEP_NAMES + WAIT_STEPS
+                          if sum(1 for x in ok for st in (x.get("steps") or []) if st.get("name") == w
+                                 and lines[id(x)][1] is not None and lines[id(x)][1] + (st.get("started_ms") or 0) < shown_ms) * 2 > len(ok)]
+                idle_during = bool(idle_ends) and statistics.median(idle_ends) < shown_ms
+                s["list_shown"] = {
+                    "shown_ms": round(shown_ms, 1),
+                    "idle_ended_ms": round(statistics.median(idle_ends), 1) if idle_ends else None,
+                    "session_started_ms": round(statistics.median(starts), 1) if starts else None,
+                    "steps_before": [w for w in [x.get("name") for x in (ok[0].get("steps") or [])] if w in before] if ok else [],
+                    "idle_during_load": idle_during,
+                    "how": f"median of like-shown's list shown against each run's own start: window answered + {BENCH_SETTLE_MS} ms settle"
+                           f" + the idle span, then quiet_ms (or its {QUIET_LIMIT_MS} ms limit) to the session; a step is before when"
+                           " more than half the runs started it before the list was shown",
+                }
+                if idle_during:
+                    s["idle_cpu_note"] = "during the store's load"
             steps = {}
             for want in STEP_NAMES:
                 rows = [next((st for st in (x.get("steps") or []) if st.get("name") == want), None) for x in ok]
                 steps[want] = step_stats(rows)
                 if want == SCROLL_STEP:
                     steps[want].update(scroll_stats(rows))
+                all_rows = [next((st for st in (x.get("steps") or []) if st.get("name") == want), None) for x in runs]
+                nr = not_recorded([why_not(x, row, shown_ms, lines[id(x)][1]) for x, row in zip(runs, all_rows)])
+                if nr:
+                    steps[want]["not_recorded"] = nr
+                if shown_ms is not None and want in s["list_shown"]["steps_before"]:
+                    steps[want]["before_list_shown"] = True
+            s["wait_steps"] = {w: {"code": "wait", "why": NOT_RECORDED["wait"]} for w in WAIT_STEPS}
             idle_rows = [next((st for st in (x.get("steps") or []) if st.get("name") == "idle"), None) for x in ok]
             s["frames_in_final_idle_10s"] = stat([get(st, "frames") for st in idle_rows])
             s["steps"] = steps
@@ -251,7 +335,15 @@ def web(web_dir):
             steps[want] = step_stats(rows)
             if want == SCROLL_STEP:
                 steps[want].update(scroll_stats(rows))
+            # The web session starts only once the page answered a click on row 0 (session.mjs), so
+            # no web step falls inside the store's load; a record that could not run has failed.
+            codes = [why_not({"outcome": "ok"}, row, None, None) for row in rows] if runs else \
+                (["failed"] if r.get("cannot") else [])
+            nr = not_recorded(codes)
+            if nr:
+                steps[want]["not_recorded"] = nr
         m["steps"] = steps
+        m["wait_steps"] = {w: {"code": "wait", "why": NOT_RECORDED["wait"]} for w in WAIT_STEPS}
         m["wheel"] = {k: stat([x.get(k) for x in wheels]) for k in ["p50_ms", "p95_ms", "p99_ms", "max_ms", "long", "frames", "px_per_notch"]}
         out.setdefault(fw, {})[browser] = m
     return out
@@ -272,8 +364,9 @@ for p, info in PASSES.items():
     d = f"{R}/like-{p}"
     if not os.path.isdir(d):
         continue
-    meta, nat = native(d)
-    passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown_of(f"{R}/like-shown-{p}.json"), "load": load_of(nat)}
+    shown = shown_of(f"{R}/like-shown-{p}.json")
+    meta, nat = native(d, shown)
+    passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown, "load": load_of(nat)}
 wb = web(f"{R}/web")
 # Every reading of every web record; records from before session.mjs read the load have none, and
 # then there is no web_load.
@@ -309,6 +402,15 @@ def pcell(p):
     return f"{p['p50']:.1f} / {p['p95']:.1f} / {p['max']:.1f} ({p['n']})"
 
 
+def settle_cell(step):
+    """A settle cell; with no settle in any run, why not (NOT_RECORDED's code)."""
+    out = cell(get(step, "settle_ms"))
+    nr = get(step, "not_recorded")
+    if out == "—" and nr:
+        out += f" ({nr['code']})"
+    return out + (" *" if get(step, "before_list_shown") else "")
+
+
 def table(lines, title, cols, rows, getter):
     lines.append(f"\n### {title}\n")
     lines.append("| | " + " | ".join(cols) + " |")
@@ -336,7 +438,8 @@ for p, d in passes.items():
         ("PSS after start, MiB", lambda m: cell(m["session"].get("pss_after_start_mib"))),
         ("PSS after session, MiB", lambda m: cell(m["session"].get("pss_after_session_mib"))),
         ("anon PSS after session, MiB", lambda m: cell(m["session"].get("anon_pss_after_session_mib"))),
-        ("idle CPU after start, %", lambda m: cell(m["session"].get("idle_cpu_percent"), "{:.2f}")),
+        ("idle CPU after start, %", lambda m: cell(m["session"].get("idle_cpu_percent"), "{:.2f}")
+         + (f" [{m['session']['idle_cpu_note']}]" if m["session"].get("idle_cpu_note") else "")),
         ("frames in the final 10 s idle", lambda m: cell(m["session"].get("frames_in_final_idle_10s"))),
         ("CPU for the whole session, ms", lambda m: cell(m["session"].get("session_cpu_ms")) + (f" [{m['session']['session_cpu_ms_dropped']['n']} dropped]" if m["session"].get("session_cpu_ms_dropped") else "")),
         ("load average", lambda m: cell(m["session"].get("load_average"), "{:.1f}")),
@@ -344,7 +447,9 @@ for p, d in passes.items():
     table(lines, f"Native, {d['label']}: session steps, lag ms (median (min–max))", order,
           [(st, lambda m, st=st: cell(get(m, "session", "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
     table(lines, f"Native, {d['label']}: session steps, settle ms (median (min–max))", order,
-          [(st, lambda m, st=st: cell(get(m, "session", "steps", st, "settle_ms"))) for st in STEP_NAMES], g)
+          [(st, lambda m, st=st: settle_cell(get(m, "session", "steps", st))) for st in STEP_NAMES], g)
+    lines.append("\nA step no run settled shows why: " + "; ".join(f"{k}, {v}" for k, v in NOT_RECORDED.items() if k != "wait")
+                 + ". * the step started before the list was shown (like-shown), so it timed the store's load too.")
     table(lines, f"Native, {d['label']}: typing, every key's lag pooled over the runs, ms (p50 / p95 / max, n keys)", order,
           [(st, lambda m, st=st: pcell(get(m, "session", "steps", st, "every_input_lag_ms"))) for st in TYPED], g)
     table(lines, f"Native, {d['label']}: frames ({SCROLL_STEP} in the session; wheel run separately)", order, [
@@ -363,6 +468,10 @@ for p, d in passes.items():
         table(lines, f"Native, {d['label']}: inbox shown and still (median (min–max), ms from process start)", cols, [
             ("runs", lambda v: str(v["runs"])), ("window mapped, ms", lambda v: cell(v["mapped_ms"])),
             ("list shown and still, ms", lambda v: cell(v["shown_ms"]))], lambda n: sh["runtimes"][n])
+        before = [(n, nat[n]["session"]["list_shown"]) for n in order if get(nat[n], "session", "list_shown", "steps_before")]
+        if before:
+            lines.append("\nSteps that started before the list was shown: " + "; ".join(
+                f"{n}: {', '.join(ls['steps_before'])}" + (" (and the idle window)" if ls["idle_during_load"] else "") for n, ls in before) + ".")
     fails = [(n, nat[n]["failed"]) for n in order if nat[n]["failed"]]
     if fails:
         lines.append("\nFailed runs (left out of the medians): " + "; ".join(f"{n}: {', '.join(f)}" for n, f in fails))
@@ -400,7 +509,7 @@ for browser in WEB_RENDERERS:
     table(lines, f"Web, {browser}: session steps, lag ms (median (min–max))", cols,
           [(st, lambda m, st=st: cell(get(m, "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
     table(lines, f"Web, {browser}: session steps, settle ms (median (min–max))", cols,
-          [(st, lambda m, st=st: cell(get(m, "steps", st, "settle_ms"))) for st in STEP_NAMES], g)
+          [(st, lambda m, st=st: settle_cell(get(m, "steps", st))) for st in STEP_NAMES], g)
 
 code = results["code"]
 if code:
