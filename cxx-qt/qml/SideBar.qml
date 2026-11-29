@@ -87,8 +87,9 @@ Rectangle {
 
     IconButton {
         id: settingsButton
-        x: 16 // window centre (110, 764)
-        y: 748
+        x: 16 // window centre (110, 764) at 800 high: the column's foot
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 20
         width: 188
         iconName: "settings"
         text: qsTr("Settings")

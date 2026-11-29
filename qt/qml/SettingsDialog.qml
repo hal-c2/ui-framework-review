@@ -2,12 +2,12 @@ import QtQuick
 import QtQuick.Controls.Basic
 import Inbox
 
-// The modal settings dialog, 480 × 360 at x 400–880, y 220–580 (SPEC §2, §6).
+// The modal settings dialog, 480 × 360 in the middle of the window: at 1280 × 800,
+// x 400–880, y 220–580 (SPEC §2, §6).
 Dialog {
     id: dialog
     parent: Overlay.overlay
-    x: 400
-    y: 220
+    anchors.centerIn: Overlay.overlay
     width: 480
     height: 360
     modal: true

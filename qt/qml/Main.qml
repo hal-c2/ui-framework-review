@@ -4,8 +4,12 @@ import Inbox
 
 ApplicationWindow {
     id: window
+    // Opens at SPEC §2's 1280 × 800, the size of every measured run, and fills
+    // whatever size it is given from there (SPEC §2, NOTES.md).
     width: 1280
     height: 800
+    minimumWidth: 924
+    minimumHeight: 480
     visible: true
     title: qsTr("Mail")
     color: Theme.bg
@@ -30,8 +34,8 @@ ApplicationWindow {
     // Tab order (SPEC §3): search, theme, folders, list, toolbar, message, attachments.
     TopBar {
         id: topBar
-        x: 220
-        width: 1060
+        anchors.left: sideBar.right
+        anchors.right: parent.right
         height: 56
         onDownPressed: {
             list.forceActiveFocus()
@@ -40,24 +44,26 @@ ApplicationWindow {
     }
     SideBar {
         id: sideBar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         width: 220
-        height: 800
         onSettingsRequested: settings.open()
     }
     ConversationList {
         id: list
-        x: 220
-        y: 56
-        width: 480
-        height: 744
+        anchors.left: sideBar.right
+        anchors.top: topBar.bottom
+        anchors.bottom: parent.bottom
+        // 480 from 1280 wide; narrower, the list gives way first, down to 360.
+        width: Math.max(360, Math.min(480, window.width - 800))
         onReplyRequested: window.reply()
     }
     MessageView {
         id: messageView
-        x: 700
-        y: 56
-        width: 580
-        height: 744
+        anchors.left: list.right
+        anchors.right: parent.right
+        anchors.top: topBar.bottom
+        anchors.bottom: parent.bottom
         visible: opacity > 0
         opacity: window.composing ? 0 : 1
         enabled: !window.composing
@@ -68,10 +74,7 @@ ApplicationWindow {
     }
     Composer {
         id: composer
-        x: 700
-        y: 56
-        width: 580
-        height: 744
+        anchors.fill: messageView
         shown: window.composing
         onDone: {
             window.composing = false
@@ -79,9 +82,9 @@ ApplicationWindow {
         }
     }
 
-    Rectangle { x: 220; width: 1; height: 800; color: Theme.line }
-    Rectangle { x: 700; y: 56; width: 1; height: 744; color: Theme.line }
-    Rectangle { x: 220; y: 56; width: 1060; height: 1; color: Theme.line }
+    Rectangle { anchors.left: sideBar.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 1; color: Theme.line }
+    Rectangle { anchors.left: list.right; anchors.top: topBar.bottom; anchors.bottom: parent.bottom; width: 1; color: Theme.line }
+    Rectangle { anchors.left: sideBar.right; anchors.right: parent.right; anchors.top: topBar.bottom; height: 1; color: Theme.line }
 
     SettingsDialog {
         id: settings

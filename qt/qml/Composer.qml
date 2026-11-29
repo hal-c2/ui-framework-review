@@ -56,7 +56,7 @@ FocusScope {
         property string label
         property string error
         x: 20
-        width: 540
+        width: parent.width - 40
         height: 36
         leftPadding: 76
         font.pixelSize: 14
@@ -80,7 +80,7 @@ FocusScope {
     }
     component ErrorLine: Text {
         x: 20
-        width: 540
+        width: parent.width - 40
         height: 16
         visible: text !== ""
         color: Theme.error
@@ -113,8 +113,8 @@ FocusScope {
         id: bodyScroll
         x: 20
         y: 172
-        width: 540
-        height: 508
+        width: parent.width - 40
+        height: parent.height - 236
         TextArea {
             id: body
             font.pixelSize: 14
@@ -132,11 +132,13 @@ FocusScope {
             }
         }
     }
-    ErrorLine { y: 704; width: 316; text: composer.bodyMessage }
+    ErrorLine { y: parent.height - 40; width: Math.min(316, parent.width - 264); text: composer.bodyMessage }
     Button { // centre (1090, 768)
         id: discard
-        x: 346
-        y: 696
+        anchors.right: parent.right
+        anchors.rightMargin: 146
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
         width: 88
         height: 32
         text: qsTr("Discard")
@@ -144,8 +146,10 @@ FocusScope {
     }
     Button { // centre (1196, 768)
         id: saveButton
-        x: 444
-        y: 696
+        anchors.right: parent.right
+        anchors.rightMargin: 32
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
         width: 104
         height: 32
         text: qsTr("Save draft")
