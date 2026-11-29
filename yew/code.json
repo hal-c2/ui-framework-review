@@ -7,7 +7,8 @@
     "src/message.rs",
     "src/platform.rs",
     "src/settings.rs",
-    "src/state.rs"
+    "src/state.rs",
+    "index.html"
   ],
-  "note": "The Yew app's own code. Not counted: index.html (trunk's build manifest: one stylesheet link and one rust link; no prettier was available to format it), Cargo.toml, Trunk.toml and the lock; mail-core (dioxus/mail), the stylesheet (dioxus/assets/mail.css) and the Fluent catalogues (dioxus/locales), which are shared with the Dioxus entry and counted there. The icons are corpus/icons, read at build time."
+  "note": "The Yew app's own code. index.html is trunk's build manifest (the stylesheet link, the rust link and wasm-opt's flags). Not counted: Cargo.toml, Trunk.toml and the lock; mail-core (dioxus/mail), the stylesheet (dioxus/assets/mail.css) and the Fluent catalogues (dioxus/locales), which are shared with the Dioxus entry and counted there. The icons are corpus/icons, read at build time."
 }
