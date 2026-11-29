@@ -1,4 +1,4 @@
-// Writes app/ljos-site.json, the manifest `ljos-web build-site` asks for,
+// Writes <dir>/ljos-site.json (default app/), the manifest `ljos-web build-site` asks for,
 // of app/ as it stands. Same shape as ljos-web's own site tests write
 // (packages/runtime/site-tests/bundle.js): every file with its size, the
 // modules its qmldirs name, the imports its QML names, ljos-web's commit.
@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const dir = join(import.meta.dirname, "app");
+const dir = process.argv[2] ?? join(import.meta.dirname, "app");
 const clone = process.env.LJOS_WEB_DIR ?? "";
 const head = spawnSync("git", ["-C", clone, "rev-parse", "HEAD"], { encoding: "utf8" });
 const commit = head.status === 0 ? head.stdout.trim() : "0".repeat(40);
