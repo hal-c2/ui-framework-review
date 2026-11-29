@@ -1,0 +1,39 @@
+{
+ "tokens": 13983,
+ "chars": 58074,
+ "gzip": 14666,
+ "files": 6,
+ "per_file": [
+  {
+   "file": "src/main.rs",
+   "tokens": 5249,
+   "chars": 22387
+  },
+  {
+   "file": "src/list.rs",
+   "tokens": 2466,
+   "chars": 9688
+  },
+  {
+   "file": "src/pane.rs",
+   "tokens": 5053,
+   "chars": 20362
+  },
+  {
+   "file": "src/i18n.rs",
+   "tokens": 410,
+   "chars": 1818
+  },
+  {
+   "file": "src/platform.rs",
+   "tokens": 721,
+   "chars": 3174
+  },
+  {
+   "file": "index.html",
+   "tokens": 84,
+   "chars": 645
+  }
+ ],
+ "note": "The UI only. The mail model is dioxus/mail (mail-core, shared with the Dioxus entry and counted there), the stylesheet is dioxus/assets/mail.css (shared), locales/*.ftl are the Dioxus entry's catalog copied, icons are corpus/icons read at build time. Not counted: Trunk.toml (3 lines; the measure has no TOML lexer), Cargo.toml, Cargo.lock, builds/."
+}

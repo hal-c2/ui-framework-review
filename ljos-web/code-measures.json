@@ -1,0 +1,149 @@
+{
+ "tokens": 25964,
+ "chars": 119990,
+ "gzip": 28157,
+ "files": 28,
+ "per_file": [
+  {
+   "file": "../ljos/AttachmentCard.qml",
+   "tokens": 457,
+   "chars": 2798
+  },
+  {
+   "file": "../ljos/Avatar.qml",
+   "tokens": 71,
+   "chars": 509
+  },
+  {
+   "file": "../ljos/Composer.qml",
+   "tokens": 578,
+   "chars": 4034
+  },
+  {
+   "file": "../ljos/EarlierRow.qml",
+   "tokens": 456,
+   "chars": 2996
+  },
+  {
+   "file": "../ljos/Field.qml",
+   "tokens": 134,
+   "chars": 1042
+  },
+  {
+   "file": "../ljos/FolderRow.qml",
+   "tokens": 285,
+   "chars": 1762
+  },
+  {
+   "file": "../ljos/Glyph.qml",
+   "tokens": 72,
+   "chars": 548
+  },
+  {
+   "file": "../ljos/Main.qml",
+   "tokens": 258,
+   "chars": 1903
+  },
+  {
+   "file": "../ljos/MessageList.qml",
+   "tokens": 822,
+   "chars": 5256
+  },
+  {
+   "file": "../ljos/MessageRow.qml",
+   "tokens": 625,
+   "chars": 3463
+  },
+  {
+   "file": "../ljos/PlainBody.qml",
+   "tokens": 183,
+   "chars": 1398
+  },
+  {
+   "file": "../ljos/Preview.qml",
+   "tokens": 223,
+   "chars": 1570
+  },
+  {
+   "file": "../ljos/Reader.qml",
+   "tokens": 1548,
+   "chars": 11345
+  },
+  {
+   "file": "../ljos/SettingsDialog.qml",
+   "tokens": 486,
+   "chars": 4326
+  },
+  {
+   "file": "../ljos/Sidebar.qml",
+   "tokens": 210,
+   "chars": 1371
+  },
+  {
+   "file": "../ljos/Store.qml",
+   "tokens": 2425,
+   "chars": 11259
+  },
+  {
+   "file": "../ljos/TextButton.qml",
+   "tokens": 142,
+   "chars": 852
+  },
+  {
+   "file": "../ljos/ToolbarButton.qml",
+   "tokens": 88,
+   "chars": 550
+  },
+  {
+   "file": "../ljos/TopBar.qml",
+   "tokens": 227,
+   "chars": 1481
+  },
+  {
+   "file": "../ljos/logic/compose.ts",
+   "tokens": 1552,
+   "chars": 5703
+  },
+  {
+   "file": "../ljos/logic/flags.ts",
+   "tokens": 222,
+   "chars": 735
+  },
+  {
+   "file": "../ljos/logic/icons.ts",
+   "tokens": 189,
+   "chars": 2685
+  },
+  {
+   "file": "../ljos/logic/mail.ts",
+   "tokens": 6003,
+   "chars": 20292
+  },
+  {
+   "file": "../ljos/logic/mime.ts",
+   "tokens": 3172,
+   "chars": 10859
+  },
+  {
+   "file": "../ljos/logic/view.ts",
+   "tokens": 4221,
+   "chars": 16190
+  },
+  {
+   "file": "source/Source.qml",
+   "tokens": 590,
+   "chars": 2676
+  },
+  {
+   "file": "source/base64.ts",
+   "tokens": 478,
+   "chars": 1529
+  },
+  {
+   "file": "source/mbox.ts",
+   "tokens": 247,
+   "chars": 858
+  }
+ ],
+ "note": "Shared by ljos-web, ljos-web-wasm and ljos-web-compile: the native app's QML and TS (../ljos/) with this directory's source/ (fetching store/*.mbox, mboxrd splitting, a TS base64). Not counted: build.sh, manifest.mjs and compile/ (build glue and the in-page compile host), i18n/ja.po."
+}

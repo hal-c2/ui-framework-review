@@ -1,0 +1,54 @@
+{
+ "tokens": 13646,
+ "chars": 57510,
+ "gzip": 14889,
+ "files": 9,
+ "per_file": [
+  {
+   "file": "src/compose.rs",
+   "tokens": 1324,
+   "chars": 5108
+  },
+  {
+   "file": "src/i18n.rs",
+   "tokens": 330,
+   "chars": 1487
+  },
+  {
+   "file": "src/list.rs",
+   "tokens": 1803,
+   "chars": 7006
+  },
+  {
+   "file": "src/main.rs",
+   "tokens": 1807,
+   "chars": 8422
+  },
+  {
+   "file": "src/message.rs",
+   "tokens": 3622,
+   "chars": 13840
+  },
+  {
+   "file": "src/platform.rs",
+   "tokens": 782,
+   "chars": 3277
+  },
+  {
+   "file": "src/settings.rs",
+   "tokens": 893,
+   "chars": 3787
+  },
+  {
+   "file": "src/state.rs",
+   "tokens": 3004,
+   "chars": 13962
+  },
+  {
+   "file": "index.html",
+   "tokens": 81,
+   "chars": 621
+  }
+ ],
+ "note": "The Yew app's own code. index.html is trunk's build manifest (the stylesheet link, the rust link and wasm-opt's flags). Not counted: Cargo.toml, Trunk.toml and the lock; mail-core (dioxus/mail), the stylesheet (dioxus/assets/mail.css) and the Fluent catalogues (dioxus/locales), which are shared with the Dioxus entry and counted there. The icons are corpus/icons, read at build time."
+}

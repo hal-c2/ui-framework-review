@@ -1,0 +1,29 @@
+{
+ "tokens": 13609,
+ "chars": 55980,
+ "gzip": 13747,
+ "files": 4,
+ "per_file": [
+  {
+   "file": "src/main.rs",
+   "tokens": 12621,
+   "chars": 51387
+  },
+  {
+   "file": "src/platform.rs",
+   "tokens": 757,
+   "chars": 3344
+  },
+  {
+   "file": "build.rs",
+   "tokens": 153,
+   "chars": 848
+  },
+  {
+   "file": "index.html",
+   "tokens": 78,
+   "chars": 401
+  }
+ ],
+ "note": "The whole Leptos UI. Not counted: the locale tables locales/en.json and ja.json (strings, no language the measure knows), Trunk.toml, Cargo files and the lock file; the shared mail core dioxus/mail and the shared stylesheet dioxus/assets/mail.css are counted with the Dioxus entry. The icons are corpus/icons, read at build time."
+}

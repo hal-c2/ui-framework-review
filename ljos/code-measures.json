@@ -1,0 +1,154 @@
+{
+ "tokens": 25571,
+ "chars": 119141,
+ "gzip": 27953,
+ "files": 29,
+ "per_file": [
+  {
+   "file": "AttachmentCard.qml",
+   "tokens": 457,
+   "chars": 2798
+  },
+  {
+   "file": "Avatar.qml",
+   "tokens": 71,
+   "chars": 509
+  },
+  {
+   "file": "Composer.qml",
+   "tokens": 578,
+   "chars": 4034
+  },
+  {
+   "file": "EarlierRow.qml",
+   "tokens": 456,
+   "chars": 2996
+  },
+  {
+   "file": "Field.qml",
+   "tokens": 134,
+   "chars": 1042
+  },
+  {
+   "file": "FolderRow.qml",
+   "tokens": 285,
+   "chars": 1762
+  },
+  {
+   "file": "Glyph.qml",
+   "tokens": 72,
+   "chars": 548
+  },
+  {
+   "file": "Main.qml",
+   "tokens": 258,
+   "chars": 1903
+  },
+  {
+   "file": "MessageList.qml",
+   "tokens": 822,
+   "chars": 5256
+  },
+  {
+   "file": "MessageRow.qml",
+   "tokens": 625,
+   "chars": 3463
+  },
+  {
+   "file": "PlainBody.qml",
+   "tokens": 183,
+   "chars": 1398
+  },
+  {
+   "file": "Preview.qml",
+   "tokens": 223,
+   "chars": 1570
+  },
+  {
+   "file": "Reader.qml",
+   "tokens": 1548,
+   "chars": 11345
+  },
+  {
+   "file": "SettingsDialog.qml",
+   "tokens": 486,
+   "chars": 4326
+  },
+  {
+   "file": "Sidebar.qml",
+   "tokens": 210,
+   "chars": 1371
+  },
+  {
+   "file": "Store.qml",
+   "tokens": 2425,
+   "chars": 11259
+  },
+  {
+   "file": "TextButton.qml",
+   "tokens": 142,
+   "chars": 852
+  },
+  {
+   "file": "ToolbarButton.qml",
+   "tokens": 88,
+   "chars": 550
+  },
+  {
+   "file": "TopBar.qml",
+   "tokens": 227,
+   "chars": 1481
+  },
+  {
+   "file": "logic/compose.ts",
+   "tokens": 1552,
+   "chars": 5703
+  },
+  {
+   "file": "logic/flags.ts",
+   "tokens": 222,
+   "chars": 735
+  },
+  {
+   "file": "logic/icons.ts",
+   "tokens": 189,
+   "chars": 2685
+  },
+  {
+   "file": "logic/mail.ts",
+   "tokens": 6003,
+   "chars": 20292
+  },
+  {
+   "file": "logic/mime.ts",
+   "tokens": 3172,
+   "chars": 10859
+  },
+  {
+   "file": "logic/view.ts",
+   "tokens": 4221,
+   "chars": 16190
+  },
+  {
+   "file": "source/Source.qml",
+   "tokens": 663,
+   "chars": 3294
+  },
+  {
+   "file": "source/base64.ts",
+   "tokens": 65,
+   "chars": 245
+  },
+  {
+   "file": "source/read.d.ts",
+   "tokens": 54,
+   "chars": 207
+  },
+  {
+   "file": "source/read.js",
+   "tokens": 140,
+   "chars": 468
+  }
+ ],
+ "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, an XHR .pragma library script and its .d.ts, base64). Not counted: run.sh (3 lines turning MAIL_* into arguments, G1), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."
+}

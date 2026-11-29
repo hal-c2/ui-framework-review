@@ -1,0 +1,114 @@
+{
+ "tokens": 21367,
+ "chars": 113505,
+ "gzip": 26275,
+ "files": 21,
+ "per_file": [
+  {
+   "file": "../flutter/lib/main.dart",
+   "tokens": 317,
+   "chars": 1849
+  },
+  {
+   "file": "../flutter/lib/app/attachments.dart",
+   "tokens": 1644,
+   "chars": 9325
+  },
+  {
+   "file": "../flutter/lib/app/composer.dart",
+   "tokens": 1235,
+   "chars": 7133
+  },
+  {
+   "file": "../flutter/lib/app/format.dart",
+   "tokens": 461,
+   "chars": 1596
+  },
+  {
+   "file": "../flutter/lib/app/html_view.dart",
+   "tokens": 12,
+   "chars": 72
+  },
+  {
+   "file": "../flutter/lib/app/html_web.dart",
+   "tokens": 330,
+   "chars": 2111
+  },
+  {
+   "file": "../flutter/lib/app/list.dart",
+   "tokens": 2139,
+   "chars": 14192
+  },
+  {
+   "file": "../flutter/lib/app/message.dart",
+   "tokens": 3346,
+   "chars": 19060
+  },
+  {
+   "file": "../flutter/lib/app/model.dart",
+   "tokens": 1475,
+   "chars": 5834
+  },
+  {
+   "file": "../flutter/lib/app/platform.dart",
+   "tokens": 12,
+   "chars": 76
+  },
+  {
+   "file": "../flutter/lib/app/platform_web.dart",
+   "tokens": 746,
+   "chars": 3188
+  },
+  {
+   "file": "../flutter/lib/app/settings.dart",
+   "tokens": 1068,
+   "chars": 8847
+  },
+  {
+   "file": "../flutter/lib/app/shell.dart",
+   "tokens": 1814,
+   "chars": 12870
+  },
+  {
+   "file": "../flutter/lib/app/theme.dart",
+   "tokens": 746,
+   "chars": 3972
+  },
+  {
+   "file": "../flutter/lib/mail/draft.dart",
+   "tokens": 550,
+   "chars": 2308
+  },
+  {
+   "file": "../flutter/lib/mail/load.dart",
+   "tokens": 253,
+   "chars": 1011
+  },
+  {
+   "file": "../flutter/lib/mail/mbox.dart",
+   "tokens": 489,
+   "chars": 1592
+  },
+  {
+   "file": "../flutter/lib/mail/parse.dart",
+   "tokens": 1108,
+   "chars": 4559
+  },
+  {
+   "file": "../flutter/lib/mail/sanitize.dart",
+   "tokens": 1193,
+   "chars": 5279
+  },
+  {
+   "file": "../flutter/lib/mail/store.dart",
+   "tokens": 1827,
+   "chars": 6448
+  },
+  {
+   "file": "../flutter/lib/mail/text.dart",
+   "tokens": 602,
+   "chars": 2183
+  }
+ ],
+ "note": "What the web build compiles of the shared Flutter project (../flutter): the platform_web/html_web halves of the conditional exports, the mbox loader and parser. Not counted: the generated localisations (lib/l10n/strings*.dart, from the ARB files), web/index.html (the flutter create template, title and base changed), web/flutter_bootstrap.js (8 lines: the loader config), tool/ (font subsetting), pubspec files and the lock file. Built with the JS compiler for CanvasKit."
+}

@@ -1,0 +1,29 @@
+{
+ "tokens": 26008,
+ "chars": 110748,
+ "gzip": 28716,
+ "files": 4,
+ "per_file": [
+  {
+   "file": "../dioxus/src/main.rs",
+   "tokens": 10966,
+   "chars": 47121
+  },
+  {
+   "file": "../dioxus/src/platform.rs",
+   "tokens": 1403,
+   "chars": 6230
+  },
+  {
+   "file": "../dioxus/mail/src/lib.rs",
+   "tokens": 9357,
+   "chars": 40988
+  },
+  {
+   "file": "../dioxus/assets/mail.css",
+   "tokens": 4282,
+   "chars": 16409
+  }
+ ],
+ "note": "No source of its own: the dioxus entry's code built for the native (Blitz) renderer with a Cargo feature, so these are the same four files as dioxus/code.json and the measures are the same. Not counted, as there: locales/*.ftl, mail/tests, Cargo files and the locks."
+}

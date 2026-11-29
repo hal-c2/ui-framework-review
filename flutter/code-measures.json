@@ -1,0 +1,109 @@
+{
+ "tokens": 21007,
+ "chars": 112250,
+ "gzip": 25621,
+ "files": 20,
+ "per_file": [
+  {
+   "file": "lib/main.dart",
+   "tokens": 317,
+   "chars": 1849
+  },
+  {
+   "file": "lib/app/attachments.dart",
+   "tokens": 1644,
+   "chars": 9325
+  },
+  {
+   "file": "lib/app/composer.dart",
+   "tokens": 1235,
+   "chars": 7133
+  },
+  {
+   "file": "lib/app/format.dart",
+   "tokens": 461,
+   "chars": 1596
+  },
+  {
+   "file": "lib/app/html_native.dart",
+   "tokens": 412,
+   "chars": 2654
+  },
+  {
+   "file": "lib/app/html_view.dart",
+   "tokens": 12,
+   "chars": 72
+  },
+  {
+   "file": "lib/app/list.dart",
+   "tokens": 2139,
+   "chars": 14192
+  },
+  {
+   "file": "lib/app/message.dart",
+   "tokens": 3346,
+   "chars": 19060
+  },
+  {
+   "file": "lib/app/model.dart",
+   "tokens": 1475,
+   "chars": 5834
+  },
+  {
+   "file": "lib/app/platform.dart",
+   "tokens": 12,
+   "chars": 76
+  },
+  {
+   "file": "lib/app/platform_io.dart",
+   "tokens": 426,
+   "chars": 1788
+  },
+  {
+   "file": "lib/app/settings.dart",
+   "tokens": 1068,
+   "chars": 8847
+  },
+  {
+   "file": "lib/app/shell.dart",
+   "tokens": 1814,
+   "chars": 12870
+  },
+  {
+   "file": "lib/app/theme.dart",
+   "tokens": 746,
+   "chars": 3972
+  },
+  {
+   "file": "lib/mail/draft.dart",
+   "tokens": 550,
+   "chars": 2308
+  },
+  {
+   "file": "lib/mail/load_io.dart",
+   "tokens": 620,
+   "chars": 2205
+  },
+  {
+   "file": "lib/mail/parse.dart",
+   "tokens": 1108,
+   "chars": 4559
+  },
+  {
+   "file": "lib/mail/sanitize.dart",
+   "tokens": 1193,
+   "chars": 5279
+  },
+  {
+   "file": "lib/mail/store.dart",
+   "tokens": 1827,
+   "chars": 6448
+  },
+  {
+   "file": "lib/mail/text.dart",
+   "tokens": 602,
+   "chars": 2183
+  }
+ ],
+ "note": "What the Linux build compiles of the shared Flutter project: the platform_io/html_native halves of the conditional exports and the .eml loader. Not counted: the generated localisations (lib/l10n/strings*.dart, from the ARB files, which are strings), the flutter create runner (linux/, only the window size and title changed), the tests (test/search_test.dart is the search check), tool/ (font subsetting), pubspec files and the lock file."
+}

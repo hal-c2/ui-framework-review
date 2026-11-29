@@ -1,0 +1,134 @@
+{
+ "tokens": 20473,
+ "chars": 81285,
+ "gzip": 23100,
+ "files": 25,
+ "per_file": [
+  {
+   "file": "src/draft.ts",
+   "tokens": 561,
+   "chars": 2295
+  },
+  {
+   "file": "src/folder.ts",
+   "tokens": 200,
+   "chars": 808
+  },
+  {
+   "file": "src/format.ts",
+   "tokens": 635,
+   "chars": 2164
+  },
+  {
+   "file": "src/i18n.ts",
+   "tokens": 754,
+   "chars": 3708
+  },
+  {
+   "file": "src/loader.ts",
+   "tokens": 638,
+   "chars": 2457
+  },
+  {
+   "file": "src/mail.ts",
+   "tokens": 610,
+   "chars": 2499
+  },
+  {
+   "file": "src/mbox.ts",
+   "tokens": 518,
+   "chars": 1634
+  },
+  {
+   "file": "src/motion.ts",
+   "tokens": 290,
+   "chars": 1175
+  },
+  {
+   "file": "src/opened.ts",
+   "tokens": 514,
+   "chars": 2110
+  },
+  {
+   "file": "src/sanitise.ts",
+   "tokens": 520,
+   "chars": 2588
+  },
+  {
+   "file": "src/search.ts",
+   "tokens": 862,
+   "chars": 2778
+  },
+  {
+   "file": "src/state.ts",
+   "tokens": 1981,
+   "chars": 7570
+  },
+  {
+   "file": "src/text.ts",
+   "tokens": 768,
+   "chars": 2902
+  },
+  {
+   "file": "src/worker.ts",
+   "tokens": 342,
+   "chars": 1297
+  },
+  {
+   "file": "src/App.tsx",
+   "tokens": 908,
+   "chars": 4256
+  },
+  {
+   "file": "src/Composer.tsx",
+   "tokens": 867,
+   "chars": 3695
+  },
+  {
+   "file": "src/Icon.tsx",
+   "tokens": 201,
+   "chars": 850
+  },
+  {
+   "file": "src/List.tsx",
+   "tokens": 1789,
+   "chars": 6599
+  },
+  {
+   "file": "src/MessageView.tsx",
+   "tokens": 2042,
+   "chars": 8412
+  },
+  {
+   "file": "src/Settings.tsx",
+   "tokens": 464,
+   "chars": 2141
+  },
+  {
+   "file": "src/Toolbar.tsx",
+   "tokens": 617,
+   "chars": 2463
+  },
+  {
+   "file": "src/index.tsx",
+   "tokens": 91,
+   "chars": 385
+  },
+  {
+   "file": "src/styles.css",
+   "tokens": 4155,
+   "chars": 15897
+  },
+  {
+   "file": "index.html",
+   "tokens": 76,
+   "chars": 310
+  },
+  {
+   "file": "vite.config.ts",
+   "tokens": 70,
+   "chars": 292
+  }
+ ],
+ "note": "The whole app. Not counted: test/search-cases.mjs (the search check), package files, the lock file and node_modules. The icons are corpus/icons, read at build time."
+}

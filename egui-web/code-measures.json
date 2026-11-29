@@ -1,0 +1,49 @@
+{
+ "tokens": 34761,
+ "chars": 153898,
+ "gzip": 38819,
+ "files": 8,
+ "per_file": [
+  {
+   "file": "../egui/src/main.rs",
+   "tokens": 1555,
+   "chars": 8044
+  },
+  {
+   "file": "../egui/src/app.rs",
+   "tokens": 4040,
+   "chars": 17150
+  },
+  {
+   "file": "../egui/src/mail.rs",
+   "tokens": 8863,
+   "chars": 37501
+  },
+  {
+   "file": "../egui/src/platform.rs",
+   "tokens": 1466,
+   "chars": 6608
+  },
+  {
+   "file": "../egui/src/rich.rs",
+   "tokens": 1596,
+   "chars": 7624
+  },
+  {
+   "file": "../egui/src/theme.rs",
+   "tokens": 857,
+   "chars": 3507
+  },
+  {
+   "file": "../egui/src/views.rs",
+   "tokens": 16228,
+   "chars": 72532
+  },
+  {
+   "file": "../egui/index.html",
+   "tokens": 156,
+   "chars": 932
+  }
+ ],
+ "note": "No source of its own: the egui entry's crate built for wasm32 by trunk (eframe with glow on WebGL2). Every Rust file is shared with egui; platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"), both counted. Not counted: locales/app.yml, web/make-fonts.mjs and the font subsets, Cargo files and the lock."
+}
