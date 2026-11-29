@@ -45,19 +45,20 @@ LJOS_UI=$S/review3/ljos-ui LJOS=$S/fix-targets/review-3/ljos/release/ljos APPS=<
     reading the 12 000 `.eml` files on its thread.
   - step 24 "to cleared" (BackSpace): no frame. Step 23 (Ctrl+A) gets a frame but selects nothing, and step 25
     then appends to the To that was never cleared, with 1 036 ms of lag.
-  - The harness, not the app: one probe (`$S/tmp/r3-L4.ZWVW/probe-keys/`) typed `abcdef` into the search field
-    through wtype and then sent `wtype -k BackSpace` and `wtype -M ctrl a -m ctrl`, with and without 300 ms
-    sleeps first. The text stayed `abcdef` every time. Typed text reaches WebKitGTK; wtype's `-k`/modifier keys
-    do not, and nothing in the app cancels them. The Ljós column of the same run also has no frame for steps 1 and 23–25.
+  - A probe (`$S/tmp/r3-L4.ZWVW/probe-keys/`) sent the same keys through wtype and they were lost too; that was
+    wtype's keyboard per call (see Screenshots), but the bench types with one keyboard of its own, so these
+    steps are to be looked at again in the next run. The Ljós column of the same run also has no frame for
+    steps 1 and 23–25.
 
-## Screenshots (`$S/tmp/r3-L4.ZWVW/shots/dioxus-desktop/`, small store, 14 PNGs, looked at)
+## Screenshots (`screenshots/dioxus-desktop/`, small store, 14 PNGs, looked at)
 
-- Right in both themes: inbox, newsletter, newsletter-images and settings-ja. They match the web pictures; the
-  same CSS draws them.
-- Wrong in both themes (survey, hostile, composer-error), all because of the same key gap:
-  - Ctrl+A doesn't select, so the second and third searches are appended to the first
-    ("quarterly reportsite survnotes tuesday planningey", 0 results). The survey and hostile messages never open.
-  - BackSpace doesn't clear To, so "To is required" never shows.
+- Right in both themes: all seven. They match the web pictures; the same CSS draws them.
+- The first set (`$S/tmp/r3-L4.ZWVW/shots/dioxus-desktop/`) had survey, hostile and composer-error wrong: the
+  shot driver sent keys through wtype, which makes a new virtual keyboard with a keymap of its own for every
+  call, and WebKitGTK dropped the first key after each keymap change, so Ctrl+A selected nothing, the searches ran
+  together and To was never cleared. The driver now holds one keyboard with the US layout's real keycodes
+  (`harness/shots/keyboard.py`), as the bench's own keyboard does, and the retake has the right search, message
+  and "Add a recipient" error in both themes.
 
 ## HTML
 
@@ -77,8 +78,7 @@ Attachments are data URLs, because the bytes live in Rust and the webview is han
 - Step 1's settle: the store is not loaded 1 s after start. `load_dir` reads and parses each file in turn;
   doing that in parallel would shorten it, but it is untried.
 - Idle CPU above 0 % (SPEC wants nothing to run when idle).
-- Three of the seven screenshots per theme, and the settles of steps 23–25: these come from the harness's key
-  delivery (above), not from the app.
+- The settles of steps 23–25 (above): not yet told apart from the bench's key delivery.
 
 ## DECISIONs
 

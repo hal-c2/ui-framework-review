@@ -1327,7 +1327,7 @@
    "summary": "The web entry's Rust code and stylesheet built for desktop through Dioxus's wry renderer, which patches the DOM of a WebKitGTK window. The store reads the .eml files, drafts are written to disk, and input fields are uncontrolled so patched-back values do not eat typed keys.",
    "missing": [
     "Idle CPU stays above zero, which the notes put down to WebKitGTK",
-    "Three of seven screenshots per theme and the settles of three composer steps are missing: the harness's wtype modifier keys do not reach WebKitGTK"
+    "The bench run has no settle for three composer steps (Ctrl+A, BackSpace, typing in To)"
    ],
    "notes": "dioxus-desktop/NOTES.md"
   },
