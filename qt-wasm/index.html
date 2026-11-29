@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+#screen { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="screen"></div>
+<script>
+// inbox.wasm is stored gzipped (raw it is over the site's per-build limit; a server compresses
+// it on the wire anyway). The loader's request for it is answered from inbox.wasm.gz, inflated
+// here; a server that already sent it decoded is passed through.
+{
+  const fetch0 = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url, location.href);
+    if (!url.pathname.endsWith("/inbox.wasm")) return fetch0(input, init);
+    const r = await fetch0(url.href + ".gz", init);
+    if (!r.ok) return r;
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const body = bytes[0] === 0x1f && bytes[1] === 0x8b
+      ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
+      : bytes;
+    return new Response(body, { status: 200, headers: { "content-type": "application/wasm" } });
+  };
+}
+</script>
+<script src="inbox.js"></script>
+<script src="qtloader.js"></script>
+<script>
+// SPEC §1: a page fetches the store as one mbox per folder plus flags.json from store/ next to
+// it. The app's C++ reads files, so they go into Emscripten's in-memory file system before main
+// runs, with the build's fonts (src/wasm.cpp registers them).
+const folders = ["Inbox", "Sent", "Archive", "Drafts"];
+const fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSansArabic-Regular.ttf",
+  "NotoSansJP-Regular.ttf", "NotoColorEmoji.ttf"];
+const get = async (url, optional) => {
+  const r = await fetch(url);
+  if (!r.ok) {
+    if (optional) return null;
+    throw new Error(`${url}: ${r.status}`);
+  }
+  return new Uint8Array(await r.arrayBuffer());
+};
+(async () => {
+  let files = await Promise.all([
+    ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
+    ["/store/flags.json", await get("store/flags.json")],
+    ...fonts.map(async (f) => [`/fonts/${f}`, await get(`fonts/${f}`)]),
+  ]);
+  await qtLoad({
+    preRun: [(m) => {
+      for (const d of ["/store", "/fonts"]) m.FS.mkdir(d);
+      for (const [p, bytes] of files) if (bytes) m.FS.writeFile(p, bytes);
+      files = null; // the app reads each mbox once and deletes it; no second copy stays here
+    }],
+    qt: {
+      entryFunction: window.inbox_entry,
+      containerElements: [document.querySelector("#screen")],
+      onExit: (e) => console.error("inbox exited", e.code, e.text ?? ""),
+    },
+  });
+})().catch((e) => console.error(e));
+</script>
+</body>
+</html>
