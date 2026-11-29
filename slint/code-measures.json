@@ -1,7 +1,7 @@
 {
- "tokens": 30118,
- "chars": 134990,
- "gzip": 30513,
+ "tokens": 30407,
+ "chars": 135992,
+ "gzip": 30688,
  "files": 10,
  "per_file": [
   {
@@ -41,13 +41,13 @@
   },
   {
    "file": "ui/main.slint",
-   "tokens": 5282,
-   "chars": 29264
+   "tokens": 5559,
+   "chars": 30213
   },
   {
    "file": "ui/parts.slint",
-   "tokens": 3972,
-   "chars": 20204
+   "tokens": 3984,
+   "chars": 20257
   },
   {
    "file": "ui/theme.slint",

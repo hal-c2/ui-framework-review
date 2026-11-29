@@ -142,7 +142,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 
 ## Code measures
 
-`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` `python3 harness/code-measures.py slint`: 30 118 tokens, 134 990 chars, 30 513 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
+`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` `python3 harness/code-measures.py slint`: 30 407 tokens, 135 992 chars, 30 688 gzip bytes, 10 files (`code-measures.json`; 30 118 / 134 990 / 30 513 before the window filled). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
 
 ## What is missing from SPEC
 
@@ -151,6 +151,9 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 
 ## DECISIONs
 
+- DECISION: the window fills its host. Slint has no anchors: each pane binds its geometry to `root.width` and `root.height` (`list-w`, `pane-x`, `pane-w` on the window). The sidebar keeps 220 and Settings sits at its bottom; the list keeps 480 and gives way to 360 first below 1280 wide; the message pane, composer and attachment strip take the rest and reach the bottom. `min-width: 924px; min-height: 480px`; the preferred size stays 1280 × 800, where every value is the old pinned one, so the measured runs do not move.
+- DECISION: under a 560 px message pane, Reply and Archive close up to their icons and Star and Unread move up, so HTML | Plain keeps its place at the right. The row's date, paperclip and star follow the row's width.
+- DECISION: the Settings dialog is centred; the image preview is at most 1024 × 640, 128 px in from the sides and 80 px from the top and bottom.
 - DECISION: HTML is sanitised by ammonia and drawn as StyledText blocks. Slint has no HTML view, and an embedded web view would not be Slint.
 - DECISION: the Cc field sits in the composer's bottom bar, so the pinned To, Subject and Body boxes stay where SPEC puts them.
 - DECISION: the composer fields' placeholders are their labels.

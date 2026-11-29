@@ -70,7 +70,7 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 
 ## Code measures
 
-`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` PRETTIER=<prettier 3.6.2> `python3 harness/code-measures.py slint-wasm`: 30 389 tokens, 136 824 chars, 31 336 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
+`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` PRETTIER=<prettier 3.6.2> `python3 harness/code-measures.py slint-wasm`: 30 678 tokens, 137 826 chars, 31 506 gzip bytes, 10 files (`code-measures.json`; 30 389 / 136 824 / 31 336 before the window filled). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
 
 ## What is missing from SPEC
 
@@ -80,6 +80,7 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 
 ## DECISIONs
 
+- DECISION: the canvas fills the page (`index.html` is 100 % already) and the window inside it fills the canvas: the same `ui/main.slint` as `../slint`, whose NOTES say how.
 - DECISION: the web build is the native crate with `desktop` off. It has its own entry point (`web.rs`) and root (`ui/web.slint`), and no other web-only code.
 - DECISION: the store is loaded inside Slint's event loop (`spawn_local`), and the loop runs until quit. Showing the window before the loop runs leaves the canvas blank.
 - DECISION: drafts are kept in memory. The browser has no folder to write them to.

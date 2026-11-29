@@ -4,14 +4,18 @@ import { Icon, IconButton, Segment, FolderRow, Radio, MailRow, BlockView, CardVi
 
 export { Theme, Motion, Fmt, Fonts, RowData, Mark, Block, Earlier, Card, Errors }
 
-// The whole window at SPEC §2's pinned coordinates. Rust owns the store and every list;
-// this file owns layout, focus, keys and motion.
+// The whole window, at SPEC §2's coordinates when it is 1280 × 800. Rust owns the store and
+// every list; this file owns layout, focus, keys and motion.
+//
+// Slint places children by binding their geometry, so every pane binds to the window's size: the
+// folder column (220) and the list keep their widths, the message pane and the composer take the
+// rest, and everything runs to the bottom. Below 1280 wide the list gives way first, 480 to 360.
 export component MailWindow inherits Window {
     title: @tr("Mail");
     preferred-width: 1280px;
     preferred-height: 800px;
-    min-width: 1280px;
-    min-height: 800px;
+    min-width: 924px;
+    min-height: 480px;
     background: Theme.bg;
     default-font-size: 14px;
     default-font-family: Fonts.family;
@@ -93,6 +97,11 @@ export component MailWindow inherits Window {
     property <Errors> errs: root.validate(root.c-to, root.c-cc, root.c-subject, root.c-body);
     property <bool> form-ok: root.errs.to == 0 && root.errs.cc == 0 && !root.errs.subject && !root.errs.body;
     property <bool> tools: root.has-open && !root.composing;
+    property <length> list-w: max(360px, min(480px, root.width - 800px));
+    property <length> pane-x: 220px + root.list-w;
+    property <length> pane-w: root.width - root.pane-x;
+    // Under 560 px the toolbar's buttons close up so HTML | Plain keeps its place at the right.
+    property <bool> compact: root.pane-w < 560px;
 
     function apply-theme() {
         Theme.dark = root.theme-mode == 1 || (root.theme-mode == 2 && root.sys-dark);
@@ -198,7 +207,7 @@ export component MailWindow inherits Window {
         }
     }
     IconButton {
-        x: 1222px;
+        x: root.width - 58px;
         y: 12px;
         icon: Theme.dark ? @image-url("../../corpus/icons/sun.svg") : @image-url("../../corpus/icons/moon.svg");
         label: Theme.dark ? @tr("Light") : @tr("Dark");
@@ -226,7 +235,7 @@ export component MailWindow inherits Window {
     }
     settings-button := FocusScope {
         x: 12px;
-        y: 744px;
+        y: root.height - 56px;
         width: 196px;
         height: 40px;
         accessible-role: button;
@@ -268,7 +277,7 @@ export component MailWindow inherits Window {
     Rectangle {
         x: 220px;
         y: 56px;
-        width: 480px;
+        width: root.list-w;
         height: 32px;
         Text {
             x: 16px;
@@ -294,7 +303,7 @@ export component MailWindow inherits Window {
     list-focus := FocusScope {
         x: 220px;
         y: 88px;
-        width: 480px;
+        width: root.list-w;
         height: root.height - 88px;
         key-pressed(event) => {
             if (event.text == Key.DownArrow) {
@@ -330,7 +339,7 @@ export component MailWindow inherits Window {
             accessible-role: AccessibleRole.list;
             accessible-label: @tr("Conversations");
             for rd[i] in root.rows: MailRow {
-                width: 480px;
+                width: root.list-w;
                 data: rd;
                 index: i;
                 total: root.row-count;
@@ -353,7 +362,7 @@ export component MailWindow inherits Window {
             MailRow {
                 y: 0px;
                 height: 72px;
-                width: 480px;
+                width: root.list-w;
                 data: root.ghost;
                 selected: true;
             }
@@ -372,7 +381,7 @@ export component MailWindow inherits Window {
         }
     }
     Rectangle {
-        x: 699px;
+        x: root.pane-x - 1px;
         y: 56px;
         width: 1px;
         background: Theme.border;
@@ -380,7 +389,7 @@ export component MailWindow inherits Window {
 
     // ---- toolbar -------------------------------------------------------------------
     IconButton {
-        x: 732px;
+        x: root.pane-x + 32px;
         y: 62px;
         icon: @image-url("../../corpus/icons/reply.svg");
         label: @tr("Reply");
@@ -388,7 +397,7 @@ export component MailWindow inherits Window {
         clicked => { root.start-reply(); }
     }
     IconButton {
-        x: 820px;
+        x: root.pane-x + (root.compact ? 80px : 120px);
         y: 62px;
         icon: @image-url("../../corpus/icons/archive.svg");
         label: @tr("Archive");
@@ -396,7 +405,7 @@ export component MailWindow inherits Window {
         clicked => { root.archive(); }
     }
     IconButton {
-        x: 892px;
+        x: root.pane-x + (root.compact ? 128px : 192px);
         y: 62px;
         icon: root.starred ? @image-url("../../corpus/icons/star-filled.svg") : @image-url("../../corpus/icons/star.svg");
         tint: root.starred ? Theme.star : Theme.text;
@@ -405,7 +414,7 @@ export component MailWindow inherits Window {
         clicked => { root.toggle-star(); }
     }
     IconButton {
-        x: 964px;
+        x: root.pane-x + (root.compact ? 176px : 264px);
         y: 62px;
         icon: @image-url("../../corpus/icons/mail.svg");
         label: @tr("Mark unread");
@@ -413,7 +422,7 @@ export component MailWindow inherits Window {
         clicked => { root.toggle-read(); }
     }
     Segment {
-        x: 1132px;
+        x: root.width - 148px;
         y: 64px;
         width: 64px;
         text: @tr("HTML");
@@ -422,7 +431,7 @@ export component MailWindow inherits Window {
         clicked => { root.set-plain(false); }
     }
     Segment {
-        x: 1196px;
+        x: root.width - 84px;
         y: 64px;
         width: 64px;
         text: @tr("Plain");
@@ -431,18 +440,18 @@ export component MailWindow inherits Window {
         clicked => { root.set-plain(true); }
     }
     Rectangle {
-        x: 700px;
+        x: root.pane-x;
         y: 99px;
-        width: 580px;
+        width: root.pane-w;
         height: 1px;
         background: Theme.border;
     }
 
     if !root.has-open && !root.composing: Text {
-        x: 700px;
+        x: root.pane-x;
         y: 100px;
-        width: 580px;
-        height: 700px;
+        width: root.pane-w;
+        height: root.height - 100px;
         text: @tr("Select a conversation");
         color: Theme.muted;
         horizontal-alignment: center;
@@ -451,10 +460,10 @@ export component MailWindow inherits Window {
 
     // ---- the message ---------------------------------------------------------------
     pane := Rectangle {
-        x: 700px;
+        x: root.pane-x;
         y: 100px;
-        width: 580px;
-        height: 700px;
+        width: root.pane-w;
+        height: root.height - 100px;
         visible: root.has-open && (!root.composing || self.opacity > 0);
         states [
             hidden when root.composing: {
@@ -480,7 +489,7 @@ export component MailWindow inherits Window {
             head := VerticalLayout {
                 x: 20px;
                 y: 0px;
-                width: 540px;
+                width: parent.width - 40px;
                 height: max(96px, self.preferred-height);
                 padding-top: 6px;
                 spacing: 2px;
@@ -522,7 +531,7 @@ export component MailWindow inherits Window {
             if root.blocked: Rectangle {
                 x: 0px;
                 y: head.height;
-                width: 580px;
+                width: parent.width;
                 height: 36px;
                 background: Theme.bar;
                 Text {
@@ -533,7 +542,7 @@ export component MailWindow inherits Window {
                     vertical-alignment: center;
                 }
                 Button {
-                    x: 450px;
+                    x: parent.width - 130px;
                     y: 4px;
                     width: 100px;
                     height: 28px;
@@ -544,8 +553,8 @@ export component MailWindow inherits Window {
             body := ScrollView {
                 x: 20px;
                 y: head.height + (root.blocked ? 36px : 0px);
-                width: 540px;
-                height: (root.cards.length > 0 ? 604px : 700px) - self.y;
+                width: parent.width - 40px;
+                height: (root.cards.length > 0 ? parent.height - 96px : parent.height) - self.y;
                 content-width: self.visible-width;
                 content-height: col.preferred-height;
                 accessible-role: text;
@@ -579,7 +588,7 @@ export component MailWindow inherits Window {
             }
         }
         if root.cards.length > 0: Rectangle {
-            y: 604px;
+            y: parent.height - 96px;
             height: 96px;
             Rectangle {
                 height: 1px;
@@ -599,7 +608,7 @@ export component MailWindow inherits Window {
         }
         menu := PopupWindow {
             x: 12px + root.menu-card * 168px;
-            y: 604px - 84px;
+            y: pane.height - 96px - 84px;
             width: 140px;
             height: 80px;
             Rectangle {
@@ -625,11 +634,11 @@ export component MailWindow inherits Window {
 
     // ---- the composer --------------------------------------------------------------
     composer := Rectangle {
-        x: 700px;
+        x: root.pane-x;
         y: 100px + (root.composing || Motion.reduced ? 0px : 24px);
         animate y { duration: 180ms; easing: ease-out; }
-        width: 580px;
-        height: 700px;
+        width: root.pane-w;
+        height: root.height - 100px;
         visible: root.composing || self.opacity > 0;
         opacity: root.composing ? 1 : 0;
         animate opacity { duration: 180ms; easing: ease-out; }
@@ -641,7 +650,7 @@ export component MailWindow inherits Window {
         LineEdit {
             x: 20px;
             y: 12px;
-            width: 540px;
+            width: parent.width - 40px;
             height: 36px;
             placeholder-text: @tr("To");
             accessible-label: @tr("To");
@@ -660,7 +669,7 @@ export component MailWindow inherits Window {
         LineEdit {
             x: 20px;
             y: 76px;
-            width: 540px;
+            width: parent.width - 40px;
             height: 36px;
             placeholder-text: @tr("Subject");
             accessible-label: @tr("Subject");
@@ -679,8 +688,8 @@ export component MailWindow inherits Window {
         body-field := TextEdit {
             x: 20px;
             y: 128px;
-            width: 540px;
-            height: 508px;
+            width: parent.width - 40px;
+            height: parent.height - 192px;
             wrap: word-wrap;
             accessible-label: @tr("Message");
             accessible-description: composer.body-error;
@@ -688,7 +697,7 @@ export component MailWindow inherits Window {
         }
         Text {
             x: 22px;
-            y: 637px;
+            y: parent.height - 63px;
             height: 14px;
             text: composer.body-error != "" ? composer.body-error : composer.cc-error;
             color: Theme.error;
@@ -697,8 +706,8 @@ export component MailWindow inherits Window {
         }
         LineEdit {
             x: 20px;
-            y: 652px;
-            width: 320px;
+            y: parent.height - 48px;
+            width: parent.width - 260px;
             height: 32px;
             placeholder-text: @tr("Cc");
             accessible-label: @tr("Cc");
@@ -706,16 +715,16 @@ export component MailWindow inherits Window {
             text <=> root.c-cc;
         }
         Button {
-            x: 350px;
-            y: 652px;
+            x: parent.width - 230px;
+            y: parent.height - 48px;
             width: 80px;
             height: 32px;
             text: @tr("Discard");
             clicked => { root.end-compose(); }
         }
         Button {
-            x: 436px;
-            y: 652px;
+            x: parent.width - 144px;
+            y: parent.height - 48px;
             width: 120px;
             height: 32px;
             text: @tr("Save draft");
@@ -750,10 +759,10 @@ export component MailWindow inherits Window {
                 clicked => { root.close-preview(); }
             }
             Image {
-                x: 128px;
-                y: 80px;
-                width: 1024px;
-                height: 640px;
+                width: min(1024px, root.width - 256px);
+                height: min(640px, root.height - 160px);
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
                 source: root.preview-img;
                 image-fit: contain;
                 transform-scale: root.preview-open || Motion.reduced ? 100% : 96%;
@@ -783,10 +792,10 @@ export component MailWindow inherits Window {
                 return reject;
             }
             Rectangle {
-                x: 400px;
-                y: 220px;
                 width: 480px;
                 height: 360px;
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
                 border-radius: 10px;
                 background: Theme.dialog;
                 border-width: 1px;
