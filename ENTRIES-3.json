@@ -1284,7 +1284,7 @@
    "name": "Declare (canvas)",
    "framework": "Declare",
    "kind": "web",
-   "dir": "declare",
+   "dir": "declare-canvas",
    "results": "declare-canvas",
    "url": "https://davidtemkin.github.io/declarelang/",
    "counterparts": [
