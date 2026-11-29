@@ -64,6 +64,8 @@ pub fn sanitise(html: &str) -> String {
         .add_tag_attributes("font", ["color", "size", "face"])
         .add_generic_attributes(["style", "align", "bgcolor", "width", "height", "valign", "dir", "color"])
         .add_url_schemes(["cid"])
+        // The head's <title> is not part of the message (<script> and <style> already go).
+        .add_clean_content_tags(["title"])
         .clean(html)
         .to_string()
 }
@@ -528,6 +530,13 @@ mod tests {
         let all: String = b.iter().map(|b| b.markdown.clone()).collect();
         assert!(!all.contains("alert"), "{all}");
         assert!(!all.contains("javascript"), "{all}");
+    }
+
+    #[test]
+    fn the_head_is_not_shown() {
+        let b = to_blocks("<html><head><title>Hidden</title><style>p{}</style></head><body><p>Shown</p></body></html>");
+        let all: String = b.iter().map(|b| b.markdown.clone()).collect();
+        assert_eq!(all, "Shown");
     }
 
     #[test]
