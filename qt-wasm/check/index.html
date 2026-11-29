@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>searchcheck</title>
+</head>
+<body>
+<script src="searchcheck.js"></script>
+<script src="qtloader.js"></script>
+<script>
+// The qt entry's search check (qt/tests/searchcheck.cpp), built for the same kit as the app and
+// run in the page the way the app runs: the store's mbox files and flags.json fetched from
+// store/ into the in-memory file system, then main(cases, set, "/store"). Its lines go to the
+// console; searchcheck.mjs reads them. ?set=small|large names the case set.
+const set = new URLSearchParams(location.search).get("set") || "small";
+const folders = ["Inbox", "Sent", "Archive", "Drafts"];
+const get = async (url, optional) => {
+  const r = await fetch(url);
+  if (!r.ok) {
+    if (optional) return null;
+    throw new Error(`${url}: ${r.status}`);
+  }
+  return new Uint8Array(await r.arrayBuffer());
+};
+(async () => {
+  let files = await Promise.all([
+    ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
+    ["/store/flags.json", await get("store/flags.json")],
+    ["/search-cases.json", await get("search-cases.json")],
+  ]);
+  await qtLoad({
+    arguments: ["/search-cases.json", set, "/store"],
+    preRun: [(m) => {
+      m.FS.mkdir("/store");
+      for (const [p, bytes] of files) if (bytes) m.FS.writeFile(p, bytes);
+      files = null;
+    }],
+    qt: {
+      entryFunction: window.searchcheck_entry,
+      onExit: (e) => console.log(`searchcheck exited ${e.code}`),
+    },
+  });
+})().catch((e) => console.error(`searchcheck failed: ${e}`));
+</script>
+</body>
+</html>
