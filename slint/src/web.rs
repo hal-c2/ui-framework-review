@@ -55,13 +55,19 @@ fn remote_url(url: &str) -> String {
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn main() {
     console_error_panic_hook::set_once();
-    wasm_bindgen_futures::spawn_local(async {
+    // The store arrives after the event loop is up: show() alone draws nothing until the loop
+    // spins, and the loop has no window to keep it alive until then, hence `until_quit`.
+    slint::spawn_local(async {
         let mboxes = futures::future::join_all(FOLDERS.iter().map(|f| fetch(format!("store/{f}.mbox")))).await;
         let flags = String::from_utf8(fetch("store/flags.json".into()).await).unwrap_or_default();
         let store = Store::from_mboxes(mboxes, if flags.is_empty() { "{}" } else { &flags });
         let ui = app::start(store, Platform { drafts_dir: None, save, open, open_link, remote_url });
+        // The embedded subset (ui/web.slint) is the default face: the web has no other.
+        ui.global::<crate::Fonts>().set_family("Noto Sans CJK JP".into());
         ui.show().expect("the window shows");
         // The window lives as long as the page.
         std::mem::forget(ui);
-    });
+    })
+    .expect("the event loop takes the loader");
+    slint::run_event_loop_until_quit().expect("the event loop runs");
 }

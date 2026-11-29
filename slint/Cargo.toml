@@ -13,12 +13,20 @@ crate-type = ["cdylib", "rlib"]
 [[bin]]
 name = "mail"
 path = "src/main.rs"
+# Trunk takes the one wasm artefact it finds: the web build turns default features off, so
+# only the library (cdylib) is built there.
+required-features = ["desktop"]
+
+[features]
+default = ["desktop"]
+desktop = []
 
 [dependencies]
 # Slint's default features: winit backend, femtovg renderer (WebGL on the web), accessibility.
 slint = "1.19.1"
 mail-parser = "1.0.2"
-mail-builder = "0.4.4"
+# No hostname lookup (it has no wasm build): drafts carry their own Message-ID.
+mail-builder = { version = "0.4.4", default-features = false }
 ammonia = "4"
 scraper = "0.24"
 ego-tree = "0.10"
