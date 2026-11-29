@@ -5,23 +5,39 @@ export const ME = { name: "Ada Okafor", address: "ada@example.com" };
 const locale = (lang: string) => (lang === "ja" ? "ja-JP" : "en-US");
 const utc = (d: number) => new Date(d).toISOString();
 
+// The list rebuilds every row on each key, so a formatter is made once per language and
+// options, not once per row: constructing one costs more than formatting with it.
+const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
+function dateFormat(lang: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `d ${lang} ${JSON.stringify(options)}`;
+  let f = formats.get(key) as Intl.DateTimeFormat | undefined;
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale(lang), options)));
+  return f;
+}
+function numberFormat(lang: string, digits?: number): Intl.NumberFormat {
+  const key = `n ${lang} ${digits}`;
+  let f = formats.get(key) as Intl.NumberFormat | undefined;
+  if (!f) formats.set(key, (f = new Intl.NumberFormat(locale(lang), digits === undefined ? {} : { maximumFractionDigits: digits })));
+  return f;
+}
+
 /** `14:05` today, `Nov 26` (`11月26日`) this year, `2025-03-01` before. */
 export function rowDate(d: number, lang: string): string {
   const iso = utc(d);
   const now = utc(NOW);
   if (iso.slice(0, 10) === now.slice(0, 10)) return iso.slice(11, 16);
   if (iso.slice(0, 4) === now.slice(0, 4)) {
-    return new Intl.DateTimeFormat(locale(lang), { month: lang === "ja" ? "numeric" : "short", day: "numeric", timeZone: "UTC" }).format(d);
+    return dateFormat(lang, { month: lang === "ja" ? "numeric" : "short", day: "numeric", timeZone: "UTC" }).format(d);
   }
   return iso.slice(0, 10);
 }
 
 export function longDate(d: number, lang: string): string {
-  return new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(d);
+  return dateFormat(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(d);
 }
 
 export function number(n: number, lang: string): string {
-  return new Intl.NumberFormat(locale(lang)).format(n);
+  return numberFormat(lang).format(n);
 }
 
 /** `1.2 MB`, `340 KB`, `12 bytes`, in the locale's digits. */
@@ -34,7 +50,7 @@ export function size(bytes: number, lang: string): string {
     u++;
   }
   const digits = u === 0 || v >= 100 ? 0 : 1;
-  return `${new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits }).format(v)} ${units[u]}`;
+  return `${numberFormat(lang, digits).format(v)} ${units[u]}`;
 }
 
 const CRC = (() => {

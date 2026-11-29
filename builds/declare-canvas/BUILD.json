@@ -5,8 +5,8 @@
     "id": "../app/mail.declare",
     "kind": "file",
     "v": {
-     "hash": "ee074077f2effda0",
-     "size": 36247
+     "hash": "740a390393a8578f",
+     "size": 36493
     }
    },
    {
@@ -205,8 +205,8 @@
     "id": "../app/format.ts",
     "kind": "file",
     "v": {
-     "hash": "2d9f47d1a6e06220",
-     "size": 2431
+     "hash": "49c6f3349cf9711b",
+     "size": 3204
     }
    },
    {
@@ -301,8 +301,8 @@
     "id": "../app/format.ts",
     "kind": "file",
     "v": {
-     "hash": "2d9f47d1a6e06220",
-     "size": 2431
+     "hash": "49c6f3349cf9711b",
+     "size": 3204
     }
    },
    {
