@@ -31,7 +31,7 @@ FocusScope {
         subject.text = f.subject
         body.text = "\n" + qsTr("On %1, %2 wrote:").arg(f.date).arg(f.name) + "\n" + f.quoted
         body.cursorPosition = 0
-        body.flickable.contentY = 0
+        bodyScroll.contentItem.contentY = 0 // the ScrollView's Flickable
         to.forceActiveFocus()
     }
     function save() {
@@ -110,6 +110,7 @@ FocusScope {
     }
     ErrorLine { y: 157; text: composer.subjectMessage }
     ScrollView { // window y 228–736, centre (990, 482)
+        id: bodyScroll
         x: 20
         y: 172
         width: 540
