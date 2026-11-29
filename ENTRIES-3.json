@@ -1374,7 +1374,7 @@
    "compile_mode": "Rust compiled to a native binary; there is no JavaScript or webview, and Blitz draws the DOM itself.",
    "summary": "The same Dioxus code as the web entry, built for the Blitz renderer, which has no web view. It builds, starts and runs the whole session, but in the off-screen sandbox its window only ever shows white.",
    "missing": [
-    "Everything visible: the window never shows anything but white, so there is no screenshot and no step changes a frame",
+    "Everything visible: the window never shows anything but white, on software GL and on the GPU alike, so there is no screenshot and no step changes a frame",
     "The dark theme could not be checked"
    ],
    "notes": "dioxus-native/NOTES.md"

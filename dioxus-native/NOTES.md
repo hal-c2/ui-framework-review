@@ -41,8 +41,10 @@ There is no error message.
   32 llvmpipe threads, 32 tokio workers, async-io and the disk thread. So the process is idle, not deadlocked.
 
 The likely cause is Vello's wgpu compute pipeline on the sandbox's software GL (llvmpipe through EGL without
-DRI3), which gives a surface it can't present into. Not checked on a real GPU, because the brief allows
-off-screen only. Per the brief, this was time-boxed and not chased further.
+DRI3), which gives a surface it can't present into. It is not that alone: the lead ran the same screenshot
+driver in a sandbox given the machine's GPU render node (`LJOS_CUA_GPU=/dev/dri/renderD128`,
+`harness/native/apps-like-gpu.json`, 2026-11-29 16:35), and the window was just as white (4 KB pictures). So the white window is not the software renderer's; why it stays white was
+not chased further.
 
 ## Means (what the code does here)
 
