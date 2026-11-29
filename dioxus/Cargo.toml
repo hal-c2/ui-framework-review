@@ -34,10 +34,15 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# desktop and native: opt 3, thin LTO, strip (`cargo build --profile native`).
+# The desktop (wry) build: opt 3, thin LTO, strip (strip comes from release).
 [profile.native]
 inherits = "release"
 opt-level = 3
 lto = "thin"
 codegen-units = 16
 panic = "unwind"
+
+# The Blitz build: the same settings in a directory of its own, so the desktop and Blitz binaries
+# (both mail-dioxus) can share one target directory.
+[profile.blitz]
+inherits = "native"

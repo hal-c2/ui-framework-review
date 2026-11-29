@@ -173,7 +173,15 @@ fn main() {
             .with_cfg(Config::new().with_window(window).with_menu(None).with_disable_context_menu(true))
             .launch(App);
     }
-    #[cfg(not(feature = "desktop"))]
+    #[cfg(feature = "native")]
+    {
+        use dioxus::native::{Config, LogicalSize, WindowAttributes};
+        let window = WindowAttributes::default().with_title("Mail").with_inner_size(LogicalSize::new(1280.0, 800.0));
+        // `new` picks the native renderer; 0.7.10's deprecation note on it forgets `native`.
+        #[allow(deprecated)]
+        dioxus::LaunchBuilder::new().with_cfg(Config::new().with_window_attributes(window)).launch(App);
+    }
+    #[cfg(not(any(feature = "desktop", feature = "native")))]
     dioxus::launch(App);
 }
 
@@ -301,20 +309,36 @@ fn Icon(svg: &'static str) -> Element {
 fn TopBar() -> Element {
     let st = use_context::<St>();
     let dark = (st.theme)() == Theme::Dark || ((st.theme)() == Theme::System && platform::system_dark());
+    let mut clears = use_signal(|| 0u32);
     rsx! {
         div { class: "top",
             label { class: "search",
                 Icon { svg: I_SEARCH }
-                input {
-                    r#type: "search",
-                    placeholder: t!("search-placeholder"),
-                    "aria-label": t!("search-placeholder"),
-                    value: (st.typed)(),
-                    oninput: move |e| {
-                        set!(st.typed, e.value());
-                        debounce(st);
-                    },
-                    onkeydown: move |e| search_key(st, e),
+                // Uncontrolled: in the desktop renderer a `value` patched back from state lands after
+                // keys typed meanwhile and eats them. Escape clears by remounting the field (a new key).
+                for round in std::iter::once(clears()) {
+                    input {
+                        key: "{round}",
+                        r#type: "search",
+                        placeholder: t!("search-placeholder"),
+                        "aria-label": t!("search-placeholder"),
+                        initial_value: st.typed.peek().clone(),
+                        onmounted: move |e: MountedEvent| async move {
+                            if round > 0 {
+                                let _ = e.set_focus(true).await;
+                            }
+                        },
+                        oninput: move |e| {
+                            set!(st.typed, e.value());
+                            debounce(st);
+                        },
+                        onkeydown: move |e| {
+                            if e.key() == Key::Escape {
+                                clears += 1;
+                            }
+                            search_key(st, e)
+                        },
+                    }
                 }
             }
             button {
@@ -1128,13 +1152,13 @@ fn Composer() -> Element {
             onsubmit: move |e| e.prevent_default(),
             div { class: if to_err.is_some() { "field f-to bad" } else { "field f-to" },
                 label { r#for: "c-to", {t!("compose-to")} }
-                input { id: "c-to", value: to(), "aria-invalid": if to_err.is_some() { "true" } else { "false" },
+                input { id: "c-to", initial_value: d.to.clone(), "aria-invalid": if to_err.is_some() { "true" } else { "false" },
                     "aria-describedby": "c-to-err", oninput: move |e| to.set(e.value()) }
             }
             div { id: "c-to-err", class: "err e-to", role: "alert", {to_err.clone().unwrap_or_default()} }
             div { class: if subject_err.is_some() { "field f-subject bad" } else { "field f-subject" },
                 label { r#for: "c-subject", {t!("compose-subject")} }
-                input { id: "c-subject", dir: "auto", value: subject(), "aria-invalid": if subject_err.is_some() { "true" } else { "false" },
+                input { id: "c-subject", dir: "auto", initial_value: d.subject.clone(), "aria-invalid": if subject_err.is_some() { "true" } else { "false" },
                     "aria-describedby": "c-subject-err", oninput: move |e| subject.set(e.value()) }
             }
             div { id: "c-subject-err", class: "err e-subject", role: "alert", {subject_err.clone().unwrap_or_default()} }
@@ -1144,13 +1168,13 @@ fn Composer() -> Element {
                 "aria-label": t!("compose-body"),
                 "aria-invalid": if body_err.is_some() { "true" } else { "false" },
                 "aria-describedby": "c-body-err",
-                value: body(),
+                initial_value: d.body.clone(),
                 oninput: move |e| body.set(e.value()),
             }
             div { id: "c-body-err", class: "err e-body", role: "alert", {body_err.clone().unwrap_or_default()} }
             div { class: if cc_err.is_some() { "field f-cc bad" } else { "field f-cc" },
                 label { r#for: "c-cc", {t!("compose-cc")} }
-                input { id: "c-cc", value: cc(), "aria-invalid": if cc_err.is_some() { "true" } else { "false" },
+                input { id: "c-cc", "aria-invalid": if cc_err.is_some() { "true" } else { "false" },
                     title: cc_err.clone().unwrap_or_default(), oninput: move |e| cc.set(e.value()) }
             }
             button { class: "btn b-discard", r#type: "button", onclick: move |_| end_compose(st), {t!("discard")} }
