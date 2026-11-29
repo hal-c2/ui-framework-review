@@ -1,0 +1,31 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/bridge.rs",
+    "src/fit.rs",
+    "cpp/glue.cpp",
+    "cpp/glue.h",
+    "mailstore/src/compose.rs",
+    "mailstore/src/lib.rs",
+    "mailstore/src/sanitize.rs",
+    "mailstore/src/text.rs",
+    "qml/AttachmentStrip.qml",
+    "qml/Composer.qml",
+    "qml/ConversationList.qml",
+    "qml/ConversationRow.qml",
+    "qml/EarlierMessage.qml",
+    "qml/Icon.qml",
+    "qml/IconButton.qml",
+    "qml/ImagePreview.qml",
+    "qml/Main.qml",
+    "qml/Marked.qml",
+    "qml/MessageHeader.qml",
+    "qml/MessageView.qml",
+    "qml/PlainText.qml",
+    "qml/SettingsDialog.qml",
+    "qml/SideBar.qml",
+    "qml/Theme.qml",
+    "qml/TopBar.qml"
+  ],
+  "note": "The Rust bridge, the C++ glue, the shared mailstore crate's source and the QML (the qt entry's, two lines changed). Not counted, as the qt entry does not count its CMakeLists.txt: build.rs, the Cargo files and locks, mailstore/tests, the translations (.ts) and the corpus icons."
+}

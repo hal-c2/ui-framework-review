@@ -1,0 +1,31 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/mail.rs",
+    "src/images.rs",
+    "src/text.rs",
+    "src/fit.rs",
+    "../cxx-qt/mailstore/src/compose.rs",
+    "../cxx-qt/mailstore/src/lib.rs",
+    "../cxx-qt/mailstore/src/sanitize.rs",
+    "../cxx-qt/mailstore/src/text.rs",
+    "qml/AttachmentStrip.qml",
+    "qml/Composer.qml",
+    "qml/ConversationList.qml",
+    "qml/ConversationRow.qml",
+    "qml/EarlierMessage.qml",
+    "qml/Icon.qml",
+    "qml/IconButton.qml",
+    "qml/ImagePreview.qml",
+    "qml/Main.qml",
+    "qml/Marked.qml",
+    "qml/MessageHeader.qml",
+    "qml/MessageView.qml",
+    "qml/PlainText.qml",
+    "qml/SettingsDialog.qml",
+    "qml/SideBar.qml",
+    "qml/Theme.qml",
+    "qml/TopBar.qml"
+  ],
+  "note": "The Rust model, the shared mailstore crate's source (it lives in cxx-qt/mailstore) and the QML (the qt entry's, with six small edits). Not counted: build.rs, the Cargo files and locks, qml/qmldir, the translations (.ts) and the corpus icons."
+}
