@@ -6,234 +6,186 @@ msgstr ""
 "Language: ja\n"
 "X-Generator: ljos i18n extract\n"
 
-#: ../Sidebar.qml:30
-msgid "Assigned to me"
-msgstr "自分の担当"
+#: ../Composer.qml:56
+msgid "Add a recipient"
+msgstr "宛先を入力してください"
 
-#: ../Conversation.qml:114 ../EditForm.qml:163
-msgid "Assignee"
-msgstr "担当者"
+#: ../Reader.qml:77 ../Sidebar.qml:43
+msgid "Archive"
+msgstr "アーカイブ"
 
-#: ../EditForm.qml:142
-msgid "At most 10 000 characters"
-msgstr "10,000 文字以内で入力してください"
+#: ../Composer.qml:108
+msgid "At most 200 characters"
+msgstr "200 文字以内で入力してください"
 
-#: ../EditForm.qml:81
-msgid "At most 120 characters"
-msgstr "120 文字以内で入力してください"
+#: ../Reader.qml:368
+msgid "Attachments"
+msgstr "添付ファイル"
 
-#: ../EditForm.qml:114
-msgid "At most 6 tags"
-msgstr "タグは 6 個までです"
+#: ../MessageList.qml:49
+msgid "Best match"
+msgstr "関連度順"
 
-#: ../EditForm.qml:173
-msgid "Cancel"
-msgstr "キャンセル"
+#: ../Composer.qml:87 ../Reader.qml:243
+msgid "Cc"
+msgstr "Cc"
 
-#: ../SettingsDialog.qml:138
+#: ../SettingsDialog.qml:157
 msgid "Close"
 msgstr "閉じる"
 
-#: ../Conversation.qml:34
-msgid "Close issue"
-msgstr "課題をクローズ"
-
-#: ../Conversation.qml:101 ../Sidebar.qml:52
-msgid "Closed"
-msgstr "クローズ"
-
-#: ../Detail.qml:25
-msgid "Conversation"
+#: ../MessageList.qml:71
+msgid "Conversations"
 msgstr "会話"
 
-#: ../Store.qml:46
-msgid "Created"
-msgstr "作成日"
-
-#: ../Insights.qml:26
-msgid "Created per week"
-msgstr "週ごとの作成数"
-
-#: ../SettingsDialog.qml:95 ../TopBar.qml:82
+#: ../SettingsDialog.qml:124 ../TopBar.qml:60
 msgid "Dark"
 msgstr "ダーク"
 
-#: ../EditForm.qml:129 ../EditForm.qml:130
-msgid "Description"
-msgstr "説明"
+#: ../Composer.qml:146
+msgid "Discard"
+msgstr "破棄"
 
-#: ../Detail.qml:29
-msgid "Edit"
-msgstr "編集"
+#: ../Sidebar.qml:45
+msgid "Drafts"
+msgstr "下書き"
 
-#: ../Store.qml:50
-msgid "High"
-msgstr "高"
+#: ../Reader.qml:125
+msgid "HTML"
+msgstr "HTML"
 
-#: ../Sidebar.qml:19 ../TopBar.qml:21
+#: ../Sidebar.qml:37
 msgid "Inbox"
 msgstr "受信トレイ"
 
-#: ../Detail.qml:33
-msgid "Insights"
-msgstr "分析"
-
-#: ../IssueList.qml:50
-msgid "Issues"
-msgstr "課題"
-
-#: ../Sidebar.qml:64 ../Sidebar.qml:79
-msgid "Labels"
-msgstr "ラベル"
-
-#: ../SettingsDialog.qml:36
+#: ../SettingsDialog.qml:59
 msgid "Language"
 msgstr "言語"
 
-#: ../SettingsDialog.qml:84 ../TopBar.qml:82
+#: ../SettingsDialog.qml:113 ../TopBar.qml:60
 msgid "Light"
 msgstr "ライト"
 
-#: ../Store.qml:50
-msgid "Low"
-msgstr "低"
+#: ../Reader.qml:282
+msgid "Load images"
+msgstr "画像を表示"
 
-#: ../SettingsDialog.qml:115
-msgid "Motion"
-msgstr "動き"
+#: ../TopBar.qml:19
+msgid "Mail"
+msgstr "メール"
 
-#: ../TopBar.qml:71
-msgid "New issue"
-msgstr "新しい課題"
+#: ../Reader.qml:103
+msgid "Mark unread"
+msgstr "未読にする"
 
-#: ../IssueList.qml:109
-msgid "No issues match"
-msgstr "一致する課題はありません"
+#: ../Composer.qml:121 ../Composer.qml:123
+msgid "Message"
+msgstr "本文"
 
-#: ../Conversation.qml:111 ../Store.qml:54
-msgid "Nobody"
-msgstr "未割り当て"
+#: ../MessageList.qml:49
+msgid "Newest first"
+msgstr "新しい順"
 
-#: ../Store.qml:50
-msgid "Normal"
-msgstr "中"
+#: ../MessageList.qml:147
+msgid "No conversations match"
+msgstr "一致する会話はありません"
 
-#: ../Conversation.qml:101
+#: ../Composer.qml:60
+msgid "Not an email address: {entry}"
+msgstr "メールアドレスではありません: {entry}"
+
+#: ../Store.qml:262
+msgid "On {date}, {name} wrote:"
+msgstr "{date}、{name} さんが書きました:"
+
+#: ../AttachmentCard.qml:92
 msgid "Open"
-msgstr "オープン"
+msgstr "開く"
 
-#: ../Insights.qml:121
-msgid "Open: {open} · Closed: {closed}"
-msgstr "オープン: {open} · クローズ: {closed}"
+#: ../Reader.qml:140
+msgid "Plain"
+msgstr "テキスト"
 
-#: ../EditForm.qml:153 ../Store.qml:46
-msgid "Priority"
-msgstr "優先度"
-
-#: ../SettingsDialog.qml:127
+#: ../SettingsDialog.qml:146
 msgid "Reduce motion"
 msgstr "動きを減らす"
 
-#: ../Conversation.qml:34
-msgid "Reopen"
-msgstr "再オープン"
+#: ../Reader.qml:270
+msgid "Remote images are blocked"
+msgstr "リモート画像はブロックされています"
 
-#: ../EditForm.qml:188
+#: ../Reader.qml:66
+msgid "Reply"
+msgstr "返信"
+
+#: ../AttachmentCard.qml:100
 msgid "Save"
 msgstr "保存"
 
-#: ../TopBar.qml:35 ../TopBar.qml:36
-msgid "Search issues"
-msgstr "課題を検索"
+#: ../Composer.qml:157
+msgid "Save draft"
+msgstr "下書きを保存"
 
-#: ../Detail.qml:40
-msgid "Select an issue"
-msgstr "課題を選択してください"
+#: ../TopBar.qml:34 ../TopBar.qml:35
+msgid "Search mail"
+msgstr "メールを検索"
 
-#: ../SettingsDialog.qml:27 ../Sidebar.qml:99
+#: ../Reader.qml:165
+msgid "Select a conversation"
+msgstr "会話を選択してください"
+
+#: ../Sidebar.qml:40
+msgid "Sent"
+msgstr "送信済み"
+
+#: ../SettingsDialog.qml:24 ../SettingsDialog.qml:48 ../Sidebar.qml:57
 msgid "Settings"
 msgstr "設定"
 
-#: ../TopBar.qml:56
-msgid "Sort"
-msgstr "並べ替え"
+#: ../Reader.qml:92
+msgid "Star"
+msgstr "スター"
 
-#: ../IssueRow.qml:93 ../Sidebar.qml:41
-msgid "Starred"
-msgstr "スター付き"
+#: ../Composer.qml:107
+msgid "Subject"
+msgstr "件名"
 
-#: ../SettingsDialog.qml:106
+#: ../SettingsDialog.qml:135
 msgid "System"
 msgstr "システム"
 
-#: ../EditForm.qml:89 ../EditForm.qml:102
-msgid "Tags"
-msgstr "タグ"
-
-#: ../EditForm.qml:113
-msgid "Tags are lowercase words"
-msgstr "タグは半角小文字の単語にしてください"
-
-#: ../SettingsDialog.qml:71
+#: ../SettingsDialog.qml:98
 msgid "Theme"
 msgstr "テーマ"
 
-#: ../EditForm.qml:44 ../EditForm.qml:69 ../Store.qml:46
-msgid "Title"
-msgstr "タイトル"
+#: ../Composer.qml:97 ../Reader.qml:228
+msgid "To"
+msgstr "宛先"
 
-#: ../EditForm.qml:80
-msgid "Title is required"
-msgstr "タイトルは必須です"
+#: ../MessageRow.qml:29
+msgid "Unread: {0}, {1}"
+msgstr "未読: {0}、{1}"
 
-#: ../Store.qml:123
-msgid "Untitled issue"
-msgstr "無題の課題"
+#: ../Reader.qml:92
+msgid "Unstar"
+msgstr "スターを外す"
 
-#: ../Store.qml:46
-msgid "Updated"
-msgstr "更新日"
+#: ../FolderRow.qml:57
+msgid "{0, plural, other {#}}"
+msgstr "{0, plural, other {#}}"
 
-#: ../Store.qml:50
-msgid "Urgent"
-msgstr "緊急"
+#: ../Composer.qml:134
+msgid "{0, plural, other {At most # characters}}"
+msgstr "{0, plural, other {# 文字以内で入力してください}}"
 
-#: ../Insights.qml:134
-msgid "Urgent: {urgent} · High: {high} · Normal: {normal} · Low: {low}"
-msgstr "緊急: {urgent} · 高: {high} · 中: {normal} · 低: {low}"
+#: ../Reader.qml:231 ../Reader.qml:246
+msgid "{label}: {names} + {n} more"
+msgstr "{label}: {names} 他 {n} 件"
 
-#: ../Store.qml:99
-msgid "just now"
-msgstr "たった今"
+#: ../MessageList.qml:32
+msgid "{n, plural, one {# conversation} other {# conversations}}"
+msgstr "{n, plural, other {# 件の会話}}"
 
-#: ../Store.qml:118
-msgid "{month}/{day}"
-msgstr "{month}/{day}"
-
-#: ../Store.qml:106
-msgid "{month}/{day}/{year}"
-msgstr "{year}/{month}/{day}"
-
-#: ../Store.qml:101
-msgid "{n, plural, one {# day ago} other {# days ago}}"
-msgstr "{n, plural, other {# 日前}}"
-
-#: ../Store.qml:100
-msgid "{n, plural, one {# hour ago} other {# hours ago}}"
-msgstr "{n, plural, other {# 時間前}}"
-
-#: ../IssueList.qml:28
-msgid "{n, plural, one {# issue} other {# issues}}"
-msgstr "{n, plural, other {# 件}}"
-
-#: ../Insights.qml:76
-msgid "{n, plural, one {{week}: # issue} other {{week}: # issues}}"
-msgstr "{n, plural, other {{week}: # 件}}"
-
-#: ../Store.qml:113
-msgid "{n, plural, other {#}}"
-msgstr "{n, plural, other {#}}"
-
-#: ../IssueRow.qml:26
+#: ../MessageRow.qml:33
 msgid "{position} of {total}"
 msgstr "{total} 件中 {position} 件目"
