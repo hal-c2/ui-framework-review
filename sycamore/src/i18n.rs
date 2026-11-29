@@ -1,62 +1,49 @@
-//! Fluent (the `fluent-bundle` crate, Mozilla's localisation system) with one .ftl file per language,
-//! shared through a Sycamore context (`rust-i18n` has no plural rules, so fluent is used here too)
+//! Fluent (`fluent-bundle`, Mozilla's localisation system), as round 2 used here: one `.ftl` file
+//! per language, the same files and keys as the Dioxus entry.
+
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
-use std::rc::Rc;
+use mail_core::Lang;
 use unic_langid::LanguageIdentifier;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Lang {
-    En,
-    Ja,
-}
-
-impl Lang {
-    pub fn tag(self) -> &'static str {
-        match self {
-            Lang::En => "en-US",
-            Lang::Ja => "ja-JP",
-        }
-    }
-    fn source(self) -> &'static str {
-        match self {
-            Lang::En => include_str!("../locales/en.ftl"),
-            Lang::Ja => include_str!("../locales/ja.ftl"),
-        }
-    }
-}
-
 pub struct Catalog {
-    pub lang: Lang,
     bundle: FluentBundle<FluentResource>,
 }
 
-impl PartialEq for Catalog {
-    fn eq(&self, other: &Self) -> bool {
-        self.lang == other.lang
-    }
+pub fn load(lang: Lang) -> Catalog {
+    let (tag, src) = match lang {
+        Lang::En => ("en-US", include_str!("../locales/en-US.ftl")),
+        Lang::Ja => ("ja-JP", include_str!("../locales/ja-JP.ftl")),
+    };
+    let id: LanguageIdentifier = tag.parse().expect("language tag");
+    let mut bundle = FluentBundle::new(vec![id]);
+    // Fluent would wrap every value in bidi isolates (U+2068/2069); SPEC's strings have none.
+    bundle.set_use_isolating(false);
+    bundle.add_resource(FluentResource::try_new(src.to_string()).expect("ftl parses")).expect("ftl adds");
+    Catalog { bundle }
 }
 
-pub type I18n = Rc<Catalog>;
-
-pub fn load(lang: Lang) -> I18n {
-    let id: LanguageIdentifier = lang.tag().parse().expect("language tag");
-    let mut bundle = FluentBundle::new(vec![id]);
-    bundle.set_use_isolating(false);
-    let res = FluentResource::try_new(lang.source().to_string()).expect("ftl parses");
-    bundle.add_resource(res).expect("ftl adds");
-    Rc::new(Catalog { lang, bundle })
+/// A Fluent argument: numbers choose plural forms, text is put in as written.
+pub enum Arg<'a> {
+    N(usize),
+    S(&'a str),
 }
 
 impl Catalog {
     pub fn t(&self, key: &str) -> String {
         self.format(key, None)
     }
-    pub fn n(&self, key: &str, n: i64, text: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("n", FluentValue::from(n));
-        args.set("text", FluentValue::from(text.to_string()));
-        self.format(key, Some(&args))
+
+    pub fn ta(&self, key: &str, args: &[(&str, Arg)]) -> String {
+        let mut a = FluentArgs::new();
+        for (k, v) in args {
+            match v {
+                Arg::N(n) => a.set(*k, FluentValue::from(*n as i64)),
+                Arg::S(s) => a.set(*k, FluentValue::from(s.to_string())),
+            }
+        }
+        self.format(key, Some(&a))
     }
+
     fn format(&self, key: &str, args: Option<&FluentArgs>) -> String {
         let Some(msg) = self.bundle.get_message(key).and_then(|m| m.value()) else {
             return key.to_string();
