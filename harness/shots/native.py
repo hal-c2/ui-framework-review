@@ -159,12 +159,15 @@ def save(name, shot, rect):
 def key(name):
     """A key as session.json names it (Ctrl+A, Down, Return, BackSpace), through wtype."""
     *mods, k = name.split("+")
+    # The modifier's own key is pressed too, as a hand would: Slint's winit backend reads
+    # modifiers from key events, so a modifier-state change alone types a plain "a" (slint/NOTES.md).
+    keysym = {"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L"}
     args = []
     for m in mods:
-        args += ["-M", m.lower()]
+        args += ["-M", m.lower(), "-P", keysym[m.lower()]]
     args += ["-k", k] if len(k) > 1 else [k]
     for m in reversed(mods):
-        args += ["-m", m.lower()]
+        args += ["-p", keysym[m.lower()], "-m", m.lower()]
     subprocess.run(["wtype", *args], env=tool_env, check=True)
 
 
