@@ -60,7 +60,7 @@ Item {
     // Where Load images asks: the web entries serve the store's remote
     // images beside the page (`store/remote/…`), natively they come from
     // serve-remote as the mail names them.
-    property string remoteBase: ""
+    readonly property string remoteBase: source.remoteBase
 
     readonly property list<Mail.Key> rows: store.ready && store.rev >= 0 ? Mail.search(store.box, Mail.folderOf(store.folder), store.query) : []
     readonly property int selectedIndex: store.indexOf(store.selectedId, store.rows)
@@ -182,7 +182,7 @@ Item {
         Mail.markRead(store.box, Mail.folderOf(store.folder), id, true)
         store.rev += 1
         const indices = Mail.thread(store.box, id)
-        const got = new Map<number, View.Shown>()
+        const got = View.shownByIndex()
         const done = (): void => {
             if (store.openId !== id || got.size < indices.length) {
                 return
@@ -314,7 +314,7 @@ Item {
     function openAttachment(c: View.Card): void {
         store.saveAttachment(c)
         if (store.saveDir !== "") {
-            App.openUrlExternally(`file://${store.saveDir}/${c.name}`)
+            App.openUrlExternally("file://" + `${store.saveDir}/${c.name}`)
         }
     }
 
@@ -333,7 +333,7 @@ Item {
             return
         }
         store.imagesLoading = wanted.length
-        const got = new Map<string, string>()
+        const got = View.textByKey()
         const finish = (): void => {
             store.imagesLoading -= 1
             if (store.imagesLoading > 0 || store.shown.file !== file) {

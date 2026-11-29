@@ -1,5 +1,3 @@
-.pragma library
-
 // A local file's text. A file written in Ljós's own dialect has no way to
 // read a file (NOTES.md, gap G2): `fetch` takes http(s) only, and the
 // XMLHttpRequest that reads file: URLs is Qt's, kept for compatibility,

@@ -9,8 +9,7 @@
 // instead of a copy of its body, so an 8 MB attachment is not copied to
 // learn its size.
 
-// The engine has it at run time; the checker's table leaves it out (G5).
-declare function atob(s: string): string
+import * as Base64 from "../source/base64.ts"
 
 export interface Part {
     // "text/plain", lower case.
@@ -178,7 +177,7 @@ export function isAttachment(p: Part): boolean {
     return p.disposition === "attachment"
 }
 
-// Bytes as a string of char codes 0–255, as atob gives them.
+// Bytes as a string of char codes 0–255, as base64 decodes to.
 function fromQP(s: string): string {
     const flat = s.replace(/=\r?\n/g, "")
     if (flat.indexOf("=") < 0) {
@@ -204,7 +203,7 @@ function fromQP(s: string): string {
 }
 
 function fromBase64(s: string): string {
-    return atob(s.replace(/[^A-Za-z0-9+/]/g, ""))
+    return Base64.decode(s)
 }
 
 // UTF-8 bytes to text; a bad sequence becomes U+FFFD, as a decoder that

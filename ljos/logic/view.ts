@@ -12,8 +12,7 @@
 
 import * as Mime from "./mime.ts"
 import * as Mail from "./mail.ts"
-
-declare function btoa(s: string): string
+import * as Base64 from "../source/base64.ts"
 
 export interface Card {
     readonly name: string
@@ -265,7 +264,7 @@ export function dataUrl(type: string, bytes: Uint8Array): string {
         }
     }
     parts.push(String.fromCharCode(...chunk))
-    return `data:${type};base64,${btoa(parts.join(""))}`
+    return `data:${type};base64,${Base64.encode(parts.join(""))}`
 }
 
 // --- Plain text ----------------------------------------------------------
@@ -537,4 +536,14 @@ export const sheet = { paper: "#ffffff", ink: "#1f2328", link: "#0b57d0" }
 export function highlight(text: string, query: string, background: string): string {
     const ranges = Mail.marks(text, query)
     return ranges.length > 0 ? marked(text, ranges, background) : ""
+}
+
+// Empty maps for Store.qml's functions: ljos-web's qmlc cannot parse type
+// arguments on `new` inside a QML function (gap G21), so they are made here.
+export function shownByIndex(): Map<number, Shown> {
+    return new Map<number, Shown>()
+}
+
+export function textByKey(): Map<string, string> {
+    return new Map<string, string>()
 }

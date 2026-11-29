@@ -13,6 +13,8 @@ Item {
     id: source
     // The store directory, a path.
     property string store: ""
+    // Where Load images fetches: natively the address the mail names.
+    readonly property string remoteBase: ""
     // One message read: its folder, its file ("Inbox/00042.eml"), its text
     // and its flags.
     signal message(folder: string, file: string, raw: string, flags: list<string>)
