@@ -1,7 +1,26 @@
-[
-  {"step": "list", "file": "qt-bridge/src/mail.rs", "lines": [102, 131]},
-  {"step": "search", "file": "qt-bridge/src/mail.rs", "lines": [181, 187]},
-  {"step": "html", "file": "qt-bridge/src/mail.rs", "lines": [246, 259]},
-  {"step": "attachments", "file": "qt-bridge/src/mail.rs", "lines": [207, 221]},
-  {"step": "validation", "file": "qt-bridge/src/mail.rs", "lines": [527, 533]}
-]
+{
+  "list": [
+    {"step": "ListView over the Mail model", "file": "qt-bridge/qml/ConversationList.qml", "lines": [33, 58]},
+    {"step": "QListModel for Mail: a row's roles built on demand", "file": "qt-bridge/src/mail.rs", "lines": [102, 131]}
+  ],
+  "search": [
+    {"step": "Every key press sets the query, no debounce", "file": "qt-bridge/qml/TopBar.qml", "lines": [10, 26]},
+    {"step": "Query to rows", "file": "qt-bridge/src/mail.rs", "lines": [181, 187]},
+    {"step": "The shared store's word index answers the query", "file": "cxx-qt/mailstore/src/lib.rs", "lines": [347, 362]}
+  ],
+  "html": [
+    {"step": "Sanitise (ammonia), cid: parts as data: URLs, fit to 516 px", "file": "qt-bridge/src/mail.rs", "lines": [246, 259]},
+    {"step": "The sanitiser: an explicit tag and attribute list, remote images blocked", "file": "cxx-qt/mailstore/src/sanitize.rs", "lines": [91, 112]},
+    {"step": "A fresh rich Text per HTML", "file": "qt-bridge/qml/MessageView.qml", "lines": [205, 222]}
+  ],
+  "attachments": [
+    {"step": "The open message's attachments as JSON values", "file": "qt-bridge/src/mail.rs", "lines": [207, 221]},
+    {"step": "The attachment chips", "file": "qt-bridge/qml/AttachmentStrip.qml", "lines": [100, 121]},
+    {"step": "Save an attachment to MAIL_SAVE_DIR", "file": "qt-bridge/src/mail.rs", "lines": [552, 565]}
+  ],
+  "validation": [
+    {"step": "The composer asks Mail.toError on every change", "file": "qt-bridge/qml/Composer.qml", "lines": [14, 21]},
+    {"step": "to_error: the shared validator's answer as JSON", "file": "qt-bridge/src/mail.rs", "lines": [527, 533]},
+    {"step": "Every entry of To must parse as an address", "file": "cxx-qt/mailstore/src/compose.rs", "lines": [53, 62]}
+  ]
+}

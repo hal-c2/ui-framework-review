@@ -1,16 +1,29 @@
-[
-  {"step": "list", "file": "cxx-qt/qml/ConversationList.qml", "lines": [33, 58]},
-  {"step": "list", "file": "cxx-qt/src/bridge.rs", "lines": [894, 930]},
-  {"step": "search", "file": "cxx-qt/qml/TopBar.qml", "lines": [10, 26]},
-  {"step": "search", "file": "cxx-qt/src/bridge.rs", "lines": [513, 545]},
-  {"step": "html", "file": "cxx-qt/src/bridge.rs", "lines": [662, 682]},
-  {"step": "html", "file": "cxx-qt/src/fit.rs", "lines": [31, 64]},
-  {"step": "html", "file": "cxx-qt/qml/MessageView.qml", "lines": [205, 222]},
-  {"step": "attachments", "file": "cxx-qt/src/bridge.rs", "lines": [620, 634]},
-  {"step": "attachments", "file": "cxx-qt/cpp/glue.cpp", "lines": [36, 43]},
-  {"step": "attachments", "file": "cxx-qt/src/bridge.rs", "lines": [414, 422]},
-  {"step": "attachments", "file": "cxx-qt/qml/AttachmentStrip.qml", "lines": [100, 121]},
-  {"step": "attachments", "file": "cxx-qt/src/bridge.rs", "lines": [859, 884]},
-  {"step": "validation", "file": "cxx-qt/qml/Composer.qml", "lines": [14, 21]},
-  {"step": "validation", "file": "cxx-qt/src/bridge.rs", "lines": [824, 831]}
-]
+{
+  "list": [
+    {"step": "ListView over the Mail singleton, which is itself the QAbstractListModel", "file": "cxx-qt/qml/ConversationList.qml", "lines": [33, 58]},
+    {"step": "data(): a row's roles built on demand, snippets made once per message", "file": "cxx-qt/src/bridge.rs", "lines": [894, 930]}
+  ],
+  "search": [
+    {"step": "Every key press sets the query, no debounce", "file": "cxx-qt/qml/TopBar.qml", "lines": [10, 26]},
+    {"step": "Query to rows, then a model reset", "file": "cxx-qt/src/bridge.rs", "lines": [513, 545]},
+    {"step": "The shared store's word index answers the query", "file": "cxx-qt/mailstore/src/lib.rs", "lines": [347, 362]}
+  ],
+  "html": [
+    {"step": "Sanitise (ammonia) and fit the newsletter to 516 px", "file": "cxx-qt/src/bridge.rs", "lines": [662, 682]},
+    {"step": "The sanitiser: an explicit tag and attribute list, remote images blocked", "file": "cxx-qt/mailstore/src/sanitize.rs", "lines": [91, 112]},
+    {"step": "Fit to width: declared px sizes scaled to the body", "file": "cxx-qt/src/fit.rs", "lines": [31, 64]},
+    {"step": "A fresh rich Text per HTML", "file": "cxx-qt/qml/MessageView.qml", "lines": [205, 222]}
+  ],
+  "attachments": [
+    {"step": "The open message's attachments as QVariant maps", "file": "cxx-qt/src/bridge.rs", "lines": [620, 634]},
+    {"step": "The C++ image provider asks Rust for a part's bytes", "file": "cxx-qt/cpp/glue.cpp", "lines": [36, 43]},
+    {"step": "Part bytes by attachment index or Content-ID", "file": "cxx-qt/src/bridge.rs", "lines": [414, 422]},
+    {"step": "The attachment chips", "file": "cxx-qt/qml/AttachmentStrip.qml", "lines": [100, 121]},
+    {"step": "Save an attachment to MAIL_SAVE_DIR", "file": "cxx-qt/src/bridge.rs", "lines": [859, 884]}
+  ],
+  "validation": [
+    {"step": "The composer asks Mail.toError on every change", "file": "cxx-qt/qml/Composer.qml", "lines": [14, 21]},
+    {"step": "to_error: the shared validator's answer as a QVariant", "file": "cxx-qt/src/bridge.rs", "lines": [824, 831]},
+    {"step": "Every entry of To must parse as an address", "file": "cxx-qt/mailstore/src/compose.rs", "lines": [53, 62]}
+  ]
+}
