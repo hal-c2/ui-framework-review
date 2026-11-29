@@ -18,7 +18,7 @@ Rectangle {
     readonly property bool current: ListView.isCurrentItem
     // The subject and the sender with the search's words marked, as rich
     // text, or "" when nothing is marked (plain text then, which elides:
-    // rich text does not, gap G13).
+    // rich text does not, gap G13, so only it is clipped: a clip cuts accents).
     readonly property string subjectMarked: row.store.searching ? View.highlight(row.data.subject, row.store.query, row.store.highlight) : ""
     readonly property string senderMarked: row.store.searching ? View.highlight(row.data.sender, row.store.query, row.store.highlight) : ""
 
@@ -76,6 +76,7 @@ Rectangle {
         font.weight: row.data.unread ? Font.Bold : Font.Normal
         elide: Text.ElideRight
         maximumLineCount: 1
+        clip: row.senderMarked !== ""
     }
 
     Text {
@@ -99,6 +100,7 @@ Rectangle {
         font.size: 14
         elide: Text.ElideRight
         maximumLineCount: 1
+        clip: row.subjectMarked !== ""
     }
 
     Glyph {

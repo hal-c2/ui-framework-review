@@ -1,7 +1,7 @@
 {
- "tokens": 25880,
- "chars": 120859,
- "gzip": 28250,
+ "tokens": 25892,
+ "chars": 120936,
+ "gzip": 28257,
  "files": 29,
  "per_file": [
   {
@@ -51,8 +51,8 @@
   },
   {
    "file": "MessageRow.qml",
-   "tokens": 647,
-   "chars": 3519
+   "tokens": 659,
+   "chars": 3596
   },
   {
    "file": "PlainBody.qml",

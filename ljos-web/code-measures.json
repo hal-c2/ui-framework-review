@@ -1,7 +1,7 @@
 {
- "tokens": 26273,
- "chars": 121708,
- "gzip": 28454,
+ "tokens": 26285,
+ "chars": 121785,
+ "gzip": 28461,
  "files": 28,
  "per_file": [
   {
@@ -51,8 +51,8 @@
   },
   {
    "file": "../ljos/MessageRow.qml",
-   "tokens": 647,
-   "chars": 3519
+   "tokens": 659,
+   "chars": 3596
   },
   {
    "file": "../ljos/PlainBody.qml",

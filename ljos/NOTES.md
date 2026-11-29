@@ -171,7 +171,7 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 880 tokens, 120 859 chars, 28 250 gzip bytes, 29 files.
+`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 892 tokens, 120 936 chars, 28 257 gzip bytes, 29 files.
 
 ## Gaps
 
