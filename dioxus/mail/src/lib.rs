@@ -1,0 +1,1095 @@
+//! The mail store as SPEC §1, §3, §4 and §5 define it, with no UI framework
+//! in it. The Rust entries (Dioxus web, desktop and native, Leptos, Yew,
+//! Sycamore) share this file, so their search, threading and sanitising
+//! agree by construction and only the UI differs.
+
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use html5ever::tendril::StrTendril;
+use html5ever::tokenizer::states::RawKind;
+use html5ever::tokenizer::{
+    BufferQueue, CharacterTokens, EndTag, StartTag, TagToken, Token, TokenSink, TokenSinkResult,
+    Tokenizer, TokenizerOpts,
+};
+use mail_parser::{MessageParser, MessagePart, PartKind};
+
+pub const FOLDERS: [&str; 4] = ["Inbox", "Sent", "Archive", "Drafts"];
+pub const INBOX: u8 = 0;
+pub const ARCHIVE: u8 = 2;
+pub const DRAFTS: u8 = 3;
+pub const ME_NAME: &str = "Ada Okafor";
+pub const ME_ADDR: &str = "ada@example.com";
+/// The corpus's NOW, 2026-11-27T12:00:00Z; never the clock.
+pub const NOW: i64 = days_from_civil(2026, 11, 27) * 86_400 + 12 * 3_600;
+pub const REMOTE_PREFIX: &str = "http://localhost:8737/remote/";
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Lang {
+    #[default]
+    En,
+    Ja,
+}
+
+// ---------------------------------------------------------------- words
+
+/// Maximal runs of Unicode letters and digits, with their char offsets.
+pub fn spans(text: &str) -> Vec<(usize, usize, String)> {
+    let mut out = Vec::new();
+    let mut start = None;
+    let mut word = String::new();
+    let mut i = 0;
+    for c in text.chars() {
+        if c.is_alphanumeric() {
+            start.get_or_insert(i);
+            word.push(c);
+        } else if let Some(s) = start.take() {
+            out.push((s, i, std::mem::take(&mut word).to_lowercase()));
+        }
+        i += 1;
+    }
+    if let Some(s) = start {
+        out.push((s, i, word.to_lowercase()));
+    }
+    out
+}
+
+pub fn words(text: &str) -> Vec<String> {
+    spans(text).into_iter().map(|s| s.2).collect()
+}
+
+fn is_cjk(q: &str) -> bool {
+    !q.is_empty()
+        && q.chars().all(|c| {
+            matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFF66..=0xFF9F)
+        })
+}
+
+fn matches(q: &str, w: &str, last: bool) -> bool {
+    if is_cjk(q) {
+        w.contains(q)
+    } else if last {
+        w.starts_with(q)
+    } else {
+        w == q
+    }
+}
+
+/// `[start, end)` char ranges of `text` to highlight: the whole word, or the
+/// typed prefix of the last query word (corpus/search.py `marks`).
+pub fn marks(text: &str, q: &[String]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    for (start, end, w) in spans(text) {
+        for (i, qw) in q.iter().enumerate() {
+            let last = i + 1 == q.len();
+            if matches(qw, &w, last) {
+                if is_cjk(qw) {
+                    let k = w[..w.find(qw.as_str()).unwrap_or(0)].chars().count();
+                    out.push((start + k, start + k + qw.chars().count()));
+                } else if last {
+                    out.push((start, start + qw.chars().count()));
+                } else {
+                    out.push((start, end));
+                }
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Splits `text` into (piece, highlighted) runs by char ranges.
+pub fn runs(text: &str, marks: &[(usize, usize)]) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = Vec::new();
+    for (i, c) in text.chars().enumerate() {
+        let hit = marks.iter().any(|&(s, e)| i >= s && i < e);
+        match out.last_mut() {
+            Some((s, h)) if *h == hit => s.push(c),
+            _ => out.push((c.to_string(), hit)),
+        }
+    }
+    out
+}
+
+/// Strips `Re:` / `Fwd:` / `AW:` / `SV:` / `VS:` prefixes, repeated
+/// (corpus/search.py `PREFIX`).
+pub fn clean_subject(s: &str) -> &str {
+    let mut rest = s;
+    let mut matched = false;
+    loop {
+        let t = rest.trim_start();
+        let next = ["fwd", "re", "fw", "aw", "sv", "vs"].iter().find_map(|p| {
+            let head = t.get(..p.len())?;
+            if !head.eq_ignore_ascii_case(p) {
+                return None;
+            }
+            t[p.len()..].trim_start().strip_prefix(':').map(str::trim_start)
+        });
+        match next {
+            Some(r) => {
+                rest = r;
+                matched = true;
+            }
+            None => return if matched { rest } else { s },
+        }
+    }
+}
+
+// ---------------------------------------------------------------- MIME
+
+fn ctype(p: &MessagePart) -> (String, String) {
+    match p.content_type() {
+        Some(ct) => (
+            ct.ctype().to_ascii_lowercase(),
+            ct.subtype().unwrap_or("").to_ascii_lowercase(),
+        ),
+        None => ("text".into(), "plain".into()),
+    }
+}
+
+fn is_attachment(p: &MessagePart) -> bool {
+    p.content_disposition()
+        .is_some_and(|d| d.ctype().eq_ignore_ascii_case("attachment"))
+}
+
+fn is_container(p: &MessagePart) -> bool {
+    matches!(p.kind(), PartKind::Multipart | PartKind::Message(_))
+}
+
+/// The body text (SPEC §4): the first non-attachment text/plain part, else
+/// the text of the first HTML part. Also returns that HTML part, if any.
+fn bodies(m: &mail_parser::Message) -> (Option<String>, Option<String>) {
+    let (mut plain, mut html) = (None, None);
+    for p in m.parts() {
+        if is_container(&p) || is_attachment(&p) {
+            continue;
+        }
+        match ctype(&p) {
+            (t, s) if t == "text" && s == "plain" && plain.is_none() => {
+                plain = p.text().map(|t| t.replace("\r\n", "\n"))
+            }
+            (t, s) if t == "text" && s == "html" && html.is_none() => {
+                html = p.text().map(Cow::into_owned)
+            }
+            _ => {}
+        }
+    }
+    (plain, html)
+}
+
+fn body_text(plain: &Option<String>, html: &Option<String>) -> String {
+    match (plain, html) {
+        (Some(p), _) => p.clone(),
+        (None, Some(h)) => html_text(h),
+        _ => String::new(),
+    }
+}
+
+struct TextSink {
+    out: std::cell::RefCell<String>,
+    skip: std::cell::Cell<u32>,
+}
+
+const SKIP: [&str; 6] = ["head", "style", "script", "template", "noscript", "title"];
+const BLOCK: [&str; 16] = [
+    "p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "hr",
+    "td", "th",
+];
+
+impl TokenSink for TextSink {
+    type Handle = ();
+    fn process_token(&self, token: Token, _line: u64) -> TokenSinkResult<()> {
+        match token {
+            TagToken(tag) => {
+                let name: &str = &tag.name;
+                let brk = if BLOCK.contains(&name) { "\n" } else { " " };
+                let skip = SKIP.contains(&name);
+                match tag.kind {
+                    StartTag => {
+                        if skip {
+                            self.skip.set(self.skip.get() + 1);
+                        }
+                        self.out.borrow_mut().push_str(brk);
+                        if tag.self_closing {
+                            if skip && self.skip.get() > 0 {
+                                self.skip.set(self.skip.get() - 1);
+                            }
+                            self.out.borrow_mut().push_str(brk);
+                        } else if name == "script" {
+                            return TokenSinkResult::RawData(RawKind::ScriptData);
+                        } else if name == "style" {
+                            return TokenSinkResult::RawData(RawKind::Rawtext);
+                        }
+                    }
+                    EndTag => {
+                        if skip && self.skip.get() > 0 {
+                            self.skip.set(self.skip.get() - 1);
+                        }
+                        self.out.borrow_mut().push_str(brk);
+                    }
+                }
+            }
+            CharacterTokens(t) if self.skip.get() == 0 => self.out.borrow_mut().push_str(&t),
+            _ => {}
+        }
+        TokenSinkResult::Continue
+    }
+}
+
+fn py_lines(s: &str) -> impl Iterator<Item = &str> {
+    s.split(|c| {
+        matches!(
+            c,
+            '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}'
+        )
+    })
+}
+
+/// HTML as text the way corpus/search.py `html_text` reads it.
+pub fn html_text(html: &str) -> String {
+    let sink = TextSink { out: Default::default(), skip: Default::default() };
+    let input = BufferQueue::default();
+    input.push_back(StrTendril::from(html));
+    let tok = Tokenizer::new(sink, TokenizerOpts::default());
+    let _ = tok.feed(&input);
+    tok.end();
+    let out = tok.sink.out.borrow();
+    py_lines(&out)
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub fn snippet(text: &str) -> String {
+    let keep: Vec<&str> = py_lines(text)
+        .filter(|l| {
+            let t = l.trim();
+            !l.trim_start().starts_with('>') && !(t.starts_with("On ") && t.ends_with(" wrote:"))
+        })
+        .collect();
+    keep.join(" ").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(140).collect()
+}
+
+// ---------------------------------------------------------------- store
+
+#[derive(Clone, Debug)]
+pub struct Person {
+    pub name: String,
+    pub addr: String,
+}
+
+impl Person {
+    pub fn display(&self) -> &str {
+        if self.name.is_empty() { &self.addr } else { &self.name }
+    }
+}
+
+/// One message, as the list and the index need it; the body is decoded
+/// again from `raw` when the message is opened.
+#[derive(Clone, Debug)]
+pub struct Msg {
+    pub folder: u8,
+    pub file: String,
+    pub raw: Arc<[u8]>,
+    pub mid: String,
+    pub refs: Vec<String>,
+    pub root: String,
+    pub subject: String,
+    pub from: Person,
+    pub date: i64,
+    pub snippet: String,
+    pub attachments: bool,
+    pub seen: bool,
+    pub flagged: bool,
+}
+
+pub struct Thread {
+    pub root: String,
+    pub msgs: Vec<u32>,
+}
+
+/// A row of the list: one conversation in the open folder (SPEC §3).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Row {
+    pub thread: u32,
+    pub newest: u32,
+    pub count: u32,
+    pub unread: bool,
+    pub starred: bool,
+    pub attachment: bool,
+    pub score: u32,
+}
+
+#[derive(Default)]
+pub struct Store {
+    pub msgs: Vec<Msg>,
+    pub threads: Vec<Thread>,
+    by_root: HashMap<String, u32>,
+    /// word → (message, field mask: subject 4, sender 2, body 1). The mask
+    /// bits are the field weights, so a word's best field is its top bit.
+    index: BTreeMap<String, Vec<(u32, u8)>>,
+}
+
+fn raw_header(m: &mail_parser::Message, name: &str) -> String {
+    m.headers()
+        .get(name)
+        .map(|h| String::from_utf8_lossy(h.raw_value()).replace(['\r', '\n'], ""))
+        .unwrap_or_default()
+        .trim()
+        .to_string()
+}
+
+fn person(m: Option<mail_parser::Mailbox>) -> Person {
+    Person {
+        name: m.and_then(|m| m.name()).unwrap_or("").to_string(),
+        addr: m.and_then(|m| m.address()).unwrap_or("").to_string(),
+    }
+}
+
+pub type Flags = HashMap<String, Vec<String>>;
+
+/// `flags.json` without serde: `{"Inbox/00042.eml": ["seen", "flagged"], …}`.
+pub fn parse_flags(json: &str) -> Flags {
+    let mut out = Flags::new();
+    let mut strings = Vec::new();
+    let mut chars = json.chars();
+    let mut key: Option<String> = None;
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => {
+                let mut s = String::new();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => s.extend(chars.next()),
+                        c => s.push(c),
+                    }
+                }
+                strings.push(s);
+            }
+            ':' => key = strings.pop(),
+            ']' => {
+                if let Some(k) = key.take() {
+                    out.insert(k, std::mem::take(&mut strings));
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+impl Store {
+    pub fn add(&mut self, folder: u8, file: String, raw: Vec<u8>, flags: &[String]) -> Option<u32> {
+        let parser = MessageParser::new();
+        let m = parser.parse(&raw[..])?;
+        let mid = raw_header(&m, "Message-ID");
+        let refs: Vec<String> =
+            raw_header(&m, "References").split_whitespace().map(String::from).collect();
+        let irt = raw_header(&m, "In-Reply-To");
+        let root = refs
+            .first()
+            .cloned()
+            .unwrap_or_else(|| if irt.is_empty() { mid.clone() } else { irt.clone() });
+        let subject = m.subject().unwrap_or("").to_string();
+        let from = person(m.from().and_then(|l| l.first()));
+        let date = m.date().map(|d| d.to_timestamp()).unwrap_or(0);
+        let (plain, html) = bodies(&m);
+        let text = body_text(&plain, &html);
+        let attachments = m.parts().any(|p| !is_container(&p) && is_attachment(&p));
+        let id = self.msgs.len() as u32;
+        let mut fields: HashMap<String, u8> = HashMap::new();
+        for w in words(&subject) {
+            *fields.entry(w).or_default() |= 4;
+        }
+        for w in words(&format!("{} {}", from.name, from.addr)) {
+            *fields.entry(w).or_default() |= 2;
+        }
+        for w in words(&text) {
+            *fields.entry(w).or_default() |= 1;
+        }
+        for (w, mask) in fields {
+            self.index.entry(w).or_default().push((id, mask));
+        }
+        let t = *self.by_root.entry(root.clone()).or_insert_with(|| {
+            self.threads.push(Thread { root: root.clone(), msgs: Vec::new() });
+            self.threads.len() as u32 - 1
+        });
+        self.threads[t as usize].msgs.push(id);
+        self.msgs.push(Msg {
+            folder,
+            file,
+            raw: raw.into(),
+            mid,
+            refs,
+            root,
+            subject,
+            from,
+            date,
+            snippet: snippet(&text),
+            attachments,
+            seen: flags.iter().any(|f| f == "seen"),
+            flagged: flags.iter().any(|f| f == "flagged"),
+        });
+        Some(id)
+    }
+
+    /// A folder written as one mboxrd file (the web entries).
+    pub fn add_mbox(&mut self, folder: u8, mbox: &[u8], flags: &Flags) {
+        let name = FOLDERS[folder as usize];
+        for (i, m) in mail_parser::mailbox::mbox::MessageIterator::new(mbox).enumerate() {
+            let Ok(m) = m else { continue };
+            let file = format!("{name}/{:05}.eml", i + 1);
+            let f = flags.get(&file).cloned().unwrap_or_default();
+            self.add(folder, file, m.unwrap_contents(), &f);
+        }
+    }
+
+    /// The store directory of `.eml` files (the native entries).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn load_dir(dir: &std::path::Path) -> std::io::Result<Store> {
+        let flags = parse_flags(&std::fs::read_to_string(dir.join("flags.json")).unwrap_or_default());
+        let mut store = Store::default();
+        for (f, name) in FOLDERS.iter().enumerate() {
+            let mut files: Vec<_> = match std::fs::read_dir(dir.join(name)) {
+                Ok(rd) => rd
+                    .filter_map(|e| e.ok())
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .filter(|n| n.ends_with(".eml"))
+                    .collect(),
+                Err(_) => continue,
+            };
+            files.sort();
+            for file in files {
+                let raw = std::fs::read(dir.join(name).join(&file))?;
+                let key = format!("{name}/{file}");
+                let fl = flags.get(&key).cloned().unwrap_or_default();
+                store.add(f as u8, key, raw, &fl);
+            }
+        }
+        Ok(store)
+    }
+
+    /// The folder's conversations, newest first, ties by conversation id.
+    pub fn rows(&self, folder: u8) -> Vec<Row> {
+        let mut rows: Vec<Row> = Vec::new();
+        for (t, th) in self.threads.iter().enumerate() {
+            let mut newest: Option<u32> = None;
+            let (mut unread, mut starred, mut attachment) = (false, false, false);
+            for &id in &th.msgs {
+                let m = &self.msgs[id as usize];
+                attachment |= m.attachments;
+                if m.folder != folder {
+                    continue;
+                }
+                unread |= !m.seen;
+                starred |= m.flagged;
+                newest = Some(match newest {
+                    Some(n) if (self.msgs[n as usize].date, &self.msgs[n as usize].mid) >= (m.date, &m.mid) => n,
+                    _ => id,
+                });
+            }
+            if let Some(newest) = newest {
+                rows.push(Row {
+                    thread: t as u32,
+                    newest,
+                    count: th.msgs.len() as u32,
+                    unread,
+                    starred,
+                    attachment,
+                    score: 0,
+                });
+            }
+        }
+        rows.sort_by(|a, b| {
+            let (ma, mb) = (&self.msgs[a.newest as usize], &self.msgs[b.newest as usize]);
+            mb.date.cmp(&ma.date).then_with(|| {
+                self.threads[a.thread as usize].root.cmp(&self.threads[b.thread as usize].root)
+            })
+        });
+        rows
+    }
+
+    /// The message → score map for a query, AND over its words.
+    fn scores(&self, q: &[String]) -> HashMap<u32, u32> {
+        let mut acc: Option<HashMap<u32, u32>> = None;
+        for (i, qw) in q.iter().enumerate() {
+            let last = i + 1 == q.len();
+            let mut best: HashMap<u32, u8> = HashMap::new();
+            let mut take = |posts: &Vec<(u32, u8)>| {
+                for &(m, mask) in posts {
+                    *best.entry(m).or_default() |= mask;
+                }
+            };
+            if is_cjk(qw) {
+                self.index.iter().filter(|(w, _)| w.contains(qw.as_str())).for_each(|(_, p)| take(p));
+            } else if last {
+                self.index
+                    .range::<str, _>((std::ops::Bound::Included(qw.as_str()), std::ops::Bound::Unbounded))
+                    .take_while(|(w, _)| w.starts_with(qw.as_str()))
+                    .for_each(|(_, p)| take(p));
+            } else if let Some(p) = self.index.get(qw) {
+                take(p);
+            }
+            let weight = |mask: u8| if mask & 4 != 0 { 4 } else if mask & 2 != 0 { 2 } else { 1 };
+            acc = Some(match acc {
+                None => best.into_iter().map(|(m, k)| (m, weight(k))).collect(),
+                Some(prev) => prev
+                    .into_iter()
+                    .filter_map(|(m, s)| best.get(&m).map(|&k| (m, s + weight(k))))
+                    .collect(),
+            });
+        }
+        acc.unwrap_or_default()
+    }
+
+    /// The folder's conversations matching `query`, ranked (SPEC §3); the
+    /// whole folder, newest first, for a query with no words.
+    pub fn search(&self, folder: u8, query: &str) -> Vec<Row> {
+        let rows = self.rows(folder);
+        let q = words(query);
+        if q.is_empty() {
+            return rows;
+        }
+        let scores = self.scores(&q);
+        let mut hits: Vec<Row> = rows
+            .into_iter()
+            .filter_map(|mut r| {
+                let best = self.threads[r.thread as usize]
+                    .msgs
+                    .iter()
+                    .filter(|&&id| self.msgs[id as usize].folder == folder)
+                    .filter_map(|id| scores.get(id))
+                    .max()?;
+                r.score = *best;
+                Some(r)
+            })
+            .collect();
+        hits.sort_by(|a, b| b.score.cmp(&a.score));
+        hits
+    }
+
+    pub fn unread(&self, folder: u8) -> usize {
+        self.msgs.iter().filter(|m| m.folder == folder && !m.seen).count()
+    }
+
+    pub fn total(&self, folder: u8) -> usize {
+        self.msgs.iter().filter(|m| m.folder == folder).count()
+    }
+
+    /// The whole conversation, every folder, oldest first.
+    pub fn thread_msgs(&self, thread: u32) -> Vec<u32> {
+        let mut ids = self.threads[thread as usize].msgs.clone();
+        ids.sort_by(|&a, &b| {
+            let (ma, mb) = (&self.msgs[a as usize], &self.msgs[b as usize]);
+            (ma.date, &ma.mid).cmp(&(mb.date, &mb.mid))
+        });
+        ids
+    }
+
+    pub fn thread_of(&self, msg: u32) -> u32 {
+        self.by_root[&self.msgs[msg as usize].root]
+    }
+
+    pub fn mark_read(&mut self, thread: u32, seen: bool) {
+        for &id in &self.threads[thread as usize].msgs {
+            self.msgs[id as usize].seen = seen;
+        }
+    }
+
+    /// Stars the conversation's messages in `folder`, or unstars the whole
+    /// conversation when any of them is starred.
+    pub fn toggle_star(&mut self, thread: u32, folder: u8) {
+        let ids = self.threads[thread as usize].msgs.clone();
+        let on = !ids.iter().any(|&i| self.msgs[i as usize].folder == folder && self.msgs[i as usize].flagged);
+        for i in ids {
+            let m = &mut self.msgs[i as usize];
+            m.flagged = on && m.folder == folder;
+        }
+    }
+
+    /// Moves the conversation's messages in `folder` to Archive.
+    pub fn archive(&mut self, thread: u32, folder: u8) {
+        for &id in &self.threads[thread as usize].msgs {
+            let m = &mut self.msgs[id as usize];
+            if m.folder == folder {
+                m.folder = ARCHIVE;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- opening
+
+pub struct Part {
+    pub name: String,
+    pub mime: String,
+    pub bytes: Arc<[u8]>,
+}
+
+impl Part {
+    pub fn is_image(&self) -> bool {
+        self.mime.starts_with("image/")
+    }
+    pub fn icon(&self) -> &'static str {
+        let ext = self.name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+        match (self.mime.as_str(), ext.as_str()) {
+            (m, _) if m.starts_with("image/") => "file-image",
+            (_, "pdf") => "file-pdf",
+            (_, "ics") => "file-calendar",
+            (_, "csv") => "file-table",
+            (_, "txt") => "file-text",
+            (_, "zip") => "file-zip",
+            _ => "file",
+        }
+    }
+}
+
+/// A message decoded for the view.
+pub struct Opened {
+    pub subject: String,
+    pub from: Person,
+    pub to: Vec<Person>,
+    pub cc: Vec<Person>,
+    pub date: i64,
+    pub text: String,
+    pub html: Option<String>,
+    pub attachments: Vec<Part>,
+    /// Content-ID → (type, bytes) for `cid:` images.
+    pub inline: HashMap<String, (String, Arc<[u8]>)>,
+}
+
+fn people(l: Option<mail_parser::AddressList>) -> Vec<Person> {
+    l.map(|l| l.mailboxes().map(|m| person(Some(m))).collect()).unwrap_or_default()
+}
+
+pub fn open(raw: &[u8]) -> Option<Opened> {
+    let m = MessageParser::new().parse(raw)?;
+    let (plain, html) = bodies(&m);
+    let mut attachments = Vec::new();
+    let mut inline = HashMap::new();
+    for p in m.parts() {
+        if is_container(&p) {
+            continue;
+        }
+        let (t, s) = ctype(&p);
+        let mime = format!("{t}/{s}");
+        if is_attachment(&p) {
+            attachments.push(Part {
+                name: p.attachment_name().unwrap_or("attachment").to_string(),
+                mime,
+                bytes: p.decoded().into_owned().into(),
+            });
+        } else if let Some(cid) = p.content_id() {
+            inline.insert(cid.to_string(), (mime, p.decoded().into_owned().into()));
+        }
+    }
+    Some(Opened {
+        subject: m.subject().unwrap_or("").to_string(),
+        from: person(m.from().and_then(|l| l.first())),
+        to: people(m.to()),
+        cc: people(m.cc()),
+        date: m.date().map(|d| d.to_timestamp()).unwrap_or(0),
+        text: body_text(&plain, &html),
+        html,
+        attachments,
+        inline,
+    })
+}
+
+const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+pub fn base64(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for k in 0..4 {
+            if k <= c.len() {
+                out.push(B64[(n >> (18 - 6 * k) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+pub fn data_url(mime: &str, bytes: &[u8]) -> String {
+    format!("data:{mime};base64,{}", base64(bytes))
+}
+
+/// An empty box that takes the `<img>`'s declared width and height.
+const BLOCKED: &str = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' preserveAspectRatio='none'%3E%3Crect x='0.5' y='0.5' width='7' height='7' fill='%23f1f1f4' stroke='%23b4b4bc' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E";
+
+pub struct Sanitised {
+    pub html: String,
+    /// Remote images left out (blocked) in this rendering.
+    pub blocked: usize,
+    /// Remote images in the message at all.
+    pub remote: usize,
+}
+
+/// Where a remote image is fetched from once loaded: the web entries go
+/// through `store/remote/` like a mail service's image proxy (SPEC §1).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Remote {
+    Direct,
+    StoreProxy,
+}
+
+/// ammonia, configured for mail: layout tables, inline styles and `<style>`
+/// blocks kept, scripts, handlers, forms, frames and `javascript:` dropped;
+/// `cid:` images inlined as data URLs; remote images blank until loaded.
+pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
+    let html = o.html.as_deref().unwrap_or("");
+    let inline: HashMap<String, String> =
+        o.inline.iter().map(|(k, (t, b))| (k.clone(), data_url(t, b))).collect();
+    let blocked = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(AtomicUsize::new(0));
+    let (b2, s2) = (blocked.clone(), seen.clone());
+    let mut builder = ammonia::Builder::default();
+    builder
+        .add_tags(["style", "center", "font"])
+        .rm_clean_content_tags(["style"])
+        .add_clean_content_tags(["title", "iframe", "noscript", "template", "object"])
+        .add_generic_attributes([
+            "style", "class", "dir", "align", "valign", "width", "height", "bgcolor", "role",
+        ])
+        .add_tag_attributes("table", ["cellpadding", "cellspacing", "border"])
+        .add_tag_attributes("font", ["color", "face", "size"])
+        .add_url_schemes(["cid"])
+        .link_rel(Some("noopener noreferrer"))
+        .set_tag_attribute_value("a", "target", "_blank")
+        .attribute_filter(move |el, attr, value| {
+            if el != "img" || attr != "src" {
+                return Some(value.into());
+            }
+            if let Some(cid) = value.strip_prefix("cid:") {
+                return inline.get(cid).map(|u| u.clone().into());
+            }
+            if value.starts_with("http://") || value.starts_with("https://") {
+                s2.fetch_add(1, Ordering::Relaxed);
+                if !load {
+                    b2.fetch_add(1, Ordering::Relaxed);
+                    return Some(BLOCKED.into());
+                }
+                if remote == Remote::StoreProxy {
+                    if let Some(name) = value.strip_prefix(REMOTE_PREFIX) {
+                        return Some(format!("store/remote/{name}").into());
+                    }
+                }
+                return Some(value.into());
+            }
+            Some(value.into())
+        });
+    let clean = builder.clean(html).to_string();
+    Sanitised {
+        html: clean,
+        blocked: blocked.load(Ordering::Relaxed),
+        remote: seen.load(Ordering::Relaxed),
+    }
+}
+
+/// The page shown in the sandboxed frame: the sanitised HTML on a white
+/// sheet, with a policy that loads nothing but images (and only inline ones
+/// until "Load images").
+pub fn srcdoc(s: &Sanitised, loaded: bool) -> String {
+    let img = if loaded { "data: http: https: *" } else { "data:" };
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\">\
+<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src {img}; style-src 'unsafe-inline'\">\
+<base target=\"_blank\">\
+<style>html{{background:#fff;color:#1a1a1a;color-scheme:light}}body{{margin:0;padding:16px;font:14px/1.45 'Noto Sans',sans-serif;overflow-wrap:anywhere}}img{{max-width:100%;height:auto}}</style>\
+</head><body>{}</body></html>",
+        s.html
+    )
+}
+
+// ---------------------------------------------------------------- plain text
+
+/// A paragraph of the plain view: its quote depth and its text pieces,
+/// links marked.
+pub struct Para {
+    pub depth: usize,
+    pub pieces: Vec<(String, bool)>,
+}
+
+pub fn plain_paras(text: &str) -> Vec<Para> {
+    text.split('\n')
+        .map(|line| {
+            let mut depth = 0;
+            let mut rest = line;
+            while let Some(r) = rest.trim_start_matches(' ').strip_prefix('>') {
+                depth += 1;
+                rest = r;
+            }
+            let rest = if depth > 0 { rest.strip_prefix(' ').unwrap_or(rest) } else { rest };
+            Para { depth, pieces: links(rest) }
+        })
+        .collect()
+}
+
+fn links(s: &str) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    let mut rest = s;
+    while let Some(i) = ["https://", "http://", "mailto:"].iter().filter_map(|p| rest.find(p)).min() {
+        if i > 0 {
+            out.push((rest[..i].to_string(), false));
+        }
+        let end = rest[i..]
+            .find(|c: char| c.is_whitespace() || c == '<' || c == '>' || c == '"')
+            .map_or(rest.len(), |e| i + e);
+        let mut url = &rest[i..end];
+        while url.ends_with(['.', ',', ')', ';', ':', '!', '?']) {
+            url = &url[..url.len() - 1];
+        }
+        out.push((url.to_string(), true));
+        rest = &rest[i + url.len()..];
+    }
+    if !rest.is_empty() || out.is_empty() {
+        out.push((rest.to_string(), false));
+    }
+    out
+}
+
+// ---------------------------------------------------------------- formats
+
+pub const fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// (year, month, day, hour, minute) in UTC.
+pub fn civil(ts: i64) -> (i64, u32, u32, u32, u32) {
+    let days = ts.div_euclid(86_400);
+    let secs = ts.rem_euclid(86_400);
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    (y, m, d, (secs / 3600) as u32, (secs % 3600 / 60) as u32)
+}
+
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// The row's date: `14:05` today, `Nov 26` this year, `2025-03-01` before.
+pub fn row_date(ts: i64, lang: Lang) -> String {
+    let (y, m, d, h, mi) = civil(ts);
+    let (ny, nm, nd, _, _) = civil(NOW);
+    if (y, m, d) == (ny, nm, nd) {
+        format!("{h:02}:{mi:02}")
+    } else if y == ny {
+        match lang {
+            Lang::En => format!("{} {d}", MONTHS[m as usize - 1]),
+            Lang::Ja => format!("{m}月{d}日"),
+        }
+    } else {
+        format!("{y}-{m:02}-{d:02}")
+    }
+}
+
+/// The header's date and time.
+pub fn long_date(ts: i64, lang: Lang) -> String {
+    let (y, m, d, h, mi) = civil(ts);
+    match lang {
+        Lang::En => format!("{} {d}, {y}, {h:02}:{mi:02}", MONTHS[m as usize - 1]),
+        Lang::Ja => format!("{y}年{m}月{d}日 {h}:{mi:02}"),
+    }
+}
+
+/// Thousands grouped with a comma, the same in en-US and ja-JP.
+pub fn number(n: usize) -> String {
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// `1.2 MB`, `340 KB`, `812 B` (binary units).
+pub fn size(n: usize) -> String {
+    if n >= 1 << 20 {
+        format!("{:.1} MB", n as f64 / (1 << 20) as f64)
+    } else if n >= 1 << 10 {
+        format!("{} KB", (n as f64 / 1024.0).round() as usize)
+    } else {
+        format!("{n} B")
+    }
+}
+
+/// The first letters of the first two words of the name, else of the address.
+pub fn initials(p: &Person) -> String {
+    let first = |w: &str| w.chars().find(|c| c.is_alphanumeric()).into_iter().flat_map(char::to_uppercase);
+    if p.name.is_empty() {
+        words(&p.addr).iter().take(2).flat_map(|w| first(w).collect::<Vec<_>>()).collect()
+    } else {
+        p.name.split_whitespace().take(2).flat_map(|w| first(w).collect::<Vec<_>>()).collect()
+    }
+}
+
+/// `hsl(crc32(lowercased address) mod 360, 45 %, 42 %)`.
+pub fn avatar_hue(p: &Person) -> u32 {
+    crc32fast::hash(p.addr.to_lowercase().as_bytes()) % 360
+}
+
+pub fn avatar_color(p: &Person) -> String {
+    format!("hsl({}, 45%, 42%)", avatar_hue(p))
+}
+
+// ---------------------------------------------------------------- composer
+
+/// What a reply starts with (SPEC §5).
+pub struct Reply {
+    pub to: String,
+    pub subject: String,
+    pub body: String,
+}
+
+pub fn reply(o: &Opened, lang: Lang, wrote: impl Fn(&str, &str) -> String) -> Reply {
+    let to = if o.from.name.is_empty() {
+        o.from.addr.clone()
+    } else {
+        format!("{} <{}>", o.from.name, o.from.addr)
+    };
+    let quoted: Vec<String> =
+        o.text.trim_end_matches('\n').split('\n').map(|l| format!("> {l}")).collect();
+    Reply {
+        to,
+        subject: format!("Re: {}", clean_subject(&o.subject)),
+        body: format!("\n{}\n{}", wrote(&long_date(o.date, lang), o.from.display()), quoted.join("\n")),
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ToError {
+    Required,
+    Invalid(String),
+}
+
+/// `name <local@domain>` or `local@domain`, with a dot in the domain.
+pub fn parse_address(entry: &str) -> Option<(String, String)> {
+    let e = entry.trim();
+    let (name, addr) = match (e.rfind('<'), e.ends_with('>')) {
+        (Some(i), true) => (e[..i].trim().trim_matches('"').to_string(), &e[i + 1..e.len() - 1]),
+        (None, false) => (String::new(), e),
+        _ => return None,
+    };
+    let (local, domain) = addr.split_once('@')?;
+    let ok = |s: &str| !s.is_empty() && !s.chars().any(|c| c.is_whitespace() || "<>@,;\"()[]\\".contains(c));
+    let domain_ok = ok(domain) && domain.contains('.') && !domain.starts_with('.') && !domain.ends_with('.');
+    (ok(local) && domain_ok).then(|| (name, addr.to_string()))
+}
+
+pub fn check_to(to: &str) -> Option<ToError> {
+    let entries: Vec<&str> = to.split(',').map(str::trim).filter(|e| !e.is_empty()).collect();
+    if entries.is_empty() {
+        return Some(ToError::Required);
+    }
+    entries
+        .into_iter()
+        .find(|e| parse_address(e).is_none())
+        .map(|e| ToError::Invalid(e.to_string()))
+}
+
+pub const SUBJECT_MAX: usize = 200;
+pub const BODY_MAX: usize = 100_000;
+
+pub fn subject_too_long(s: &str) -> bool {
+    s.chars().count() > SUBJECT_MAX
+}
+
+pub fn body_too_long(s: &str) -> bool {
+    s.chars().count() > BODY_MAX
+}
+
+fn addresses(s: &str) -> Vec<(String, String)> {
+    s.split(',').map(str::trim).filter(|e| !e.is_empty()).filter_map(parse_address).collect()
+}
+
+fn bare(id: &str) -> &str {
+    id.trim().trim_start_matches('<').trim_end_matches('>')
+}
+
+/// The draft as RFC 5322 bytes (mail-builder: UTF-8, quoted-printable where
+/// needed), replying to `orig`.
+pub fn draft(orig: &Msg, n: usize, to: &str, cc: &str, subject: &str, body: &str) -> Vec<u8> {
+    use mail_builder::MessageBuilder;
+    use mail_builder::headers::address::Address;
+    let list = |v: Vec<(String, String)>| {
+        Address::new_list(
+            v.into_iter()
+                .map(|(n, a)| if n.is_empty() { Address::new_address(None::<String>, a) } else { Address::new_address(Some(n), a) })
+                .collect(),
+        )
+    };
+    let mut refs: Vec<String> = orig.refs.iter().map(|r| bare(r).to_string()).collect();
+    refs.push(bare(&orig.mid).to_string());
+    let mut b = MessageBuilder::new()
+        .message_id(format!("draft-{n}.{NOW}@example.com"))
+        .from((ME_NAME, ME_ADDR))
+        .to(list(addresses(to)))
+        .subject(subject.to_string())
+        .in_reply_to(bare(&orig.mid).to_string())
+        .references(refs)
+        .date(NOW)
+        .text_body(body.replace('\n', "\r\n"));
+    let cc = addresses(cc);
+    if !cc.is_empty() {
+        b = b.cc(list(cc));
+    }
+    b.write_to_vec().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subjects() {
+        assert_eq!(clean_subject("Re: RE:Fwd : hi"), "hi");
+        assert_eq!(clean_subject("  plain"), "  plain");
+        assert_eq!(clean_subject("Fwd: AW: x"), "x");
+    }
+
+    #[test]
+    fn dates() {
+        assert_eq!(civil(NOW), (2026, 11, 27, 12, 0));
+        assert_eq!(row_date(NOW - 3600, Lang::En), "11:00");
+        assert_eq!(row_date(NOW - 86_400, Lang::Ja), "11月26日");
+        assert_eq!(row_date(days_from_civil(2025, 3, 1) * 86_400, Lang::En), "2025-03-01");
+    }
+
+    #[test]
+    fn addresses() {
+        assert_eq!(check_to(""), Some(ToError::Required));
+        assert_eq!(check_to("Nia Mensah <nia@example.org>"), None);
+        assert_eq!(check_to("a@b"), Some(ToError::Invalid("a@b".into())));
+        assert_eq!(check_to("x@y.z, nope"), Some(ToError::Invalid("nope".into())));
+    }
+
+    #[test]
+    fn text() {
+        assert_eq!(html_text("<html><head><title>T</title><style>p{}</style></head><body><p>a &gt; b</p><br>c</body>"), "a > b\nc");
+        assert_eq!(base64(b"Man"), "TWFu");
+        assert_eq!(base64(b"Ma"), "TWE=");
+        assert_eq!(number(6099), "6,099");
+        assert_eq!(size(1_258_291), "1.2 MB");
+    }
+}
