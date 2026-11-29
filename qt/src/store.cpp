@@ -76,16 +76,60 @@ struct Store::Parsed {
 // in KMime::cachedCharset), so every KMime call holds this; the word work around it runs in parallel.
 static QRecursiveMutex kmimeLock;
 
-static std::shared_ptr<KMime::Message> parseFile(const QString &path) {
+static QByteArray readFile(const QString &path) {
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) return nullptr;
+    if (!f.open(QIODevice::ReadOnly)) return {};
     // KMime keeps content with LF line ends, as mail is stored locally; the store's files are CRLF.
-    const QByteArray raw = KMime::CRLFtoLF(f.readAll());
+    return KMime::CRLFtoLF(f.readAll());
+}
+
+static std::shared_ptr<KMime::Message> parse(const QByteArray &lf) {
+    if (lf.isEmpty()) return nullptr;
     QMutexLocker lock(&kmimeLock);
     auto m = std::make_shared<KMime::Message>();
-    m->setContent(raw);
+    m->setContent(lf);
     m->parse();
     return m;
+}
+
+// mboxrd, as corpus/generate.py writes it: a "From " line opens each message, which ends with
+// one empty line, and a line of the message that reads ">…>From " has one '>' more.
+static QList<std::pair<qint64, qint64>> mboxSpans(const QByteArray &box) {
+    QList<std::pair<qint64, qint64>> spans;
+    qint64 start = -1;
+    auto close = [&](qint64 end) {
+        if (start < 0) return;
+        if (end > start && box.at(end - 1) == '\n') --end; // the empty line after the message
+        spans.append({start, end - start});
+    };
+    for (qint64 pos = 0; pos < box.size();) {
+        qint64 eol = box.indexOf('\n', pos);
+        if (eol < 0) eol = box.size();
+        if (QByteArrayView(box).sliced(pos).startsWith("From ")) {
+            close(pos);
+            start = eol + 1;
+        }
+        pos = eol + 1;
+    }
+    close(box.size());
+    return spans;
+}
+
+static QByteArray unescapeMboxrd(QByteArrayView span) {
+    if (!span.startsWith('>') && !span.contains("\n>")) return span.toByteArray();
+    QByteArray out;
+    out.reserve(span.size());
+    for (qsizetype pos = 0; pos < span.size();) {
+        qsizetype eol = span.indexOf('\n', pos);
+        eol = eol < 0 ? span.size() : eol + 1;
+        QByteArrayView line = span.sliced(pos, eol - pos);
+        qsizetype quotes = 0;
+        while (quotes < line.size() && line.at(quotes) == '>') ++quotes;
+        if (quotes > 0 && line.sliced(quotes).startsWith("From ")) line = line.sliced(1);
+        out.append(line);
+        pos = eol;
+    }
+    return out;
 }
 
 static QStringList uniqueWords(const QString &text) {
@@ -95,13 +139,24 @@ static QStringList uniqueWords(const QString &text) {
     return w;
 }
 
-static Store::Parsed readMessage(int folder, const QString &path) {
+// Where one message is read from, and its name in flags.json.
+struct Source {
+    int folder;
+    QString file, path;
+    int box = -1;
+    qint64 offset = 0, length = 0;
+};
+
+static Store::Parsed readMessage(const Source &src, const QByteArray &lf) {
     Store::Parsed p;
     Message &msg = p.msg;
-    msg.folder = folder;
-    msg.path = path;
-    msg.file = folderName(folder) + u'/' + QFileInfo(path).fileName();
-    auto m = parseFile(path);
+    msg.folder = src.folder;
+    msg.file = src.file;
+    msg.path = src.path;
+    msg.box = src.box;
+    msg.offset = src.offset;
+    msg.length = src.length;
+    auto m = parse(lf);
     if (!m) return p;
     QMutexLocker lock(&kmimeLock);
     const KMime::Message *cm = m.get();
@@ -156,19 +211,38 @@ bool Store::open(const QString &dir, QString *error) {
     QFile flagsFile(dir + QLatin1String("/flags.json"));
     QJsonObject flags;
     if (flagsFile.open(QIODevice::ReadOnly)) flags = QJsonDocument::fromJson(flagsFile.readAll()).object();
-    QList<std::pair<int, QString>> files;
+    QList<Source> sources;
     for (int f = 0; f < FolderCount; ++f) {
         QDir d(dir + u'/' + folderName(f));
         for (const QString &name : d.entryList({QStringLiteral("*.eml")}, QDir::Files, QDir::Name))
-            files.append({f, d.filePath(name)});
+            sources.append({f, folderName(f) + u'/' + name, d.filePath(name)});
     }
-    if (files.isEmpty()) {
-        *error = QStringLiteral("no .eml files under %1").arg(dir);
+    // A web build is given the folders as mbox files only (SPEC §1).
+    if (sources.isEmpty() && readMboxes(dir)) {
+        for (int f = 0; f < FolderCount; ++f) {
+            int n = 0;
+            for (const auto &[offset, length] : mboxSpans(m_mbox[f]))
+                sources.append({f, QStringLiteral("%1/%2.eml").arg(folderName(f)).arg(++n, 5, 10, QLatin1Char('0')), {},
+                                f, offset, length});
+        }
+    }
+    if (sources.isEmpty()) {
+        *error = QStringLiteral("no .eml or .mbox files under %1").arg(dir);
         return false;
     }
+    auto read = [this](const Source &src) {
+        return readMessage(src, src.box < 0 ? readFile(src.path)
+                                            : unescapeMboxrd(QByteArrayView(m_mbox[src.box]).sliced(src.offset, src.length)));
+    };
+#if QT_CONFIG(thread)
     // Parsing is most of start-up; every core takes a share.
-    QList<Parsed> parsed = QtConcurrent::blockingMapped(
-        files, [](const std::pair<int, QString> &f) { return readMessage(f.first, f.second); });
+    QList<Parsed> parsed = QtConcurrent::blockingMapped(sources, read);
+#else
+    // A single-threaded build (WebAssembly without threads) has one core to give.
+    QList<Parsed> parsed;
+    parsed.reserve(sources.size());
+    for (const Source &src : sources) parsed.append(read(src));
+#endif
     m_msgs.reserve(parsed.size());
     for (Parsed &p : parsed) {
         const QJsonArray fl = flags.value(p.msg.file).toArray();
@@ -177,6 +251,26 @@ bool Store::open(const QString &dir, QString *error) {
         add(std::move(p));
     }
     return true;
+}
+
+bool Store::readMboxes(const QString &dir) {
+    bool any = false;
+    for (int f = 0; f < FolderCount; ++f) {
+        QFile file(QStringLiteral("%1/%2.mbox").arg(dir, folderName(f)));
+        if (!file.open(QIODevice::ReadOnly)) continue;
+        m_mbox[f] = file.readAll();
+        any = true;
+#ifdef Q_OS_WASM
+        // The page wrote it into the in-memory file system; one copy is enough.
+        file.remove();
+#endif
+    }
+    return any;
+}
+
+QByteArray Store::raw(int i) const {
+    const Message &m = m_msgs[i];
+    return m.box < 0 ? readFile(m.path) : unescapeMboxrd(QByteArrayView(m_mbox[m.box]).sliced(m.offset, m.length));
 }
 
 static bool newer(const Message &a, const Message &b) {
@@ -283,7 +377,7 @@ std::shared_ptr<KMime::Message> Store::parsed(int i) const {
         m_cache.move(k, 0);
         return m_cache.first().second;
     }
-    auto m = parseFile(m_msgs[i].path);
+    auto m = parse(raw(i));
     if (!m) return nullptr;
     m_cache.prepend({i, m});
     if (m_cache.size() > 8) m_cache.removeLast();
@@ -376,8 +470,7 @@ bool Store::saveDraft(const QString &dir, int replyTo, const QString &to, const 
     }
     f.close();
     // Still locked: the image provider's threads read m_msgs, and add() may move it.
-    Parsed p = readMessage(Drafts, f.fileName());
-    p.msg.file = folderName(Drafts) + u'/' + name;
+    Parsed p = readMessage({Drafts, folderName(Drafts) + u'/' + name, f.fileName()}, readFile(f.fileName()));
     p.msg.seen = true;
     add(std::move(p));
     return true;

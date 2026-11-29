@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(inbox LANGUAGES CXX)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Qml Quick QuickControls2 Svg LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Network Qml Quick QuickControls2 Svg LinguistTools)
 find_package(KF6Mime 6.31 REQUIRED)
 qt_standard_project_setup(REQUIRES 6.8 I18N_TRANSLATED_LANGUAGES ja)
 set(CMAKE_CXX_STANDARD 20)
@@ -42,7 +42,7 @@ qt_add_translations(inbox
     RESOURCE_PREFIX /i18n
     LUPDATE_OPTIONS -no-obsolete
 )
-target_link_libraries(inbox PRIVATE mailcore Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
+target_link_libraries(inbox PRIVATE mailcore Qt6::Gui Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
 
 qt_add_executable(searchcheck tests/searchcheck.cpp)
 target_link_libraries(searchcheck PRIVATE mailcore)

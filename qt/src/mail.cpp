@@ -1,4 +1,5 @@
 #include "mail.h"
+#include "images.h"
 #include "sanitize.h"
 
 #include <QCoreApplication>
@@ -6,10 +7,16 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QRegularExpression>
 #include <QTimeZone>
 #include <QTranslator>
 #include <QUrl>
+
+#ifdef Q_OS_WASM
+#include "wasm.h"
+#endif
 
 using namespace mail;
 
@@ -263,6 +270,7 @@ static constexpr qreal HtmlWidth = 516;
 
 void Mail::updateHtml() {
     Sanitized s;
+    m_waiting.clear();
     if (m_openMessage >= 0 && !m_body.html.isNull()) {
         const int msg = m_openMessage;
         const QList<Part> inlineParts = m_body.inlineParts;
@@ -270,11 +278,40 @@ void Mail::updateHtml() {
             for (const Part &p : inlineParts)
                 if (p.cid == cid) return QStringLiteral("image://mail/part/%1/%2").arg(msg).arg(p.leaf);
             return QString();
-        }, HtmlWidth);
+        }, HtmlWidth, [this](const QString &url) { return remoteImage(url); });
     }
     m_html = s.html;
     m_blocked = s.blocked;
     emit htmlChanged();
+}
+
+// Load images fetches the remote images itself and shows them through image://mail/remote/
+// once all of them are in: Qt 6.12's Text fetches its own but does not repaint when they arrive
+// (the window keeps the empty boxes), and changing its text while they load crashes it.
+QString Mail::remoteImage(const QString &url) {
+    auto it = m_remote.find(url);
+    if (it == m_remote.end()) {
+        it = m_remote.insert(url, {int(m_remote.size()), false, false});
+        if (!m_net) m_net = new QNetworkAccessManager(this);
+        QNetworkRequest request{QUrl(url)};
+        request.setTransferTimeout(10000);
+        QNetworkReply *reply = m_net->get(request);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, url] {
+            reply->deleteLater();
+            Remote &r = m_remote[url];
+            const QImage image =
+                reply->error() == QNetworkReply::NoError ? QImage::fromData(reply->readAll()) : QImage();
+            r.done = true;
+            r.ok = !image.isNull();
+            if (r.ok) mail::setRemoteImage(r.id, image);
+            if (m_waiting.remove(url) && m_waiting.isEmpty()) updateHtml();
+        });
+    }
+    if (!it->done) {
+        m_waiting.insert(url);
+        return {};
+    }
+    return it->ok ? QStringLiteral("image://mail/remote/%1").arg(it->id) : QString();
 }
 
 void Mail::loadImages() {
@@ -421,6 +458,11 @@ bool Mail::saveDraft(const QString &to, const QString &cc, const QString &subjec
 QString Mail::saveAttachment(int k) {
     if (k < 0 || k >= m_body.attachments.size()) return {};
     const Part &p = m_body.attachments[k];
+#ifdef Q_OS_WASM
+    // A page saves through the browser's download.
+    wasm::download(QFileInfo(p.name).fileName(), p.mime, store().partBytes(m_openMessage, p.leaf));
+    return p.name;
+#else
     const QString dir = qEnvironmentVariableIsSet("MAIL_SAVE_DIR") ? qEnvironmentVariable("MAIL_SAVE_DIR") : QDir::currentPath();
     // Only the file name: a part named "../x" must not leave the directory.
     QString name = QFileInfo(p.name).fileName();
@@ -428,11 +470,20 @@ QString Mail::saveAttachment(int k) {
     QFile f(QDir(dir).filePath(name));
     if (!f.open(QIODevice::WriteOnly) || f.write(store().partBytes(m_openMessage, p.leaf)) < 0) return {};
     return f.fileName();
+#endif
 }
 
 void Mail::openAttachment(int k) {
+#ifdef Q_OS_WASM
+    // The browser shows it in a new tab, as it shows any file it can.
+    if (k >= 0 && k < m_body.attachments.size()) {
+        const Part &p = m_body.attachments[k];
+        wasm::open(p.mime, store().partBytes(m_openMessage, p.leaf));
+    }
+#else
     const QString path = saveAttachment(k);
     if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+#endif
 }
 
 void Mail::openLink(const QString &url) {
