@@ -125,7 +125,7 @@ fn load_fonts(ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1280.0, 800.0]).with_title("Mail").with_app_id("mail-egui"),
+        viewport: egui::ViewportBuilder::default().with_inner_size([1280.0, 800.0]).with_min_inner_size([924.0, 480.0]).with_title("Mail").with_app_id("mail-egui"),
         ..Default::default()
     };
     eframe::run_native("Mail", options, Box::new(|cc| Ok(Box::new(Shell::new(cc)))))

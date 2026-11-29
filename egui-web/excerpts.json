@@ -20,8 +20,8 @@
       "step": "egui's own virtual list: only the visible 72 px rows are laid out",
       "file": "egui/src/views.rs",
       "lines": [
-        448,
-        462
+        468,
+        482
       ]
     }
   ],
@@ -30,8 +30,8 @@
       "step": "every edit searches, with no debounce",
       "file": "egui/src/views.rs",
       "lines": [
-        267,
-        286
+        285,
+        304
       ]
     },
     {
@@ -82,8 +82,8 @@
       "step": "the card strip",
       "file": "egui/src/views.rs",
       "lines": [
-        1192,
-        1245
+        1220,
+        1273
       ]
     },
     {
@@ -108,8 +108,8 @@
       "step": "Save is enabled only when the form is valid",
       "file": "egui/src/views.rs",
       "lines": [
-        689,
-        701
+        715,
+        727
       ]
     },
     {

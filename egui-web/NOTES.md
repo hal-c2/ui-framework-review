@@ -68,3 +68,4 @@ node harness/web/server.mjs builds/egui-web <port> --store $S/review3/corpus-lar
 - DECISION: the web fonts are subsets fetched beside the page, not embedded in the wasm, so the first frame does not wait for them.
 - DECISION: drafts stay in memory; reduce motion reads `prefers-reduced-motion`.
 - DECISION: no `--isolate`: the build uses no threads or SharedArrayBuffer.
+- DECISION: the canvas fills the page, and the app fills the canvas through the same `views::lay` as `../egui`, whose NOTES say how.

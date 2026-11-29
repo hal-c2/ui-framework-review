@@ -1,18 +1,18 @@
 {
- "tokens": 34761,
- "chars": 153898,
- "gzip": 38819,
+ "tokens": 35148,
+ "chars": 155245,
+ "gzip": 39373,
  "files": 8,
  "per_file": [
   {
    "file": "../egui/src/main.rs",
-   "tokens": 1555,
-   "chars": 8044
+   "tokens": 1564,
+   "chars": 8093
   },
   {
    "file": "../egui/src/app.rs",
-   "tokens": 4040,
-   "chars": 17150
+   "tokens": 4067,
+   "chars": 17260
   },
   {
    "file": "../egui/src/mail.rs",
@@ -36,8 +36,8 @@
   },
   {
    "file": "../egui/src/views.rs",
-   "tokens": 16228,
-   "chars": 72532
+   "tokens": 16579,
+   "chars": 73720
   },
   {
    "file": "../egui/index.html",

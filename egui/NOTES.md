@@ -184,3 +184,4 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/egui/release/mail-egu
 - DECISION: RTL is placed by hand, and links in RTL lines are not clickable.
 - DECISION: the caret blinks at 0.6/0.6 s, the desktop's flash time.
 - DECISION: overlays that are fading out are click-through.
+- DECISION: the window fills whatever size it is given; egui is immediate mode, so `views::lay` derives each frame's geometry from `content_rect()`. The sidebar keeps 220 px with Settings pinned to its bottom. The list keeps 480 px and gives way to 360 below 1280 wide. The message pane takes the rest, and below 560 px its toolbar keeps only icons. The window opens at 1280 × 800 with a 924 × 480 minimum, and at 1280 × 800 every value is the old pinned one.
