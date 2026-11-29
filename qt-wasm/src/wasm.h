@@ -1,0 +1,16 @@
+#pragma once
+#include <QByteArray>
+#include <QString>
+
+// What a page does differently from a desktop (SPEC §1, §5): the store is files the page put in
+// Emscripten's in-memory file system, fonts come with the build, files go out through the browser.
+namespace wasm {
+
+// Before the store opens: MAIL_STORE and MAIL_DRAFTS_DIR, the fonts, the remote image proxy.
+void setUp();
+// "Save": the browser's download of `bytes` as `name`.
+void download(const QString &name, const QString &mime, const QByteArray &bytes);
+// "Open": the browser shows the bytes in a new tab.
+void open(const QString &mime, const QByteArray &bytes);
+
+} // namespace wasm
