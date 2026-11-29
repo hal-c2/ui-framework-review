@@ -7,8 +7,13 @@ QtObject {
     // 0 light, 1 dark, 2 the system's
     property int mode: 2
     readonly property bool dark: mode === 2 ? Application.styleHints.colorScheme === Qt.ColorScheme.Dark : mode === 1
-    // Initially the system's setting; the settings dialog's checkbox then decides.
-    property bool reduceMotion: Application.styleHints.accessibility.motionPreference === Qt.MotionPreference.ReducedMotion
+    // Initially the system's setting; the settings dialog's checkbox then decides. Qt 6.11 has
+    // neither motionPreference nor Qt.MotionPreference: there it starts off, without an error.
+    property bool reduceMotion: {
+        const hints = Application.styleHints.accessibility
+        return Qt.MotionPreference !== undefined && !!hints
+            && hints.motionPreference === Qt.MotionPreference.ReducedMotion
+    }
 
     readonly property color bg: dark ? "#101215" : "#ffffff"
     readonly property color chrome: dark ? "#181b20" : "#f3f4f6"
