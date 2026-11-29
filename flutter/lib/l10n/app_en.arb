@@ -1,43 +1,44 @@
 {
   "@@locale": "en",
-  "appTitle": "Inbox",
-  "navInbox": "Inbox",
-  "navAssigned": "Assigned to me",
-  "navStarred": "Starred",
-  "navClosed": "Closed",
-  "navLabels": "Labels",
-  "searchPlaceholder": "Search issues",
-  "sortUpdated": "Updated",
-  "sortCreated": "Created",
-  "sortPriority": "Priority",
-  "sortTitle": "Title",
-  "newIssue": "New issue",
-  "empty": "No issues match",
-  "select": "Select an issue",
-  "tabConversation": "Conversation",
-  "tabEdit": "Edit",
-  "tabInsights": "Insights",
-  "statusOpen": "Open",
-  "statusClosed": "Closed",
-  "actionClose": "Close issue",
-  "actionReopen": "Reopen",
-  "fieldTitle": "Title",
-  "fieldTags": "Tags",
-  "fieldPriority": "Priority",
-  "fieldAssignee": "Assignee",
-  "fieldBody": "Description",
-  "priority0": "Urgent",
-  "priority1": "High",
-  "priority2": "Normal",
-  "priority3": "Low",
-  "nobody": "Nobody",
+  "appTitle": "Mail",
+  "inbox": "Inbox",
+  "sent": "Sent",
+  "archive": "Archive",
+  "drafts": "Drafts",
+  "searchPlaceholder": "Search mail",
+  "count": "{n, plural, =1{1 conversation} other{{count} conversations}}",
+  "@count": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "orderNewest": "Newest first",
+  "orderRelevance": "Best match",
+  "empty": "No conversations match",
+  "select": "Select a conversation",
+  "reply": "Reply",
+  "star": "Star",
+  "unstar": "Unstar",
+  "unread": "Mark unread",
+  "viewHtml": "HTML",
+  "viewPlain": "Plain",
+  "remoteBlocked": "Remote images are blocked",
+  "remoteLoad": "Load images",
+  "headerTo": "To",
+  "headerCc": "Cc",
+  "more": "+ {n} more",
+  "@more": {"placeholders": {"n": {"type": "String"}}},
+  "open": "Open",
   "save": "Save",
-  "cancel": "Cancel",
-  "errTitleRequired": "Title is required",
-  "errTitleLong": "At most 120 characters",
-  "errTags": "Tags are lowercase words",
-  "errTagsMany": "At most 6 tags",
-  "errBodyLong": "At most 10 000 characters",
+  "composeTo": "To",
+  "composeCc": "Cc",
+  "composeSubject": "Subject",
+  "composeBody": "Message",
+  "wrote": "On {date}, {name} wrote:",
+  "@wrote": {"placeholders": {"date": {"type": "String"}, "name": {"type": "String"}}},
+  "saveDraft": "Save draft",
+  "discard": "Discard",
+  "errToRequired": "Add a recipient",
+  "errToInvalid": "Not an email address: {entry}",
+  "@errToInvalid": {"placeholders": {"entry": {"type": "String"}}},
+  "errSubjectLong": "At most 200 characters",
+  "errBodyLong": "At most 100,000 characters",
   "settings": "Settings",
   "language": "Language",
   "theme": "Theme",
@@ -46,54 +47,11 @@
   "system": "System",
   "reduce": "Reduce motion",
   "close": "Close",
-  "chartTitle": "Created per week",
-  "justNow": "just now",
-  "themeToggle": "Toggle theme",
-  "sortBy": "Sort by",
-  "languageEnglish": "English",
-  "languageJapanese": "日本語",
-  "byStatus": "By status",
-  "byPriority": "By priority",
-  "assignedTo": "Assigned to",
-  "count": "{n, plural, =1{1 issue} other{{n} issues}}",
-  "daysAgo": "{n, plural, =1{1 day ago} other{{n} days ago}}",
-  "hoursAgo": "{n, plural, =1{1 hour ago} other{{n} hours ago}}",
-  "rowLabel": "{title}, {position} of {total}",
-  "@count": {
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "@daysAgo": {
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "@hoursAgo": {
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "@rowLabel": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "position": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  }
+  "unreadState": "unread",
+  "starredState": "starred",
+  "attachmentState": "has attachments",
+  "themeToggleDark": "Switch to dark theme",
+  "themeToggleLight": "Switch to light theme",
+  "preview": "Image preview",
+  "loading": "Loading mail…"
 }

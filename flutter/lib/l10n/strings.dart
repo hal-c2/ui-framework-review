@@ -5,24 +5,24 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
-import 'app_localizations_en.dart';
-import 'app_localizations_ja.dart';
+import 'strings_en.dart';
+import 'strings_ja.dart';
 
 // ignore_for_file: type=lint
 
-/// Callers can lookup localized strings with an instance of AppLocalizations
-/// returned by `AppLocalizations.of(context)`.
+/// Callers can lookup localized strings with an instance of Strings
+/// returned by `Strings.of(context)`.
 ///
-/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// Applications need to include `Strings.delegate()` in their app's
 /// `localizationDelegates` list, and the locales they support in the app's
 /// `supportedLocales` list. For example:
 ///
 /// ```dart
-/// import 'l10n/app_localizations.dart';
+/// import 'l10n/strings.dart';
 ///
 /// return MaterialApp(
-///   localizationsDelegates: AppLocalizations.localizationsDelegates,
-///   supportedLocales: AppLocalizations.supportedLocales,
+///   localizationsDelegates: Strings.localizationsDelegates,
+///   supportedLocales: Strings.supportedLocales,
 ///   home: MyApplicationHome(),
 /// );
 /// ```
@@ -59,20 +59,19 @@ import 'app_localizations_ja.dart';
 /// Select and expand the newly-created Localizations item then, for each
 /// locale your application supports, add a new item and select the locale
 /// you wish to add from the pop-up menu in the Value field. This list should
-/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// be consistent with the languages listed in the Strings.supportedLocales
 /// property.
-abstract class AppLocalizations {
-  AppLocalizations(String locale)
+abstract class Strings {
+  Strings(String locale)
     : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
-  static AppLocalizations of(BuildContext context) {
-    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  static Strings of(BuildContext context) {
+    return Localizations.of<Strings>(context, Strings)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<Strings> delegate = _StringsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -101,188 +100,140 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Inbox'**
+  /// **'Mail'**
   String get appTitle;
 
-  /// No description provided for @navInbox.
+  /// No description provided for @inbox.
   ///
   /// In en, this message translates to:
   /// **'Inbox'**
-  String get navInbox;
+  String get inbox;
 
-  /// No description provided for @navAssigned.
+  /// No description provided for @sent.
   ///
   /// In en, this message translates to:
-  /// **'Assigned to me'**
-  String get navAssigned;
+  /// **'Sent'**
+  String get sent;
 
-  /// No description provided for @navStarred.
+  /// No description provided for @archive.
   ///
   /// In en, this message translates to:
-  /// **'Starred'**
-  String get navStarred;
+  /// **'Archive'**
+  String get archive;
 
-  /// No description provided for @navClosed.
+  /// No description provided for @drafts.
   ///
   /// In en, this message translates to:
-  /// **'Closed'**
-  String get navClosed;
-
-  /// No description provided for @navLabels.
-  ///
-  /// In en, this message translates to:
-  /// **'Labels'**
-  String get navLabels;
+  /// **'Drafts'**
+  String get drafts;
 
   /// No description provided for @searchPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Search issues'**
+  /// **'Search mail'**
   String get searchPlaceholder;
 
-  /// No description provided for @sortUpdated.
+  /// No description provided for @count.
   ///
   /// In en, this message translates to:
-  /// **'Updated'**
-  String get sortUpdated;
+  /// **'{n, plural, =1{1 conversation} other{{count} conversations}}'**
+  String count(int n, String count);
 
-  /// No description provided for @sortCreated.
+  /// No description provided for @orderNewest.
   ///
   /// In en, this message translates to:
-  /// **'Created'**
-  String get sortCreated;
+  /// **'Newest first'**
+  String get orderNewest;
 
-  /// No description provided for @sortPriority.
+  /// No description provided for @orderRelevance.
   ///
   /// In en, this message translates to:
-  /// **'Priority'**
-  String get sortPriority;
-
-  /// No description provided for @sortTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Title'**
-  String get sortTitle;
-
-  /// No description provided for @newIssue.
-  ///
-  /// In en, this message translates to:
-  /// **'New issue'**
-  String get newIssue;
+  /// **'Best match'**
+  String get orderRelevance;
 
   /// No description provided for @empty.
   ///
   /// In en, this message translates to:
-  /// **'No issues match'**
+  /// **'No conversations match'**
   String get empty;
 
   /// No description provided for @select.
   ///
   /// In en, this message translates to:
-  /// **'Select an issue'**
+  /// **'Select a conversation'**
   String get select;
 
-  /// No description provided for @tabConversation.
+  /// No description provided for @reply.
   ///
   /// In en, this message translates to:
-  /// **'Conversation'**
-  String get tabConversation;
+  /// **'Reply'**
+  String get reply;
 
-  /// No description provided for @tabEdit.
+  /// No description provided for @star.
   ///
   /// In en, this message translates to:
-  /// **'Edit'**
-  String get tabEdit;
+  /// **'Star'**
+  String get star;
 
-  /// No description provided for @tabInsights.
+  /// No description provided for @unstar.
   ///
   /// In en, this message translates to:
-  /// **'Insights'**
-  String get tabInsights;
+  /// **'Unstar'**
+  String get unstar;
 
-  /// No description provided for @statusOpen.
+  /// No description provided for @unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark unread'**
+  String get unread;
+
+  /// No description provided for @viewHtml.
+  ///
+  /// In en, this message translates to:
+  /// **'HTML'**
+  String get viewHtml;
+
+  /// No description provided for @viewPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get viewPlain;
+
+  /// No description provided for @remoteBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote images are blocked'**
+  String get remoteBlocked;
+
+  /// No description provided for @remoteLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load images'**
+  String get remoteLoad;
+
+  /// No description provided for @headerTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get headerTo;
+
+  /// No description provided for @headerCc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cc'**
+  String get headerCc;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {n} more'**
+  String more(String n);
+
+  /// No description provided for @open.
   ///
   /// In en, this message translates to:
   /// **'Open'**
-  String get statusOpen;
-
-  /// No description provided for @statusClosed.
-  ///
-  /// In en, this message translates to:
-  /// **'Closed'**
-  String get statusClosed;
-
-  /// No description provided for @actionClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close issue'**
-  String get actionClose;
-
-  /// No description provided for @actionReopen.
-  ///
-  /// In en, this message translates to:
-  /// **'Reopen'**
-  String get actionReopen;
-
-  /// No description provided for @fieldTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Title'**
-  String get fieldTitle;
-
-  /// No description provided for @fieldTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags'**
-  String get fieldTags;
-
-  /// No description provided for @fieldPriority.
-  ///
-  /// In en, this message translates to:
-  /// **'Priority'**
-  String get fieldPriority;
-
-  /// No description provided for @fieldAssignee.
-  ///
-  /// In en, this message translates to:
-  /// **'Assignee'**
-  String get fieldAssignee;
-
-  /// No description provided for @fieldBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get fieldBody;
-
-  /// No description provided for @priority0.
-  ///
-  /// In en, this message translates to:
-  /// **'Urgent'**
-  String get priority0;
-
-  /// No description provided for @priority1.
-  ///
-  /// In en, this message translates to:
-  /// **'High'**
-  String get priority1;
-
-  /// No description provided for @priority2.
-  ///
-  /// In en, this message translates to:
-  /// **'Normal'**
-  String get priority2;
-
-  /// No description provided for @priority3.
-  ///
-  /// In en, this message translates to:
-  /// **'Low'**
-  String get priority3;
-
-  /// No description provided for @nobody.
-  ///
-  /// In en, this message translates to:
-  /// **'Nobody'**
-  String get nobody;
+  String get open;
 
   /// No description provided for @save.
   ///
@@ -290,40 +241,70 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get save;
 
-  /// No description provided for @cancel.
+  /// No description provided for @composeTo.
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
-  String get cancel;
+  /// **'To'**
+  String get composeTo;
 
-  /// No description provided for @errTitleRequired.
+  /// No description provided for @composeCc.
   ///
   /// In en, this message translates to:
-  /// **'Title is required'**
-  String get errTitleRequired;
+  /// **'Cc'**
+  String get composeCc;
 
-  /// No description provided for @errTitleLong.
+  /// No description provided for @composeSubject.
   ///
   /// In en, this message translates to:
-  /// **'At most 120 characters'**
-  String get errTitleLong;
+  /// **'Subject'**
+  String get composeSubject;
 
-  /// No description provided for @errTags.
+  /// No description provided for @composeBody.
   ///
   /// In en, this message translates to:
-  /// **'Tags are lowercase words'**
-  String get errTags;
+  /// **'Message'**
+  String get composeBody;
 
-  /// No description provided for @errTagsMany.
+  /// No description provided for @wrote.
   ///
   /// In en, this message translates to:
-  /// **'At most 6 tags'**
-  String get errTagsMany;
+  /// **'On {date}, {name} wrote:'**
+  String wrote(String date, String name);
+
+  /// No description provided for @saveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get saveDraft;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @errToRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a recipient'**
+  String get errToRequired;
+
+  /// No description provided for @errToInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not an email address: {entry}'**
+  String errToInvalid(String entry);
+
+  /// No description provided for @errSubjectLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 200 characters'**
+  String get errSubjectLong;
 
   /// No description provided for @errBodyLong.
   ///
   /// In en, this message translates to:
-  /// **'At most 10 000 characters'**
+  /// **'At most 100,000 characters'**
   String get errBodyLong;
 
   /// No description provided for @settings.
@@ -374,92 +355,55 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get close;
 
-  /// No description provided for @chartTitle.
+  /// No description provided for @unreadState.
   ///
   /// In en, this message translates to:
-  /// **'Created per week'**
-  String get chartTitle;
+  /// **'unread'**
+  String get unreadState;
 
-  /// No description provided for @justNow.
+  /// No description provided for @starredState.
   ///
   /// In en, this message translates to:
-  /// **'just now'**
-  String get justNow;
+  /// **'starred'**
+  String get starredState;
 
-  /// No description provided for @themeToggle.
+  /// No description provided for @attachmentState.
   ///
   /// In en, this message translates to:
-  /// **'Toggle theme'**
-  String get themeToggle;
+  /// **'has attachments'**
+  String get attachmentState;
 
-  /// No description provided for @sortBy.
+  /// No description provided for @themeToggleDark.
   ///
   /// In en, this message translates to:
-  /// **'Sort by'**
-  String get sortBy;
+  /// **'Switch to dark theme'**
+  String get themeToggleDark;
 
-  /// No description provided for @languageEnglish.
+  /// No description provided for @themeToggleLight.
   ///
   /// In en, this message translates to:
-  /// **'English'**
-  String get languageEnglish;
+  /// **'Switch to light theme'**
+  String get themeToggleLight;
 
-  /// No description provided for @languageJapanese.
+  /// No description provided for @preview.
   ///
   /// In en, this message translates to:
-  /// **'日本語'**
-  String get languageJapanese;
+  /// **'Image preview'**
+  String get preview;
 
-  /// No description provided for @byStatus.
+  /// No description provided for @loading.
   ///
   /// In en, this message translates to:
-  /// **'By status'**
-  String get byStatus;
-
-  /// No description provided for @byPriority.
-  ///
-  /// In en, this message translates to:
-  /// **'By priority'**
-  String get byPriority;
-
-  /// No description provided for @assignedTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Assigned to'**
-  String get assignedTo;
-
-  /// No description provided for @count.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{1 issue} other{{n} issues}}'**
-  String count(int n);
-
-  /// No description provided for @daysAgo.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{1 day ago} other{{n} days ago}}'**
-  String daysAgo(int n);
-
-  /// No description provided for @hoursAgo.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{1 hour ago} other{{n} hours ago}}'**
-  String hoursAgo(int n);
-
-  /// No description provided for @rowLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, {position} of {total}'**
-  String rowLabel(String title, String position, String total);
+  /// **'Loading mail…'**
+  String get loading;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
-  const _AppLocalizationsDelegate();
+class _StringsDelegate extends LocalizationsDelegate<Strings> {
+  const _StringsDelegate();
 
   @override
-  Future<AppLocalizations> load(Locale locale) {
-    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  Future<Strings> load(Locale locale) {
+    return SynchronousFuture<Strings>(lookupStrings(locale));
   }
 
   @override
@@ -467,20 +411,20 @@ class _AppLocalizationsDelegate
       <String>['en', 'ja'].contains(locale.languageCode);
 
   @override
-  bool shouldReload(_AppLocalizationsDelegate old) => false;
+  bool shouldReload(_StringsDelegate old) => false;
 }
 
-AppLocalizations lookupAppLocalizations(Locale locale) {
+Strings lookupStrings(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'en':
-      return AppLocalizationsEn();
+      return StringsEn();
     case 'ja':
-      return AppLocalizationsJa();
+      return StringsJa();
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'Strings.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',

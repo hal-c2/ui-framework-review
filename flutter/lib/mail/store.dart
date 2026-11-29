@@ -1,0 +1,204 @@
+// The mail store in memory: folders, conversations, search and highlighting (SPEC §1, §3).
+import 'dart:typed_data';
+
+import 'parse.dart';
+import 'text.dart';
+
+const folders = ['Inbox', 'Sent', 'Archive', 'Drafts'];
+
+/// Where a message's bytes are: its `.eml` path natively, a view of its folder's mbox on the web.
+typedef Source = Object;
+
+class Mail {
+  Mail(this.folder, this.file, this.source, this.p, this.flags, this.subjectIds, this.senderIds, this.bodyIds)
+    : snippet = snippetOf(p.text);
+
+  String folder;
+
+  /// `Inbox/00042.eml`: the key into flags.json.
+  final String file;
+  final Source source;
+  final Parsed p;
+  final Set<String> flags;
+  final String snippet;
+  final Int32List subjectIds, senderIds, bodyIds;
+
+  String get mid => p.mid;
+  String get root => p.root;
+  DateTime get date => p.date;
+  String get sender => p.senderName.isNotEmpty ? p.senderName : p.senderAddr;
+  bool get seen => flags.contains('seen');
+  bool get flagged => flags.contains('flagged');
+}
+
+/// One row of a folder: a conversation with at least one message in it.
+class Conversation {
+  Conversation(this.id, this.thread, this.here, this.newest, [this.score]);
+  final String id;
+
+  /// Every folder's messages, oldest first.
+  final List<Mail> thread;
+  final List<Mail> here;
+  final Mail newest;
+  final int? score;
+
+  int get count => thread.length;
+  bool get unread => here.any((m) => !m.seen);
+  bool get starred => here.any((m) => m.flagged);
+  bool get attachment => thread.any((m) => m.p.attachments > 0);
+  String get subject => bareSubject(newest.p.subject);
+}
+
+/// Every word the store holds, once; messages keep the ids of their words.
+class Vocabulary {
+  final _ids = <String, int>{};
+  final words = <String>[];
+
+  Int32List ids(List<String> ws) {
+    final out = <int>{};
+    for (final w in ws) {
+      out.add(_ids.putIfAbsent(w, () {
+        words.add(w);
+        return words.length - 1;
+      }));
+    }
+    return Int32List.fromList(out.toList());
+  }
+
+  /// Which words query word [q] matches, as one flag per word id.
+  Uint8List matching(String q, bool last) {
+    final out = Uint8List(words.length);
+    if (!isCjk(q) && !last) {
+      final id = _ids[q];
+      if (id != null) out[id] = 1;
+      return out;
+    }
+    for (var i = 0; i < words.length; i++) {
+      if (wordMatches(q, words[i], last)) out[i] = 1;
+    }
+    return out;
+  }
+}
+
+class Store {
+  final vocabulary = Vocabulary();
+  final mails = <Mail>[];
+  final _threads = <String, List<Mail>>{};
+
+  Mail add(String folder, String file, Source source, Parsed p, Iterable<String> flags) {
+    final mail = Mail(
+      folder,
+      file,
+      source,
+      p,
+      {...flags},
+      vocabulary.ids(words(p.subject)),
+      vocabulary.ids(words('${p.senderName} ${p.senderAddr}')),
+      vocabulary.ids(words(p.text)),
+    );
+    mails.add(mail);
+    _threads.putIfAbsent(mail.root, () => []).add(mail);
+    return mail;
+  }
+
+  /// Every folder's messages of a conversation, oldest first.
+  List<Mail> thread(String root) => [...?_threads[root]]..sort(_byDate);
+
+  static int _byDate(Mail a, Mail b) {
+    final c = a.date.compareTo(b.date);
+    return c != 0 ? c : a.mid.compareTo(b.mid);
+  }
+
+  /// The folder's conversations, newest first, ties by conversation id.
+  List<Conversation> conversations(String folder) {
+    final rows = <Conversation>[];
+    for (final MapEntry(key: id, value: thread) in _threads.entries) {
+      final here = [for (final m in thread) if (m.folder == folder) m];
+      if (here.isEmpty) continue;
+      var newest = here.first;
+      for (final m in here.skip(1)) {
+        if (_byDate(m, newest) > 0) newest = m;
+      }
+      rows.add(Conversation(id, thread, here, newest));
+    }
+    rows.sort(_newestFirst);
+    return rows;
+  }
+
+  static int _newestFirst(Conversation a, Conversation b) {
+    final c = b.newest.date.compareTo(a.newest.date);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
+
+  /// The folder's conversations that match [query], best first; the folder itself when it has no words.
+  List<Conversation> search(String folder, String query) {
+    final rows = conversations(folder);
+    final q = words(query);
+    if (q.isEmpty) return rows;
+    final match = [for (var i = 0; i < q.length; i++) vocabulary.matching(q[i], i == q.length - 1)];
+    bool any(Int32List ids, Uint8List m) {
+      for (final id in ids) {
+        if (m[id] != 0) return true;
+      }
+      return false;
+    }
+
+    int? score(Mail mail) {
+      var total = 0;
+      for (final m in match) {
+        final best = any(mail.subjectIds, m)
+            ? 4
+            : any(mail.senderIds, m)
+            ? 2
+            : any(mail.bodyIds, m)
+            ? 1
+            : 0;
+        if (best == 0) return null;
+        total += best;
+      }
+      return total;
+    }
+
+    final hits = <Conversation>[];
+    for (final r in rows) {
+      int? best;
+      for (final m in r.here) {
+        final s = score(m);
+        if (s != null && (best == null || s > best)) best = s;
+      }
+      if (best != null) hits.add(Conversation(r.id, r.thread, r.here, r.newest, best));
+    }
+    // Ties keep the newest-first order.
+    final order = {for (var i = 0; i < hits.length; i++) hits[i]: i};
+    hits.sort((a, b) {
+      final c = b.score!.compareTo(a.score!);
+      return c != 0 ? c : order[a]!.compareTo(order[b]!);
+    });
+    return hits;
+  }
+
+  int unread(String folder) => mails.where((m) => m.folder == folder && !m.seen).length;
+  int count(String folder) => mails.where((m) => m.folder == folder).length;
+}
+
+/// [start, end) ranges of [text], in UTF-16 code units, that a search for [query] highlights: the whole
+/// word, or the typed prefix of the last query word, or a Japanese query's substring.
+List<(int, int)> marks(String text, String query) {
+  final q = words(query);
+  if (q.isEmpty) return const [];
+  final out = <(int, int)>[];
+  for (final (start, end, w) in spans(text)) {
+    for (var i = 0; i < q.length; i++) {
+      final last = i == q.length - 1;
+      if (!wordMatches(q[i], w, last)) continue;
+      if (isCjk(q[i])) {
+        final k = w.indexOf(q[i]);
+        out.add((start + k, start + k + q[i].length));
+      } else {
+        out.add(last ? (start, start + q[i].length) : (start, end));
+      }
+      break;
+    }
+  }
+  return out;
+}
