@@ -1,0 +1,33 @@
+{
+  "list": [
+    {"step": "fetch flags.json and the four mbox files, parse them with mail-core (mail-parser)", "file": "src/platform.rs", "lines": [23, 37]},
+    {"step": "the rows: the folder's conversations newest first, or the search results", "file": "src/main.rs", "lines": [204, 208]},
+    {"step": "load the store, then build the search index a few dozen messages between frames", "file": "src/main.rs", "lines": [240, 249]},
+    {"step": "the virtualised window: rows in view plus overscan in a sizer, keyed by conversation", "file": "src/list.rs", "lines": [38, 98]},
+    {"step": "one row placed with translateY, its lines and aria state", "file": "src/list.rs", "lines": [110, 219]},
+    {"step": "keyboard: arrows, pages, Home/End, Enter and the single-key actions", "file": "src/list.rs", "lines": [228, 269]}
+  ],
+  "search": [
+    {"step": "the query follows the field after 150 ms without a key", "file": "src/main.rs", "lines": [343, 356]},
+    {"step": "the rows memo switches to mail-core's search", "file": "src/main.rs", "lines": [204, 208]},
+    {"step": "matched words marked in sender and subject", "file": "src/list.rs", "lines": [152, 169]},
+    {"step": "runs drawn as mark and span", "file": "src/list.rs", "lines": [221, 226]}
+  ],
+  "html": [
+    {"step": "sanitise with ammonia (mail-core) and make the frame's srcdoc", "file": "src/pane.rs", "lines": [97, 107]},
+    {"step": "documents remade only when what is shown or Load images changes", "file": "src/pane.rs", "lines": [124, 130]},
+    {"step": "the sandboxed iframe, or the plain paragraphs with links", "file": "src/pane.rs", "lines": [274, 311]}
+  ],
+  "attachments": [
+    {"step": "blob URLs for image thumbnails, revoked with the view", "file": "src/pane.rs", "lines": [131, 140]},
+    {"step": "the strip of cards", "file": "src/pane.rs", "lines": [315, 322]},
+    {"step": "an image card opens the preview; a file card has Open and Save", "file": "src/pane.rs", "lines": [335, 383]},
+    {"step": "the preview dialog", "file": "src/pane.rs", "lines": [385, 404]},
+    {"step": "blob URL, Save as a download, Open in a new tab", "file": "src/platform.rs", "lines": [39, 82]}
+  ],
+  "validation": [
+    {"step": "To, Cc, subject and body errors from mail-core; Save disabled while any is shown", "file": "src/pane.rs", "lines": [416, 440]},
+    {"step": "Save writes the draft into Drafts", "file": "src/pane.rs", "lines": [444, 463]},
+    {"step": "Discard and the disabled Save button", "file": "src/pane.rs", "lines": [511, 514]}
+  ]
+}

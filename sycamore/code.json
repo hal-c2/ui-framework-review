@@ -1,0 +1,11 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/list.rs",
+    "src/pane.rs",
+    "src/i18n.rs",
+    "src/platform.rs",
+    "index.html"
+  ],
+  "note": "The UI only. The mail model is dioxus/mail (mail-core, shared with the Dioxus entry and counted there), the stylesheet is dioxus/assets/mail.css (shared), locales/*.ftl are the Dioxus entry's catalog copied, icons are corpus/icons read at build time. Not counted: Trunk.toml (3 lines; the measure has no TOML lexer), Cargo.toml, Cargo.lock, builds/."
+}
