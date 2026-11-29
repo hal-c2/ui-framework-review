@@ -229,6 +229,7 @@ def web(web_dir):
         m["startup_transfer_kib"] = stat([x["transfer"] / 1024 if x.get("transfer") is not None else None for x in ups])
         m["store_transfer_kib"] = stat([x["store"] / 1024 if x.get("store") is not None else None for x in ups])
         m["requests"] = stat([x.get("requests") for x in ups])
+        m["load_average"] = stat([x.get("load_average") for x in runs])
         m["idle_cpu_percent_browser_tree"] = stat([get(x, "idle", "cpu_percent") for x in runs])
         m["pss_after_session_mib_browser_tree"] = stat([get(x, "idle", "pss_kib") / 1024 if get(x, "idle", "pss_kib") else None for x in runs])
         # Read on the wheel run's page (the whole Inbox); older reports kept it on the session's.
@@ -266,6 +267,7 @@ for p, info in PASSES.items():
     meta, nat = native(d)
     passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown_of(f"{R}/like-shown-{p}.json"), "load": load_of(nat)}
 wb = web(f"{R}/web")
+web_load = load_of({f"{fw}/{b}": {"session": m} for fw, bs in wb.items() for b, m in bs.items()})
 entries_path = os.path.join(REPO, "ENTRIES-3.json")
 results = {
     "generated_by": "harness/aggregate3.py",
@@ -274,6 +276,7 @@ results = {
     "native": passes,
     "web_renderers": WEB_RENDERERS,
     "web": wb,
+    "web_load": web_load,
     "code": code_measures(),
     "entries": json.load(open(entries_path)) if os.path.exists(entries_path) else None,
 }

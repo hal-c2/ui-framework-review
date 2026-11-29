@@ -209,6 +209,13 @@ async function answers(page, pixels) {
   return null;
 }
 
+// The screencast's first frames can be the page before this navigation, stamped before the new
+// page's time origin; the first frame of this page is the first change at or after 0.
+const firstOf = (changes) => changes.find((t) => t >= 0) ?? null;
+
+// The machine's 1-minute load average as the run starts, so a run on a busy machine shows it.
+const loadAverage = () => { try { return parseFloat(fs.readFileSync("/proc/loadavg", "utf8")); } catch { return null; } };
+
 async function startup() {
   const { browser, page, errors, sizes, pixels } = await open();
   await page.goto(url, { waitUntil: "commit" });
@@ -219,7 +226,7 @@ async function startup() {
     // frame too, whichever comes first.
     for (let i = 0; i < 3000 && fcp == null && firstFrame == null; i++) {
       fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
-      firstFrame = (await pixels.changes().catch(() => []))[0] ?? null;
+      firstFrame = firstOf(await pixels.changes().catch(() => []));
       if (fcp == null && firstFrame == null) await sleep(10);
     }
   } else {
@@ -230,7 +237,7 @@ async function startup() {
   await page.waitForLoadState("load").catch(() => {});
   await sleep(500);
   if (pixels && fcp == null) fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
-  if (pixels && firstFrame == null) firstFrame = (await pixels.changes().catch(() => []))[0] ?? null;
+  if (pixels && firstFrame == null) firstFrame = firstOf(await pixels.changes().catch(() => []));
   const out = { fcp_ms: fcp, first_frame_ms: firstFrame, input_ready_ms: ready, ...sizes(), errors };
   await browser.close();
   return out;
@@ -255,6 +262,7 @@ async function upAndStill(page, pixels, ready) {
 }
 
 async function run(ready) {
+  const load_average = loadAverage();
   const { browser, page, errors, sizes, pixels } = await open();
   await page.goto(url, { waitUntil: "load" });
   await upAndStill(page, pixels, ready);
@@ -298,6 +306,10 @@ async function run(ready) {
     for (const c of changes) { if (c - settle >= 500) break; settle = c; }
     const frames = f.frames.filter((t) => t >= m.at && t < until);
     const gaps = frames.slice(1).map((t, j) => t - frames[j]);
+    // Every input's own lag (each key of a typed word): to the first change before the next input.
+    const ins = f.inputs.filter((t) => t >= m.at && t < until);
+    const lags = ins.map((t, j) => f.changes.find((c) => c >= t && c < (ins[j + 1] ?? until)))
+      .map((c, j) => (c === undefined ? null : c - ins[j])).filter((x) => x !== null);
     return {
       name: m.name,
       ...(args.trace ? { trace: {
@@ -306,11 +318,12 @@ async function run(ready) {
       } } : {}),
       lag_ms: changes.length ? changes[0] - input : null,
       settle_ms: changes.length ? settle - input : null,
+      lags_ms: lags,
       p95_ms: pct(gaps, 0.95), max_ms: gaps.length ? Math.max(...gaps) : null,
       long: gaps.filter((g) => g > 50).length, frames: frames.length,
     };
   });
-  const out = { steps, idle, ...sizes(), errors };
+  const out = { load_average, steps, idle, ...sizes(), errors };
   await browser.close();
   return out;
 }
