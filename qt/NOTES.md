@@ -126,7 +126,8 @@ An index built at start-up: every message's subject, sender and body words as so
 ids (text.cpp follows corpus/search.py: Unicode letter/digit runs, lowercased; Han, Hiragana and
 Katakana match as substrings). Each key press resolves the query words to dictionary ids once and
 ranks the folder; no debounce. Highlights: `Marked.qml` draws a rectangle in the theme's highlight
-colour behind each matched span of the row's plain text (`positionToRectangle`). Agreement: small **N/28**, large **N/28** (`searchcheck`).
+colour behind each matched span of the row's plain text (`positionToRectangle`). Agreement: small **28/28**, large **28/28** (`searchcheck`), and the large store read from its
+mbox files only (a directory of symlinks to them) **28/28**.
 
 ## Icons
 
@@ -135,7 +136,18 @@ colour behind each matched span of the row's plain text (`positionToRectangle`).
 
 ## Session (§9, large store, off-screen)
 
-(filled in after the run)
+`harness/native/run.sh ljos,qtquick session`, one round, on the large store, AOT build; report
+`smoke-qt/session/round-0/report.md` in the lane's clone (the lead re-measures every entry).
+
+- First frame 1783 ms, first frame that answers input 1884 ms (ljos 283 / 300); CPU to first
+  frame 1757 ms. Most of it is parsing 2000+ messages with KMime at start-up.
+- Peak memory while starting 348 MiB, settled 295 MiB; private (PSS, anonymous) after driving
+  215 MiB (ljos 27.6). Idle CPU 0, no frames while idle.
+- Every step ran. Several steps (open heavy HTML, load images, plain/html, the attachment
+  search, reply up to typing To) show no settle and 0 frames; the ljos column of the same report
+  shows the same gaps (open row 0, 2000 rows down…), so they come from the frame capture in this
+  sandbox, not from the app. The first frame after them carries the wait (to typed: lag 1960 ms).
+  Read those rows from the lead's run.
 
 ## What was hard
 
@@ -153,6 +165,9 @@ colour behind each matched span of the row's plain text (`positionToRectangle`).
 
 ## DECISIONs
 
+- DECISION: the newsletter-images shot of `harness/shots/plan.json` is taken right after the
+  click, before the app's fetch has swapped the images in; they show within 2 s (checked with
+  the same plan plus shots at 2 s and 7 s). A wait after that click would show them.
 - DECISION: Qt's stock rich text (`Text.RichText`) for HTML, with Qt's HTML reader as the
   sanitiser (Qt ships no sanitiser) plus a walk that blocks images and unlinks unsafe links.
 - DECISION: fit-to-width: fixed widths, margins, paddings and image sizes scaled evenly to 516 px.
