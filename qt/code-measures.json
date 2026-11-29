@@ -1,7 +1,7 @@
 {
- "tokens": 23970,
- "chars": 116982,
- "gzip": 27402,
+ "tokens": 24026,
+ "chars": 117220,
+ "gzip": 27472,
  "files": 30,
  "per_file": [
   {
@@ -31,8 +31,8 @@
   },
   {
    "file": "src/sanitize.cpp",
-   "tokens": 1347,
-   "chars": 5455
+   "tokens": 1403,
+   "chars": 5693
   },
   {
    "file": "src/sanitize.h",

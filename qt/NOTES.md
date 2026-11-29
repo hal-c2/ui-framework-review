@@ -108,6 +108,16 @@ https or mailto (`javascript:` among them), drawing it as plain text so it does 
 link. `QTextDocument::toHtml` writes what is left. The hostile mail shows its two paragraphs,
 one live link and *Claim your prize* as text.
 
+Fitting a mail to the 516 px column scales its tables, cells and images, and the width it
+measures is read from a clone (`QTextDocument::clone`), never from the document being scaled.
+Read from that document, as before, it gave the document a layout, and with a layout every
+`QTextTable`/cell `setFormat` laid the whole document out again: 1.9 s for the large store's
+newsletter, on the GUI thread, once on open, once on *Load images* and once when the images
+arrived. From *open heavy HTML* the window drew no frame until that was through (the session's
+0 frames up to *to typed*; eu-stack samples of the GUI thread all in `mail::scaleFrames` →
+`QTextDocumentLayout::doLayout`). Now 0.10 s blocked and 0.25 s with images, with the same
+output on all 5998 distinct HTML bodies of the large and small stores.
+
 ## i18n
 
 `qsTr` in the QML, `inbox_ja.ts` and `inbox_en.ts` (English plural forms) through
@@ -149,11 +159,9 @@ mbox files only (a directory of symlinks to them) **28/28**.
   frame 1757 ms. Most of it is parsing 2000+ messages with KMime at start-up.
 - Peak memory while starting 348 MiB, settled 295 MiB; private (PSS, anonymous) after driving
   215 MiB (ljos 27.6). Idle CPU 0, no frames while idle.
-- Every step ran. Several steps (open heavy HTML, load images, plain/html, the attachment
-  search, reply up to typing To) show no settle and 0 frames; the ljos column of the same report
-  shows the same gaps (open row 0, 2000 rows down…), so they come from the frame capture in this
-  sandbox, not from the app. The first frame after them carries the wait (to typed: lag 1960 ms).
-  Read those rows from the lead's run.
+- Every step ran. In this run the steps from open heavy HTML to typing To showed no settle and
+  0 frames; that was the app, not the capture: the sanitiser held the GUI thread (see *The
+  sanitiser*), fixed since. Read those rows from the lead's run.
 
 ## Focus, Escape and 6.11
 
