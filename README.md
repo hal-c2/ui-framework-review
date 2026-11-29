@@ -1,126 +1,170 @@
-# UI framework review: one inbox app in 14 toolkits
+# UI framework review: one mail reader in every toolkit
 
-The same application, a team's issue inbox, written once in each of 14 UI toolkits, together
-with the scripts that measured them. `SPEC.md` is what every app had to do. `RESULTS.md` has the
-measurements, and `RESULTS.json` has the same numbers as data. Each app's `NOTES.md` records its
-build, its versions and what was hard. The write-up is at https://ljos.dev/review/.
+This repository holds one application written once in each of many UI toolkits from one spec,
+the scripts that drove and measured every one of them through the same session on the same
+machine, and the site that shows the results. [`SPEC.md`](SPEC.md) is what every app had to do.
+[`ENTRIES-3.json`](ENTRIES-3.json) has each entry's facts, taken from its `NOTES.md`, and
+`RESULTS.json` has every number. The site is built from these by `bin/site.py`.
 
-Every app was written by an AI coding agent, one agent per toolkit, all working from the same
-spec. The code is one agent's take on each toolkit, not the toolkit's best possible app.
-`RESULTS.md` ("How it was measured") says what that means for the numbers.
+The application is a mail reader over real `.eml` files: folders, a threaded list of 12 000
+messages, HTML mail and plain text, inline and remote images, attachments, search as you type, a
+settings dialog with a theme and a locale, and a reply composer that refuses bad input. Mail
+stresses a toolkit where it is weakest: parsing MIME, showing someone else's HTML safely, mixing
+scripts and directions (Icelandic, Japanese, Arabic, emoji), and keeping a long list smooth. Each
+entry shows HTML mail its framework's own stock way, so different rendering is the point, and
+the site's rendering page puts the same messages from every entry side by side.
 
-## The apps
+Every app was written by an AI coding agent, one agent per toolkit, from the public
+documentation and published examples of its framework (SPEC §11). Each is one agent's take on
+the toolkit, not the best app the toolkit can make.
 
-| directory | toolkit | version measured | kind |
-|---|---|---|---|
-| [`ljos/`](ljos) | [Ljós](https://ljos.dev) | ljos-ui 33a6bf858 | native |
-| [`qt/`](qt) | [Qt Quick](https://www.qt.io/) | Qt 6.12.0 (C++ + QML) | native |
-| [`cxx-qt/`](cxx-qt) | [Qt Quick + CXX-Qt](https://kdab.github.io/cxx-qt/book/) | CXX-Qt 0.10.0, Qt 6.12.0 (Rust + QML) | native |
-| [`qt-bridge/`](qt-bridge) | [Qt Quick + Qt Bridge](https://doc.qt.io/qtbridges/) | qtbridge 0.4.1, Qt 6.12.0 (Rust + QML) | native |
-| [`slint/`](slint) | [Slint](https://slint.dev) | 1.19.1 | native |
-| [`egui/`](egui) | [egui](https://github.com/emilk/egui) | egui/eframe 0.37.0 | native |
-| [`iced/`](iced) | [Iced](https://iced.rs) | 0.14.0 | native |
-| [`gpui/`](gpui) | [GPUI](https://www.gpui.rs) | gpui-pre 0.3.14, gpui-component 0.11.0 | native |
-| [`flutter/`](flutter) | [Flutter](https://flutter.dev) | 3.50.1 (Dart 3.14.0), Linux desktop | native |
-| [`ljos-web/`](ljos-web) | [Ljós on the web](https://github.com/hal-c2/ljos-web) | ljos-web e7fa0c30 | web |
-| [`declare/`](declare) | [Declare](https://davidtemkin.github.io/declarelang/) | v0.7.1 (6b3607c9) | web |
-| [`solid/`](solid) | [Solid](https://www.solidjs.com) | solid-js 2.0.4, Vite 8.4.0 | web |
-| [`leptos/`](leptos) | [Leptos](https://leptos.dev) | 0.8.23 (CSR, Trunk) | web |
-| [`dioxus/`](dioxus) | [Dioxus](https://dioxuslabs.com) | 0.7.10 (web, dx) | web |
-| [`yew/`](yew) | [Yew](https://yew.rs) | 0.23 (Trunk) | web |
-| [`sycamore/`](sycamore) | [Sycamore](https://sycamore.dev) | 0.9.4 (Trunk) | web |
+This is the third round. Rounds 1 and 2 compared an issue tracker; their write-up is kept in
+[`round-2/`](round-2) and `round-1/`.
 
-`ljos/` is `bench/inbox` from [hal-c2/ljos-ui](https://github.com/hal-c2/ljos-ui) at commit
-33a6bf858. `ljos-web/app/` is the same app with one file changed (`Avatar.qml`; see
-`ljos-web/NOTES.md`).
+## The entries
 
-## Toolchains used
+Each directory holds one entry's source and its `NOTES.md`: the versions, how to build and run
+it, its MIME library and what that library handled and did not, how it shows HTML and what it
+could not render, its sanitiser, and what was hard. `ENTRIES-3.json` lists them all.
 
-| tool | version |
+| kind | entries |
 |---|---|
-| Rust | 1.98.1 (stable), with the `wasm32-unknown-unknown` target for the web apps |
-| Trunk | 0.22.2 (Leptos, Yew, Sycamore) |
-| dioxus-cli (`dx`) | 0.7.10 |
-| Node | 26.13.1 (ljos-web's builder ran on Node 24.21.0 with pnpm 12.8.1) |
-| Flutter | 3.50.1, Dart 3.14.0 |
-| Qt | 6.12.0, CMake + Ninja, GCC 16.2.1 |
-| Browsers | Chromium 159, Firefox 159 (Playwright's builds) |
+| native | `ljos`, `qt` (Qt Quick, measured twice: `qtquick` and `qtquick-jit`), `cxx-qt`, `qt-bridge`, `slint`, `egui`, `flutter`, `dioxus-desktop`, `dioxus-native` |
+| web | `ljos-web` (three entries: `ljos-web`, `ljos-web-wasm`, `ljos-web-compile`), `qt-wasm`, `slint-wasm`, `egui-web`, `flutter-web-canvaskit`, `flutter-web-skwasm`, `solid`, `declare`, `declare-canvas`, `leptos`, `dioxus`, `sycamore`, `yew` |
 
-## The data
+`iced/`, `iced-web/` and `gpui/` are in the repository but not in `ENTRIES-3.json`, so the site
+does not list them.
 
-Every app reads the same fixture: 10 000 issue records and 24 avatar PNGs in `fixture/`. It was
-generated by `fixture/generate.py` with seed 20261127, and `issues.json` has sha256
-`1bba809ec416347a9b33ce9f17a4a598d6731fb88c898faabd767ac648e86365`. Before building anything, run
-this once:
+## How each part runs
 
-```sh
-bin/data.sh --check   # checks the fixture against its generator, then copies it next to every app
-```
+Run everything from the repository root.
 
-The copies are git-ignored. Declare's copy wraps the same records as `{"issues":[...]}`.
-
-## Building and running each app
-
-Run these from the repository root. Each app's `NOTES.md` has the details and the build times
-it saw. The Rust apps build into `<app>/target/` unless `CARGO_TARGET_DIR` is set.
-
-| app | build | run |
-|---|---|---|
-| ljos | in a ljos-ui checkout: `mise run build --release` | `ljos run ljos/Main.qml` |
-| qt | `cmake -S qt -B qt/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build qt/build` | `qt/build/inbox` |
-| slint | `(cd slint && cargo build --release)` | `slint/target/release/inbox` |
-| egui | `(cd egui && cargo build --release)` | `egui/target/release/inbox-egui` |
-| iced | `(cd iced && cargo build --release)` | `iced/target/release/inbox-iced` |
-| gpui | `(cd gpui && cargo build --release)` | `gpui/target/release/inbox-gpui` |
-| flutter | `(cd flutter && flutter build linux --release)` | `flutter/build/linux/x64/release/bundle/inbox` |
-| ljos-web | `LJOS_WEB_DIR=<clone of hal-c2/ljos-web> ljos-web/build.sh` | serves `ljos-web/dist` |
-| declare | `declare/build.sh` (clones Declare at 6b3607c9 into `declare/upstream/`) | serves `declare/dist` |
-| solid | `(cd solid && npm ci && npm run build)` | serves `solid/dist` |
-| leptos | `(cd leptos && trunk build --release)` | serves `leptos/dist` |
-| yew | `(cd yew && trunk build --release)` | serves `yew/dist` |
-| sycamore | `(cd sycamore && trunk build --release)` | serves `sycamore/dist` |
-| dioxus | `(cd dioxus && dx build --release --platform web)`, then copy `target/dx/inbox/release/web/public` to `dioxus/dist` | serves `dioxus/dist` |
-
-The web apps were measured through the harness's static gzip server, in a 1280×800 window:
+**The corpus.** `corpus/generate.py` writes the mail store. It is seeded and uses only the
+standard library, so every run writes the same bytes on every machine; `corpus/HASHES` pins them.
+The small store is what the site serves and the pictures show; every measurement ran on the
+large one.
 
 ```sh
-node harness/web/server.mjs solid/dist 8931   # then open http://127.0.0.1:8931/
+python3 corpus/generate.py store/large --set large            # write the store
+python3 corpus/generate.py corpus/small --set small --check   # only say whether it matches
+python3 corpus/serve-remote.py store/large                    # the remote images, on localhost:8737
+python3 corpus/search.py store/large "<query>"                # the reference ranking (SPEC §3)
 ```
 
-## Reproducing RESULTS.md
+**The builds.** Each entry's `NOTES.md`, under its build heading, says how it was built and run,
+and with which versions. The measured web builds are kept in `builds/<entry>/` (see
+`builds/README.md`).
 
-`RESULTS.md`'s "Reproduce" section has the full sequence. In short:
+**The native runs.** `ljos bench` drives every native app, Ljós or not, in a headless sway
+sandbox started by a Ljós checkout's `scripts/cua-sandbox.sh`. `harness/env.sh` names what is
+needed: `LJOS_UI`, a checkout of [hal-c2/ljos-ui](https://github.com/hal-c2/ljos-ui), and `LJOS`,
+the `ljos` binary built from it.
 
-- **Native apps.** These are driven by `ljos bench` in a headless sway sandbox started by
-  ljos-ui's `scripts/cua-sandbox.sh`. You need a ljos-ui checkout and its `ljos` binary:
-  `export LJOS_UI=<checkout> LJOS=<its ljos binary>`. Then run `harness/native/like.sh` (every
-  pass, one driver environment for every app). `harness/native/like2.sh` is the same with
-  `LIKE_TAG` added to the reports' names: `harness/chain2.sh` runs the CXX-Qt / Qt Bridge
-  supplement with it (`-qtrust`), `harness/chain3.sh` the `sw-default` rerun (`-r2`).
-  `harness/native/apps-like*.json` hold each app's command; `{repo}` and `{target:<app>}` in them
-  are filled in by `harness/native/apps.py`.
-- **Web apps.** In `harness/web`, run `npm ci`, then `npx playwright install chromium firefox`,
-  then `harness/web/like.sh`.
-- **Tables.** `python3 harness/aggregate2.py` turns `results/` into `results-tables.md` and
-  `RESULTS.json`; `RESULTS.md` is `RESULTS.head.md`, a "Tables" heading, then those tables. The
-  first round's files, made by `harness/aggregate.py` and `harness/assemble.py`, are in `round-1/`.
+```sh
+RESULTS=results/r3 harness/native/like2.sh [runtimes] [passes]   # session, scroll and shown, every pass
+python3 harness/native/shown.py [--runs 5] [--out shown.json] <runtime,runtime…>   # shown on its own
+```
 
-The raw per-run reports, logs and screenshots of the published runs are not in this repository.
-Every run's value is in `RESULTS.json`. Some `NOTES.md` files mention screenshots and working
-scripts that the implementers kept for themselves; those are not here either.
+`like2.sh` runs four passes, each giving every app the same driver environment: `sw-default`
+(Mesa's llvmpipe at its own default thread count), `sw-4` (llvmpipe at four threads), `sw-own`
+(each toolkit's own software renderer where it has one, llvmpipe for the rest) and `gpu` (the
+machine's GPU, every app's default renderer on it). Each pass also runs `harness/native/shown.py`,
+which times what a person waits for: from process start to the list's rows complete and still on
+screen. An app may map an empty window and load its records afterwards, so this is not the same
+as the first frame.
 
-## The machine
+**The web runs.** In `harness/web`, run `npm ci` and `npx playwright install chromium firefox`.
+Then `harness/web/like.sh [entries] [rounds]` runs every entry in Chromium on the GPU, Chromium in
+software and Firefox, interleaved round by round, on the builds in `builds/<entry>/`, served with
+gzip by `harness/web/server.mjs` with the large store beside each page.
 
-The measurements were taken on one machine:
+**The results.** `python3 harness/aggregate3.py [results dir] [out dir]` turns the runs' reports
+into `RESULTS.json` and `results-tables.md`. Only runs whose outcome is Ok count; the others are
+listed under `failed` with their reason.
 
-- AMD Ryzen AI Max+ 395 (32 CPUs, 94 GiB) with its integrated Radeon 8060S, on Linux 7.2.15.
-- It was shared during the runs, and `RESULTS.md` gives the load average each pass saw; a pass
-  over 15 is marked loaded.
-- The native passes ran on the GPU and, without one, on Mesa's llvmpipe and each toolkit's own
-  software renderer.
+**The pictures.** Both scripts drive the apps through `harness/shots/plan.json`, the session's own
+clicks and keys, and take seven pictures per entry in the light theme and the dark, at
+1280 × 800 on the small store.
 
-Your numbers will differ. Compare the apps on one machine against each other, not against these
-figures.
+```sh
+harness/shots/native.py [entry,entry…]                 # the native entries, off-screen
+python3 bin/site.py _site && node harness/shots/web.mjs _site [entry,entry…]   # the web entries, from the site
+```
+
+**The code measures.** `harness/code-measures.py <entry-dir>` reads `<entry-dir>/code.json` (the
+hand-written source, nothing generated or vendored) and writes `<entry-dir>/code-measures.json`.
+
+**The site.** `bin/site.py` assembles the site into one directory, as GitHub Pages serves it:
+
+```sh
+python3 bin/site.py _site [--results RESULTS.json] [--screenshots screenshots]
+node harness/web/server.mjs _site 8931                 # then open http://127.0.0.1:8931/
+node harness/shots/site.mjs _site [--narrow]           # check every page and every Run link
+```
+
+`site/data/entries.json` is made by `bin/site.py` from `ENTRIES-3.json` and what it finds on disk
+(pictures, served builds, code measures), never kept by hand. `site/site.json` adds the few
+things only the site needs.
+
+## How the QML entries are compiled
+
+SPEC §10 asks for each QML entry to be measured with its QML compiled the way its release build
+compiles it, and for both ways where both exist.
+
+- **Qt Quick** is measured both ways, as two entries. `qtquick` compiles its QML ahead of time with
+  `qmlcachegen`. `qtquick-jit` is built with `qmlcachegen` off and run with
+  `QML_DISABLE_DISK_CACHE=1`, so its QML is compiled when it loads, with no cache from an earlier
+  run.
+- **Ljós** compiles at load. `ljos run` compiles the QML and TypeScript to Ljós's IR in memory
+  when the app loads, and the scripts go on to QuickJS bytecode. Ljós's ahead-of-time route is
+  only for an app's own Rust program; this entry does not use it.
+- **CXX-Qt** compiles ahead of time with `qmlcachegen`. **Qt Bridge** compiles at run time: its
+  API has no `qmlcachegen` step.
+
+Ljós runs existing QML as a way in; its own dialect adds typed TypeScript, and the Ljós entry is
+written in that dialect.
+
+## What is measured, and why
+
+- **Opening the folder cold.** The first frame, the first frame that answers input, and the list
+  shown and still. The last is what a person waits for.
+- **The session.** For every step of `harness/session.json`: the lag, from the input to the first
+  changed frame, and the settle, to the last changed frame before 500 ms of stillness. Search has
+  every key's lag.
+- **Scrolling.** Frame intervals while the list moves, and the long frames.
+- **Heavy HTML and a large attachment.** These are the newsletter and the survey, opened as steps
+  of the session.
+- **Memory and idle CPU.** Peak memory for the native apps. For the browsers, PSS and idle CPU
+  over the whole browser process tree.
+- **The load each run saw.** The machine was shared, so every native pass gives its load average,
+  and a pass over 15 is marked loaded. Runs of different entries are interleaved round by round,
+  so a slow stretch lands on every entry alike.
+- **Spread.** Each number is a median with its lowest and highest run. The spread is
+  (max − min) / median, which says how far apart the runs landed; it is not a confidence interval.
+- **Code.** Four measures, none of which rewards dense formatting. Each is taken on a copy with
+  comments stripped, after the language's standard formatter:
+  - tokens, from the language's lexer, with comments and whitespace not counted;
+  - characters of the formatted copy;
+  - gzip bytes of the formatted copies;
+  - files.
+
+  Lines of code are not used, since they measure formatting as much as code.
+
+## What this does not show
+
+- **One machine.** Everything ran on one machine: an AMD Ryzen AI Max+ 395 (32 CPUs, 94 GiB) with
+  its integrated Radeon 8060S, on Linux 7.2.15. Your numbers will differ, so compare entries
+  against each other, not against these figures.
+- **One agent per toolkit.** Each app is one agent's take on its toolkit. A team that knows the
+  toolkit well might write a faster or smaller one.
+- **Missing parts.** Where an app misses part of the spec, its `NOTES.md` and its page on the site
+  say what. A step an app cannot do is listed as a failed run, not timed.
+- **Rendering.** Showing HTML differently is the point, so the rendering page shows the messages
+  without ranking them.
+- **Not in `RESULTS.json`.** SPEC §10 also names binary size, build times and the web JS heap.
+  These are not in `RESULTS.json`.
+- **Store sizes.** The site's web builds run on the small store, so that a visitor's download stays
+  small. The measurements used the large store.
 
 ## License
 
