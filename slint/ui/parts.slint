@@ -1,52 +1,98 @@
-import { Theme, Motion, Fmt, RowData } from "theme.slint";
-
-export component Avatar inherits Rectangle {
-    in property <image> source;
-    in property <length> diameter: 32px;
-    width: diameter;
-    height: diameter;
-    border-radius: diameter / 2;
-    clip: true;
-    Image {
-        width: 100%;
-        height: 100%;
-        source: root.source;
-        image-fit: cover;
-    }
-}
-
-export component Chip inherits Rectangle {
-    in property <string> text;
-    height: 20px;
-    width: label.preferred-width + 16px;
-    border-radius: 10px;
-    background: Theme.chip;
-    label := Text {
-        x: 8px;
-        text: root.text;
-        color: Theme.chip-fg;
-        font-size: 12px;
-        vertical-alignment: center;
-    }
-}
+import { Theme, Motion, RowData, Block, Card, Earlier } from "theme.slint";
 
 export component Icon inherits Image {
     in property <color> tint: Theme.muted;
     colorize: tint;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
-// A row of the sidebar: a focusable, clickable item that is part of the tab order.
-export component NavRow inherits FocusScope {
-    in property <string> label;
+// A focusable, clickable control in the tab order.
+export component IconButton inherits FocusScope {
     in property <image> icon;
-    in property <bool> active;
-    in property <length> row-height: 40px;
-    callback activated();
-    height: row-height;
+    in property <string> label;
+    in property <bool> toggled;
+    in property <color> tint: Theme.text;
+    callback clicked();
+    width: 40px;
+    height: 32px;
     accessible-role: button;
     accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    key-pressed(event) => {
+        if (root.enabled && (event.text == Key.Return || event.text == " ")) {
+            root.clicked();
+            return accept;
+        }
+        return reject;
+    }
+    Rectangle {
+        border-radius: 6px;
+        background: area.has-hover && root.enabled ? Theme.hover : transparent;
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+    }
+    Icon {
+        source: root.icon;
+        tint: root.enabled ? root.tint : Theme.muted.transparentize(0.5);
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// One half of the HTML | Plain toggle.
+export component Segment inherits FocusScope {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    height: 28px;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.active;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    key-pressed(event) => {
+        if (root.enabled && (event.text == Key.Return || event.text == " ")) {
+            root.clicked();
+            return accept;
+        }
+        return reject;
+    }
+    Rectangle {
+        border-radius: 6px;
+        background: root.active && root.enabled ? Theme.selected : area.has-hover && root.enabled ? Theme.hover : transparent;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.has-focus ? Theme.accent : Theme.border;
+    }
+    Text {
+        text: root.text;
+        color: root.enabled ? Theme.text : Theme.muted.transparentize(0.4);
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FolderRow inherits FocusScope {
+    in property <string> label;
+    in property <image> icon;
+    // Unread messages, Drafts' total, or "" for none.
+    in property <string> count;
+    in property <bool> active;
+    callback activated();
+    height: 40px;
+    accessible-role: button;
+    accessible-label: root.count != "" ? root.label + " " + root.count : root.label;
     accessible-checkable: true;
     accessible-checked: root.active;
     accessible-action-default => { root.activated(); }
@@ -64,23 +110,28 @@ export component NavRow inherits FocusScope {
         background: root.active ? Theme.selected : area.has-hover ? Theme.hover : transparent;
         border-width: root.has-focus ? 2px : 0px;
         border-color: Theme.accent;
-        Icon {
-            x: 12px;
-            y: (parent.height - self.height) / 2;
-            source: root.icon;
-            tint: root.active ? Theme.text : Theme.muted;
-        }
-        Text {
-            x: 40px;
-            width: parent.width - 48px;
-            height: parent.height;
-            text: root.label;
-            color: Theme.text;
-            font-size: 14px;
-            font-weight: root.active ? 600 : 400;
-            vertical-alignment: center;
-            overflow: elide;
-        }
+    }
+    Icon {
+        x: 20px;
+        source: root.icon;
+        tint: root.active ? Theme.accent : Theme.muted;
+    }
+    Text {
+        x: 46px;
+        width: 120px;
+        text: root.label;
+        color: Theme.text;
+        font-weight: root.active ? 600 : 400;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: parent.width - 20px - self.width;
+        text: root.count;
+        color: Theme.muted;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
     }
     area := TouchArea {
         clicked => {
@@ -90,106 +141,453 @@ export component NavRow inherits FocusScope {
     }
 }
 
-export component IssueRow inherits Rectangle {
+export component Radio inherits FocusScope {
+    in property <string> text;
+    in property <bool> checked;
+    callback picked();
+    height: 28px;
+    width: 24px + label.preferred-width + 8px;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.picked(); }
+    key-pressed(event) => {
+        if (event.text == " " || event.text == Key.Return) {
+            root.picked();
+            return accept;
+        }
+        return reject;
+    }
+    Rectangle {
+        x: 0px;
+        y: 6px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.checked || root.has-focus ? Theme.accent : Theme.muted;
+        background: Theme.field;
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.accent;
+            visible: root.checked;
+        }
+    }
+    label := Text {
+        x: 24px;
+        height: parent.height;
+        text: root.text;
+        color: Theme.text;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => {
+            root.focus();
+            root.picked();
+        }
+    }
+}
+
+// A conversation row, drawn as SPEC §2 pins it. ListView virtualises equal 72 px slots, so
+// after an archive the rows below start a slot lower and slide up inside their own slots.
+export component MailRow inherits Rectangle {
     in property <RowData> data;
     in property <bool> selected;
     in property <int> index;
     in property <int> total;
     callback clicked();
-    height: 64px;
-
-    // For screen readers: a list item named by the title, "n of N", selected or not.
+    height: 72px;
     accessible-role: list-item;
-    accessible-label: root.data.title;
-    accessible-description: root.data.key;
+    accessible-label: (root.data.unread ? @tr("Unread") + ", " : "") + root.data.sender + ", " + root.data.subject;
+    accessible-description: root.data.date;
     accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-item-index: root.index;
     accessible-item-count: root.total;
     accessible-action-default => { root.clicked(); }
 
-    // The row's body moves and fades on its own, inside the fixed 64 px slot the
-    // ListView gives it: ListView needs equal row heights to virtualise.
     body := Rectangle {
         background: root.selected ? Theme.selected : area.has-hover ? Theme.hover : transparent;
-
         states [
-            fading when root.data.fading: {
-                opacity: 0;
-                in { animate opacity { duration: 200ms; easing: ease-out; } }
-            }
-            fresh when root.data.fresh: {
-                opacity: 0;
-                in { animate opacity { duration: 0ms; } }
-                out { animate opacity { duration: 200ms; easing: ease-out; } }
-            }
             displaced when Motion.slide-pre && root.index >= Motion.slide-from: {
-                y: Motion.slide-dy;
+                y: 72px;
                 in { animate y { duration: 0ms; } }
                 out { animate y { duration: Motion.move-ms; easing: ease-out; } }
             }
         ]
-
-        Rectangle {
+        if root.data.unread: Rectangle {
             x: 0px;
-            y: 10px;
             width: 3px;
-            height: parent.height - 20px;
-            background: Theme.prio(root.data.priority);
+            background: Theme.accent;
         }
-        Avatar {
+        Rectangle {
             x: 16px;
-            y: 16px;
-            source: root.data.avatar;
+            y: 20px;
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: root.data.avatar;
+            Text {
+                text: root.data.initials;
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: 600;
+            }
         }
-        Text {
+        // Line 1: sender, (count), date at the right.
+        date := Text {
+            x: 464px - self.width;
+            y: 10px;
+            height: 20px;
+            text: root.data.date;
+            color: root.data.unread ? Theme.text : Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        property <length> sender-room: date.x - 8px - 60px - (root.data.count > 1 ? count.preferred-width + 6px : 0px);
+        sender := Text {
             x: 60px;
-            y: 8px;
-            width: 360px;
-            text: root.data.title;
+            y: 10px;
+            width: min(self.preferred-width, body.sender-room);
+            height: 20px;
+            visible: !root.data.marked;
+            text: root.data.sender;
             color: Theme.text;
-            font-size: 15px;
+            font-weight: root.data.unread ? 700 : 400;
+            vertical-alignment: center;
             overflow: elide;
         }
-        HorizontalLayout {
+        if root.data.marked: StyledText {
             x: 60px;
-            y: 34px;
-            height: 22px;
-            width: 380px;
-            spacing: 6px;
-            alignment: start;
-            Text {
-                text: root.data.key + " · " + root.data.author + " · " + Fmt.ago(root.data.rel-kind, root.data.rel-n);
-                color: Theme.muted;
-                font-size: 12px;
-                vertical-alignment: center;
-            }
-            if root.data.tag0 != "": Chip { text: root.data.tag0; }
-            if root.data.tag1 != "": Chip { text: root.data.tag1; }
-            if root.data.tag2 != "": Chip { text: root.data.tag2; }
+            y: 10px;
+            width: body.sender-room;
+            height: 20px;
+            text: root.data.sender-marked;
+            default-color: Theme.text;
+            default-font-size: 14px;
+            vertical-alignment: center;
+            max-lines: 1;
         }
-        if root.data.starred: Image {
-            x: parent.width - 56px;
-            y: 12px;
-            width: 14px;
-            height: 14px;
-            source: @image-url("icons/star.svg");
-            colorize: Theme.star;
-        }
-        Text {
-            x: parent.width - 60px;
-            y: 34px;
-            width: 44px;
-            text: root.data.comments;
-            horizontal-alignment: right;
+        count := Text {
+            x: 60px + (root.data.marked ? min(sender.preferred-width, body.sender-room) : sender.width) + 6px;
+            y: 10px;
+            height: 20px;
+            visible: root.data.count > 1;
+            text: "(" + root.data.count + ")";
             color: Theme.muted;
             font-size: 12px;
             vertical-alignment: center;
-            height: 22px;
+        }
+        // Line 2: subject, then the paperclip and the star at the right.
+        property <length> marks-width: (root.data.attachment ? 20px : 0px) + (root.data.starred ? 20px : 0px);
+        Text {
+            x: 60px;
+            y: 30px;
+            width: 404px - body.marks-width;
+            height: 20px;
+            visible: !root.data.marked;
+            text: root.data.subject;
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-alignment: root.data.subject-rtl ? right : left;
+            overflow: elide;
+        }
+        if root.data.marked: StyledText {
+            x: 60px;
+            y: 30px;
+            width: 404px - body.marks-width;
+            height: 20px;
+            text: root.data.subject-marked;
+            default-color: Theme.text;
+            default-font-size: 14px;
+            vertical-alignment: center;
+            horizontal-alignment: root.data.subject-rtl ? right : left;
+            max-lines: 1;
+        }
+        if root.data.attachment: Icon {
+            x: 464px - (root.data.starred ? 36px : 16px);
+            y: 32px;
+            source: @image-url("../../corpus/icons/paperclip.svg");
+            accessible-role: image;
+            accessible-label: @tr("Has attachments");
+        }
+        if root.data.starred: Icon {
+            x: 448px;
+            y: 32px;
+            source: @image-url("../../corpus/icons/star-filled.svg");
+            tint: Theme.star;
+            accessible-role: image;
+            accessible-label: @tr("Starred");
+        }
+        // Line 3: the snippet, 12 px, muted.
+        Text {
+            x: 60px;
+            y: 50px;
+            width: 404px;
+            height: 16px;
+            text: root.data.snippet;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-alignment: root.data.snippet-rtl ? right : left;
+            overflow: elide;
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.border;
         }
     }
-
     area := TouchArea {
         clicked => { root.clicked(); }
+    }
+}
+
+// One block of a body. Plain text uses the theme; HTML sits on the white sheet.
+export component BlockView inherits Rectangle {
+    in property <Block> b;
+    in property <bool> sheet;
+    callback link(string);
+    property <color> fg: root.b.has-color ? root.b.color : root.sheet ? Theme.sheet-text : Theme.text;
+    property <length> indent: root.b.quote * 12px;
+    property <float> img-scale: root.b.img-w > root.width ? root.width / root.b.img-w : 1;
+    height: root.b.gap + (root.b.kind == 0 ? txt.preferred-height + (root.b.has-bg ? 8px : 0px) : root.b.kind == 1 ? max(root.b.img-h * root.img-scale, 20px) : 9px);
+    for i in root.b.quote: Rectangle {
+        x: i * 12px;
+        y: root.b.gap;
+        width: 3px;
+        height: parent.height - root.b.gap;
+        background: Theme.border;
+    }
+    Rectangle {
+        y: root.b.gap;
+        height: parent.height - root.b.gap;
+        visible: root.b.kind == 0 && root.b.has-bg;
+        background: root.b.bg;
+    }
+    txt := StyledText {
+        x: root.indent + (root.b.has-bg ? 6px : 0px);
+        y: root.b.gap + (root.b.has-bg ? 4px : 0px);
+        width: root.width - self.x - (root.b.has-bg ? 6px : 0px);
+        visible: root.b.kind == 0;
+        text: root.b.text;
+        default-color: root.b.quote > 0 && !root.sheet ? Theme.muted : root.fg;
+        default-font-size: root.b.size;
+        link-color: root.sheet ? Theme.sheet-link : Theme.accent;
+        horizontal-alignment: root.b.rtl ? (root.b.align == 1 ? center : right) : root.b.align == 1 ? center : root.b.align == 2 ? right : left;
+        selectable: true;
+        accessible-role: text;
+        link-clicked(url) => { root.link(url); }
+    }
+    if root.b.kind == 1: Rectangle {
+        x: root.b.align == 1 ? (root.width - self.width) / 2 : root.b.align == 2 ? root.width - self.width : 0px;
+        y: root.b.gap;
+        width: max(root.b.img-w * root.img-scale, 20px);
+        height: max(root.b.img-h * root.img-scale, 20px);
+        border-width: root.b.blocked ? 1px : 0px;
+        border-color: #b0b6bd;
+        background: root.b.blocked ? #f1f3f5 : transparent;
+        accessible-role: image;
+        accessible-label: root.b.alt;
+        if !root.b.blocked: Image {
+            source: root.b.img;
+            width: parent.width;
+            height: parent.height;
+            image-fit: contain;
+        }
+    }
+    if root.b.kind == 2: Rectangle {
+        y: root.b.gap + 4px;
+        height: 1px;
+        background: root.sheet ? #d0d4d9 : Theme.border;
+    }
+}
+
+export component CardView inherits FocusScope {
+    in property <Card> card;
+    callback activated();
+    width: 160px;
+    height: 72px;
+    accessible-role: button;
+    accessible-label: root.card.name + ", " + root.card.kind + ", " + root.card.size;
+    accessible-action-default => { root.activated(); }
+    key-pressed(event) => {
+        if (event.text == Key.Return || event.text == " ") {
+            root.activated();
+            return accept;
+        }
+        return reject;
+    }
+    Rectangle {
+        border-radius: 8px;
+        background: area.has-hover ? Theme.hover : Theme.card;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.has-focus ? Theme.accent : Theme.border;
+    }
+    Rectangle {
+        x: 12px;
+        y: 12px;
+        width: 48px;
+        height: 48px;
+        border-radius: 4px;
+        clip: true;
+        background: root.card.has-preview ? transparent : Theme.hover;
+        if root.card.has-preview: Image {
+            source: root.card.preview;
+            width: 48px;
+            height: 48px;
+            image-fit: cover;
+        }
+        if !root.card.has-preview: Icon {
+            width: 24px;
+            height: 24px;
+            source: root.card.icon;
+            tint: Theme.muted;
+        }
+    }
+    Text {
+        x: 68px;
+        y: 14px;
+        width: 84px;
+        text: root.card.name;
+        color: Theme.text;
+        font-size: 13px;
+        overflow: elide;
+    }
+    Text {
+        x: 68px;
+        y: 34px;
+        width: 84px;
+        text: root.card.kind;
+        color: Theme.muted;
+        font-size: 11px;
+        overflow: elide;
+    }
+    Text {
+        x: 68px;
+        y: 50px;
+        width: 84px;
+        text: root.card.size;
+        color: Theme.muted;
+        font-size: 11px;
+    }
+    area := TouchArea {
+        clicked => {
+            root.focus();
+            root.activated();
+        }
+    }
+}
+
+// "To: a, b, c" on one line: the longest of the options that fits, else the last, elided.
+// The options come from Rust, all names first, then fewer names each with "+ n more".
+export component FitLine inherits Rectangle {
+    in property <string> label;
+    in property <[string]> options;
+    property <length> room: root.width - lab.preferred-width - 6px;
+    property <int> n: root.options.length;
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.label + ": " + root.options[0];
+    lab := Text {
+        x: 0px;
+        text: root.label + ":";
+        color: Theme.muted;
+        font-size: 13px;
+    }
+    t0 := Text { visible: false; text: root.options[0]; font-size: 13px; }
+    t1 := Text { visible: false; text: root.options[1]; font-size: 13px; }
+    t2 := Text { visible: false; text: root.options[2]; font-size: 13px; }
+    t3 := Text { visible: false; text: root.options[3]; font-size: 13px; }
+    t4 := Text { visible: false; text: root.options[4]; font-size: 13px; }
+    Text {
+        x: lab.preferred-width + 6px;
+        width: root.room;
+        font-size: 13px;
+        color: Theme.text;
+        overflow: elide;
+        text: root.n < 2 || t0.preferred-width <= root.room ? root.options[0]
+            : root.n < 3 || t1.preferred-width <= root.room ? root.options[1]
+            : root.n < 4 || t2.preferred-width <= root.room ? root.options[2]
+            : root.n < 5 || t3.preferred-width <= root.room ? root.options[3]
+            : root.n < 6 || t4.preferred-width <= root.room ? root.options[4]
+            : root.options[5];
+    }
+}
+
+// An earlier message of the open conversation: a 36 px row, expanding in place (SPEC §4, §7).
+export component EarlierView inherits Rectangle {
+    in property <Earlier> e;
+    callback toggle();
+    callback link(string);
+    height: 36px + (root.e.expanded ? col.preferred-height : 0px);
+    animate height { duration: Motion.reduced ? 0ms : 180ms; easing: ease-out; }
+    clip: true;
+    Rectangle {
+        y: 0px;
+        height: 36px;
+        background: area.has-hover ? Theme.hover : transparent;
+        accessible-role: button;
+        accessible-label: root.e.sender + ", " + root.e.date + ", " + root.e.snippet;
+        accessible-expandable: true;
+        accessible-expanded: root.e.expanded;
+        accessible-action-default => { root.toggle(); }
+        HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            spacing: 6px;
+            Text {
+                text: root.e.sender;
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+            Text {
+                text: "·  " + root.e.date + "  ·";
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+            Text {
+                text: root.e.snippet;
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.border;
+        }
+        area := TouchArea {
+            clicked => { root.toggle(); }
+        }
+    }
+    Rectangle {
+        y: 36px;
+        height: col.preferred-height;
+        opacity: root.e.expanded ? 1 : 0;
+        animate opacity { duration: 180ms; easing: ease-out; }
+        background: root.e.html ? Theme.sheet : transparent;
+        border-width: root.e.html ? 1px : 0px;
+        border-color: Theme.sheet-edge;
+        col := VerticalLayout {
+            padding: 12px;
+            for b in root.e.blocks: BlockView {
+                b: b;
+                sheet: root.e.html;
+                link(url) => { root.link(url); }
+            }
+        }
     }
 }

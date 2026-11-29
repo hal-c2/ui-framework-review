@@ -1,0 +1,632 @@
+//! The mail store (SPEC §1, §3): messages, conversations and the search index.
+//!
+//! It mirrors `corpus/search.py`, the reference every entry must agree with.
+
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock};
+
+use mail_parser::{MessageParser, MessageRef};
+use regex::Regex;
+
+pub const FOLDERS: [&str; 4] = ["Inbox", "Sent", "Archive", "Drafts"];
+pub const INBOX: u8 = 0;
+pub const ARCHIVE: u8 = 2;
+pub const DRAFTS: u8 = 3;
+/// SPEC §1: "now" is the corpus's, never the clock.
+pub const NOW: i64 = 1_795_780_800; // 2026-11-27T12:00:00Z
+
+const SUBJECT: usize = 0;
+const SENDER: usize = 1;
+const BODY: usize = 2;
+const WEIGHT: [u32; 3] = [4, 2, 1];
+
+static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}\p{N}]+").unwrap());
+static PREFIX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^\s*((re|fwd?|aw|sv|vs)\s*:\s*)+").unwrap());
+static WROTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^On .* wrote:$").unwrap());
+
+/// Where a message's bytes live: its `.eml` file, or a range of a fetched mbox.
+#[derive(Clone)]
+pub enum Source {
+    File(std::path::PathBuf),
+    Mbox(Arc<Vec<u8>>, usize, usize),
+    Bytes(Arc<Vec<u8>>),
+}
+
+impl Source {
+    pub fn bytes(&self) -> Vec<u8> {
+        match self {
+            Source::File(p) => std::fs::read(p).unwrap_or_default(),
+            Source::Mbox(buf, a, b) => unescape_mboxrd(&buf[*a..*b]),
+            Source::Bytes(b) => b.to_vec(),
+        }
+    }
+}
+
+pub struct Msg {
+    pub folder: u8,
+    pub file: String,
+    pub mid: String,
+    /// The conversation id (SPEC §1).
+    pub root: String,
+    /// `References`, else `In-Reply-To`: what a reply carries forward.
+    pub refs: Vec<String>,
+    pub thread: u32,
+    pub subject: String,
+    pub from_name: String,
+    pub from_addr: String,
+    pub to: Vec<(String, String)>,
+    pub cc: Vec<(String, String)>,
+    pub date: i64,
+    pub snippet: String,
+    pub attachments: bool,
+    pub seen: bool,
+    pub flagged: bool,
+    pub source: Source,
+    /// Sorted ids into [`Store::vocab`], per field.
+    words: [Vec<u32>; 3],
+}
+
+impl Msg {
+    pub fn sender(&self) -> &str {
+        if self.from_name.is_empty() { &self.from_addr } else { &self.from_name }
+    }
+}
+
+pub struct Thread {
+    pub id: String,
+    pub msgs: Vec<usize>,
+}
+
+/// One row of a folder: a conversation, placed by its newest message in that folder.
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub thread: u32,
+    pub newest: usize,
+    pub count: usize,
+    pub unread: bool,
+    pub starred: bool,
+    pub attachment: bool,
+    pub score: Option<u32>,
+}
+
+pub struct Store {
+    pub msgs: Vec<Msg>,
+    /// Sorted by conversation id, so a stable sort by date gives SPEC §3's tie order.
+    pub threads: Vec<Thread>,
+    vocab: Vec<Box<str>>,
+}
+
+pub fn words(text: &str) -> Vec<String> {
+    WORD.find_iter(text).map(|m| m.as_str().to_lowercase()).collect()
+}
+
+pub fn is_cjk(q: &str) -> bool {
+    !q.is_empty()
+        && q.chars().all(|c| {
+            matches!(c, '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}'
+                | '\u{F900}'..='\u{FAFF}' | '\u{FF66}'..='\u{FF9F}')
+        })
+}
+
+pub fn strip_prefix(subject: &str) -> &str {
+    PREFIX.find(subject).map_or(subject, |m| &subject[m.end()..])
+}
+
+fn matches(q: &str, w: &str, last: bool) -> bool {
+    if is_cjk(q) {
+        w.contains(q)
+    } else if last {
+        w.starts_with(q)
+    } else {
+        w == q
+    }
+}
+
+/// `[start, end)` character ranges of `text` to highlight: the whole word, or the typed prefix.
+pub fn marks(text: &str, q: &[String]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    for m in WORD.find_iter(text) {
+        let start = text[..m.start()].chars().count();
+        let w = m.as_str().to_lowercase();
+        let end = start + m.as_str().chars().count();
+        for (i, qw) in q.iter().enumerate() {
+            let last = i == q.len() - 1;
+            if matches(qw, &w, last) {
+                if is_cjk(qw) {
+                    let k = w[..w.find(qw.as_str()).unwrap()].chars().count();
+                    out.push((start + k, start + k + qw.chars().count()));
+                } else if last {
+                    out.push((start, start + qw.chars().count()));
+                } else {
+                    out.push((start, end));
+                }
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// SPEC §4's body text of HTML: `<body>` without head/style/script/template/noscript,
+/// every tag a word break, block elements line breaks.
+pub fn html_text(html: &str) -> String {
+    use scraper::{Html, Node};
+    const SKIP: [&str; 6] = ["head", "style", "script", "template", "noscript", "title"];
+    const BLOCK: [&str; 16] = [
+        "p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "hr", "td", "th",
+    ];
+    fn walk(node: ego_tree::NodeRef<Node>, out: &mut String) {
+        for child in node.children() {
+            match child.value() {
+                Node::Text(t) => out.push_str(t),
+                Node::Element(e) => {
+                    let name = e.name();
+                    if SKIP.contains(&name) {
+                        continue;
+                    }
+                    let sep = if BLOCK.contains(&name) { '\n' } else { ' ' };
+                    out.push(sep);
+                    walk(child, out);
+                    out.push(sep);
+                }
+                _ => walk(child, out),
+            }
+        }
+    }
+    let doc = Html::parse_document(html);
+    let mut out = String::new();
+    walk(doc.tree.root(), &mut out);
+    let lines: Vec<String> = out
+        .lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|l| !l.is_empty())
+        .collect();
+    lines.join("\n")
+}
+
+pub fn snippet(text: &str) -> String {
+    let keep: Vec<&str> = text
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('>') && !WROTE.is_match(l.trim()))
+        .collect();
+    let joined = keep.join(" ");
+    let collapsed = joined.split_whitespace().collect::<Vec<_>>().join(" ");
+    collapsed.chars().take(140).collect()
+}
+
+fn is_attachment_part(p: &mail_parser::MessagePart) -> bool {
+    p.content_disposition().is_some_and(|d| d.is_attachment())
+}
+
+fn ctype(p: &mail_parser::MessagePart) -> (String, String) {
+    match p.content_type() {
+        Some(ct) => (
+            ct.ctype().to_ascii_lowercase(),
+            ct.subtype().unwrap_or("").to_ascii_lowercase(),
+        ),
+        None => ("text".into(), "plain".into()),
+    }
+}
+
+/// The first non-attachment `text/plain` part, else the first HTML part's text (SPEC §4).
+pub fn body_text(msg: &mail_parser::Message) -> String {
+    let mut html = None;
+    for p in msg.parts() {
+        if p.is_multipart() || is_attachment_part(&p) {
+            continue;
+        }
+        match ctype(&p) {
+            (t, s) if t == "text" && s == "plain" => {
+                return p.text().map(|t| t.replace("\r\n", "\n")).unwrap_or_default();
+            }
+            (t, s) if t == "text" && s == "html" && html.is_none() => html = p.text(),
+            _ => {}
+        }
+    }
+    html.map(|h| html_text(&h)).unwrap_or_default()
+}
+
+/// The first HTML part that is not an attachment, if any.
+pub fn html_part(msg: &mail_parser::Message) -> Option<String> {
+    msg.parts()
+        .find(|p| !p.is_multipart() && !is_attachment_part(p) && ctype(p) == ("text".into(), "html".into()))
+        .and_then(|p| p.text().map(|t| t.into_owned()))
+}
+
+pub struct Attachment {
+    pub name: String,
+    pub mime: String,
+    pub data: Vec<u8>,
+}
+
+pub fn attachments(msg: &mail_parser::Message) -> Vec<Attachment> {
+    msg.parts()
+        .filter(|p| !p.is_multipart() && is_attachment_part(p))
+        .map(|p| {
+            let (t, s) = ctype(&p);
+            Attachment {
+                name: p.attachment_name().unwrap_or("attachment").to_string(),
+                mime: format!("{t}/{s}"),
+                data: p.decoded().into_owned(),
+            }
+        })
+        .collect()
+}
+
+/// `cid:` targets: Content-ID (without brackets) to decoded bytes.
+pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
+    msg.parts()
+        .filter_map(|p| {
+            let id = p.content_id()?.trim().trim_start_matches('<').trim_end_matches('>').to_string();
+            Some((id, p.decoded().into_owned()))
+        })
+        .collect()
+}
+
+pub fn parse(raw: &[u8]) -> Option<mail_parser::Message<'_>> {
+    MessageParser::new().parse(raw)
+}
+
+fn bracket(id: &str) -> String {
+    let id = id.trim();
+    if id.starts_with('<') { id.to_string() } else { format!("<{id}>") }
+}
+
+fn people(list: Option<mail_parser::AddressList>) -> Vec<(String, String)> {
+    list.map(|l| {
+        l.mailboxes()
+            .map(|m| (m.name().unwrap_or("").to_string(), m.address().unwrap_or("").to_string()))
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+struct Parsed {
+    msg: Msg,
+    words: [Vec<String>; 3],
+}
+
+fn parse_one(folder: u8, file: String, raw: &[u8], source: Source, flags: &[String]) -> Option<Parsed> {
+    let m = parse(raw)?;
+    let r: MessageRef = m.root();
+    let mid = bracket(r.message_id().unwrap_or(&file));
+    let refs: Vec<String> =
+        r.references().map(|l| l.iter().map(bracket).collect()).unwrap_or_default();
+    let irt = r.in_reply_to().and_then(|l| l.first().map(bracket));
+    let root = refs.first().cloned().or(irt).unwrap_or_else(|| mid.clone());
+    let subject = r.subject().unwrap_or("").to_string();
+    let (from_name, from_addr) = people(r.from()).into_iter().next().unwrap_or_default();
+    let text = body_text(&m);
+    let attachments = m.parts().any(|p| !p.is_multipart() && is_attachment_part(&p));
+    let words = [
+        dedup(words(&subject)),
+        dedup(words(&format!("{from_name} {from_addr}"))),
+        dedup(words(&text)),
+    ];
+    Some(Parsed {
+        words,
+        msg: Msg {
+            folder,
+            file,
+            mid,
+            root,
+            refs: if refs.is_empty() { r.in_reply_to().and_then(|l| l.first().map(bracket)).into_iter().collect() } else { refs },
+            thread: 0,
+            snippet: snippet(&text),
+            subject,
+            from_name,
+            from_addr,
+            to: people(r.to()),
+            cc: people(r.cc()),
+            date: r.date().map(|d| d.to_timestamp()).unwrap_or(0),
+            attachments,
+            seen: flags.iter().any(|f| f == "seen"),
+            flagged: flags.iter().any(|f| f == "flagged"),
+            source,
+            words: Default::default(),
+        },
+    })
+}
+
+fn dedup(mut v: Vec<String>) -> Vec<String> {
+    v.sort_unstable();
+    v.dedup();
+    v
+}
+
+/// The mbox's messages as `(start, end)` byte ranges, each still mboxrd-escaped.
+pub fn split_mbox(buf: &[u8]) -> Vec<(usize, usize)> {
+    let mut starts = Vec::new();
+    let mut pos = 0;
+    while pos < buf.len() {
+        let end = buf[pos..].iter().position(|&b| b == b'\n').map_or(buf.len(), |i| pos + i + 1);
+        if buf[pos..end].starts_with(b"From ") {
+            starts.push((pos, end));
+        }
+        pos = end;
+    }
+    let mut out = Vec::new();
+    for (i, &(_, body)) in starts.iter().enumerate() {
+        let next = starts.get(i + 1).map_or(buf.len(), |s| s.0);
+        out.push((body, next));
+    }
+    out
+}
+
+pub fn unescape_mboxrd(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    for line in bytes.split_inclusive(|&b| b == b'\n') {
+        let quoted = line.iter().take_while(|&&b| b == b'>').count();
+        if quoted > 0 && line[quoted..].starts_with(b"From ") {
+            out.extend_from_slice(&line[1..]);
+        } else {
+            out.extend_from_slice(line);
+        }
+    }
+    // The writer ends each message with the blank line that separates it from the next.
+    if out.ends_with(b"\n\n") {
+        out.pop();
+    }
+    out
+}
+
+/// One message to load: folder, file name ("Inbox/00042.eml"), where its bytes are.
+pub struct Item {
+    pub folder: u8,
+    pub file: String,
+    pub source: Source,
+}
+
+impl Store {
+    /// The native store: `MAIL_STORE`'s folders of `.eml` files and `flags.json`.
+    pub fn open_dir(dir: &std::path::Path) -> Store {
+        let flags = std::fs::read_to_string(dir.join("flags.json")).unwrap_or_default();
+        let mut items = Vec::new();
+        for (f, name) in FOLDERS.iter().enumerate() {
+            let mut files: Vec<_> = std::fs::read_dir(dir.join(name))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "eml"))
+                .collect();
+            files.sort();
+            for p in files {
+                let file = format!("{name}/{}", p.file_name().unwrap().to_string_lossy());
+                items.push(Item { folder: f as u8, file, source: Source::File(p) });
+            }
+        }
+        Store::load(items, &flags)
+    }
+
+    /// The web store: one fetched mbox per folder, in the `.eml` files' order (SPEC §1).
+    pub fn from_mboxes(mboxes: Vec<Vec<u8>>, flags: &str) -> Store {
+        let mut items = Vec::new();
+        for (f, buf) in mboxes.into_iter().enumerate() {
+            let buf = Arc::new(buf);
+            for (i, (a, b)) in split_mbox(&buf).into_iter().enumerate() {
+                let file = format!("{}/{:05}.eml", FOLDERS[f], i + 1);
+                items.push(Item { folder: f as u8, file, source: Source::Mbox(buf.clone(), a, b) });
+            }
+        }
+        Store::load(items, flags)
+    }
+
+    pub fn load(items: Vec<Item>, flags_json: &str) -> Store {
+        let flags: HashMap<String, Vec<String>> = serde_json::from_str(flags_json).unwrap_or_default();
+        let none = Vec::new();
+        let work = |it: &Item| {
+            let raw = it.source.bytes();
+            let fl = flags.get(&it.file).unwrap_or(&none);
+            parse_one(it.folder, it.file.clone(), &raw, it.source.clone(), fl)
+        };
+        let parsed: Vec<Parsed> = parallel_map(&items, work).into_iter().flatten().collect();
+
+        let mut vocab: Vec<Box<str>> = Vec::new();
+        {
+            let mut seen = std::collections::HashSet::new();
+            for p in &parsed {
+                for field in &p.words {
+                    for w in field {
+                        if seen.insert(w.as_str()) {
+                            vocab.push(w.as_str().into());
+                        }
+                    }
+                }
+            }
+        }
+        vocab.sort_unstable();
+        let mut msgs = Vec::with_capacity(parsed.len());
+        for p in parsed {
+            let mut m = p.msg;
+            for (f, field) in p.words.iter().enumerate() {
+                m.words[f] = field.iter().map(|w| vocab.binary_search_by(|v| (**v).cmp(w)).unwrap() as u32).collect();
+                m.words[f].sort_unstable();
+            }
+            msgs.push(m);
+        }
+        let mut store = Store { msgs, threads: Vec::new(), vocab };
+        store.rethread();
+        store
+    }
+
+    fn rethread(&mut self) {
+        let mut by_root: HashMap<String, Vec<usize>> = HashMap::new();
+        for (i, m) in self.msgs.iter().enumerate() {
+            by_root.entry(m.root.clone()).or_default().push(i);
+        }
+        let mut threads: Vec<Thread> = by_root.into_iter().map(|(id, msgs)| Thread { id, msgs }).collect();
+        threads.sort_by(|a, b| a.id.cmp(&b.id));
+        for (t, th) in threads.iter_mut().enumerate() {
+            th.msgs.sort_by_key(|&i| (self.msgs[i].date, self.msgs[i].mid.clone()));
+            for &i in &th.msgs {
+                self.msgs[i].thread = t as u32;
+            }
+        }
+        self.threads = threads;
+    }
+
+    /// The `References` of a reply to message `i`.
+    pub fn references_for_reply(&self, i: usize) -> Vec<String> {
+        let m = &self.msgs[i];
+        let mut refs = m.refs.clone();
+        refs.push(m.mid.clone());
+        refs
+    }
+
+    /// Adds a saved draft to the Drafts folder.
+    pub fn add(&mut self, folder: u8, file: String, raw: Vec<u8>) {
+        let raw = Arc::new(raw);
+        if let Some(p) = parse_one(folder, file, &raw, Source::Bytes(raw.clone()), &["seen".to_string()]) {
+            let mut m = p.msg;
+            for (f, field) in p.words.iter().enumerate() {
+                m.words[f] = field.iter().filter_map(|w| self.vocab.binary_search_by(|v| (**v).cmp(w)).ok().map(|i| i as u32)).collect();
+                m.words[f].sort_unstable();
+            }
+            self.msgs.push(m);
+            self.rethread();
+        }
+    }
+
+    pub fn unread(&self, folder: u8) -> usize {
+        self.msgs.iter().filter(|m| m.folder == folder && !m.seen).count()
+    }
+
+    pub fn total(&self, folder: u8) -> usize {
+        self.msgs.iter().filter(|m| m.folder == folder).count()
+    }
+
+    /// The folder's conversations, newest first, ties by conversation id (SPEC §3).
+    pub fn conversations(&self, folder: u8) -> Vec<Row> {
+        let mut rows: Vec<Row> = self
+            .threads
+            .iter()
+            .enumerate()
+            .filter_map(|(t, th)| self.row(t, th, folder, None))
+            .collect();
+        rows.sort_by(|a, b| self.msgs[b.newest].date.cmp(&self.msgs[a.newest].date));
+        rows
+    }
+
+    fn row(&self, t: usize, th: &Thread, folder: u8, score: Option<u32>) -> Option<Row> {
+        let here = th.msgs.iter().copied().filter(|&i| self.msgs[i].folder == folder);
+        let newest = here.clone().max_by(|&a, &b| {
+            let (ma, mb) = (&self.msgs[a], &self.msgs[b]);
+            (ma.date, &ma.mid).cmp(&(mb.date, &mb.mid))
+        })?;
+        Some(Row {
+            thread: t as u32,
+            newest,
+            count: th.msgs.len(),
+            unread: here.clone().any(|i| !self.msgs[i].seen),
+            starred: here.clone().any(|i| self.msgs[i].flagged),
+            attachment: th.msgs.iter().any(|&i| self.msgs[i].attachments),
+            score,
+        })
+    }
+
+    /// The ranked conversations for `query` (SPEC §3), and its words.
+    pub fn search(&self, folder: u8, query: &str) -> (Vec<Row>, Vec<String>) {
+        let q = words(query);
+        let rows = self.conversations(folder);
+        if q.is_empty() {
+            return (rows, q);
+        }
+        let matchers: Vec<Matcher> = q.iter().enumerate().map(|(i, w)| self.matcher(w, i == q.len() - 1)).collect();
+        let mut hits: Vec<Row> = rows
+            .into_iter()
+            .filter_map(|mut r| {
+                let best = self.threads[r.thread as usize]
+                    .msgs
+                    .iter()
+                    .filter(|&&i| self.msgs[i].folder == folder)
+                    .filter_map(|&i| self.score(&self.msgs[i], &matchers))
+                    .max()?;
+                r.score = Some(best);
+                Some(r)
+            })
+            .collect();
+        hits.sort_by(|a, b| b.score.cmp(&a.score));
+        (hits, q)
+    }
+
+    fn score(&self, m: &Msg, matchers: &[Matcher]) -> Option<u32> {
+        let mut total = 0;
+        for mt in matchers {
+            let best = [SUBJECT, SENDER, BODY]
+                .into_iter()
+                .filter(|&f| mt.hits(&m.words[f]))
+                .map(|f| WEIGHT[f])
+                .max()?;
+            total += best;
+        }
+        Some(total)
+    }
+
+    fn matcher(&self, q: &str, last: bool) -> Matcher {
+        if is_cjk(q) {
+            let mut bits = vec![0u64; self.vocab.len().div_ceil(64)];
+            for (i, w) in self.vocab.iter().enumerate() {
+                if w.contains(q) {
+                    bits[i / 64] |= 1 << (i % 64);
+                }
+            }
+            Matcher::Set(bits)
+        } else if last {
+            let lo = self.vocab.partition_point(|w| &**w < q);
+            let hi = lo + self.vocab[lo..].partition_point(|w| w.starts_with(q));
+            Matcher::Range(lo as u32, hi as u32)
+        } else {
+            match self.vocab.binary_search_by(|w| (**w).cmp(q)) {
+                Ok(i) => Matcher::Range(i as u32, i as u32 + 1),
+                Err(_) => Matcher::Range(0, 0),
+            }
+        }
+    }
+
+    /// Moves the conversation's Inbox messages to Archive.
+    pub fn archive(&mut self, thread: u32) {
+        for &i in &self.threads[thread as usize].msgs {
+            if self.msgs[i].folder == INBOX {
+                self.msgs[i].folder = ARCHIVE;
+            }
+        }
+    }
+}
+
+/// How one query word is matched against a field's sorted word ids.
+enum Matcher {
+    /// Exact and prefix matches are a contiguous range of the sorted vocabulary.
+    Range(u32, u32),
+    /// Japanese substrings: a bit per vocabulary word.
+    Set(Vec<u64>),
+}
+
+impl Matcher {
+    fn hits(&self, field: &[u32]) -> bool {
+        match self {
+            Matcher::Range(lo, hi) => {
+                let i = field.partition_point(|x| x < lo);
+                i < field.len() && field[i] < *hi
+            }
+            Matcher::Set(bits) => field.iter().any(|&x| bits[x as usize / 64] & (1 << (x % 64)) != 0),
+        }
+    }
+}
+
+fn parallel_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        items.iter().map(f).collect()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let n = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+        let chunk = items.len().div_ceil(n).max(1);
+        std::thread::scope(|s| {
+            let handles: Vec<_> = items.chunks(chunk).map(|c| s.spawn(|| c.iter().map(&f).collect::<Vec<R>>())).collect();
+            handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        })
+    }
+}

@@ -1,110 +1,120 @@
 // One theme definition: every colour in the window comes from `Theme`.
-// Light and dark are two columns of the same table; switching re-colours
-// every binding at once (a global cannot animate, so no cross-fade).
 
 export struct RowData {
-    id: int,
-    key: string,
-    title: string,
-    author: string,
-    rel-kind: int,
-    rel-n: int,
-    avatar: image,
-    priority: int,
-    tag0: string,
-    tag1: string,
-    tag2: string,
-    starred: bool,
-    comments: int,
-    fading: bool,
-    fresh: bool,
-}
-
-export struct DetailData {
-    id: int,
-    key: string,
-    title: string,
-    author: string,
-    avatar: image,
+    sender: string,
+    subject: string,
+    snippet: string,
     date: string,
-    rel-kind: int,
-    rel-n: int,
-    open: bool,
-    assignee: string,
-    tags: [string],
-    paragraphs: [string],
+    count: int,
+    unread: bool,
+    starred: bool,
+    attachment: bool,
+    initials: string,
+    avatar: color,
+    // While searching, the sender and subject with their matches marked.
+    marked: bool,
+    sender-marked: styled-text,
+    subject-marked: styled-text,
+    subject-rtl: bool,
+    snippet-rtl: bool,
 }
 
-export struct FormErrors {
-    title: int,
-    title-len: int,
-    tags: int,
-    body: int,
+// One block of a message body: a paragraph of styled text, an image or a rule.
+export struct Block {
+    kind: int,
+    text: styled-text,
+    size: length,
+    color: color,
+    has-color: bool,
+    bg: color,
+    has-bg: bool,
+    align: int,
+    rtl: bool,
+    quote: int,
+    gap: length,
+    img: image,
+    img-w: length,
+    img-h: length,
+    blocked: bool,
+    alt: string,
 }
 
-export struct Bar {
-    month: int,
-    day: int,
-    value: int,
+// A message of the open conversation other than the newest: a 36 px row that expands in place.
+export struct Earlier {
+    sender: string,
+    date: string,
+    snippet: string,
+    expanded: bool,
+    html: bool,
+    blocks: [Block],
+}
+
+export struct Card {
+    name: string,
+    kind: string,
+    size: string,
+    icon: image,
+    preview: image,
+    has-preview: bool,
+    is-image: bool,
+}
+
+export struct Errors {
+    // 0 fine, 1 "Add a recipient", 2 "Not an email address: {entry}".
+    to: int,
+    to-entry: string,
+    cc: int,
+    cc-entry: string,
+    subject: bool,
+    body: bool,
+}
+
+// The web build has no system fonts: it embeds its own (ui/web.slint) and names the family
+// here; the native build leaves it empty for the system's default.
+export global Fonts {
+    in property <string> family;
 }
 
 export global Motion {
-    // The settings dialog's "Reduce motion": movement and scale go, fades stay.
+    // Settings' "Reduce motion": movement, scale and height go; fades keep their duration.
     in-out property <bool> reduced: false;
     out property <duration> move-ms: reduced ? 0ms : 200ms;
-    out property <duration> tab-ms: 180ms;
-    out property <duration> tab-slide-ms: reduced ? 0ms : 180ms;
-
-    // Rows below an inserted/removed row start displaced and slide to rest.
+    // Rows below an archived row start a row lower and slide up.
     in-out property <bool> slide-pre: false;
     in-out property <int> slide-from: 0;
-    in-out property <length> slide-dy: 0px;
 }
 
 export global Theme {
     in-out property <bool> dark: false;
-
-    out property <color> bg: dark ? #121416 : #f7f8fa;
-    out property <color> sidebar: dark ? #0d0f10 : #eef1f5;
-    out property <color> border: dark ? #2a2f35 : #d5dae0;
+    out property <color> bg: dark ? #16181b : #ffffff;
+    out property <color> sidebar: dark ? #101214 : #f3f5f8;
+    out property <color> border: dark ? #2d3238 : #d9dde3;
     out property <color> text: dark ? #e8eaed : #1b1f24;
-    out property <color> muted: dark ? #aab1ba : #46505b;
-    out property <color> accent: dark ? #4da3ff : #0b63c4;
+    out property <color> muted: dark ? #a7afb9 : #4b5563;
+    out property <color> accent: dark ? #5aa9ff : #0b63c4;
     out property <color> accent-fg: dark ? #08121c : #ffffff;
-    out property <color> selected: dark ? #1d3342 : #c4d8e6;
-    out property <color> hover: dark ? #1a1e22 : #e4e9ef;
-    out property <color> chip: dark ? #2a2f35 : #e1e6ec;
-    out property <color> chip-fg: dark ? #c9cfd6 : #36404a;
-    out property <color> field: dark ? #0b0d0f : #ffffff;
+    out property <color> selected: dark ? #1f3347 : #d6e4f5;
+    out property <color> hover: dark ? #1e2226 : #eef2f6;
+    out property <color> field: dark ? #0e1012 : #ffffff;
     out property <color> error: dark ? #ff8a80 : #b3261e;
-    out property <color> star: dark ? #f0a020 : #8a5200;
+    out property <color> star: dark ? #f0a020 : #9a5b00;
     out property <color> scrim: dark ? #000000b0 : #0b141f66;
-    out property <color> dialog: dark ? #1a1e22 : #ffffff;
-    out property <color> bar: dark ? #4da3ff : #0b63c4;
-    out property <color> prio-urgent: dark ? #ff6b6b : #c62828;
-    out property <color> prio-high: dark ? #f59e42 : #a85200;
-    out property <color> prio-normal: dark ? #4da3ff : #0b63c4;
-    out property <color> prio-low: dark ? #8a949e : #5f6a75;
-
-    pure public function prio(p: int) -> color {
-        return p == 0 ? prio-urgent : p == 1 ? prio-high : p == 2 ? prio-normal : prio-low;
-    }
+    out property <color> dialog: dark ? #1c1f23 : #ffffff;
+    out property <color> card: dark ? #1c1f23 : #f7f8fa;
+    out property <color> bar: dark ? #2a2410 : #fff6d6;
+    // HTML mail is shown as its author styled it: on a white sheet, with an edge in dark.
+    out property <color> sheet: #ffffff;
+    out property <color> sheet-text: #1b1f24;
+    out property <color> sheet-link: #0b57b0;
+    out property <color> sheet-edge: dark ? #3a4048 : transparent;
 }
 
-// Strings that need a number: the translation catalogue picks the plural form,
-// the number itself is formatted by the Rust side for the locale.
+// Strings with a number: the catalogue picks the form, Rust formats the number.
 export global Fmt {
-    pure public function ago(kind: int, n: int) -> string {
-        if (kind == 0) {
-            return @tr("just now");
-        }
-        if (kind == 1) {
-            return @tr("{n} hour ago" | "{n} hours ago" % n);
-        }
-        return @tr("{n} day ago" | "{n} days ago" % n);
-    }
-
     pure public function count(n: int, formatted: string) -> string {
-        return @tr("{0} issue" | "{0} issues" % n, formatted);
+        return @tr("{0} conversation" | "{0} conversations" % n, formatted);
+    }
+    pure public function more(n: int) -> string {
+        return @tr("+ {0} more", n);
     }
 }

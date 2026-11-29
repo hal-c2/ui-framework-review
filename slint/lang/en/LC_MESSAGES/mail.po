@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "Fmt"
+msgid "+ {0} more"
+msgstr "+ {0} more"
+
+msgctxt "Fmt"
+msgid "{0} conversation"
+msgid_plural "{0} conversations"
+msgstr[0] "{0} conversation"
+msgstr[1] "{0} conversations"
+
+msgctxt "MailRow"
+msgid "Has attachments"
+msgstr "Has attachments"
+
+msgctxt "MailRow"
+msgid "Starred"
+msgstr "Starred"
+
+msgctxt "MailRow"
+msgid "Unread"
+msgstr "Unread"
+
+msgctxt "MailWindow"
+msgid "Add a recipient"
+msgstr "Add a recipient"
+
+msgctxt "MailWindow"
+msgid "Archive"
+msgstr "Archive"
+
+msgctxt "MailWindow"
+msgid "At most 100,000 characters"
+msgstr "At most 100,000 characters"
+
+msgctxt "MailWindow"
+msgid "At most 200 characters"
+msgstr "At most 200 characters"
+
+msgctxt "MailWindow"
+msgid "Best match"
+msgstr "Best match"
+
+msgctxt "MailWindow"
+msgid "Cc"
+msgstr "Cc"
+
+msgctxt "MailWindow"
+msgid "Close"
+msgstr "Close"
+
+msgctxt "MailWindow"
+msgid "Conversations"
+msgstr "Conversations"
+
+msgctxt "MailWindow"
+msgid "Dark"
+msgstr "Dark"
+
+msgctxt "MailWindow"
+msgid "Discard"
+msgstr "Discard"
+
+msgctxt "MailWindow"
+msgid "Drafts"
+msgstr "Drafts"
+
+msgctxt "MailWindow"
+msgid "HTML"
+msgstr "HTML"
+
+msgctxt "MailWindow"
+msgid "Image preview"
+msgstr "Image preview"
+
+msgctxt "MailWindow"
+msgid "Inbox"
+msgstr "Inbox"
+
+msgctxt "MailWindow"
+msgid "Language"
+msgstr "Language"
+
+msgctxt "MailWindow"
+msgid "Light"
+msgstr "Light"
+
+msgctxt "MailWindow"
+msgid "Load images"
+msgstr "Load images"
+
+msgctxt "MailWindow"
+msgid "Mail"
+msgstr "Mail"
+
+msgctxt "MailWindow"
+msgid "Mark unread"
+msgstr "Mark unread"
+
+msgctxt "MailWindow"
+msgid "Message"
+msgstr "Message"
+
+msgctxt "MailWindow"
+msgid "Newest first"
+msgstr "Newest first"
+
+msgctxt "MailWindow"
+msgid "No conversations match"
+msgstr "No conversations match"
+
+msgctxt "MailWindow"
+msgid "Not an email address: {0}"
+msgstr "Not an email address: {0}"
+
+msgctxt "MailWindow"
+msgid "On {0}, {1} wrote:"
+msgstr "On {0}, {1} wrote:"
+
+msgctxt "MailWindow"
+msgid "Open"
+msgstr "Open"
+
+msgctxt "MailWindow"
+msgid "Plain"
+msgstr "Plain"
+
+msgctxt "MailWindow"
+msgid "Reduce motion"
+msgstr "Reduce motion"
+
+msgctxt "MailWindow"
+msgid "Remote images are blocked"
+msgstr "Remote images are blocked"
+
+msgctxt "MailWindow"
+msgid "Reply"
+msgstr "Reply"
+
+msgctxt "MailWindow"
+msgid "Save"
+msgstr "Save"
+
+msgctxt "MailWindow"
+msgid "Save draft"
+msgstr "Save draft"
+
+msgctxt "MailWindow"
+msgid "Search mail"
+msgstr "Search mail"
+
+msgctxt "MailWindow"
+msgid "Select a conversation"
+msgstr "Select a conversation"
+
+msgctxt "MailWindow"
+msgid "Sent"
+msgstr "Sent"
+
+msgctxt "MailWindow"
+msgid "Settings"
+msgstr "Settings"
+
+msgctxt "MailWindow"
+msgid "Star"
+msgstr "Star"
+
+msgctxt "MailWindow"
+msgid "Subject"
+msgstr "Subject"
+
+msgctxt "MailWindow"
+msgid "System"
+msgstr "System"
+
+msgctxt "MailWindow"
+msgid "Theme"
+msgstr "Theme"
+
+msgctxt "MailWindow"
+msgid "To"
+msgstr "To"
+
+msgctxt "MailWindow"
+msgid "Unstar"
+msgstr "Unstar"

@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgctxt "Fmt"
+msgid "+ {0} more"
+msgstr "他 {0} 件"
+
+msgctxt "Fmt"
+msgid "{0} conversation"
+msgid_plural "{0} conversations"
+msgstr[0] "{0} 件の会話"
+
+msgctxt "MailRow"
+msgid "Has attachments"
+msgstr "添付ファイルあり"
+
+msgctxt "MailRow"
+msgid "Starred"
+msgstr "スター付き"
+
+msgctxt "MailRow"
+msgid "Unread"
+msgstr "未読"
+
+msgctxt "MailWindow"
+msgid "Add a recipient"
+msgstr "宛先を入力してください"
+
+msgctxt "MailWindow"
+msgid "Archive"
+msgstr "アーカイブ"
+
+msgctxt "MailWindow"
+msgid "At most 100,000 characters"
+msgstr "100,000 文字以内で入力してください"
+
+msgctxt "MailWindow"
+msgid "At most 200 characters"
+msgstr "200 文字以内で入力してください"
+
+msgctxt "MailWindow"
+msgid "Best match"
+msgstr "関連度順"
+
+msgctxt "MailWindow"
+msgid "Cc"
+msgstr "Cc"
+
+msgctxt "MailWindow"
+msgid "Close"
+msgstr "閉じる"
+
+msgctxt "MailWindow"
+msgid "Conversations"
+msgstr "会話"
+
+msgctxt "MailWindow"
+msgid "Dark"
+msgstr "ダーク"
+
+msgctxt "MailWindow"
+msgid "Discard"
+msgstr "破棄"
+
+msgctxt "MailWindow"
+msgid "Drafts"
+msgstr "下書き"
+
+msgctxt "MailWindow"
+msgid "HTML"
+msgstr "HTML"
+
+msgctxt "MailWindow"
+msgid "Image preview"
+msgstr "画像のプレビュー"
+
+msgctxt "MailWindow"
+msgid "Inbox"
+msgstr "受信トレイ"
+
+msgctxt "MailWindow"
+msgid "Language"
+msgstr "言語"
+
+msgctxt "MailWindow"
+msgid "Light"
+msgstr "ライト"
+
+msgctxt "MailWindow"
+msgid "Load images"
+msgstr "画像を表示"
+
+msgctxt "MailWindow"
+msgid "Mail"
+msgstr "メール"
+
+msgctxt "MailWindow"
+msgid "Mark unread"
+msgstr "未読にする"
+
+msgctxt "MailWindow"
+msgid "Message"
+msgstr "本文"
+
+msgctxt "MailWindow"
+msgid "Newest first"
+msgstr "新しい順"
+
+msgctxt "MailWindow"
+msgid "No conversations match"
+msgstr "一致する会話はありません"
+
+msgctxt "MailWindow"
+msgid "Not an email address: {0}"
+msgstr "メールアドレスではありません: {0}"
+
+msgctxt "MailWindow"
+msgid "On {0}, {1} wrote:"
+msgstr "{0}、{1} さんが書きました:"
+
+msgctxt "MailWindow"
+msgid "Open"
+msgstr "開く"
+
+msgctxt "MailWindow"
+msgid "Plain"
+msgstr "テキスト"
+
+msgctxt "MailWindow"
+msgid "Reduce motion"
+msgstr "動きを減らす"
+
+msgctxt "MailWindow"
+msgid "Remote images are blocked"
+msgstr "リモート画像はブロックされています"
+
+msgctxt "MailWindow"
+msgid "Reply"
+msgstr "返信"
+
+msgctxt "MailWindow"
+msgid "Save"
+msgstr "保存"
+
+msgctxt "MailWindow"
+msgid "Save draft"
+msgstr "下書きを保存"
+
+msgctxt "MailWindow"
+msgid "Search mail"
+msgstr "メールを検索"
+
+msgctxt "MailWindow"
+msgid "Select a conversation"
+msgstr "会話を選択してください"
+
+msgctxt "MailWindow"
+msgid "Sent"
+msgstr "送信済み"
+
+msgctxt "MailWindow"
+msgid "Settings"
+msgstr "設定"
+
+msgctxt "MailWindow"
+msgid "Star"
+msgstr "スター"
+
+msgctxt "MailWindow"
+msgid "Subject"
+msgstr "件名"
+
+msgctxt "MailWindow"
+msgid "System"
+msgstr "システム"
+
+msgctxt "MailWindow"
+msgid "Theme"
+msgstr "テーマ"
+
+msgctxt "MailWindow"
+msgid "To"
+msgstr "宛先"
+
+msgctxt "MailWindow"
+msgid "Unstar"
+msgstr "スターを外す"
