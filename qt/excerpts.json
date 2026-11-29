@@ -1,0 +1,28 @@
+{
+  "list": [
+    {"step": "ListView over the C++ model, only visible rows plus overscan, archive transitions", "file": "qt/qml/ConversationList.qml", "lines": [33, 68]},
+    {"step": "ConversationModel: roles, reset and row removal", "file": "qt/src/mail.cpp", "lines": [36, 83]},
+    {"step": "Rows of a folder, newest first, ranked when a query is set", "file": "qt/src/store.cpp", "lines": [280, 338]}
+  ],
+  "search": [
+    {"step": "Every key press sets the query, no debounce", "file": "qt/qml/TopBar.qml", "lines": [23, 24]},
+    {"step": "Query to rows", "file": "qt/src/mail.cpp", "lines": [143, 157]},
+    {"step": "Word matching (prefix on the last word, substrings for CJK) and highlight spans", "file": "qt/src/text.cpp", "lines": [19, 77]},
+    {"step": "Highlights drawn behind the matched spans", "file": "qt/qml/Marked.qml", "lines": [1, 29]}
+  ],
+  "html": [
+    {"step": "Sanitiser: Qt's HTML reader, then a walk that blocks remote images, resolves cid: and unlinks unsafe anchors; fit to 516 px", "file": "qt/src/sanitize.cpp", "lines": [76, 148]},
+    {"step": "Rendered HTML and the app's own fetch of remote images", "file": "qt/src/mail.cpp", "lines": [271, 321]},
+    {"step": "A fresh rich-text Text per HTML", "file": "qt/qml/MessageView.qml", "lines": [195, 229]}
+  ],
+  "attachments": [
+    {"step": "Attachment cards, keyboard and click", "file": "qt/qml/AttachmentStrip.qml", "lines": [1, 131]},
+    {"step": "Save and open an attachment", "file": "qt/src/mail.cpp", "lines": [458, 487]},
+    {"step": "A part's decoded bytes", "file": "qt/src/store.cpp", "lines": [415, 421]}
+  ],
+  "validation": [
+    {"step": "The To field's check", "file": "qt/src/store.cpp", "lines": [521, 546]},
+    {"step": "Composer messages and the save gate", "file": "qt/qml/Composer.qml", "lines": [14, 38]},
+    {"step": "Draft saved to MAIL_DRAFTS_DIR", "file": "qt/src/mail.cpp", "lines": [439, 456]}
+  ]
+}
