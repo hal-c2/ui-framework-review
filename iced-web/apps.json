@@ -1,0 +1,8 @@
+{
+  "iced-web": {
+    "dist": "{repo}/builds/iced-web",
+    "canvas": true,
+    "isolate": false,
+    "note": "Iced 0.14.0 web (wgpu on WebGL2, one canvas), the iced crate built with trunk, opt 3 thin LTO; mail-parser mbox iterator, html2text rich, ammonia; fonts embedded; store fetched from the server's /store; harness/web/run.sh already lists it in CANVAS"
+  }
+}

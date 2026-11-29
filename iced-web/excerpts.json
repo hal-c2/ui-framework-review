@@ -65,7 +65,7 @@
       "file": "iced/src/view.rs",
       "lines": [
         594,
-        636
+        635
       ]
     }
   ],
@@ -74,8 +74,8 @@
       "step": "the card strip",
       "file": "iced/src/view.rs",
       "lines": [
-        638,
-        681
+        637,
+        680
       ]
     },
     {

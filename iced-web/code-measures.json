@@ -1,0 +1,54 @@
+{
+ "tokens": 35700,
+ "chars": 158490,
+ "gzip": 38827,
+ "files": 9,
+ "per_file": [
+  {
+   "file": "../iced/src/main.rs",
+   "tokens": 662,
+   "chars": 3650
+  },
+  {
+   "file": "../iced/src/app.rs",
+   "tokens": 7639,
+   "chars": 33448
+  },
+  {
+   "file": "../iced/src/mail.rs",
+   "tokens": 8863,
+   "chars": 37501
+  },
+  {
+   "file": "../iced/src/platform.rs",
+   "tokens": 1200,
+   "chars": 5903
+  },
+  {
+   "file": "../iced/src/rich.rs",
+   "tokens": 1596,
+   "chars": 7624
+  },
+  {
+   "file": "../iced/src/theme.rs",
+   "tokens": 630,
+   "chars": 2843
+  },
+  {
+   "file": "../iced/src/view.rs",
+   "tokens": 13871,
+   "chars": 61516
+  },
+  {
+   "file": "../iced/src/widgets.rs",
+   "tokens": 1097,
+   "chars": 5160
+  },
+  {
+   "file": "../iced/index.html",
+   "tokens": 142,
+   "chars": 845
+  }
+ ],
+ "note": "No source of its own: the iced entry's crate built for wasm32 by trunk (iced on wgpu's WebGL backend, drawn to a canvas). Every Rust file is shared with iced; platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"), both counted. mail.rs and rich.rs are copies of the egui entry's. Not counted: locales/app.yml, web/fonts/ (subsets made by egui/web/make-fonts.mjs), Cargo files and the lock."
+}
