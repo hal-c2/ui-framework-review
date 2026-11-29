@@ -82,9 +82,8 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
 ## Missing from SPEC
 
 - Nothing in the web build that the session or the screenshots show.
-- `builds/dioxus` was built from the source at 440fc63, before the change to uncontrolled fields, which was
-  made for the desktop renderer. The session and the screenshots ran on that build. The rebuild did not run:
-  capped exited 75 (82 GB free, under the 90 GB floor).
+- `builds/dioxus` was rebuilt by the lead from the source at 6a25e78, which has the uncontrolled fields (the
+  lane's session and screenshots above ran on the earlier 440fc63 build; round 3's interleaved runs use this one).
 
 ## DECISIONs
 
@@ -99,5 +98,5 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
   Pygments lexes Rust macro metavariables (`$($a:tt)*`) as Comment.Preproc, so the harness strips them and
   rustfmt rejects the result. The result is 26 008 tokens, 110 748 chars, 28 716 gzip bytes over 4 files.
   The UI files alone (main.rs, platform.rs) are 12 369 tokens, 53 351 chars and 13 329 gzip bytes.
-- DECISION: builds/dioxus stays at the 440fc63 build, because capped refused the rebuild (exit 75) and the
-  lane does not retry.
+- DECISION: the lane kept builds/dioxus at the 440fc63 build after capped refused the rebuild (exit 75); the lead
+  rebuilt it from 6a25e78 once the drive was back over the floor.

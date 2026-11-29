@@ -91,10 +91,10 @@ the store, search, sanitising and drafts.
   there).
 - DECISION: one shared stylesheet, dioxus/assets/mail.css, linked by Trunk; no Leptos-only CSS.
 - DECISION: the crate is `mail-leptos`, so its dist files don't collide with round 2's names.
-- DECISION: `builds/leptos` is the release build of this source with the `tr!` macro, the build the session and
-  the screenshots ran on. The rebuild after switching to `fn tr` was refused by capped (exit 75: 89 GB free, under
-  the 90 GB floor) and not retried. The two only differ in `t_string!(…).to_string()` versus
-  `tr(t_string!(…))`.
+- DECISION: the lane's session and screenshots ran on a build with the `tr!` macro; its rebuild after switching
+  to `fn tr` was refused by capped (exit 75: 89 GB free, under the 90 GB floor) and not retried. The lead rebuilt
+  `builds/leptos` from this source (`fn tr`) once the drive was back over the floor; the two only differ in
+  `t_string!(…).to_string()` versus `tr(t_string!(…))`.
 
 ## Unmet / discrepancies
 
