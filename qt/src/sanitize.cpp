@@ -7,6 +7,7 @@
 #include <QTextTable>
 #include <QUrl>
 
+#include <memory>
 #include <tuple>
 
 namespace mail {
@@ -135,12 +136,22 @@ Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QSt
     if (fitWidth > 0) {
         // Margins the scaling cannot reach (the document's own, text) keep a little over;
         // three rounds bring every corpus mail within the width.
+        // The width is measured on a copy: once a document has a layout, every table and cell
+        // format set on it lays the whole document out again, which took the newsletters 2 s
+        // a pass on the GUI thread. `doc` never gets a layout, so its edits only record.
         doc.setDocumentMargin(0);
-        doc.setTextWidth(fitWidth);
-        for (int round = 0; round < 3 && doc.idealWidth() > fitWidth + 0.5; ++round) {
-            const qreal f = fitWidth / doc.idealWidth();
+        const auto idealWidth = [&doc, fitWidth] {
+            const std::unique_ptr<QTextDocument> probe(doc.clone());
+            probe->setDocumentMargin(0);
+            probe->setTextWidth(fitWidth);
+            return probe->idealWidth();
+        };
+        qreal ideal = idealWidth();
+        for (int round = 0; round < 3 && ideal > fitWidth + 0.5; ++round) {
+            const qreal f = fitWidth / ideal;
             scaleFrames(doc.rootFrame(), f);
             scaleImages(doc, f);
+            ideal = idealWidth();
         }
     }
     out.html = doc.toHtml();
