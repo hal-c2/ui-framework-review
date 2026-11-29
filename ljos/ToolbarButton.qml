@@ -11,11 +11,11 @@ Button {
 
     subtle: true
     height: 32
-    leftPadding: button.text !== "" ? 30 : 8
-    rightPadding: button.text !== "" ? 10 : 8
+    leftPadding: button.text !== "" ? 28 : 8
+    rightPadding: 8
 
     Glyph {
-        x: button.text !== "" ? 10 : (button.width - 16) / 2
+        x: button.text !== "" ? 8 : (button.width - 16) / 2
         anchors.verticalCenter: parent.verticalCenter
         name: button.glyph
         filled: button.glyphFilled

@@ -61,7 +61,7 @@ Rectangle {
         objectName: "reply"
         x: 12
         y: 6
-        width: 80
+        width: 72
         glyph: "reply"
         text: t`Reply`
         enabled: pane.open
@@ -70,9 +70,9 @@ Rectangle {
 
     ToolbarButton {
         objectName: "archive"
-        x: 96
+        x: 88
         y: 6
-        width: 88
+        width: 104
         glyph: "archive"
         text: t`Archive`
         enabled: pane.open && pane.store.folder === "Inbox"
@@ -81,7 +81,7 @@ Rectangle {
 
     ToolbarButton {
         objectName: "star"
-        x: 192
+        x: 196
         y: 6
         width: 40
         readonly property bool starred: pane.open && pane.store.openRow.starred
@@ -96,7 +96,7 @@ Rectangle {
 
     ToolbarButton {
         objectName: "unread"
-        x: 236
+        x: 240
         y: 6
         width: 120
         glyph: "mail"
@@ -122,6 +122,8 @@ Rectangle {
             y: 2
             width: 62
             height: 28
+            leftPadding: 2
+            rightPadding: 2
             text: t`HTML`
             primary: pane.open && !pane.store.plain
             subtle: !(pane.open && !pane.store.plain)
@@ -137,6 +139,8 @@ Rectangle {
             y: 2
             width: 62
             height: 28
+            leftPadding: 2
+            rightPadding: 2
             text: t`Plain`
             primary: pane.open && pane.store.plain
             subtle: !(pane.open && pane.store.plain)
