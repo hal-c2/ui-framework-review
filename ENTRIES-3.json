@@ -405,7 +405,7 @@
     "qt-bridge"
    ],
    "language": "C++ + QML",
-   "version": "Qt 6.11.2 (wasm_singlethread kit)",
+   "version": "Qt 6.11.2 (wasm_singlethread kit, emsdk 4.0.7)",
    "platform": "web",
    "strategy": "The qtquick code built with Qt for WebAssembly and drawn into one canvas.",
    "status": "partial",
@@ -438,7 +438,8 @@
      "cid: images through an image provider",
      "right-to-left text",
      "links (http, https, mailto) opened on click",
-     "a 600 px mail scaled to fit the pane"
+     "a 600 px mail scaled to fit the pane",
+     "remote images after Load images, rewritten to store/remote/ beside the page"
     ],
     "does_not": [
      "max-width, display, border-radius, box-shadow",
@@ -448,11 +449,14 @@
      "background images"
     ]
    },
-   "compile_mode": "Not yet built, so unconfirmed: the entry is the qtquick project, whose CMake builds the QML ahead of time with qmlcachegen, compiled to WebAssembly with Emscripten; the app is then run in the page as wasm.",
-   "summary": "The desktop Qt Quick entry's QML and C++ are built with Qt for WebAssembly, with a small wasm.cpp and index.html for what a page needs. The page fetches the mbox files into the in-memory file system, ships Noto font subsets because a canvas sees no system fonts, and turns Save into a download. At the time of the notes it was written but not built.",
+   "compile_mode": "QML compiled ahead of time with qmlcachegen, as in the qtquick entry: build.sh runs the 6.11.2 wasm kit's qt-cmake over the qt entry's unchanged CMake project (qt_add_qml_module, cachegen on), and Emscripten links the app into one WebAssembly module, 22.5 MB raw and shipped as a 7.7 MB gzip the page inflates.",
+   "summary": "The desktop Qt Quick entry's QML and C++ are built with Qt 6.11.2 for WebAssembly, single-threaded, with a small wasm.cpp and index.html for what a page needs. The page fetches the mbox files into the in-memory file system, ships Noto font subsets because a canvas sees no system fonts, and turns Save into a download. It builds to 8.6 MB and runs the session on the large store; the 6.11 kit lacks a few 6.12 APIs the shared QML uses.",
    "missing": [
-    "Not built: capped refused the build, so there is no binary, no search check, no session and no screenshots",
-    "Size, search agreement and start-up on the large store are unchecked"
+    "Search agreement in the page was not run: capped refused to build its check (the desktop store it builds agrees 28/28)",
+    "No search highlights: Qt 6.11's Text has no positionToRectangle",
+    "Escape does not close the image preview, so the session's reply and composer steps land outside it",
+    "The system's reduced-motion setting is not read (Qt 6.11); the app's own setting works",
+    "The image preview and settings dialog lose their accessible role and name (Qt 6.11)"
    ],
    "notes": "qt-wasm/NOTES.md"
   },
@@ -500,20 +504,19 @@
      "Qt-subset inline CSS and bgcolor",
      "cid: images through an image provider",
      "right-to-left markup",
-     "links (http, https, mailto) opened on click"
+     "links (http, https, mailto) opened on click",
+     "remote images after Load images, fetched as data: URLs"
     ],
     "does_not": [
      "<style> blocks (dropped, so class rules never apply)",
      "web fonts",
      "flex, grid, position, max-width, float outside images",
-     "background images",
-     "remote images after Load images (this build has no fetcher)"
+     "background images"
     ]
    },
    "compile_mode": "QML compiled ahead of time: cxx-qt-build's new_qml_module runs qmlcachegen at build time, and the build output holds one compiled unit per QML file plus a loader linked into the binary. The Rust is compiled natively.",
    "summary": "The qtquick entry's QML runs unchanged over a Rust store and search crate, bridged with CXX-Qt where the Mail singleton is itself the list model. About a hundred lines of C++ glue cover what CXX-Qt does not bind: the style, the image provider, translations and locale formats, and desktop links. HTML mail is sanitised by ammonia and shown in Qt's rich-text Text.",
    "missing": [
-    "Load images leaves the blocked image boxes empty: the measured build has no fetcher (a fix is on the branch l2-remote-images, not built)",
     "<style> blocks are dropped by the sanitiser, so class-based styling is lost",
     "Accessibility was not walked over AT-SPI",
     "The app's own unit tests were not run"
@@ -564,20 +567,19 @@
      "tables with width, cellpadding, cellspacing, bgcolor, align, scaled to fit",
      "cid: images as data: URLs",
      "right-to-left per paragraph",
-     "links (http, https, mailto) opened through xdg-open"
+     "links (http, https, mailto) opened through xdg-open",
+     "remote images after Load images, fetched as data: URLs"
     ],
     "does_not": [
      "<style> blocks (dropped, so class rules never apply)",
      "web fonts",
      "flex, grid, float, position, max-width",
-     "background images (stripped while remote content is blocked)",
-     "remote images after Load images (this build has no fetcher)"
+     "background images (stripped while remote content is blocked)"
     ]
    },
    "compile_mode": "QML compiled at run time: Qt Bridge's API has no qmlcachegen or qt_add_qml_module step, so the QML goes into an rcc resource as source, is loaded from it and is compiled by the engine when it loads (no compiled output is found in the build). The Rust is compiled natively.",
    "summary": "The qtquick entry's QML runs over the same Rust store crate as the cxx-qt entry, here through Qt Bridge for Rust with no C++ of its own. Because the bridge has no image provider, icons, placeholders, cid: parts and attachment previews are data: URLs, and the language is switched through Qt.uiLanguage with dates formatted in Rust.",
    "missing": [
-    "Load images leaves the blocked image boxes empty: the measured build has no fetcher (a fix is on the branch l2-remote-images, not built)",
     "<style> blocks are dropped by the sanitiser, so class-based styling is lost",
     "cid: and remote images without a declared size are not counted by the width fit and may push past the pane",
     "The app's own fit.rs and text.rs unit tests were not run"

@@ -2,11 +2,11 @@
 
 > **Status, 2026-11-29: built, run, shot and measured.** The release build of
 > `main` ran at 13:55. The screenshots and the §9 session on the large store
-> ran off-screen at 14:23–14:40. Search is 28/28 small and 28/28 large. One
-> gap: "Load images" shows empty boxes, because the build has no fetcher for
-> remote images. The fix is on the branch `l2-remote-images`. Its store tests
-> pass, but the rebuild was refused (capped exit 75, 89G free); see *What is
-> missing*.
+> ran off-screen at 14:23–14:40. Search is 28/28 small and 28/28 large. That
+> build showed empty boxes after "Load images". afb49f2 (13:59) brought the
+> fetcher to `main`: the shared mailstore fetches remote images as `data:`
+> URLs, and the shots taken after it show the images. The §9 numbers are from
+> the build before it.
 
 ## Versions
 
@@ -85,7 +85,7 @@ Plain text runs through `text::plain_blocks`:
 - It runs up to three rounds, because the floors and the unscaled default spacing can leave a few px over.
 - `fit.rs` has unit tests; they were not run (the app's `cargo test` was not run).
 
-**On screen.** The newsletter fits the 516 px column with its two-column table; the hostile mail shows its text and link with the form, script and iframe gone. Both look like the qt entry's. Blocked images are grey boxes of their declared size; after "Load images" they are empty, because this build has no fetcher (see *What is missing*).
+**On screen.** The newsletter fits the 516 px column with its two-column table; the hostile mail shows its text and link with the form, script and iframe gone. Both look like the qt entry's. Blocked images are grey boxes of their declared size; after "Load images" they show the fetched images (afb49f2: the store inlines them as `data:` URLs).
 
 **Limits, from the design and Qt's documented rich-text subset:**
 
@@ -186,7 +186,7 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
   - "To typed" lags 412 ms, and "focus body" and "body typed" show no frames. The qt and cxx-qt entries show the same, so it is how the sandbox's frame capture sees a Qt text field. It drives the p95.
 - **Screenshots** (1280×800, `$S/tmp/r3-L2.beqD/shots/qt-bridge/`, read by me):
   - `inbox`, `newsletter`, `survey`, `hostile`, `composer-error` and `settings-ja`, light and dark: they match the qt entry.
-  - `newsletter-images`: the image boxes are empty after "Load images".
+  - `newsletter-images`: retaken after afb49f2 (`$S/tmp/lead-reshoot/qt-bridge/`), the fetched images show after "Load images".
 
 ## What was hard
 
@@ -205,10 +205,10 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 
 ## What is missing
 
-- **Remote images after "Load images".** The measured build sets blocked images to blank SVG `data:` URLs and leaves them blank after Load images, because nothing fetches them.
-  - The branch `l2-remote-images` makes `mail.rs:251` call `mailstore::sanitize_remote` with `mailstore::remote::data_url`. That fetches each `http://` image once and inlines it as a `data:` URL, which fits this entry's no-image-provider design.
-  - The store tests pass on that branch: 9 unit and 7 case tests, search 28/28 small and large.
-  - The app rebuild was refused (capped exit 75, 89G free at 14:41), so the branch is not on `main`.
+- **Remote images after "Load images"** are no longer missing (afb49f2). The measured build left the blank SVG `data:` URLs in place, because nothing fetched them.
+  - `mail.rs:251` calls `mailstore::sanitize_remote` with `mailstore::remote::data_url`. That fetches each `http://` image once and inlines it as a `data:` URL, which fits this entry's no-image-provider design.
+  - The store tests pass with it: 9 unit and 7 case tests, search 28/28 small and large.
+  - The §9 session measured the build before afb49f2; the shots after it show the images.
 - The app's own `fit.rs`/`text.rs` unit tests were not run.
 - Build time was not recorded.
 - `cid:` and remote images without declared sizes are not measured by the width fit.
@@ -228,4 +228,4 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 - DECISION: after capped's exit 75 the build was reported, not retried in a loop. A later build ran once the disk allowed it.
 - DECISION: character counts use `Array.from(s)`, not `[...s]`, because qmlformat 6.12 exits 1 on the spread and code-measures needs the file formatted.
 - DECISION: `excerpts.json` is keyed by feature (`list`, `search`, `html`, `attachments`, `validation`), as the other entries have it.
-- DECISION: remote images are fetched in Rust and inlined as `data:` URLs (`l2-remote-images`). That branch stays off `main` until a build shows it working, so `main` matches the measured binary.
+- DECISION: remote images are fetched in Rust and inlined as `data:` URLs (`l2-remote-images`). afb49f2 brought it to `main` once a build showed it working.
