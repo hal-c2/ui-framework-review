@@ -1,0 +1,12 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/app.rs",
+    "src/mail.rs",
+    "src/platform.rs",
+    "src/rich.rs",
+    "src/theme.rs",
+    "src/views.rs"
+  ],
+  "note": "One crate for egui and egui-web: every file is shared. platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"); both halves are counted here. Not counted: locales/app.yml (the en/ja strings), web/make-fonts.mjs and web/fonts/ (the web font subsets), index.html (web only), Cargo files and the lock. Tests sit inside mail.rs, rich.rs and views.rs and are counted."
+}

@@ -1,0 +1,284 @@
+{
+  "list": [
+    {
+      "step": "read the store: MAIL_STORE's folders of .eml files, on a thread of its own",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        16,
+        24
+      ]
+    },
+    {
+      "step": "parse every .eml with mail-parser, on up to 16 threads",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        296,
+        333
+      ]
+    },
+    {
+      "step": "a message's summary: sender, date, threading ids, snippet, search words",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        246,
+        280
+      ]
+    },
+    {
+      "step": "one sorted vocabulary; each message keeps its words as ids; group into threads",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        353,
+        388
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        429,
+        462
+      ]
+    },
+    {
+      "step": "egui's own virtual list: only the visible 72 px rows are laid out",
+      "file": "egui/src/views.rs",
+      "lines": [
+        448,
+        462
+      ]
+    },
+    {
+      "step": "a row's drawn fields: sender, date, subject, snippet, marks",
+      "file": "egui/src/views.rs",
+      "lines": [
+        829,
+        903
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "every edit searches, with no debounce",
+      "file": "egui/src/views.rs",
+      "lines": [
+        267,
+        286
+      ]
+    },
+    {
+      "step": "store the query and refresh the rows",
+      "file": "egui/src/app.rs",
+      "lines": [
+        164,
+        170
+      ]
+    },
+    {
+      "step": "words: maximal runs of letters and digits, lowercased; CJK words match as substrings",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        90,
+        128
+      ]
+    },
+    {
+      "step": "query words become vocabulary ranges: prefix for the last word, substrings for CJK",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        395,
+        417
+      ]
+    },
+    {
+      "step": "rank: the best field weight per query word, every word must match",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        419,
+        427
+      ]
+    },
+    {
+      "step": "the match ranges in a subject or sender",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        159,
+        183
+      ]
+    },
+    {
+      "step": "marked text: mark-coloured runs in the row's LayoutJob",
+      "file": "egui/src/views.rs",
+      "lines": [
+        60,
+        79
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "pick the HTML part, cid: parts and attachments with mail-parser",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        560,
+        592
+      ]
+    },
+    {
+      "step": "sanitise with ammonia, widened by mail's presentational attributes",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        646,
+        657
+      ]
+    },
+    {
+      "step": "html2text's rich renderer into lines of styled spans and images",
+      "file": "egui/src/rich.rs",
+      "lines": [
+        50,
+        109
+      ]
+    },
+    {
+      "step": "a span's style: bold family, colour, background, italic, code, strike, link",
+      "file": "egui/src/views.rs",
+      "lines": [
+        1028,
+        1051
+      ]
+    },
+    {
+      "step": "draw a line: text, hand-placed RTL, cid: image, remote image or its blocked box",
+      "file": "egui/src/views.rs",
+      "lines": [
+        1065,
+        1126
+      ]
+    },
+    {
+      "step": "the white sheet, or the plain text",
+      "file": "egui/src/views.rs",
+      "lines": [
+        1006,
+        1026
+      ]
+    },
+    {
+      "step": "cid: images registered with egui's byte loader when a message opens",
+      "file": "egui/src/app.rs",
+      "lines": [
+        451,
+        480
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "the attachment and inline parts mail-parser finds",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        560,
+        592
+      ]
+    },
+    {
+      "step": "image attachments become loader URIs for thumbnails",
+      "file": "egui/src/app.rs",
+      "lines": [
+        464,
+        479
+      ]
+    },
+    {
+      "step": "the card strip: thumbnail or file icon, middle-elided name, kind and size, Open and Save",
+      "file": "egui/src/views.rs",
+      "lines": [
+        1192,
+        1245
+      ]
+    },
+    {
+      "step": "file icons from MIME type and extension",
+      "file": "egui/src/views.rs",
+      "lines": [
+        1179,
+        1190
+      ]
+    },
+    {
+      "step": "the image preview overlay",
+      "file": "egui/src/views.rs",
+      "lines": [
+        704,
+        743
+      ]
+    },
+    {
+      "step": "Save writes into MAIL_SAVE_DIR, Open hands a copy to xdg-open",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        41,
+        58
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "split one address: name <local@domain> or local@domain",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        753,
+        768
+      ]
+    },
+    {
+      "step": "the four rules (SPEC §5)",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        770,
+        785
+      ]
+    },
+    {
+      "step": "every frame re-validates the fields and shows each field's message",
+      "file": "egui/src/views.rs",
+      "lines": [
+        632,
+        664
+      ]
+    },
+    {
+      "step": "Save is enabled only when the form is valid",
+      "file": "egui/src/views.rs",
+      "lines": [
+        689,
+        701
+      ]
+    },
+    {
+      "step": "the draft as RFC 5322, written by mail-builder",
+      "file": "egui/src/mail.rs",
+      "lines": [
+        787,
+        809
+      ]
+    },
+    {
+      "step": "save: the next free number in Drafts, written to MAIL_DRAFTS_DIR",
+      "file": "egui/src/app.rs",
+      "lines": [
+        406,
+        430
+      ]
+    },
+    {
+      "step": "write NNNNN.eml past any file already there",
+      "file": "egui/src/platform.rs",
+      "lines": [
+        26,
+        39
+      ]
+    }
+  ]
+}
