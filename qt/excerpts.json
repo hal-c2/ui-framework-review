@@ -8,7 +8,7 @@
     {"step": "Every key press sets the query, no debounce", "file": "qt/qml/TopBar.qml", "lines": [23, 24]},
     {"step": "Query to rows", "file": "qt/src/mail.cpp", "lines": [143, 157]},
     {"step": "Word matching (prefix on the last word, substrings for CJK) and highlight spans", "file": "qt/src/text.cpp", "lines": [19, 77]},
-    {"step": "Highlights drawn behind the matched spans", "file": "qt/qml/Marked.qml", "lines": [1, 29]}
+    {"step": "Highlights drawn behind the matched spans", "file": "qt/qml/Marked.qml", "lines": [1, 56]}
   ],
   "html": [
     {"step": "Sanitiser: Qt's HTML reader, then a walk that blocks remote images, resolves cid: and unlinks unsafe anchors; fit to 516 px", "file": "qt/src/sanitize.cpp", "lines": [76, 148]},

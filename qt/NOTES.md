@@ -50,7 +50,7 @@ bindings and functions whose types it can see.
   each compiled to `CMakeFiles/inbox.dir/.rcc/qmlcache/*.cpp.o`. The loader's rule is
   `/usr/lib/qt6/qmlcachegen --resource-name qmlcache_inbox -o …/inbox_qmlcache_loader.cpp
   @…/inbox_qml_loader_file_list.rsp`. The `.aotstats` qmlcachegen writes beside each file count
-  **427 of 501 bindings and functions compiled to C++**; the other 74 stay byte code for the
+  **428 of 510 bindings and functions compiled to C++**; the other 82 stay byte code for the
   interpreter/JIT, each with its reason, e.g. "Functions without type annotations won't be
   compiled" (Theme.hex, MessageHeader.people), "Cannot load property hasHtml from
   MessageView::message with type QVariant" (the `QVariantMap` message), "storing an array in a
@@ -126,7 +126,13 @@ An index built at start-up: every message's subject, sender and body words as so
 ids (text.cpp follows corpus/search.py: Unicode letter/digit runs, lowercased; Han, Hiragana and
 Katakana match as substrings). Each key press resolves the query words to dictionary ids once and
 ranks the folder; no debounce. Highlights: `Marked.qml` draws a rectangle in the theme's highlight
-colour behind each matched span of the row's plain text (`positionToRectangle`). Agreement: small **28/28**, large **28/28** (`searchcheck`), and the large store read from its
+colour behind each matched span of the row's plain text. `Text` has no `positionToRectangle` on
+Qt 6.11 or 6.12 (only `TextInput`/`TextEdit` document it), so the spans are measured by a hidden
+read-only `TextInput` with the row's text, font and size, made only while the row has marks. Its
+horizontal alignment is left unset so right-to-left lines lay out as the `Text` does; set, the
+marks of right-aligned Arabic lines sat at the left edge. Until this change the desktop build
+logged a TypeError per marked row and drew no highlights at all; the log went to the journal
+(Qt logs there unless `QT_FORCE_STDERR_LOGGING=1`), so nobody saw it. Agreement: small **28/28**, large **28/28** (`searchcheck`), and the large store read from its
 mbox files only (a directory of symlinks to them) **28/28**.
 
 ## Icons
@@ -149,6 +155,20 @@ mbox files only (a directory of symlinks to them) **28/28**.
   sandbox, not from the app. The first frame after them carries the wait (to typed: lag 1960 ms).
   Read those rows from the lead's run.
 
+## Focus, Escape and 6.11
+
+- The image preview (`ImagePreview.qml`) takes focus when it opens and gives it back to whatever
+  had it when it closes: `Popup.CloseOnEscape` acts only while the popup has active focus, which
+  it does not take unasked. Before, Escape left the preview open on the desktop too, and the
+  next *reply* opened no composer.
+- `Composer.qml` resets its body's scroll through the `ScrollView`'s Flickable; `TextArea` has
+  no `flickable`, and the TypeError it threw stopped the To field getting focus on reply.
+- `Accessible` role and name sit on the dialogs' content items: Qt refuses the attached property
+  on `Popup`/`Dialog`, which are not Items, and logged a warning for both on 6.12.
+- `Theme.reduceMotion` reads `styleHints.accessibility.motionPreference` only when
+  `Qt.MotionPreference` exists (Qt 6.12); on 6.11 it starts off with no error and the settings
+  dialog's checkbox still decides.
+
 ## What was hard
 
 - Qt 6.12's `Text` with rich text: changing its text while its images are still loading crashed
@@ -165,9 +185,15 @@ mbox files only (a directory of symlinks to them) **28/28**.
 
 ## DECISIONs
 
-- DECISION: the newsletter-images shot of `harness/shots/plan.json` is taken right after the
-  click, before the app's fetch has swapped the images in; they show within 2 s (checked with
-  the same plan plus shots at 2 s and 7 s). A wait after that click would show them.
+- DECISION: *Load images* on a loaded machine is a matter of time, in both builds: the images
+  always arrive, never later than 20 s here. With the machine at a load average of 88–170 on 32
+  cores, the plan's `newsletter` shot was taken before the queued Return had opened the message.
+  The *Load images* click queued behind it. Shots every 0.5 s after the click: qtquick-jit
+  showed an empty message pane until about 4.5 s, grey boxes from about 5 s and the images at
+  about 8.4 s; qtquick showed grey boxes and then the images at about 7.2 s. Single shots at
+  2 s / 7 s / 20 s: qtquick-jit showed grey boxes at 2 s and images at 7 s in one run, and in
+  another an empty pane at 2 s, grey boxes at 7 s and images by 20 s. qtquick has shown images
+  only by 20 s in another run. The plan's 2 s wait is enough only on an idle machine.
 - DECISION: Qt's stock rich text (`Text.RichText`) for HTML, with Qt's HTML reader as the
   sanitiser (Qt ships no sanitiser) plus a walk that blocks images and unlinks unsafe links.
 - DECISION: fit-to-width: fixed widths, margins, paddings and image sizes scaled evenly to 516 px.

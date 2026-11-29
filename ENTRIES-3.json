@@ -308,7 +308,8 @@
      "cid: images through an image provider",
      "right-to-left text",
      "links (http, https, mailto) opened on click",
-     "a 600 px mail scaled to fit the pane"
+     "a 600 px mail scaled to fit the pane",
+     "remote images after Load images, fetched by the app itself"
     ],
     "does_not": [
      "max-width, display, border-radius, box-shadow",
@@ -373,7 +374,8 @@
      "cid: images through an image provider",
      "right-to-left text",
      "links (http, https, mailto) opened on click",
-     "a 600 px mail scaled to fit the pane"
+     "a 600 px mail scaled to fit the pane",
+     "remote images after Load images, fetched by the app itself; on a machine at load 88-170 they showed 7-20 s after the click, as in the AOT build: timing, not a fault of the JIT path"
     ],
     "does_not": [
      "max-width, display, border-radius, box-shadow",

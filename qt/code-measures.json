@@ -1,7 +1,7 @@
 {
- "tokens": 23781,
- "chars": 115875,
- "gzip": 27147,
+ "tokens": 23970,
+ "chars": 116982,
+ "gzip": 27402,
  "files": 30,
  "per_file": [
   {
@@ -66,8 +66,8 @@
   },
   {
    "file": "qml/Composer.qml",
-   "tokens": 694,
-   "chars": 4805
+   "tokens": 695,
+   "chars": 4837
   },
   {
    "file": "qml/ConversationList.qml",
@@ -96,8 +96,8 @@
   },
   {
    "file": "qml/ImagePreview.qml",
-   "tokens": 200,
-   "chars": 1663
+   "tokens": 238,
+   "chars": 1960
   },
   {
    "file": "qml/Main.qml",
@@ -106,8 +106,8 @@
   },
   {
    "file": "qml/Marked.qml",
-   "tokens": 112,
-   "chars": 695
+   "tokens": 241,
+   "chars": 1356
   },
   {
    "file": "qml/MessageHeader.qml",
@@ -126,8 +126,8 @@
   },
   {
    "file": "qml/SettingsDialog.qml",
-   "tokens": 444,
-   "chars": 4043
+   "tokens": 446,
+   "chars": 4059
   },
   {
    "file": "qml/SideBar.qml",
@@ -136,8 +136,8 @@
   },
   {
    "file": "qml/Theme.qml",
-   "tokens": 279,
-   "chars": 1841
+   "tokens": 298,
+   "chars": 1942
   },
   {
    "file": "qml/TopBar.qml",
