@@ -1,10 +1,11 @@
 # Inbox in Rust + CXX-Qt — implementation notes
 
-**Status, 2026-11-29: written but never built.** Both build attempts through
-`capped` were refused with exit 75: "82G free on …, under the 90G floor; not
-starting the build". So nothing below has been compiled, tested, run or
-photographed. Every "how it works" line describes the code as written. Each
-claim that needs a build is marked *(unbuilt)*.
+**Status, 2026-11-29: built, run, shot and measured.** The release build of
+`main` ran at 13:32. The screenshots and the §9 session on the large store ran
+off-screen at 14:23–14:40. Search is 28/28 small and 28/28 large. One gap:
+"Load images" shows empty boxes, because the build has no fetcher for remote
+images. The fix is on the branch `l2-remote-images`. Its store tests pass, but
+the rebuild was refused (capped exit 75, 89G free); see *What is missing*.
 
 ## Versions, licence, build and run
 
@@ -12,6 +13,7 @@ claim that needs a build is marked *(unbuilt)*.
   `qt_gui`, `qt_qml`), `cxx-qt-build`, all pinned `=0.10.0`, with CXX 1.0.
   It runs over the system Qt **6.12.0** (`qmake6 -query QT_VERSION`): Qt Quick,
   Quick Controls 2 (Basic style), Qt Svg and Qt Linguist's `lrelease`.
+- **Code** (`harness/code-measures.py cxx-qt --print`): 27 415 tokens, 143 519 characters, 34 857 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
 - **Rust:** 1.98.1, edition 2024. The release profile is opt-level 3,
   `lto = "thin"` and `strip = true`.
 - **Licences:**
@@ -29,7 +31,7 @@ claim that needs a build is marked *(unbuilt)*.
 - **Build** (from `cxx-qt/`):
   `CARGO_TARGET_DIR=$S/fix-targets/review-3/cxx-qt CAPPED_MIN_FREE_G=90 $S/bin/capped mise exec -- bash -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ cargo build --release`
   It needs `qmake6` on PATH and `lrelease` at `/usr/lib/qt6/bin/lrelease`. Set `LRELEASE` to use another.
-- **Binary:** `$S/fix-targets/review-3/cxx-qt/release/inbox-cxx-qt` *(unbuilt; size unknown)*.
+- **Binary:** `$S/fix-targets/review-3/cxx-qt/release/inbox-cxx-qt`, 4 976 352 bytes (4.7 MiB, stripped), linked against the system Qt 6.12 libraries.
 - **Run:**
   `MAIL_STORE=<store> QT_QPA_PLATFORM=wayland env -u QT_IM_MODULE inbox-cxx-qt`.
   - Drafts go to `MAIL_DRAFTS_DIR`, else `<MAIL_STORE>/Drafts`.
@@ -38,7 +40,8 @@ claim that needs a build is marked *(unbuilt)*.
 - **Tests:**
   - App: `cargo test` in `cxx-qt/` (fit, linkify, splitlines, cid keys).
   - Store: `cargo test --release` in `cxx-qt/mailstore`, with `MAIL_LARGE_STORE` for the large cases.
-  - *Not run: the build was refused.*
+  - Store, run at 14:40 through capped (on `l2-remote-images`, which is `main`'s store plus `remote.rs`): 9 unit tests and 7 case tests passed. `search_cases_agree_with_the_reference` asserts small 28/28 and large 28/28; `format_flowed_is_seen` passes too.
+  - The app's own `cargo test` was not run.
 
 ## MIME
 
@@ -57,9 +60,10 @@ first non-attachment `text/plain` part, so the plain view can join flowed
 lines (RFC 3676) as the qt entry does with KMime.
 
 mail-parser handled the corpus's charsets, encoded words and nested
-messages, as far as the shared store's 28 search cases show; they passed
-when the crate was written (commit 75b134b). What it did not handle is
-unknown, because this entry never ran.
+messages, as far as the shared store's 28 search cases show (28/28 on both
+stores, rerun 2026-11-29). On screen, the Arabic and Japanese subjects and
+snippets, the Icelandic names and the survey's three JPEG attachments show as
+they do in the qt entry (`survey-*`, `inbox-*` shots).
 
 ## HTML: the means and its limits
 
@@ -74,7 +78,12 @@ unknown, because this entry never ran.
     - style `width`, `height`, min/max, `padding*` and `margin*`.
   - Font sizes are left alone.
   - Narrower mail is unchanged.
-- **Limits** (from Qt's subset page; *not checked on screen*):
+- **On screen:** the newsletter fits the 516 px column with its two-column
+  table and serif heading; the hostile mail shows its text and link with the
+  form, script and iframe gone. Both look like the qt entry's. The blocked
+  images are grey boxes of their declared size. After "Load images" they are
+  empty, because this build has no fetcher (see *What is missing*).
+- **Limits** (from Qt's subset page):
   - Tables: `table`, `tr`, `td` and `th` with `width`, `bgcolor`, `cellpadding`, `cellspacing`, `colspan`, `rowspan` and `border` work. There is no CSS table layout.
   - Inline CSS: only the subset's properties apply (colour, background-color, font family, size and weight, text-align, margins, padding on cells). No flex, no grid, no `position`, no `float` outside images, no `max-width`.
   - `<style>`: the sanitiser drops it with its content, so class rules never apply.
@@ -152,15 +161,52 @@ with `Theme.qml` as a singleton. In cxx-qt-build 0.10 that is the
   module's `.qmltypes` are written under `target/cxxqt/qml_modules` for
   qmllint and qmlls.
 
-**Evidence from the build: none yet.** The build never ran. The evidence to
-collect is:
+**Evidence from the build: the QML is compiled ahead of time.**
 
-- the `qmlcachegen` invocations or the generated `*_qmlcache*.cpp` files in
-  the `OUT_DIR` of `inbox_cxxqt`;
-- the `qml_modules/Inbox` tree.
+- `$S/fix-targets/review-3/cxx-qt/release/build/inbox_cxxqt-2b05e6332d63fbcb/out/qmlcachegen/Inbox/`
+  holds one `<File>.qml.cpp` for each of the 17 QML files, plus
+  `qmlcache_loader.cpp`.
+- Every `.qml.cpp` carries qmlcachegen's compilation unit and an
+  `aotBuiltFunctions[]` table, which holds the bindings and functions that
+  qmlcachegen compiled to C++.
+- `qmlcache_loader.o` is linked into the binary.
+- `$S/fix-targets/review-3/cxx-qt/cxxqt/qml_modules/Inbox/` holds `qmldir`,
+  `plugin.qmltypes` and `plugin_init.o`.
 
 The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton]`.
 `Main.qml` loads through `loadFromModule("Inbox", "Main")`.
+
+## Session (§9) and screenshots
+
+- **Run:** `harness/native/run.sh ljos,cxx-qt session`, large store, off-screen
+  sway, 14:35. Report: `$S/tmp/r3-L2.beqD/smoke-cxx-qt/session/round-0/report.md`.
+  The machine's load average was 77–91, so these are one loaded run; the lead
+  re-measures.
+
+  | Measure | cxx-qt | Ljós, same run |
+  |---|---:|---:|
+  | First frame / answers input | 1247 / 1346 ms | 301 / 335 ms |
+  | CPU to first frame | 869 ms | 405 ms |
+  | Peak memory while starting (cgroup) | 252 MiB | 66.4 MiB |
+  | Settled private (PSS anon) | 221 MiB | 61.0 MiB |
+  | PSS after driving | 296 MiB | 172 MiB |
+  | Idle CPU / wakeups | 0.00 % / 0.2 s⁻¹ | 39.0 % / 339 s⁻¹ |
+  | Input-to-frame p50 / p95 while driven | 30.7 / 3058 ms | 29.5 / 96.7 ms |
+  | Mapped install | 565 MiB | 253 MiB |
+
+- **Step notes:**
+  - "2000 rows down" settles in 6645 ms, with 212 frames at p50 32.6 ms.
+  - "Open heavy HTML" lags 142 ms and settles in 307 ms.
+  - The steps "to typed", "focus body" and "body typed" show no frame or a
+    late one (lag 418 ms for "to typed"). The qt entry shows the same, so it
+    is how the sandbox's frame capture sees a Qt text field. It is what
+    drives the p95 of 3058 ms.
+- **Screenshots** (1280×800, `$S/tmp/r3-L2.beqD/shots/cxx-qt/`, read
+  by me):
+  - `inbox`, `newsletter`, `survey`, `hostile`, `composer-error` and
+    `settings-ja`, light and dark: they match the qt entry.
+  - `newsletter-images`: the image boxes are empty after "Load images" (no
+    fetcher in this build).
 
 ## What was hard
 
@@ -181,13 +227,18 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
 
 ## What is missing
 
-- **Never built:** the build was refused with exit 75, twice. So these are not
-  checked:
-  - compile errors (the bridge's cxx-qt-lib calls, the C++ forward declarations of the two Rust functions);
-  - the mailstore tests (small 28/28, large 28/28) and the new `format_flowed_is_seen` test;
-  - the §9 session;
-  - the screenshots;
-  - the qmlcachegen evidence.
+- **Remote images after "Load images".** The measured build swaps blocked
+  images for `image://mail/blank/…` and leaves them blank after Load images,
+  because nothing fetches them. Qt's RichText `Text` does not repaint images
+  it fetches itself.
+  - The branch `l2-remote-images` adds `mailstore::remote::data_url`. It
+    fetches each `http://` image once (2 s timeout, 16 MB cap, image types
+    only) and inlines it as a `data:` URL.
+  - On that branch, `bridge.rs:671` calls `sanitize_remote` with it.
+  - Its store tests pass, including a fetch from a local listener.
+  - The app rebuild was refused (capped exit 75, 89G free at 14:41), so the
+    branch is not on `main` and these shots do not show it.
+- The app's own unit tests (`cargo test` in `cxx-qt/`) were not run.
 - Accessibility is what Qt Quick gives by itself; it was not walked over AT-SPI.
 
 ## DECISIONs
@@ -212,7 +263,15 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
 - DECISION: mailstore gained `Store::flowed` and one test. The change only adds
   code; qt-bridge needs no change.
 - DECISION: after the second refusal (exit 75, 82G free under the 90G floor),
-  I stopped instead of retrying, as the brief says.
+  I stopped instead of retrying, as the brief says. A later build ran once the
+  disk allowed it.
+- DECISION: character counts use `Array.from(s)`, not `[...s]`, because
+  qmlformat 6.12 exits 1 on the spread and code-measures needs the file formatted.
+- DECISION: `excerpts.json` is keyed by feature (`list`, `search`, `html`,
+  `attachments`, `validation`), as the other entries have it.
+- DECISION: remote images are fetched in Rust and inlined as `data:` URLs
+  (`l2-remote-images`), not by `Text`'s own loader. That branch stays off
+  `main` until a build shows it working, so `main` matches the measured binary.
 - Kept from the mailstore crate (shared with qt-bridge):
   - DECISION: the store agrees with `corpus/search.py` character for character: Python's `isalnum`, `isspace`, `split` and `splitlines` are the reference, not Rust's.
   - DECISION: "now" is the corpus's NOW (2026-11-27T12:00:00Z), never the clock.

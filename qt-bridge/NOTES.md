@@ -1,10 +1,12 @@
 # Mail in Qt Quick with Rust logic through Qt Bridge — implementation notes
 
-> **Status: written, not yet built.** The one capped release build this
-> entry asked for was refused with exit 75: 82 GB free on the data drive,
-> under capped's 90 GB floor. Per the brief it was reported and not
-> retried in a loop. So nothing below has been compiled, run, tested or
-> shot yet. Each claim that needs a build says so.
+> **Status, 2026-11-29: built, run, shot and measured.** The release build of
+> `main` ran at 13:55. The screenshots and the §9 session on the large store
+> ran off-screen at 14:23–14:40. Search is 28/28 small and 28/28 large. One
+> gap: "Load images" shows empty boxes, because the build has no fetcher for
+> remote images. The fix is on the branch `l2-remote-images`. Its store tests
+> pass, but the rebuild was refused (capped exit 75, 89G free); see *What is
+> missing*.
 
 ## Versions
 
@@ -43,6 +45,8 @@
   ```
   The binary ignores its arguments.
 - **Release profile:** opt-level 3, thin LTO, stripped.
+- **Binary:** `$S/fix-targets/review-3/qt-bridge/release/inbox-qt-bridge`, 4 265 760 bytes (4.1 MiB), linked against the system Qt 6.12 libraries. The QML is inside it as a 43 589-byte rcc resource.
+- **Code** (`harness/code-measures.py qt-bridge --print`): 25 856 tokens, 136 737 characters, 34 275 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
 - **Style:** Basic. Qt Bridge has no style API, so `main.rs` sets `QT_QUICK_CONTROLS_STYLE=Basic` before `QApp::new()`.
 
 ## MIME
@@ -79,9 +83,11 @@ Plain text runs through `text::plain_blocks`:
 - If the widest layout is over 516 px, every px length is scaled by 516/W. That covers `width`, `cellpadding`, `cellspacing`, an image's `height`, and the CSS `width`, `min-width`, `max-width`, `margin*` and `padding*`.
 - Scaled values are floored, with a minimum of 1 px.
 - It runs up to three rounds, because the floors and the unscaled default spacing can leave a few px over.
-- `fit.rs` has unit tests; they have not been run yet.
+- `fit.rs` has unit tests; they were not run (the app's `cargo test` was not run).
 
-**Limits, from the design and Qt's documented rich-text subset (not yet checked on screen):**
+**On screen.** The newsletter fits the 516 px column with its two-column table; the hostile mail shows its text and link with the form, script and iframe gone. Both look like the qt entry's. Blocked images are grey boxes of their declared size; after "Load images" they are empty, because this build has no fetcher (see *What is missing*).
+
+**Limits, from the design and Qt's documented rich-text subset:**
 
 | Feature | Behaviour |
 |---|---|
@@ -119,7 +125,7 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
   - dates (`text::date_text`, `header_date`) and sizes (`format_size`, SI with one decimal, like `QLocale::formattedDataSize`) are formatted in Rust per language;
   - QML numbers use `Theme.locale`.
 - A language change re-sends only the model rows the view has read, then rebuilds the open message.
-- Not yet run: whether qtbridge's engine is a QQmlApplicationEngine that does this loading. The earlier qt-bridge entry relied on the same mechanism.
+- Checked on screen: Settings → 日本語 switches the whole window, dates (`11月16日`, `2026年11月16日 9:14`) and counts (`7 件の会話`) included (`settings-ja-*` shots). So qtbridge's engine does load `i18n/qml_<lang>.qm` on `Qt.uiLanguage`.
 
 ## Virtualisation
 
@@ -153,11 +159,34 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 - Qt Bridge's documented API (docs.rs/qtbridge 0.4.1: `QApp`, `qresource`, `include_bytes_qml!`) has no step that runs qmlcachegen, and no `qt_add_qml_module` equivalent. qmlcachegen's AOT output is C++ that a CMake/qmake build compiles in, and this cargo build compiles no C++ of ours.
 - The qmldir has no `module` line. It is read as the implicit import of the `qrc:/inbox/` directory, for `singleton Theme` and the components.
 - `import Inbox` is the module that qtbridge registers for the `#[qobject]` types, named after the Cargo package (`name = "Inbox"`).
-- **Evidence still owed (needs the build):**
-  - a listing of `OUT_DIR`: only `inbox.qrc`, `qml_*.qm` and `inbox.rcc` are expected, with no `.cpp` or `.qmlc`;
-  - the build log, with no qmlcachegen invocation;
-  - `strings` on the binary showing the QML source text inside the resource.
+- **Evidence from the build: the QML is compiled at run time, from source.**
+  - `OUT_DIR` (`$S/fix-targets/review-3/qt-bridge/release/build/Inbox-11f0289c61011f09/out/`) holds only `inbox.qrc`, `inbox.rcc` (43 589 bytes), `qml_en.qm` and `qml_ja.qm`. There is no `.cpp`, `.qmlc` or qmlcachegen output anywhere under the target's `build/`.
+  - `strings` on the binary finds the QML source text: 23 `import QtQuick…` lines and the `ListView {` blocks.
 - Docs: https://docs.rs/qtbridge/0.4.1/qtbridge/ · https://doc.qt.io/qt-6/resources.html · https://doc.qt.io/qt-6/qtqml-qtquick-compiler-tech.html
+
+## Session (§9) and screenshots
+
+- **Run:** `harness/native/run.sh ljos,qt-bridge session`, large store, off-screen sway, 14:37. Report: `$S/tmp/r3-L2.beqD/smoke-qt-bridge/session/round-0/report.md`. The machine's load average was 87–98, so these are one loaded run; the lead re-measures.
+
+  | Measure | qt-bridge | Ljós, same run |
+  |---|---:|---:|
+  | First frame / answers input | 1025 / 1129 ms | 301 / 336 ms |
+  | CPU to first frame | 867 ms | 417 ms |
+  | Peak memory while starting (cgroup) | 271 MiB | 65.9 MiB |
+  | Settled private (PSS anon) | 243 MiB | 59.2 MiB |
+  | PSS after driving | 252 MiB | 168 MiB |
+  | Idle CPU / wakeups | 0.00 % / 0.1 s⁻¹ | 39.1 % / 374 s⁻¹ |
+  | Input-to-frame p50 / p95 while driven | 31.3 / 3059 ms | 29.9 / 95.8 ms |
+  | Mapped install | 564 MiB | 253 MiB |
+
+- **Step notes:**
+  - "2000 rows down" settles in 6598 ms, with 234 frames at p50 32.6 ms.
+  - "Open heavy HTML" lags 157 ms and settles in 413 ms.
+  - "Search attachment" lags 373 ms.
+  - "To typed" lags 412 ms, and "focus body" and "body typed" show no frames. The qt and cxx-qt entries show the same, so it is how the sandbox's frame capture sees a Qt text field. It drives the p95.
+- **Screenshots** (1280×800, `$S/tmp/r3-L2.beqD/shots/qt-bridge/`, read by me):
+  - `inbox`, `newsletter`, `survey`, `hostile`, `composer-error` and `settings-ja`, light and dark: they match the qt entry.
+  - `newsletter-images`: the image boxes are empty after "Load images".
 
 ## What was hard
 
@@ -176,13 +205,12 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 
 ## What is missing
 
-- **Everything that needs a build** (capped exit 75: 82 GB free < 90 GB floor):
-  - compiling the code, fixing compile errors, and running the `fit.rs`/`text.rs` unit tests;
-  - the mailstore tests (small 28/28, large 28/28);
-  - the §9 session on the large store;
-  - the screenshots;
-  - the "How the QML is compiled" evidence;
-  - binary size and build times.
+- **Remote images after "Load images".** The measured build sets blocked images to blank SVG `data:` URLs and leaves them blank after Load images, because nothing fetches them.
+  - The branch `l2-remote-images` makes `mail.rs:251` call `mailstore::sanitize_remote` with `mailstore::remote::data_url`. That fetches each `http://` image once and inlines it as a `data:` URL, which fits this entry's no-image-provider design.
+  - The store tests pass on that branch: 9 unit and 7 case tests, search 28/28 small and large.
+  - The app rebuild was refused (capped exit 75, 89G free at 14:41), so the branch is not on `main`.
+- The app's own `fit.rs`/`text.rs` unit tests were not run.
+- Build time was not recorded.
 - `cid:` and remote images without declared sizes are not measured by the width fit.
 - `<style>` blocks are dropped (by the sanitiser, for every entry).
 
@@ -197,4 +225,7 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 - DECISION: links and attachments open through `xdg-open`, spawned from Rust and reaped on a thread.
 - DECISION: the language is switched through `Qt.uiLanguage`, and dates and sizes are formatted in Rust.
 - DECISION: no mailstore DECISIONs in the old cxx-qt notes applied (they concern the issue tracker).
-- DECISION: after capped's exit 75 the build was reported, not retried in a loop.
+- DECISION: after capped's exit 75 the build was reported, not retried in a loop. A later build ran once the disk allowed it.
+- DECISION: character counts use `Array.from(s)`, not `[...s]`, because qmlformat 6.12 exits 1 on the spread and code-measures needs the file formatted.
+- DECISION: `excerpts.json` is keyed by feature (`list`, `search`, `html`, `attachments`, `validation`), as the other entries have it.
+- DECISION: remote images are fetched in Rust and inlined as `data:` URLs (`l2-remote-images`). That branch stays off `main` until a build shows it working, so `main` matches the measured binary.
