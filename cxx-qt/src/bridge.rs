@@ -668,7 +668,7 @@ impl qobject::Mail {
                     s.part_by_cid(msg, cid).map(|_| format!("image://mail/cid/{msg}/{}", hex(cid)))
                 };
                 let blank = |w: u32, h: u32| format!("image://mail/blank/{w}x{h}");
-                let clean = mailstore::sanitize(&source, self.load_remote, &cid_url, &blank);
+                let clean = mailstore::sanitize_remote(&source, self.load_remote, &cid_url, &blank, &mailstore::remote::data_url);
                 html = fit::fit(&clean.html, fit::WIDTH);
                 blocked = clean.blocked as i32;
             }

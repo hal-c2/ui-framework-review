@@ -248,7 +248,7 @@ impl Mail {
             (Some(idx), Some(raw)) => {
                 let store = &self.store;
                 let cid = |id: &str| store.part_by_cid(idx, id).map(|(mime, bytes)| images::data_url(&mime, &bytes));
-                let s = mailstore::sanitize(raw, self.load_remote, &cid, &images::blank);
+                let s = mailstore::sanitize_remote(raw, self.load_remote, &cid, &images::blank, &mailstore::remote::data_url);
                 (fit::fit(s.html, HTML_WIDTH), s.blocked as i32)
             }
             _ => (String::new(), 0),

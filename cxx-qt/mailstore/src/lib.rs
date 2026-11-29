@@ -9,11 +9,12 @@ use mail_parser::{HeaderName, MessageParser, MessagePart};
 use rayon::prelude::*;
 
 mod compose;
+pub mod remote;
 mod sanitize;
 mod text;
 
 pub use compose::{ToError, avatar_hue, entries, initials, parse_entry, validate_to};
-pub use sanitize::{Sanitized, sanitize};
+pub use sanitize::{Sanitized, sanitize, sanitize_remote};
 pub use text::{html_text, marks, marks_utf16, snippet, strip_prefix, words};
 
 /// The corpus's "now", 2026-11-27T12:00:00Z; never the clock.
