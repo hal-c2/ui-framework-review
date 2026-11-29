@@ -40,8 +40,9 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - `MAIL_SAVE_DIR` is where saved attachments go. The default is the current folder.
 
 **Tests**
-- `cargo test --release` runs the html tests (3) and the search agreement test.
-- `MAIL_STORE_LARGE=$S/review3/corpus-large cargo test --release --test search` adds the large set.
+- `cargo test --release --config 'profile.release.panic="unwind"'` runs the html tests (3) and the search agreement test.
+- `MAIL_STORE_LARGE=$S/review3/corpus-large cargo test --release --config 'profile.release.panic="unwind"' --test search` adds the large set.
+- The `--config` is needed: the release profile aborts on panic, and with the library also a `cdylib` (for the web) a plain `cargo test --release` builds the library twice, once per panic strategy, and fails (`no method named run`, "requires panic strategy abort").
 
 ## MIME: mail-parser
 
@@ -106,7 +107,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
   - A scan with no debounce. `edited` calls Rust on every key, and Rust ranks every conversation in the folder (SPEC §3).
   - Words are lowercased and prefix-matched. CJK queries match substrings.
   - Results: small 28/28 and large 28/28 against `corpus/search.py`, through both loaders (`tests/search.rs`). No row field differs.
-- **Highlight:** the matched ranges are drawn bold in the accent colour, through StyledText. StyledText cannot elide, so the marked subject and sender are clipped at the row's edge where plain text would get an ellipsis.
+- **Highlight:** each matched range is a box of `Theme.highlight` (SPEC §3's highlight colour, light and dark) under the line's own plain `Text`, which still elides when the line does not fit (SPEC §2). `marks()` in `app.rs` hands the row each match as the text before it and the run; `MarkBox` in `ui/parts.slint` measures both in the line's font and stops the box where the ellipsis starts. A right-to-left subject is measured from its right edge.
 - **Icons:** the `corpus/icons` SVGs, loaded with `@image-url`. Slint renders SVG itself, and `colorize` tints them to the theme.
 - **Motion:**
   - `animate` blocks for the row leaving on archive, the composer, the dialogs and the preview.
@@ -123,32 +124,29 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - **No HTML view.** Everything in the HTML section is a translation into StyledText blocks, and tables are where it shows.
 - **StyledText is narrow.**
   - It takes markdown, not spans: a run's emphasis markers must touch non-space text, or CommonMark ignores them (`emphasis_markers_touch_text`).
-  - It has no elision and no per-run size.
+  - It has no elision and no per-run size, so the search marks are not StyledText: they are boxes measured under a plain eliding `Text` (Highlight above).
 - **ListView needs equal rows.** It virtualises fixed slots, so the archive animation slides the rows below inside their own slots rather than moving the list.
 - **The off-screen driver's Ctrl+A.**
-  - `harness/shots/native.py` and the session send Ctrl+A as `wtype -M ctrl a -m ctrl`, which is only a modifier-state change.
-  - winit's Slint backend reads modifiers from key events. It never sees Control, so it inserts "a" (the session's steps 22–25 add "a" to To, and BackSpace removes it again).
-  - With a real `Control_L` press around the key (`-M ctrl -P Control_L a -p Control_L -m ctrl`), Slint's own select-all works in every field. The shots in `$d/shots/slint` were taken with that change to a local copy of `native.py`.
-  - A real keyboard sends the Control key, so the app has no Ctrl+A code of its own. The harness needs the change (reported to the lead).
+  - The harness used to send Ctrl+A as `wtype -M ctrl a -m ctrl`, which is only a modifier-state change.
+  - winit's Slint backend reads modifiers from key events. It never saw Control, so it inserted "a".
+  - `harness/shots/native.py` and the session now press a real `Control_L` around the key, and Slint's own select-all works in every field. A real keyboard sends the Control key, so the app has no Ctrl+A code of its own.
 
 ## The session (SPEC §9, large store)
 
-`harness/native/run.sh ljos,slint session`, ROUNDS=1, on `$S/review3/corpus-large`.
-- All 36 steps ran.
-- First frame 867 ms. First frame that answers input 902 ms.
-- Settled PSS 293 MiB. Idle CPU 0.00 %. 2.1 wakeups a second while idle.
-- PageDown ×200: p95 frame interval 34.9 ms.
-- Typing "quarterly report" took up to 84 ms a frame, because each key runs a full scan of the 12 000 messages. Other steps answer in 3–67 ms.
-- Steps 22–28 (the composer) show no lag numbers, for both runtimes, because of the harness Ctrl+A above: the To text did not change.
+`LJOS_UI=… LJOS=… APPS=<{"slint": target/release/mail}> ROUNDS=1 MAIL_STORE=$S/review3/corpus-large harness/native/run.sh ljos,slint session`, after the highlight and header changes (report: `$d/smoke-slint/session/round-0/report.md` in the review-3 scratch). The machine's load average was 93–99, so times are slow against an idle machine.
+- All steps ran, the composer's too: the harness now presses Control around Ctrl+A, so steps 26–28 select, clear and retype To.
+- First frame 1 666 ms. First frame that answers input 1 807 ms. Peak 194 MiB.
+- Settled PSS 249 MiB. Idle CPU 0.00 %. 2.1 wakeups a second while idle.
+- PageDown ×200: p95 frame interval 66.1 ms.
+- Typing "quarterly report": lag 74 ms, up to 141 ms a key, because each key runs a full scan of the 12 000 messages.
 
 ## Code measures
 
-`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` `python3 harness/code-measures.py slint`: 30 051 tokens, 134 661 chars, 30 444 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
+`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` `python3 harness/code-measures.py slint`: 30 118 tokens, 134 990 chars, 30 513 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
 
 ## What is missing from SPEC
 
 - Tables keep no layout (see HTML).
-- The marked subject and sender clip instead of eliding.
 - Reduce motion does not follow a system setting: Slint does not expose one.
 
 ## DECISIONs
@@ -157,8 +155,10 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - DECISION: the Cc field sits in the composer's bottom bar, so the pinned To, Subject and Body boxes stay where SPEC puts them.
 - DECISION: the composer fields' placeholders are their labels.
 - DECISION: Reduce motion defaults to off, because Slint gives no system setting to follow.
-- DECISION: matched text is drawn bold in the accent colour, and marked rows use StyledText, which cannot elide.
+- DECISION: matched text is marked by a highlight-coloured box measured under the line's plain `Text`, not by StyledText, so a marked row elides like any other (SPEC §2, §3); the bold accent is not used, since the highlight colour draws.
 - DECISION: search is a scan with no debounce.
+- DECISION: the reading pane's header is as tall as its lines (at least 96 px), and the blocked-images bar and the body sit under it, so a two-line subject or a Cc line never draws over the body.
+- DECISION: the tests run with `--config 'profile.release.panic="unwind"'`; a plain `cargo test --release` already failed at HEAD (f9cb698) because the release profile aborts on panic and the library is also a cdylib.
 - DECISION: the settings dialog and the image preview use the `groupbox` accessible role.
 - DECISION: moving the selection does not open a conversation. Enter or a click opens it.
 - DECISION: Archive acts only in the Inbox (SPEC §4); elsewhere the button does nothing.

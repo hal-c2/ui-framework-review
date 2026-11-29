@@ -1,7 +1,7 @@
 {
- "tokens": 30051,
- "chars": 134661,
- "gzip": 30444,
+ "tokens": 30118,
+ "chars": 134990,
+ "gzip": 30513,
  "files": 10,
  "per_file": [
   {
@@ -21,8 +21,8 @@
   },
   {
    "file": "src/app.rs",
-   "tokens": 10031,
-   "chars": 40190
+   "tokens": 9801,
+   "chars": 39226
   },
   {
    "file": "src/store.rs",
@@ -36,23 +36,23 @@
   },
   {
    "file": "ui/app.slint",
-   "tokens": 28,
-   "chars": 163
+   "tokens": 30,
+   "chars": 173
   },
   {
    "file": "ui/main.slint",
-   "tokens": 5274,
-   "chars": 29247
+   "tokens": 5282,
+   "chars": 29264
   },
   {
    "file": "ui/parts.slint",
-   "tokens": 3709,
-   "chars": 19031
+   "tokens": 3972,
+   "chars": 20204
   },
   {
    "file": "ui/theme.slint",
-   "tokens": 692,
-   "chars": 2849
+   "tokens": 716,
+   "chars": 2942
   }
  ],
  "note": "The native build. Shared with slint-wasm: lib.rs, app.rs, store.rs, html.rs and ui/{main,parts,theme}.slint. Not counted: build.rs (it only compiles the .slint), the lang/*.po catalogues (tools/po.py writes them), tests/, tools/, Cargo files and the lock, and the web-only src/web.rs, ui/web.slint and index.html."
