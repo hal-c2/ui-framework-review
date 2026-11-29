@@ -1,0 +1,16 @@
+[
+  {"step": "list", "file": "cxx-qt/qml/ConversationList.qml", "lines": [33, 58]},
+  {"step": "list", "file": "cxx-qt/src/bridge.rs", "lines": [894, 930]},
+  {"step": "search", "file": "cxx-qt/qml/TopBar.qml", "lines": [10, 26]},
+  {"step": "search", "file": "cxx-qt/src/bridge.rs", "lines": [513, 545]},
+  {"step": "html", "file": "cxx-qt/src/bridge.rs", "lines": [662, 682]},
+  {"step": "html", "file": "cxx-qt/src/fit.rs", "lines": [31, 64]},
+  {"step": "html", "file": "cxx-qt/qml/MessageView.qml", "lines": [205, 222]},
+  {"step": "attachments", "file": "cxx-qt/src/bridge.rs", "lines": [620, 634]},
+  {"step": "attachments", "file": "cxx-qt/cpp/glue.cpp", "lines": [36, 43]},
+  {"step": "attachments", "file": "cxx-qt/src/bridge.rs", "lines": [414, 422]},
+  {"step": "attachments", "file": "cxx-qt/qml/AttachmentStrip.qml", "lines": [100, 121]},
+  {"step": "attachments", "file": "cxx-qt/src/bridge.rs", "lines": [859, 884]},
+  {"step": "validation", "file": "cxx-qt/qml/Composer.qml", "lines": [14, 21]},
+  {"step": "validation", "file": "cxx-qt/src/bridge.rs", "lines": [824, 831]}
+]
