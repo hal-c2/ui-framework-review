@@ -1,0 +1,1155 @@
+{
+ "repo": "https://github.com/hal-c2/ui-framework-review",
+ "entries": [
+  {
+   "id": "ljos",
+   "name": "Ljós",
+   "framework": "Ljós",
+   "kind": "native",
+   "dir": "ljos",
+   "results": "ljos",
+   "url": "https://ljos.dev",
+   "counterparts": [
+    "ljos-web",
+    "ljos-web-wasm",
+    "ljos-web-compile"
+   ],
+   "language": "Ljós QML dialect + TypeScript",
+   "version": "ljos-ui cf0ded7e7",
+   "platform": "native (Linux desktop)",
+   "strategy": "Ljós dialect QML and TypeScript, run by the native Ljós engine and drawn through egui.",
+   "status": "partial",
+   "mime": {
+    "library": "none: hand-written",
+    "note": "Own TypeScript MIME code (logic/mime.ts) handles folding, RFC 2047 words, nested multipart, quoted-printable, base64, UTF-8 and ISO-8859-1; other charsets, flowed reflow, S/MIME, uuencode and RFC 2231 filename* are not handled."
+   },
+   "html": {
+    "way": "Ljós's stock rich text: Text { format: Text.RichText } in a scrolling Flickable",
+    "sanitiser": "own allowlist in TypeScript (logic/view.ts) over the tokenizer that also reads the body text; Ljós has no stock sanitiser",
+    "renders": [
+     "paragraphs, headings, lists, blockquote, pre",
+     "tables with background colours",
+     "colour, background, text-decoration and font in style=\"\"",
+     "<style> rules on later matching elements",
+     "links (http, https, mailto) opened on click",
+     "cid: and loaded remote images as data: URLs"
+    ],
+    "does_not": [
+     "padding, margin, border, border-radius, width and CSS text-align",
+     "web fonts",
+     "http images by itself (Load images swaps in data: URLs)",
+     "dir attribute (right-to-left HTML)",
+     "eliding highlighted rows"
+    ]
+   },
+   "compile_mode": "Not ahead of time: ljos run compiles the QML and TypeScript to Ljós's IR in memory when the app loads, on its own thread while the window opens (nothing is written), and the scripts go on to QuickJS bytecode. An ahead-of-time route exists only for an app's own Rust program (include_qml!); this entry does not use it.",
+   "summary": "The mail app is written in Ljós's own QML dialect with typed TypeScript for the store, MIME, search and sanitiser, and a t template tag for every string with a Japanese catalogue. The list is a keyed ListView, files are read through FolderListModel and XMLHttpRequest on file:, and HTML mail goes through Ljós's stock rich text on a white sheet. The same app, with only the mail source swapped, builds the three web entries.",
+   "missing": [
+    "Drafts and archive are kept in memory, not written to disk (G3)",
+    "Save does not write the attachment to MAIL_SAVE_DIR (G3)",
+    "The newsletter does not look like the newsletter: rich text ignores padding, borders and widths (G15)",
+    "Highlighted rows show unhighlighted text where they would elide (G13)",
+    "The survey's fourth attachment card sits past the window edge; the strip scrolls sideways to it",
+    "The large store's list is empty while the store loads"
+   ],
+   "notes": "ljos/NOTES.md"
+  },
+  {
+   "id": "ljos-web",
+   "name": "Ljós on the web",
+   "framework": "Ljós",
+   "kind": "web",
+   "dir": "ljos-web",
+   "results": "ljos-web",
+   "url": "https://github.com/hal-c2/ljos-web",
+   "counterparts": [
+    "ljos",
+    "ljos-web-wasm",
+    "ljos-web-compile"
+   ],
+   "language": "Ljós QML dialect + TypeScript",
+   "version": "ljos-web c8e9f5ec (app from ljos-ui cf0ded7e7)",
+   "platform": "web",
+   "strategy": "Ljós dialect QML and TypeScript, compiled by qmlc and run on ljos-web's Solid-based runtime, drawn through the DOM.",
+   "status": "partial",
+   "mime": {
+    "library": "none: hand-written",
+    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript."
+   },
+   "html": {
+    "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
+    "sanitiser": "own allowlist in TypeScript (logic/view.ts), shared with the native entry",
+    "renders": [
+     "the newsletter with its CSS, since the browser applies it",
+     "tables, colours, lists, links",
+     "cid: and loaded remote images"
+    ],
+    "does_not": [
+     "web fonts",
+     "scripts, forms, iframes and javascript: links (removed; the hostile message shows as inert text)"
+    ]
+   },
+   "compile_mode": "Ahead of time, by qmlc: a Vite plugin compiles each .qml and its TypeScript at build time into Solid components, so the page ships JavaScript only and parses no QML.",
+   "summary": "The native app's QML, TypeScript and Japanese catalogue are reused unchanged, with only the mail source replaced by one that fetches the .mbox files. ljos-web's qmlc compiles them to Solid components at build time. HTML mail goes through the same rich text, which here draws into the DOM.",
+   "missing": [
+    "Save and Save draft keep their result in memory; QML has no download API on the web (G19)",
+    "Highlighted rows show unhighlighted text where they would elide (G13)",
+    "The survey's fourth attachment card sits past the window edge; the strip scrolls sideways to it",
+    "In Japanese the テキスト label sits tight in the HTML/Plain toggle"
+   ],
+   "notes": "ljos-web/NOTES.md"
+  },
+  {
+   "id": "ljos-web-wasm",
+   "name": "Ljós on the web (wasm kernel)",
+   "framework": "Ljós",
+   "kind": "web",
+   "dir": "ljos-web",
+   "results": "ljos-web-wasm",
+   "url": "https://github.com/hal-c2/ljos-web",
+   "counterparts": [
+    "ljos",
+    "ljos-web",
+    "ljos-web-compile"
+   ],
+   "language": "Ljós QML dialect + TypeScript",
+   "version": "ljos-web c8e9f5ec (app from ljos-ui cf0ded7e7)",
+   "platform": "web",
+   "strategy": "The same app on ljos-web's runtime with Ljós's own reactive graph compiled to wasm, drawn through the DOM.",
+   "status": "partial",
+   "mime": {
+    "library": "none: hand-written",
+    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript."
+   },
+   "html": {
+    "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
+    "sanitiser": "own allowlist in TypeScript (logic/view.ts), shared with the native entry",
+    "renders": [
+     "the newsletter with its CSS, since the browser applies it",
+     "tables, colours, lists, links",
+     "cid: and loaded remote images"
+    ],
+    "does_not": [
+     "web fonts",
+     "scripts, forms, iframes and javascript: links (removed; the hostile message shows as inert text)"
+    ]
+   },
+   "compile_mode": "Ahead of time, by qmlc, as ljos-web; the difference is the kernel: the page fetches and instantiates Ljós's own reactive graph as wasm before mounting. No QML is compiled in the browser.",
+   "summary": "The same compiled app as ljos-web, with the reactive kernel swapped for Ljós's own graph built to wasm. Everything else, including the mail source, the sanitiser and the rich text, is shared.",
+   "missing": [
+    "Save and Save draft keep their result in memory; QML has no download API on the web (G19)",
+    "Highlighted rows show unhighlighted text where they would elide (G13)",
+    "The survey's fourth attachment card sits past the window edge; the strip scrolls sideways to it",
+    "In Japanese the テキスト label sits tight in the HTML/Plain toggle"
+   ],
+   "notes": "ljos-web/NOTES.md"
+  },
+  {
+   "id": "ljos-web-compile",
+   "name": "Ljós compiled in the browser",
+   "framework": "Ljós",
+   "kind": "web",
+   "dir": "ljos-web",
+   "results": "ljos-web-compile",
+   "url": "https://github.com/hal-c2/ljos-web",
+   "counterparts": [
+    "ljos",
+    "ljos-web",
+    "ljos-web-wasm"
+   ],
+   "language": "Ljós QML dialect + TypeScript",
+   "version": "ljos-web c8e9f5ec (app from ljos-ui cf0ded7e7)",
+   "platform": "web",
+   "strategy": "The same app compiled inside the page by ljos-web's wasm compiler, then run on its runtime and drawn through the DOM.",
+   "status": "partial",
+   "mime": {
+    "library": "none: hand-written",
+    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript."
+   },
+   "html": {
+    "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
+    "sanitiser": "own allowlist in TypeScript (logic/view.ts), shared with the native entry",
+    "renders": [
+     "the newsletter with its CSS, since the browser applies it",
+     "tables, colours, lists, links",
+     "cid: and loaded remote images"
+    ],
+    "does_not": [
+     "web fonts",
+     "scripts, forms, iframes and javascript: links (removed; the hostile message shows as inert text)"
+    ]
+   },
+   "compile_mode": "Compiled in the page: the browser fetches the app's sources and compiles them with ljos-web's wasm compiler before mounting. Ljós's own library modules are still compiled ahead of time; only the app is compiled in the page.",
+   "summary": "The same app as ljos-web, but its QML and TypeScript are shipped as source and compiled by the wasm compiler when the page loads. The runtime's library modules are compiled ahead of time, as in the site builder.",
+   "missing": [
+    "Save and Save draft keep their result in memory; QML has no download API on the web (G19)",
+    "Highlighted rows show unhighlighted text where they would elide (G13)",
+    "The survey's fourth attachment card sits past the window edge; the strip scrolls sideways to it",
+    "In Japanese the テキスト label sits tight in the HTML/Plain toggle"
+   ],
+   "notes": "ljos-web/NOTES.md"
+  },
+  {
+   "id": "qtquick",
+   "name": "Qt Quick",
+   "framework": "Qt Quick",
+   "kind": "native",
+   "dir": "qt",
+   "results": "qtquick",
+   "url": "https://www.qt.io/",
+   "counterparts": [
+    "qtquick-jit",
+    "qt-wasm",
+    "cxx-qt",
+    "qt-bridge"
+   ],
+   "language": "C++ + QML",
+   "version": "Qt 6.12.0",
+   "platform": "native (Linux desktop)",
+   "strategy": "QML views over a C++ model, drawn by Qt Quick's scene graph.",
+   "status": "ok",
+   "mime": {
+    "library": "KMime 6.31.0 (with KCodecs 6.31.0)",
+    "note": "KMime parses headers, RFC 2047 words, multipart, quoted-printable, base64 and charsets; it needs LF input, is not thread-safe so every call holds one lock, and has no mbox reader (the store splits mbox itself)."
+   },
+   "html": {
+    "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
+    "sanitiser": "Qt's own HTML reader (QTextDocument::setHtml keeps only the documented subset) plus a C++ walk that blocks remote images and unlinks unsafe links; Qt ships no sanitiser",
+    "renders": [
+     "tables with width, cellpadding, bgcolor, nested tables",
+     "the inline CSS in Qt's subset and <style> type, class and id selectors",
+     "background colours on cells and text",
+     "cid: images through an image provider",
+     "right-to-left text",
+     "links (http, https, mailto) opened on click",
+     "a 600 px mail scaled to fit the pane"
+    ],
+    "does_not": [
+     "max-width, display, border-radius, box-shadow",
+     "web fonts",
+     "background colour on <body> and <div>",
+     "pseudo-class selectors",
+     "background images"
+    ]
+   },
+   "compile_mode": "QML compiled ahead of time with qmlcachegen: the build turns each QML file into byte code plus C++ for the bindings and functions whose types it can see; the rest stays byte code for the interpreter.",
+   "summary": "The mail app is Qt Quick and Quick Controls (Basic style) with a C++ store, search and sanitiser behind one Mail singleton. The list is a ListView over a QAbstractListModel, text is translated with qsTr and Qt's translator, and HTML mail goes through Qt's rich-text Text. The search index is built at start-up.",
+   "missing": [
+    "The newsletter's <body> background and its rounded button do not render (Qt's HTML subset)"
+   ],
+   "notes": "qt/NOTES.md"
+  },
+  {
+   "id": "qtquick-jit",
+   "name": "Qt Quick (QML compiled at run time)",
+   "framework": "Qt Quick",
+   "kind": "native",
+   "dir": "qt",
+   "results": "qtquick-jit",
+   "url": "https://www.qt.io/",
+   "counterparts": [
+    "qtquick",
+    "qt-wasm",
+    "cxx-qt",
+    "qt-bridge"
+   ],
+   "language": "C++ + QML",
+   "version": "Qt 6.12.0",
+   "platform": "native (Linux desktop)",
+   "strategy": "The same QML and C++ as qtquick, built with INBOX_NO_CACHEGEN=ON, so the QML ships as source and is compiled when it loads.",
+   "status": "ok",
+   "mime": {
+    "library": "KMime 6.31.0 (with KCodecs 6.31.0)",
+    "note": "KMime parses headers, RFC 2047 words, multipart, quoted-printable, base64 and charsets; it needs LF input, is not thread-safe so every call holds one lock, and has no mbox reader (the store splits mbox itself)."
+   },
+   "html": {
+    "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
+    "sanitiser": "Qt's own HTML reader (QTextDocument::setHtml keeps only the documented subset) plus a C++ walk that blocks remote images and unlinks unsafe links; Qt ships no sanitiser",
+    "renders": [
+     "tables with width, cellpadding, bgcolor, nested tables",
+     "the inline CSS in Qt's subset and <style> type, class and id selectors",
+     "background colours on cells and text",
+     "cid: images through an image provider",
+     "right-to-left text",
+     "links (http, https, mailto) opened on click",
+     "a 600 px mail scaled to fit the pane"
+    ],
+    "does_not": [
+     "max-width, display, border-radius, box-shadow",
+     "web fonts",
+     "background colour on <body> and <div>",
+     "pseudo-class selectors",
+     "background images"
+    ]
+   },
+   "compile_mode": "QML compiled at run time: built with qmlcachegen off (INBOX_NO_CACHEGEN=ON) and run with QML_DISABLE_DISK_CACHE=1, so the QML goes into the binary as source and is compiled when it loads, with no cache from an earlier run.",
+   "summary": "This is the qtquick entry's code, built a second way: the QML is not compiled ahead of time, so Qt compiles it when the app starts. Everything else, including the C++ store, the rich-text HTML and the translations, is the same.",
+   "missing": [
+    "The newsletter's <body> background and its rounded button do not render (Qt's HTML subset)"
+   ],
+   "notes": "qt/NOTES.md"
+  },
+  {
+   "id": "qt-wasm",
+   "name": "Qt Quick on the web",
+   "framework": "Qt Quick",
+   "kind": "web",
+   "dir": "qt-wasm",
+   "results": "qt-wasm",
+   "url": "https://www.qt.io/",
+   "counterparts": [
+    "qtquick",
+    "qtquick-jit",
+    "cxx-qt",
+    "qt-bridge"
+   ],
+   "language": "C++ + QML",
+   "version": "Qt 6.11.2 (wasm_singlethread kit)",
+   "platform": "web",
+   "strategy": "The qtquick code built with Qt for WebAssembly and drawn into one canvas.",
+   "status": "partial",
+   "mime": {
+    "library": "KMime 6.31.0 (with KCodecs 6.31.0)",
+    "note": "The same KMime as the desktop entry, cross-built as static libraries; the store splits the mbox files itself and parses single-threaded."
+   },
+   "html": {
+    "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
+    "sanitiser": "Qt's own HTML reader (QTextDocument::setHtml keeps only the documented subset) plus a C++ walk that blocks remote images and unlinks unsafe links; Qt ships no sanitiser",
+    "renders": [
+     "tables with width, cellpadding, bgcolor, nested tables",
+     "the inline CSS in Qt's subset and <style> type, class and id selectors",
+     "background colours on cells and text",
+     "cid: images through an image provider",
+     "right-to-left text",
+     "links (http, https, mailto) opened on click",
+     "a 600 px mail scaled to fit the pane"
+    ],
+    "does_not": [
+     "max-width, display, border-radius, box-shadow",
+     "web fonts",
+     "background colour on <body> and <div>",
+     "pseudo-class selectors",
+     "background images"
+    ]
+   },
+   "compile_mode": "Not yet built, so unconfirmed: the entry is the qtquick project, whose CMake builds the QML ahead of time with qmlcachegen, compiled to WebAssembly with Emscripten; the app is then run in the page as wasm.",
+   "summary": "The desktop Qt Quick entry's QML and C++ are built with Qt for WebAssembly, with a small wasm.cpp and index.html for what a page needs. The page fetches the mbox files into the in-memory file system, ships Noto font subsets because a canvas sees no system fonts, and turns Save into a download. At the time of the notes it was written but not built.",
+   "missing": [
+    "Not built: capped refused the build, so there is no binary, no search check, no session and no screenshots",
+    "Size, search agreement and start-up on the large store are unchecked"
+   ],
+   "notes": "qt-wasm/NOTES.md"
+  },
+  {
+   "id": "cxx-qt",
+   "name": "Qt Quick + CXX-Qt",
+   "framework": "Qt Quick",
+   "kind": "native",
+   "dir": "cxx-qt",
+   "results": "cxx-qt",
+   "url": "https://kdab.github.io/cxx-qt/book/",
+   "counterparts": [
+    "qtquick",
+    "qtquick-jit",
+    "qt-wasm",
+    "qt-bridge"
+   ],
+   "language": "Rust + C++ glue + QML",
+   "version": "CXX-Qt 0.10.0 over Qt 6.12.0",
+   "platform": "native (Linux desktop)",
+   "strategy": "The qtquick QML over a Rust store exposed through CXX-Qt, drawn by Qt Quick's scene graph.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "A shared Rust mailstore crate reads headers, encoded words, multipart, nested messages and charsets; the entry adds format=flowed detection and joining."
+   },
+   "html": {
+    "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset, after a Rust pass that scales px sizes to fit the pane",
+    "sanitiser": "ammonia 4.2.5 with an explicit tag and attribute list (shared mailstore crate)",
+    "renders": [
+     "tables with width, bgcolor, cellpadding, cellspacing, colspan, rowspan, border",
+     "Qt-subset inline CSS and bgcolor",
+     "cid: images through an image provider",
+     "right-to-left markup",
+     "links (http, https, mailto) opened on click"
+    ],
+    "does_not": [
+     "<style> blocks (dropped, so class rules never apply)",
+     "web fonts",
+     "flex, grid, position, max-width, float outside images",
+     "background images",
+     "remote images after Load images (this build has no fetcher)"
+    ]
+   },
+   "compile_mode": "QML compiled ahead of time: cxx-qt-build's new_qml_module runs qmlcachegen at build time, and the build output holds one compiled unit per QML file plus a loader linked into the binary. The Rust is compiled natively.",
+   "summary": "The qtquick entry's QML runs unchanged over a Rust store and search crate, bridged with CXX-Qt where the Mail singleton is itself the list model. About a hundred lines of C++ glue cover what CXX-Qt does not bind: the style, the image provider, translations and locale formats, and desktop links. HTML mail is sanitised by ammonia and shown in Qt's rich-text Text.",
+   "missing": [
+    "Load images leaves the blocked image boxes empty: the measured build has no fetcher (a fix is on the branch l2-remote-images, not built)",
+    "<style> blocks are dropped by the sanitiser, so class-based styling is lost",
+    "Accessibility was not walked over AT-SPI",
+    "The app's own unit tests were not run"
+   ],
+   "notes": "cxx-qt/NOTES.md"
+  },
+  {
+   "id": "qt-bridge",
+   "name": "Qt Quick + Qt Bridge",
+   "framework": "Qt Quick",
+   "kind": "native",
+   "dir": "qt-bridge",
+   "results": "qt-bridge",
+   "url": "https://doc.qt.io/qtbridges/",
+   "counterparts": [
+    "qtquick",
+    "qtquick-jit",
+    "qt-wasm",
+    "cxx-qt"
+   ],
+   "language": "Rust + QML",
+   "version": "qtbridge 0.4.1 (Technology Preview) over Qt 6.12.0",
+   "platform": "native (Linux desktop)",
+   "strategy": "The qtquick QML over a Rust store exposed through Qt Bridge for Rust, drawn by Qt Quick's scene graph.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "The same shared Rust mailstore crate as the cxx-qt entry; the entry re-reads the message to check format=flowed because the store does not keep it."
+   },
+   "html": {
+    "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset, after a Rust pass that scales px sizes to fit the pane",
+    "sanitiser": "ammonia 4.2.5 with an explicit tag and attribute list (shared mailstore crate)",
+    "renders": [
+     "tables with width, cellpadding, cellspacing, bgcolor, align, scaled to fit",
+     "cid: images as data: URLs",
+     "right-to-left per paragraph",
+     "links (http, https, mailto) opened through xdg-open"
+    ],
+    "does_not": [
+     "<style> blocks (dropped, so class rules never apply)",
+     "web fonts",
+     "flex, grid, float, position, max-width",
+     "background images (stripped while remote content is blocked)",
+     "remote images after Load images (this build has no fetcher)"
+    ]
+   },
+   "compile_mode": "QML compiled at run time: Qt Bridge's API has no qmlcachegen or qt_add_qml_module step, so the QML goes into an rcc resource as source, is loaded from it and is compiled by the engine when it loads (no compiled output is found in the build). The Rust is compiled natively.",
+   "summary": "The qtquick entry's QML runs over the same Rust store crate as the cxx-qt entry, here through Qt Bridge for Rust with no C++ of its own. Because the bridge has no image provider, icons, placeholders, cid: parts and attachment previews are data: URLs, and the language is switched through Qt.uiLanguage with dates formatted in Rust.",
+   "missing": [
+    "Load images leaves the blocked image boxes empty: the measured build has no fetcher (a fix is on the branch l2-remote-images, not built)",
+    "<style> blocks are dropped by the sanitiser, so class-based styling is lost",
+    "cid: and remote images without a declared size are not counted by the width fit and may push past the pane",
+    "The app's own fit.rs and text.rs unit tests were not run"
+   ],
+   "notes": "qt-bridge/NOTES.md"
+  },
+  {
+   "id": "slint",
+   "name": "Slint",
+   "framework": "Slint",
+   "kind": "native",
+   "dir": "slint",
+   "results": "slint",
+   "url": "https://slint.dev",
+   "counterparts": [
+    "slint-wasm"
+   ],
+   "language": "Rust + Slint",
+   "version": "Slint 1.19.1",
+   "platform": "native (Linux desktop)",
+   "strategy": "A .slint UI over a Rust model, drawn by Slint's femtovg (OpenGL) renderer in a winit window.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 0.4.4 writes drafts)",
+    "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself."
+   },
+   "html": {
+    "way": "No stock HTML view: the sanitised DOM is walked into blocks drawn with Slint's StyledText (a CommonMark subset) on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus font, presentational attributes and the cid: scheme), with scraper 0.24.0 walking the clean DOM",
+    "renders": [
+     "colours, background colour per block, font size, weight, style, text-align",
+     "headings, <b> <i> <u> <s> <center>, blockquote as bars, hr, bullets",
+     "links (http, https, mailto) opened on click",
+     "cid: images and loaded remote images",
+     "right-aligned blocks whose first strong character is right to left"
+    ],
+    "does_not": [
+     "tables (each cell becomes its own block, so columns stack)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "widths, padding, borders, rounded corners, CSS url() backgrounds",
+     "bidi inside a line"
+    ]
+   },
+   "compile_mode": ".slint compiled to Rust at build time (slint-build in build.rs), then compiled natively with the rest of the crate.",
+   "summary": "The mail app is one Rust crate with .slint files for the UI, built into a native binary. The list is a ListView over a custom Model that builds rows on demand, strings use @tr() with gettext catalogues, and HTML mail is translated into StyledText blocks because Slint has no HTML view.",
+   "missing": [
+    "Tables keep no layout: every cell becomes its own block",
+    "Marked subject and sender clip at the row edge instead of eliding",
+    "Reduce motion does not follow a system setting, because Slint exposes none"
+   ],
+   "notes": "slint/NOTES.md"
+  },
+  {
+   "id": "slint-wasm",
+   "name": "Slint on the web",
+   "framework": "Slint",
+   "kind": "web",
+   "dir": "slint-wasm",
+   "results": "slint-wasm",
+   "url": "https://slint.dev",
+   "counterparts": [
+    "slint"
+   ],
+   "language": "Rust + Slint",
+   "version": "Slint 1.19.1",
+   "platform": "web",
+   "strategy": "The slint crate built for wasm32 by trunk and drawn by Slint's femtovg renderer into one WebGL canvas.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 0.4.4 writes drafts)",
+    "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself."
+   },
+   "html": {
+    "way": "No stock HTML view: the sanitised DOM is walked into blocks drawn with Slint's StyledText (a CommonMark subset) on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus font, presentational attributes and the cid: scheme), with scraper 0.24.0 walking the clean DOM",
+    "renders": [
+     "colours, background colour per block, font size, weight, style, text-align",
+     "headings, <b> <i> <u> <s> <center>, blockquote as bars, hr, bullets",
+     "links (http, https, mailto) opened on click",
+     "cid: images and loaded remote images",
+     "right-aligned blocks whose first strong character is right to left"
+    ],
+    "does_not": [
+     "tables (each cell becomes its own block, so columns stack)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "widths, padding, borders, rounded corners, CSS url() backgrounds",
+     "bidi inside a line"
+    ]
+   },
+   "compile_mode": ".slint compiled to Rust at build time, then compiled with the crate to WebAssembly (wasm32) by trunk; the page runs the wasm.",
+   "summary": "The native crate with the desktop feature off, its own entry point (web.rs) and root (web.slint), and the same shared UI and mail code. The page fetches the mbox files inside Slint's event loop, embeds Noto font subsets because a canvas has no system fonts, and keeps drafts in memory.",
+   "missing": [
+    "Everything slint lists: tables keep no layout, marked rows clip, reduce motion does not follow the system",
+    "Arabic text draws as missing-glyph boxes: Slint on the web does not fall back from the one named font family to the embedded Arabic face",
+    "The 月 of Japanese dates draws as a box: the date strings were left out of the font subset",
+    "Emoji do not render: the embedded fonts have none",
+    "Drafts do not outlive the page"
+   ],
+   "notes": "slint-wasm/NOTES.md",
+   "shots": "slint-wasm/ (inbox-light.png and settings-ja-light.png show the font bugs)"
+  },
+  {
+   "id": "egui",
+   "name": "egui",
+   "framework": "egui",
+   "kind": "native",
+   "dir": "egui",
+   "results": "egui",
+   "url": "https://github.com/emilk/egui",
+   "counterparts": [
+    "egui-web"
+   ],
+   "language": "Rust",
+   "version": "egui/eframe 0.37.0",
+   "platform": "native (Linux desktop)",
+   "strategy": "Immediate-mode egui code in a Rust app, drawn through eframe's wgpu backend.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Handles encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names; the entry wrote threading, format=flowed unflowing and the HTML search text itself."
+   },
+   "html": {
+    "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as egui Labels and Hyperlinks on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus the cid: scheme and style, align, width, height, bgcolor, dir, center, font)",
+    "renders": [
+     "bold, italic, code, pre, strike-through, headings",
+     "text and background colour per span from inline CSS and <font>",
+     "links opened on click",
+     "cid: images and loaded remote images at their declared size",
+     "right-to-left lines placed by hand"
+    ],
+    "does_not": [
+     "tables (each cell gets its own line)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "block backgrounds, widths, padding, borders, alignment",
+     "bidi inside a line; links inside right-to-left lines cannot be clicked"
+    ]
+   },
+   "compile_mode": "Rust compiled to a native binary (release, thin LTO); the UI is ordinary Rust code run every frame, with no separate UI-language compile step.",
+   "summary": "The mail app is an eframe application whose UI is Rust code run each frame, with a virtualised list from ScrollArea::show_rows and hand-made motion. The store parses on its own thread and keeps a word index for search. HTML mail is cleaned with ammonia and drawn as styled lines from html2text, since egui has no HTML view.",
+   "missing": [
+    "Tables keep no layout, block backgrounds are dropped and alignment is ignored",
+    "Links inside right-to-left paragraphs cannot be clicked",
+    "Reduce motion does not follow a system setting: egui does not expose one on Linux",
+    "No bold for CJK text natively"
+   ],
+   "notes": "egui/NOTES.md"
+  },
+  {
+   "id": "egui-web",
+   "name": "egui on the web",
+   "framework": "egui",
+   "kind": "web",
+   "dir": "egui-web",
+   "results": "egui-web",
+   "url": "https://github.com/emilk/egui",
+   "counterparts": [
+    "egui"
+   ],
+   "language": "Rust",
+   "version": "egui/eframe 0.37.0",
+   "platform": "web",
+   "strategy": "The egui crate built for wasm32 by trunk and drawn by eframe's glow backend on WebGL2 into one canvas.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Handles encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names; the entry wrote threading, format=flowed unflowing and the HTML search text itself."
+   },
+   "html": {
+    "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as egui Labels and Hyperlinks on a white sheet",
+    "sanitiser": "ammonia 4.2.5 (defaults plus the cid: scheme and style, align, width, height, bgcolor, dir, center, font)",
+    "renders": [
+     "bold, italic, code, pre, strike-through, headings",
+     "text and background colour per span from inline CSS and <font>",
+     "links opened on click",
+     "cid: images and loaded remote images at their declared size",
+     "right-to-left lines placed by hand"
+    ],
+    "does_not": [
+     "tables (each cell gets its own line)",
+     "<style> blocks (removed first)",
+     "web fonts",
+     "block backgrounds, widths, padding, borders, alignment",
+     "bidi inside a line; links inside right-to-left lines cannot be clicked"
+    ]
+   },
+   "compile_mode": "Rust compiled to WebAssembly (wasm32) by trunk with wasm-bindgen; the page runs the wasm.",
+   "summary": "The native crate built for the browser, with platform differences kept in one file. The page fetches the mbox files and Noto font subsets, saves attachments as downloads and reads prefers-reduced-motion. The HTML lines are the same as native, drawn into the canvas with no iframe or DOM overlay.",
+   "missing": [
+    "Everything egui lists: tables keep no layout, links in right-to-left lines cannot be clicked",
+    "The accessibility tree is not exposed to the page"
+   ],
+   "notes": "egui-web/NOTES.md"
+  },
+  {
+   "id": "flutter",
+   "name": "Flutter",
+   "framework": "Flutter",
+   "kind": "native",
+   "dir": "flutter",
+   "results": "flutter",
+   "url": "https://flutter.dev",
+   "counterparts": [
+    "flutter-web-canvaskit",
+    "flutter-web-skwasm"
+   ],
+   "language": "Dart",
+   "version": "Flutter 3.50.1 (Dart 3.14.0)",
+   "platform": "native (Linux desktop)",
+   "strategy": "Dart widgets in one Stack at SPEC's pixels, drawn by Flutter's Impeller engine in a GTK embedder.",
+   "status": "ok",
+   "mime": {
+    "library": "enough_mail 3.0.0",
+    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed."
+   },
+   "html": {
+    "way": "flutter_widget_from_html_core 0.17.4 turns the sanitised DOM into widgets on a white sheet",
+    "sanitiser": "own allow-list sanitiser (lib/mail/sanitize.dart) on the html 0.15.7 parser",
+    "renders": [
+     "tables with colspan, rowspan, border, cellpadding",
+     "the inline CSS fwfh knows (colours, fonts, sizes, margins, padding, borders, text-align, width, display)",
+     "center, font, cid: images, dir=\"rtl\"",
+     "links opened in the system browser"
+    ],
+    "does_not": [
+     "<style> blocks (so class-based layouts come out unstyled)",
+     "web fonts",
+     "CSS background images",
+     "floats, positioning and media queries"
+    ]
+   },
+   "compile_mode": "Dart compiled ahead of time to native code (flutter build linux --release).",
+   "summary": "The mail app is a Flutter Linux app with Material widgets from the material_ui package and a ListView.builder with an extent builder for the virtualised list. Only message headers are parsed at start-up, bodies follow for the search index, and strings come from gen-l10n ARB files. HTML mail goes through flutter_widget_from_html_core.",
+   "missing": [
+    "<style> blocks and the class-based layouts they carry are not rendered natively",
+    "An attachment's kind line is elided when the file name is long"
+   ],
+   "notes": "flutter/NOTES.md"
+  },
+  {
+   "id": "flutter-web-canvaskit",
+   "name": "Flutter on the web (CanvasKit)",
+   "framework": "Flutter",
+   "kind": "web",
+   "dir": "flutter-web-canvaskit",
+   "results": "flutter-web-canvaskit",
+   "url": "https://flutter.dev",
+   "counterparts": [
+    "flutter",
+    "flutter-web-skwasm"
+   ],
+   "language": "Dart",
+   "version": "Flutter 3.50.1 (Dart 3.14.0)",
+   "platform": "web",
+   "strategy": "The flutter project compiled to JavaScript and drawn by CanvasKit into one canvas, with HTML mail in a sandboxed iframe.",
+   "status": "ok",
+   "mime": {
+    "library": "enough_mail 3.0.0",
+    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed."
+   },
+   "html": {
+    "way": "The browser's own DOM: a sandboxed <iframe srcdoc> through HtmlElementView, no allow-scripts and no allow-same-origin, with a CSP",
+    "sanitiser": "own allow-list sanitiser (lib/mail/sanitize.dart) on the html 0.15.7 parser",
+    "renders": [
+     "tables, inline CSS and <style> blocks",
+     "bgcolor and CSS background colours",
+     "center, font, cid: images as data: URIs, right-to-left",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "external stylesheets and CSS url() backgrounds",
+     "scripts and forms"
+    ]
+   },
+   "compile_mode": "Dart compiled to JavaScript (dart2js) by flutter build web; CanvasKit draws it.",
+   "summary": "The same Flutter project as the desktop entry, compiled to JavaScript. The page fetches the mbox files, ships Noto subsets for CJK, Arabic and emoji, splits mbox in Dart and parses bodies in slices between frames because the web has no isolates. HTML mail is a sandboxed iframe.",
+   "missing": [
+    "The HTML body is an iframe of the pane's width: wide fixed-width mail scrolls inside it instead of scaling down",
+    "The accessibility tree is empty until assistive technology asks for it",
+    "An attachment's kind line is elided when the file name is long"
+   ],
+   "notes": "flutter-web-canvaskit/NOTES.md"
+  },
+  {
+   "id": "flutter-web-skwasm",
+   "name": "Flutter on the web (skwasm)",
+   "framework": "Flutter",
+   "kind": "web",
+   "dir": "flutter-web-skwasm",
+   "results": "flutter-web-skwasm",
+   "url": "https://flutter.dev",
+   "counterparts": [
+    "flutter",
+    "flutter-web-canvaskit"
+   ],
+   "language": "Dart",
+   "version": "Flutter 3.50.1 (Dart 3.14.0)",
+   "platform": "web",
+   "strategy": "The flutter project compiled to WebAssembly and drawn by skwasm on a cross-origin isolated page, with HTML mail in a sandboxed iframe.",
+   "status": "ok",
+   "mime": {
+    "library": "enough_mail 3.0.0",
+    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed."
+   },
+   "html": {
+    "way": "The browser's own DOM: a sandboxed <iframe srcdoc> through HtmlElementView, no allow-scripts and no allow-same-origin, with a CSP",
+    "sanitiser": "own allow-list sanitiser (lib/mail/sanitize.dart) on the html 0.15.7 parser",
+    "renders": [
+     "tables, inline CSS and <style> blocks",
+     "bgcolor and CSS background colours",
+     "center, font, cid: images as data: URIs, right-to-left",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "external stylesheets and CSS url() backgrounds",
+     "scripts and forms"
+    ]
+   },
+   "compile_mode": "Dart compiled to WebAssembly (dart2wasm, flutter build web --wasm); skwasm draws it, and a service worker adds the isolation headers.",
+   "summary": "The same Flutter project and source as the other two entries, compiled with dart2wasm. It needs a cross-origin isolated page, so a small service worker supplies the headers, and the page fetches remote images itself because the sandboxed frame cannot.",
+   "missing": [
+    "The HTML body is an iframe of the pane's width: wide fixed-width mail scrolls inside it instead of scaling down",
+    "The accessibility tree is empty until assistive technology asks for it",
+    "An attachment's kind line is elided when the file name is long"
+   ],
+   "notes": "flutter-web-skwasm/NOTES.md"
+  },
+  {
+   "id": "solid",
+   "name": "Solid",
+   "framework": "Solid",
+   "kind": "web",
+   "dir": "solid",
+   "results": "solid",
+   "url": "https://www.solidjs.com",
+   "counterparts": [],
+   "language": "TypeScript (TSX)",
+   "version": "solid-js 2.0.4",
+   "platform": "web",
+   "strategy": "Solid 2 JSX components with fine-grained signals, drawn through the DOM.",
+   "status": "ok",
+   "mime": {
+    "library": "postal-mime 4.2.1",
+    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool."
+   },
+   "html": {
+    "way": "The browser's own DOM: a sandboxed <iframe srcdoc> with no allow-scripts, a CSP, and a white sheet",
+    "sanitiser": "DOMPurify 3.5.0, then a hook that blocks images and sets link targets",
+    "renders": [
+     "tables, inline CSS and <style> blocks",
+     "background colours, dir and right-to-left markup",
+     "cid: images from the message parts",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "CSS url() backgrounds",
+     "remote images until Load images, then only through store/remote/",
+     "scripts, forms, frames and on* handlers (removed)"
+    ]
+   },
+   "compile_mode": "TSX compiled to a JavaScript bundle by Vite with the Solid plugin at build time.",
+   "summary": "The mail app is Solid 2 with TypeScript, using solid-primitives for the virtual list and i18n. A pool of workers parses the mbox files with postal-mime at start-up, search scans word lists built then, and HTML mail goes into a sandboxed iframe after DOMPurify.",
+   "missing": [
+    "The theme switch has no cross-fade (optional in SPEC)"
+   ],
+   "notes": "solid/NOTES.md"
+  },
+  {
+   "id": "declare",
+   "name": "Declare",
+   "framework": "Declare",
+   "kind": "web",
+   "dir": "declare",
+   "results": "declare",
+   "url": "https://davidtemkin.github.io/declarelang/",
+   "counterparts": [
+    "declare-canvas"
+   ],
+   "language": "Declare + TypeScript",
+   "version": "Declare v0.7.1",
+   "platform": "web",
+   "strategy": "A .declare interface compiled by declarec and drawn through the DOM, with HTML mail in a DOMIsland holding a sandboxed iframe.",
+   "status": "ok",
+   "mime": {
+    "library": "postal-mime 4.2.1",
+    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool."
+   },
+   "html": {
+    "way": "A DOMIsland (Declare's embedding mechanism) filled by the page module with a sandboxed <iframe srcdoc>, no allow-scripts",
+    "sanitiser": "DOMPurify 3.5.0, then a CSP on the frame",
+    "renders": [
+     "tables, inline CSS and <style> blocks",
+     "background colours and right-to-left markup",
+     "cid: images as blob URLs",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (CSP)",
+     "CSS url() backgrounds",
+     "remote images until Load images",
+     "scripts, forms, frames, on* handlers and javascript: links (removed)"
+    ]
+   },
+   "compile_mode": "The .declare file is compiled to a JavaScript bundle by declarec at build time (DOM renderer); the script blocks are TypeScript, bundled with esbuild.",
+   "summary": "The interface is one .declare file using a library Table for the virtualised list, with a TypeScript script block for the store, threads and composer rules. The store, MIME, search and sanitiser code is the same logic as the Solid entry, and HTML mail is a DOMIsland holding a sandboxed iframe.",
+   "missing": [
+    "The theme switch has no cross-fade (optional in SPEC)",
+    "Search lag after a deep scroll is far over budget, because the library Table keeps every row view it built",
+    "In Japanese the toolbar labels elide in the pinned buttons"
+   ],
+   "notes": "declare/NOTES.md"
+  },
+  {
+   "id": "declare-canvas",
+   "name": "Declare (canvas)",
+   "framework": "Declare",
+   "kind": "web",
+   "dir": "declare",
+   "results": "declare-canvas",
+   "url": "https://davidtemkin.github.io/declarelang/",
+   "counterparts": [
+    "declare"
+   ],
+   "language": "Declare + TypeScript",
+   "version": "Declare v0.7.1",
+   "platform": "web",
+   "strategy": "The same .declare program compiled with --render=canvas and painted into one canvas, with HTML mail in a DOM overlay.",
+   "status": "partial",
+   "mime": {
+    "library": "postal-mime 4.2.1",
+    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool."
+   },
+   "html": {
+    "way": "A DOMIsland: a positioned DOM overlay above the canvas holding a sandboxed <iframe srcdoc>, no allow-scripts",
+    "sanitiser": "DOMPurify 3.5.0, then a CSP on the frame",
+    "renders": [
+     "tables, inline CSS and <style> blocks",
+     "background colours and right-to-left markup",
+     "cid: images as blob URLs",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (CSP)",
+     "CSS url() backgrounds",
+     "remote images until Load images",
+     "scripts, forms, frames, on* handlers and javascript: links (removed)",
+     "showing behind a dialog or menu: the overlay is hidden while one is open"
+    ]
+   },
+   "compile_mode": "The same .declare source compiled to a JavaScript bundle by declarec with --render=canvas at build time.",
+   "summary": "The same program as the DOM entry with only the renderer changed: everything paints into one canvas, text fields are native inputs laid over it, and HTML mail stays in the DOM overlay because a canvas cannot draw a document.",
+   "missing": [
+    "No accessibility tree: the canvas is one opaque element",
+    "The HTML body is hidden while a dialog, menu or preview is open, not shown behind it",
+    "The theme switch has no cross-fade (optional in SPEC)",
+    "Search lag after a deep scroll is far over budget (library Table)"
+   ],
+   "notes": "declare-canvas/NOTES.md"
+  },
+  {
+   "id": "leptos",
+   "name": "Leptos",
+   "framework": "Leptos",
+   "kind": "web",
+   "dir": "leptos",
+   "results": "leptos",
+   "url": "https://leptos.dev",
+   "counterparts": [],
+   "language": "Rust",
+   "version": "Leptos 0.8.23",
+   "platform": "web",
+   "strategy": "Leptos client-side rendering with fine-grained signals, drawn through the DOM with the shared Dioxus stylesheet.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+   },
+   "html": {
+    "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
+    "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
+    "renders": [
+     "layout tables, inline CSS and <style> blocks",
+     "bgcolor and CSS background colours, center and font",
+     "cid: images inlined as data: URLs",
+     "right-to-left through dir",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "external stylesheets and remote CSS",
+     "remote images until Load images, then through store/remote/",
+     "scripts, handlers, forms, frames and objects (removed)"
+    ]
+   },
+   "compile_mode": "Rust compiled to WebAssembly (wasm32) by Trunk; the page runs the wasm.",
+   "summary": "The mail app is Leptos CSR over the shared mail-core crate, with a hand-written windowed list, leptos_i18n catalogues and the stylesheet shared with the Dioxus entry. Search runs shortly after the last key over an index built between frames, and HTML mail is a sandboxed iframe.",
+   "missing": [
+    "The HTML frame fills the pane instead of being sized to the message, because the sandbox runs no script to measure it"
+   ],
+   "notes": "leptos/NOTES.md"
+  },
+  {
+   "id": "dioxus",
+   "name": "Dioxus (web)",
+   "framework": "Dioxus",
+   "kind": "web",
+   "dir": "dioxus",
+   "results": "dioxus",
+   "url": "https://dioxuslabs.com",
+   "counterparts": [
+    "dioxus-desktop",
+    "dioxus-native"
+   ],
+   "language": "Rust",
+   "version": "Dioxus 0.7.10",
+   "platform": "web",
+   "strategy": "Dioxus rsx components rendered by the web renderer through the DOM.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+   },
+   "html": {
+    "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
+    "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
+    "renders": [
+     "layout tables, inline CSS and <style> blocks",
+     "bgcolor and CSS background colours, center and font",
+     "cid: images inlined as data: URLs",
+     "right-to-left through dir",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "external stylesheets and remote CSS",
+     "remote images until Load images, then through store/remote/",
+     "scripts, handlers, forms, frames and objects (removed)"
+    ]
+   },
+   "compile_mode": "Rust compiled to WebAssembly (wasm32) by dx build; the page runs the wasm.",
+   "summary": "One Dioxus codebase builds the web, desktop and Blitz entries; this is the browser one, over the mail-core crate and stylesheet that Leptos, Yew and Sycamore also use. The list is hand-written windowing, search is an inverted index behind a debounce, and HTML mail is a sandboxed iframe.",
+   "missing": [],
+   "notes": "dioxus/NOTES.md"
+  },
+  {
+   "id": "dioxus-desktop",
+   "name": "Dioxus (desktop)",
+   "framework": "Dioxus",
+   "kind": "native",
+   "dir": "dioxus-desktop",
+   "results": "dioxus-desktop",
+   "url": "https://dioxuslabs.com",
+   "counterparts": [
+    "dioxus",
+    "dioxus-native"
+   ],
+   "language": "Rust",
+   "version": "Dioxus 0.7.10 (wry 0.53.5, WebKitGTK 2.54.1)",
+   "platform": "native (Linux desktop)",
+   "strategy": "The dioxus code built with --features desktop: the same DOM in a wry webview over the system WebKitGTK.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+   },
+   "html": {
+    "way": "The webview's own DOM: a sandboxed <iframe srcdoc> with no allow-scripts and a CSP",
+    "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
+    "renders": [
+     "tables, inline CSS and <style> blocks",
+     "background colours and right-to-left markup",
+     "cid: images as data: URLs",
+     "links"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "remote images until Load images, then loaded directly from the corpus server",
+     "scripts, handlers, forms and frames (removed)"
+    ]
+   },
+   "compile_mode": "Rust compiled to a native binary; the UI is HTML and CSS shown by the system WebKitGTK webview, with no wasm.",
+   "summary": "The web entry's Rust code and stylesheet built for desktop through Dioxus's wry renderer, which patches the DOM of a WebKitGTK window. The store reads the .eml files, drafts are written to disk, and input fields are uncontrolled so patched-back values do not eat typed keys.",
+   "missing": [
+    "Idle CPU stays above zero, which the notes put down to WebKitGTK",
+    "Three of seven screenshots per theme and the settles of three composer steps are missing: the harness's wtype modifier keys do not reach WebKitGTK"
+   ],
+   "notes": "dioxus-desktop/NOTES.md"
+  },
+  {
+   "id": "dioxus-native",
+   "name": "Dioxus (native, Blitz)",
+   "framework": "Dioxus",
+   "kind": "native",
+   "dir": "dioxus-native",
+   "results": "dioxus-native",
+   "url": "https://dioxuslabs.com",
+   "counterparts": [
+    "dioxus",
+    "dioxus-desktop"
+   ],
+   "language": "Rust",
+   "version": "dioxus-native 0.7.10 (blitz-dom 0.2.4, Vello 0.6.0)",
+   "platform": "native (Linux desktop)",
+   "strategy": "The dioxus code built with --features native: Blitz lays out the DOM with Stylo and Taffy and Vello draws it through wgpu.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+   },
+   "html": {
+    "way": "The sanitised HTML is inlined into the page (dangerous_inner_html) in a sheet div, because Blitz has no iframe",
+    "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
+    "renders": [
+     "tables, inline CSS, background colours, right-to-left and cid: images, as far as Blitz claims (never seen, because the window stays white)"
+    ],
+    "does_not": [
+     "web fonts",
+     "scoping of the message <style>: its rules can reach the app's own elements"
+    ]
+   },
+   "compile_mode": "Rust compiled to a native binary; there is no JavaScript or webview, and Blitz draws the DOM itself.",
+   "summary": "The same Dioxus code as the web entry, built for the Blitz renderer, which has no web view. It builds, starts and runs the whole session, but in the off-screen sandbox its window only ever shows white.",
+   "missing": [
+    "Everything visible: the window never shows anything but white, so there is no screenshot and no step changes a frame",
+    "The dark theme could not be checked"
+   ],
+   "notes": "dioxus-native/NOTES.md"
+  },
+  {
+   "id": "sycamore",
+   "name": "Sycamore",
+   "framework": "Sycamore",
+   "kind": "web",
+   "dir": "sycamore",
+   "results": "sycamore",
+   "url": "https://sycamore.dev",
+   "counterparts": [],
+   "language": "Rust",
+   "version": "Sycamore 0.9.4",
+   "platform": "web",
+   "strategy": "Sycamore client-side rendering with fine-grained signals and the view! macro, drawn through the DOM with the shared Dioxus stylesheet.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+   },
+   "html": {
+    "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
+    "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
+    "renders": [
+     "layout tables, inline CSS and <style> blocks",
+     "bgcolor and CSS background colours, center and font",
+     "cid: images inlined as data: URLs",
+     "right-to-left through dir",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "external stylesheets and remote CSS",
+     "remote images until Load images, then through store/remote/",
+     "scripts, handlers, forms, frames and objects (removed)"
+    ]
+   },
+   "compile_mode": "Rust compiled to WebAssembly (wasm32) by Trunk with wasm-opt; the page runs the wasm.",
+   "summary": "The entry is only the UI, a few thousand lines over the shared mail-core crate and stylesheet. The list is a hand-written window, i18n is Fluent with the Dioxus catalogues, and search follows the field after a debounce over an incremental index. HTML mail is a sandboxed iframe.",
+   "missing": [
+    "No web fonts in mail: the frame's CSP blocks them"
+   ],
+   "notes": "sycamore/NOTES.md"
+  },
+  {
+   "id": "yew",
+   "name": "Yew",
+   "framework": "Yew",
+   "kind": "web",
+   "dir": "yew",
+   "results": "yew",
+   "url": "https://yew.rs",
+   "counterparts": [],
+   "language": "Rust",
+   "version": "Yew 0.23",
+   "platform": "web",
+   "strategy": "Yew client-side rendering with one use_reducer state, drawn through the DOM with the shared Dioxus stylesheet.",
+   "status": "ok",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+   },
+   "html": {
+    "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
+    "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
+    "renders": [
+     "layout tables, inline CSS and <style> blocks",
+     "bgcolor and CSS background colours, center and font",
+     "cid: images inlined as data: URLs",
+     "right-to-left through dir",
+     "links opened in a new tab"
+    ],
+    "does_not": [
+     "web fonts (blocked by the CSP)",
+     "external stylesheets and remote CSS",
+     "remote images until Load images, then through store/remote/",
+     "scripts, handlers, forms, frames and objects (removed)"
+    ]
+   },
+   "compile_mode": "Rust compiled to WebAssembly (wasm32) by Trunk; the page runs the wasm.",
+   "summary": "The mail app is Yew 0.23 over the shared mail-core crate, with all state in one reducer whose context carries a version counter so only changes render. Virtualisation is hand-written in list.rs, i18n is Fluent, and HTML mail is a sandboxed iframe.",
+   "missing": [],
+   "notes": "yew/NOTES.md"
+  }
+ ]
+}
