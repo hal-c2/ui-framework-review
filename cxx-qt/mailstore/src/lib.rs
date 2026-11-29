@@ -409,6 +409,16 @@ impl Store {
         })
     }
 
+    /// Whether the body text is `format=flowed` (RFC 3676): the parameter of
+    /// the first non-attachment `text/plain` part (re-reads the file).
+    pub fn flowed(&self, idx: usize) -> bool {
+        self.with_parts(idx, |parts| {
+            let p = parts.into_iter().find(|p| !is_attachment(p) && mime(p) == "text/plain")?;
+            Some(p.content_type()?.attribute("format").is_some_and(|f| f.eq_ignore_ascii_case("flowed")))
+        })
+        .unwrap_or(false)
+    }
+
     /// The part a `cid:` URL names (`cid` without `cid:` and brackets):
     /// its type and decoded bytes.
     pub fn part_by_cid(&self, idx: usize, cid: &str) -> Option<(String, Vec<u8>)> {

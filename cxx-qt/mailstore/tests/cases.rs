@@ -225,6 +225,15 @@ fn attachments_decode() {
 }
 
 #[test]
+fn format_flowed_is_seen() {
+    let s = Store::open(&small()).unwrap();
+    let i = s.messages.iter().position(|m| m.file == "Inbox/00004.eml").unwrap();
+    assert!(s.flowed(i), "Inbox/00004.eml is format=flowed");
+    let plain = s.messages.iter().position(|m| m.file == "Inbox/00001.eml").unwrap();
+    assert!(!s.flowed(plain));
+}
+
+#[test]
 fn a_draft_round_trips() {
     let mut s = Store::open(&small()).unwrap();
     let dir = std::env::temp_dir().join(format!("mailstore-draft-{}", std::process::id()));
