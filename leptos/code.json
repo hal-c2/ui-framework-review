@@ -1,0 +1,9 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/platform.rs",
+    "build.rs",
+    "index.html"
+  ],
+  "note": "The whole Leptos UI. Not counted: the locale tables locales/en.json and ja.json (strings, no language the measure knows), Trunk.toml, Cargo files and the lock file; the shared mail core dioxus/mail and the shared stylesheet dioxus/assets/mail.css are counted with the Dioxus entry. The icons are corpus/icons, read at build time."
+}
