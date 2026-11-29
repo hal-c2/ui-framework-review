@@ -29,8 +29,6 @@ Popup {
         if (returnFocus) returnFocus.forceActiveFocus()
         returnFocus = null
     }
-    Accessible.role: Accessible.Dialog
-    Accessible.name: name
     Overlay.modal: Rectangle { color: Theme.scrim }
     background: Item {}
 
@@ -43,8 +41,11 @@ Popup {
         NumberAnimation { property: "scale"; to: Theme.reduceMotion ? 1 : 0.96; duration: 150 }
     }
 
+    // Role and name on the content: Qt refuses Accessible on a Popup, which is not an Item.
     contentItem: Item {
         id: content
+        Accessible.role: Accessible.Dialog
+        Accessible.name: preview.name
         Image {
             anchors.centerIn: parent
             width: parent.width * 0.8

@@ -15,8 +15,6 @@ Dialog {
     padding: 0
     closePolicy: Popup.CloseOnEscape
     title: qsTr("Settings")
-    Accessible.role: Accessible.Dialog
-    Accessible.name: title
     Overlay.modal: Rectangle {
         color: Theme.scrim
         Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -56,7 +54,10 @@ Dialog {
         Accessible.name: text
     }
 
+    // Role and name on the content: Qt refuses Accessible on a Dialog, which is not an Item.
     contentItem: Item {
+        Accessible.role: Accessible.Dialog
+        Accessible.name: dialog.title
         Text {
             x: 16
             y: 16
