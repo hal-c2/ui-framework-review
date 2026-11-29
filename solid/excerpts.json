@@ -1,0 +1,332 @@
+{
+  "list": [
+    {
+      "step": "fetch every folder's mbox and parse it in a worker pool",
+      "file": "solid/src/loader.ts",
+      "lines": [
+        20,
+        67
+      ]
+    },
+    {
+      "step": "split an mbox into messages",
+      "file": "solid/src/mbox.ts",
+      "lines": [
+        15,
+        30
+      ]
+    },
+    {
+      "step": "parse a slice with postal-mime in a worker",
+      "file": "solid/src/worker.ts",
+      "lines": [
+        40,
+        49
+      ]
+    },
+    {
+      "step": "summarise a message: sender, date, snippet, search words",
+      "file": "solid/src/mail.ts",
+      "lines": [
+        69,
+        93
+      ]
+    },
+    {
+      "step": "group messages into threads",
+      "file": "solid/src/search.ts",
+      "lines": [
+        22,
+        30
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "solid/src/search.ts",
+      "lines": [
+        33,
+        46
+      ]
+    },
+    {
+      "step": "derived state: threads, folder rows, search, selection",
+      "file": "solid/src/state.ts",
+      "lines": [
+        47,
+        51
+      ]
+    },
+    {
+      "step": "virtual list over the rows",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        77,
+        82
+      ]
+    },
+    {
+      "step": "move the selection and keep its row in view",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        95,
+        103
+      ]
+    },
+    {
+      "step": "keys: arrows, PageUp/PageDown by 10, Enter opens",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        105,
+        125
+      ]
+    },
+    {
+      "step": "render only the visible rows",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        147,
+        153
+      ]
+    },
+    {
+      "step": "a row",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        32,
+        73
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field",
+      "file": "solid/src/App.tsx",
+      "lines": [
+        48,
+        59
+      ]
+    },
+    {
+      "step": "Down from the field selects the first result",
+      "file": "solid/src/App.tsx",
+      "lines": [
+        32,
+        42
+      ]
+    },
+    {
+      "step": "query to words",
+      "file": "solid/src/text.ts",
+      "lines": [
+        11,
+        13
+      ]
+    },
+    {
+      "step": "search runs on every key, no debounce",
+      "file": "solid/src/state.ts",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    {
+      "step": "a query word matches a whole word, the last one as a prefix",
+      "file": "solid/src/search.ts",
+      "lines": [
+        48,
+        51
+      ]
+    },
+    {
+      "step": "score a message: subject, sender, body",
+      "file": "solid/src/search.ts",
+      "lines": [
+        53,
+        63
+      ]
+    },
+    {
+      "step": "keep matching conversations, best first",
+      "file": "solid/src/search.ts",
+      "lines": [
+        66,
+        79
+      ]
+    },
+    {
+      "step": "a new query starts at the top",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        86,
+        92
+      ]
+    },
+    {
+      "step": "highlight the matched words",
+      "file": "solid/src/search.ts",
+      "lines": [
+        82,
+        95
+      ]
+    },
+    {
+      "step": "marked text in a row",
+      "file": "solid/src/List.tsx",
+      "lines": [
+        16,
+        30
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "parse the opened message in full; cid parts become blob URLs",
+      "file": "solid/src/opened.ts",
+      "lines": [
+        29,
+        60
+      ]
+    },
+    {
+      "step": "the frame document, rebuilt when Load images flips",
+      "file": "solid/src/opened.ts",
+      "lines": [
+        62,
+        66
+      ]
+    },
+    {
+      "step": "DOMPurify hook: links, url(), cid and remote images",
+      "file": "solid/src/sanitise.ts",
+      "lines": [
+        21,
+        48
+      ]
+    },
+    {
+      "step": "sanitise and add the frame's CSP",
+      "file": "solid/src/sanitise.ts",
+      "lines": [
+        53,
+        67
+      ]
+    },
+    {
+      "step": "the remote-image bar",
+      "file": "solid/src/MessageView.tsx",
+      "lines": [
+        169,
+        174
+      ]
+    },
+    {
+      "step": "the sandboxed iframe, or the plain text",
+      "file": "solid/src/MessageView.tsx",
+      "lines": [
+        181,
+        187
+      ]
+    },
+    {
+      "step": "Plain: the text part with quote levels and links",
+      "file": "solid/src/MessageView.tsx",
+      "lines": [
+        41,
+        60
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "attachment parts as blob URLs",
+      "file": "solid/src/opened.ts",
+      "lines": [
+        47,
+        53
+      ]
+    },
+    {
+      "step": "the strip",
+      "file": "solid/src/MessageView.tsx",
+      "lines": [
+        189,
+        193
+      ]
+    },
+    {
+      "step": "a card: image preview, or Open/Save popover",
+      "file": "solid/src/MessageView.tsx",
+      "lines": [
+        104,
+        137
+      ]
+    },
+    {
+      "step": "the image preview dialog",
+      "file": "solid/src/MessageView.tsx",
+      "lines": [
+        85,
+        102
+      ]
+    },
+    {
+      "step": "modal open and close motion",
+      "file": "solid/src/motion.ts",
+      "lines": [
+        9,
+        32
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "reply: prefilled To, Re: subject, quoted body",
+      "file": "solid/src/state.ts",
+      "lines": [
+        136,
+        148
+      ]
+    },
+    {
+      "step": "address rules",
+      "file": "solid/src/draft.ts",
+      "lines": [
+        68,
+        76
+      ]
+    },
+    {
+      "step": "errors checked as you type",
+      "file": "solid/src/state.ts",
+      "lines": [
+        157,
+        169
+      ]
+    },
+    {
+      "step": "fields tied to their errors; Save disabled while any shows",
+      "file": "solid/src/Composer.tsx",
+      "lines": [
+        23,
+        90
+      ]
+    },
+    {
+      "step": "save the draft as a real message",
+      "file": "solid/src/state.ts",
+      "lines": [
+        171,
+        184
+      ]
+    },
+    {
+      "step": "the draft's RFC 5322 bytes",
+      "file": "solid/src/draft.ts",
+      "lines": [
+        47,
+        63
+      ]
+    }
+  ]
+}

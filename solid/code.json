@@ -1,0 +1,30 @@
+{
+  "files": [
+    "src/draft.ts",
+    "src/folder.ts",
+    "src/format.ts",
+    "src/i18n.ts",
+    "src/loader.ts",
+    "src/mail.ts",
+    "src/mbox.ts",
+    "src/motion.ts",
+    "src/opened.ts",
+    "src/sanitise.ts",
+    "src/search.ts",
+    "src/state.ts",
+    "src/text.ts",
+    "src/worker.ts",
+    "src/App.tsx",
+    "src/Composer.tsx",
+    "src/Icon.tsx",
+    "src/List.tsx",
+    "src/MessageView.tsx",
+    "src/Settings.tsx",
+    "src/Toolbar.tsx",
+    "src/index.tsx",
+    "src/styles.css",
+    "index.html",
+    "vite.config.ts"
+  ],
+  "note": "The whole app. Not counted: test/search-cases.mjs (the search check), package files, the lock file and node_modules. The icons are corpus/icons, read at build time."
+}
