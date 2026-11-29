@@ -42,8 +42,8 @@ _flutter.buildConfig = {"engineRevision":"4d35714800b9266b6693a58e1225ecd7e9e45e
 
 
 // Everything comes from this server: the renderer is built with --no-web-resources-cdn, the app
-// bundles its fonts, and a glyph none of them has is looked up here (and 404s) instead of on
-// Google's font CDN.
+// loads its own Noto subsets (web/fonts/), and a glyph none of them has is looked up here (and
+// 404s) instead of on Google's font CDN.
 _flutter.loader.load({
   config: { fontFallbackBaseUrl: "font-fallback/" },
 });

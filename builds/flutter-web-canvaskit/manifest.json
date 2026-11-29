@@ -1,6 +1,6 @@
 {
-    "name": "inbox",
-    "short_name": "inbox",
+    "name": "mail",
+    "short_name": "mail",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
