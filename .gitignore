@@ -19,6 +19,7 @@ ephemeral/
 # Declare's compiler, cloned by declare/build.sh
 /declare/upstream/
 # what the harness writes
+/store/
 /results/
 /harness/native/cua/
 /harness/native/cua-gpu/

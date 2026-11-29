@@ -21,6 +21,11 @@ repeat="${REPEAT:-5}"
 # GPU=1: Chromium on the machine's GPU (session.mjs --gpu), reports as <fw>.chromium-gpu.json.
 gpu="${GPU:-}"
 mkdir -p "$out"
+# The large mail store, served beside every page as store/ (SPEC §1), the same bytes for every entry.
+store="${MAIL_STORE:-$repo/store/large}"
+if ! python3 "$repo/corpus/generate.py" "$store" --set large --check >/dev/null 2>&1; then
+  python3 "$repo/corpus/generate.py" "$store" --set large
+fi
 port=8790
 status=0
 IFS=, read -r -a fw_list <<< "$fws"
@@ -34,7 +39,7 @@ for fw in "${fw_list[@]}"; do
   canvas=""; isolate=""
   [[ "$CANVAS" == *" $fw "* ]] && canvas=1
   [[ "$ISOLATE" == *" $fw "* ]] && isolate=1
-  node "$here/server.mjs" "$dists/$fw/dist" "$port" ${isolate:+--isolate} > "$out/$fw.server.log" 2>&1 &
+  node "$here/server.mjs" "$dists/$fw/dist" "$port" --store "$store" ${isolate:+--isolate} > "$out/$fw.server.log" 2>&1 &
   server=$!
   for _ in $(seq 50); do
     curl -fsS -o /dev/null "http://127.0.0.1:$port/" && break

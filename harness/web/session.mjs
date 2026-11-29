@@ -1,4 +1,4 @@
-// The inbox session of SPEC §9 in a browser, measured the way `ljos bench`
+// The mail session of SPEC §9 in a browser, measured the way `ljos bench`
 // measures it natively, as far as a browser allows.
 //
 //   node session.mjs --url http://127.0.0.1:8700/ --browser chromium|firefox
@@ -26,7 +26,8 @@
 //   stopped for the idle step, so it costs nothing there.
 // - idle CPU and memory: the whole browser's process tree, from /proc, over
 //   the last 8 s of the 10 s idle step; PSS summed from smaps_rollup.
-// - transfer: the encoded body bytes of every response (gzip from server.mjs).
+// - transfer: the encoded body bytes of every response (gzip from server.mjs) but the mail
+//   store's; `store` is those (the mbox files, flags.json, remote images), the same for every entry.
 //
 // --canvas (Chromium only; for UIs drawn into a canvas: egui, Iced, Slint, Flutter, Qt for wasm).
 // Their pixels change with no change to the document, so a MutationObserver sees nothing. With
@@ -138,15 +139,19 @@ async function open() {
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "en-US", reducedMotion: "no-preference", colorScheme: "light" });
   await context.addInitScript(probe);
   const page = await context.newPage();
-  let transfer = 0, requests = 0;
+  // The mail store (store/…) is the same bytes for every entry and is counted apart (SPEC §10).
+  let transfer = 0, requests = 0, store = 0;
   page.on("requestfinished", async (req) => {
-    try { const s = await req.sizes(); transfer += s.responseBodySize + s.responseHeadersSize; requests++; } catch { /* */ }
+    try {
+      const s = await req.sizes(), n = s.responseBodySize + s.responseHeadersSize;
+      if (new URL(req.url()).pathname.includes("/store/")) store += n; else { transfer += n; requests++; }
+    } catch { /* */ }
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   const pixels = canvas ? await screencast(page) : null;
-  return { browser, page, errors, sizes: () => ({ transfer, requests }), pixels };
+  return { browser, page, errors, sizes: () => ({ transfer, requests, store }), pixels };
 }
 
 // --canvas: the epoch-ms stamps of composited frames whose pixels changed.
