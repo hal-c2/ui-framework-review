@@ -17,6 +17,9 @@ for path in glob.glob(store + "/*/*.eml"):
         fn = part.get_filename()
         add(fn)
 add(open(ts, encoding="utf-8").read())
+# What QLocale(Japanese) writes into dates (mail.cpp's "yyyy年M月d日 H:mm", the list's "M月d日", weekday
+# and AM/PM names): none of it is in the store or the catalogue.
+add("年月日時分秒曜火水木金土午前後")
 open(out, "w", encoding="utf-8").write("".join(sorted(chars)))
 by = {}
 for c in chars:
