@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import Inbox
 
-// The right pane (window x 700–1280, y 56–800): toolbar, header, body, attachments.
+// The right pane (window x 700–1280, y 56–800 at 1280 × 800; it takes the width the
+// list leaves): toolbar, header, body, attachments.
 FocusScope {
     id: view
     signal replyRequested
@@ -15,6 +16,9 @@ FocusScope {
     readonly property bool showHtml: hasHtml && !plain
     readonly property var attachments: message.attachments || []
     readonly property int barHeight: showHtml && Mail.blocked > 0 ? 36 : 0
+    // DECISION: narrower than 560, Reply, Archive and Mark unread show their icons
+    // only, as Star always does, so HTML | Plain still fits beside them.
+    readonly property bool compact: width < 560
 
     Keys.onEscapePressed: view.escapePressed()
     Connections {
@@ -34,13 +38,19 @@ FocusScope {
         spacing: 8
         enabled: Mail.hasOpen
         IconButton { // centre (752, 78)
-            width: 80
+            width: view.compact ? 32 : 80
+            leftPadding: view.compact ? 8 : 10
+            rightPadding: view.compact ? 8 : 10
+            showLabel: !view.compact
             iconName: "reply"
             text: qsTr("Reply")
             onClicked: view.replyRequested()
         }
         IconButton { // centre (840, 78)
-            width: 80
+            width: view.compact ? 32 : 80
+            leftPadding: view.compact ? 8 : 10
+            rightPadding: view.compact ? 8 : 10
+            showLabel: !view.compact
             iconName: "archive"
             text: qsTr("Archive")
             enabled: Mail.canArchive
@@ -48,7 +58,7 @@ FocusScope {
         }
     }
     IconButton { // centre (912, 78)
-        x: 196
+        x: view.compact ? 92 : 196
         y: 6
         width: 32
         leftPadding: 8
@@ -60,7 +70,7 @@ FocusScope {
         onClicked: Mail.toggleStar()
     }
     IconButton { // centre (984, 78)
-        x: 268
+        x: view.compact ? 132 : 268
         y: 6
         width: 32
         leftPadding: 8
@@ -71,8 +81,9 @@ FocusScope {
         text: qsTr("Mark unread")
         onClicked: Mail.toggleRead()
     }
-    Row { // HTML (1164, 78) | Plain (1228, 78)
-        x: 432
+    Row { // HTML (1164, 78) | Plain (1228, 78), at the pane's right
+        anchors.right: parent.right
+        anchors.rightMargin: 20
         y: 6
         enabled: Mail.hasOpen && view.hasHtml
         IconButton {
@@ -97,7 +108,7 @@ FocusScope {
         x: 0
         y: 44
         width: parent.width
-        height: 700
+        height: parent.height - 44
         visible: !Mail.hasOpen
         text: qsTr("Select a conversation")
         color: Theme.muted
@@ -116,7 +127,7 @@ FocusScope {
 
         MessageHeader {
             x: 20 // 720–1260, y 100–196
-            width: 540
+            width: parent.width - 40
             height: 96
             message: view.message
         }
@@ -135,7 +146,8 @@ FocusScope {
                 font.pixelSize: 13
             }
             IconButton { // centre (1200, 214)
-                x: 444
+                anchors.right: parent.right
+                anchors.rightMargin: 24
                 y: 4
                 width: 112
                 height: 28
@@ -165,7 +177,7 @@ FocusScope {
                 id: column
                 x: 20
                 y: 8
-                width: 540
+                width: body.width - 40
                 spacing: 8
                 Repeater {
                     model: Mail.earlier

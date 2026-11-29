@@ -40,7 +40,8 @@ Rectangle {
 
     IconButton {
         id: themeToggle
-        x: 1006 // window centre (1242, 28)
+        anchors.right: parent.right // at 1280 wide, window centre (1242, 28)
+        anchors.rightMargin: 22
         y: 12
         width: 32
         leftPadding: 8
