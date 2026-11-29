@@ -100,7 +100,7 @@
 - DECISION: remote images load through `store/remote/` (mail-core `Remote::StoreProxy`), like a
   mail service's image proxy.
 - DECISION: Open uses `window.open` on a blob URL in a new tab.
-- DECISION: `excerpts.json` paths are relative to the entry (`src/main.rs`), as the brief says.
+- DECISION: `excerpts.json` paths are paths in ufr (`sycamore/src/main.rs`), as the brief and Solid have them.
 - DECISION: `$S/web-linkfix/node_modules` has no prettier, so the measure ran with the npx
   cache's prettier 3.10.1 (`PRETTIER=~/.npm/_npx/7e4347a8d51f6fca/node_modules/.bin/prettier`);
   `Trunk.toml` is left out of `code.json` because the measure has no TOML lexer.

@@ -100,7 +100,7 @@ Build, release (`builds/yew`):
 The incremental release build, after a source change, took 47.3 s of wall time, including the wasm-opt pass and
 the wait in capped's queue.
 
-Code (`harness/code-measures.py yew --print`): 13 481 tokens, 56 216 chars, 14 524 gzip bytes, 8 files.
+Code (`harness/code-measures.py yew --print`): 13 561 tokens, 56 821 chars, 14 791 gzip bytes, 9 files (with PRETTIER set to the prettier under $S/site2/npm-cache).
 
 Session (`harness/web/session.mjs`, chromium, large store, one run):
 
@@ -151,7 +151,7 @@ Nothing known. Every SPEC section is implemented, and the session covers each st
 - DECISION: one shared stylesheet, `dioxus/assets/mail.css`, linked through trunk, with no copy in `yew/`.
 - DECISION: the release profile uses opt-level `"s"`, as round 2 did, with no strip.
 - DECISION: the screenshots are taken on the small store (port 8865), the store the Dioxus pictures use.
-- DECISION: `excerpts.json` paths are relative to the entry, as the port brief says (solid's are repo-relative),
+- DECISION: `excerpts.json` paths are paths in ufr (`yew/src/main.rs`), as the brief and Solid have them,
   in solid's shape: arrays keyed by step.
 - DECISION: the code is formatted with default rustfmt (edition 2024). `code.json` counts the eight Rust files
-  and leaves out `index.html`, trunk's two-link build manifest, because no prettier was found under $S.
+  and `index.html`, formatted by the prettier under $S/site2/npm-cache.

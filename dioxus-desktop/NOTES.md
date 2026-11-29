@@ -82,7 +82,7 @@ Attachments are data URLs, because the bytes live in Rust and the webview is han
 
 ## DECISIONs
 
-- DECISION: no source of its own: the `dioxus` entry's code, built with `--features desktop`; excerpts.json and code.json point at ../dioxus.
+- DECISION: no source of its own: the `dioxus` entry's code, built with `--features desktop`; excerpts.json points at `dioxus/…` and code.json at `../dioxus/…`.
 - DECISION: the system WebKitGTK 4.1, as wry requires on Linux. No bundled engine, and no system packages were installed.
 - DECISION: attachments and cid: images are data URLs rather than blob URLs.
 - DECISION: "System" theme follows the stylesheet's `prefers-color-scheme` query; Rust has no synchronous way to ask.

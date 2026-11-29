@@ -66,4 +66,4 @@ Everything visible: no screenshot, no frame-changing step, no dark theme check.
   0.8 alphas of Dioxus, which the brief's "current release" excludes.
 - DECISION: time-boxed, per the brief. The entry is kept as partial, with the symptoms above.
 - DECISION: the message HTML is inlined, not in an iframe, since Blitz has none.
-- DECISION: no source of its own: the `dioxus` entry's code; excerpts.json and code.json point at ../dioxus.
+- DECISION: no source of its own: the `dioxus` entry's code; excerpts.json points at `dioxus/…` and code.json at `../dioxus/…`.

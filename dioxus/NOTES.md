@@ -94,7 +94,7 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
 - DECISION: hand-written windowing (no maintained Dioxus 0.7 virtual list).
 - DECISION: the UI starts in English (SPEC names no default).
 - DECISION: screenshots are taken on the small store (the hostile message is what plan.json's search finds there).
-- DECISION: excerpts.json paths are relative to the entry.
+- DECISION: excerpts.json paths are paths in ufr (`dioxus/src/main.rs`), as the brief and Solid have them.
 - DECISION: code.json was measured with a copy of `harness/code-measures.py` that keeps `Comment.Preproc` tokens.
   Pygments lexes Rust macro metavariables (`$($a:tt)*`) as Comment.Preproc, so the harness strips them and
   rustfmt rejects the result. The result is 26 008 tokens, 110 748 chars, 28 716 gzip bytes over 4 files.

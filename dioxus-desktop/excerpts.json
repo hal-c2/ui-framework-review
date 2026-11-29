@@ -2,7 +2,7 @@
   "list": [
     {
       "step": "read the .eml files under MAIL_STORE on a thread of its own",
-      "file": "../dioxus/src/platform.rs",
+      "file": "dioxus/src/platform.rs",
       "lines": [
         47,
         57
@@ -10,7 +10,7 @@
     },
     {
       "step": "walk the store's folders and parse each file (mail-parser)",
-      "file": "../dioxus/mail/src/lib.rs",
+      "file": "dioxus/mail/src/lib.rs",
       "lines": [
         486,
         508
@@ -18,7 +18,7 @@
     },
     {
       "step": "the list shows, then the search index is built 40 messages a frame",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         232,
         241
@@ -26,7 +26,7 @@
     },
     {
       "step": "the hand-written windowed list: 72 px rows, overscan 4, keyed rows",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         461,
         512
@@ -34,7 +34,7 @@
     },
     {
       "step": "one row: avatar, sender, date, subject, snippet, marks",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         514,
         575
@@ -44,7 +44,7 @@
   "search": [
     {
       "step": "the search field, uncontrolled, Escape remounts it; the 150 ms debounce",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         308,
         370
@@ -52,7 +52,7 @@
     },
     {
       "step": "index whatever the frames left, then score the folder's messages",
-      "file": "../dioxus/mail/src/lib.rs",
+      "file": "dioxus/mail/src/lib.rs",
       "lines": [
         447,
         472
@@ -60,7 +60,7 @@
     },
     {
       "step": "Store::search",
-      "file": "../dioxus/mail/src/lib.rs",
+      "file": "dioxus/mail/src/lib.rs",
       "lines": [
         587,
         609
@@ -70,7 +70,7 @@
   "html": [
     {
       "step": "ammonia sanitising, cid: to data URLs, remote images blocked or proxied; the srcdoc with its CSP",
-      "file": "../dioxus/mail/src/lib.rs",
+      "file": "dioxus/mail/src/lib.rs",
       "lines": [
         763,
         845
@@ -78,7 +78,7 @@
     },
     {
       "step": "which HTML the renderer shows",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         923,
         928
@@ -86,7 +86,7 @@
     },
     {
       "step": "the body: sandboxed srcdoc iframe without allow-scripts, or plain text",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         971,
         1008
@@ -96,7 +96,7 @@
   "attachments": [
     {
       "step": "attachment bytes as a data URL (the webview cannot see blobs made elsewhere)",
-      "file": "../dioxus/src/platform.rs",
+      "file": "dioxus/src/platform.rs",
       "lines": [
         84,
         89
@@ -104,7 +104,7 @@
     },
     {
       "step": "the attachment strip and cards, thumbnails from image parts",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         1012,
         1080
@@ -112,7 +112,7 @@
     },
     {
       "step": "the preview overlay",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         1082,
         1119
@@ -122,7 +122,7 @@
   "validation": [
     {
       "step": "To required and each address valid, subject and body limits",
-      "file": "../dioxus/mail/src/lib.rs",
+      "file": "dioxus/mail/src/lib.rs",
       "lines": [
         1016,
         1056
@@ -130,7 +130,7 @@
     },
     {
       "step": "the composer: errors on the fields, aria-invalid, Save draft",
-      "file": "../dioxus/src/main.rs",
+      "file": "dioxus/src/main.rs",
       "lines": [
         1123,
         1199
