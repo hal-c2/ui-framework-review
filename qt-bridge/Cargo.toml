@@ -1,7 +1,11 @@
 [package]
-name = "inbox_qtbridge"
+# qtbridge names the QML module after the package, so this is `import Inbox`,
+# the qt entry's module URI, and its QML imports stay as they are.
+name = "Inbox"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.98"
+publish = false
 
 [[bin]]
 name = "inbox-qt-bridge"
@@ -9,11 +13,12 @@ path = "src/main.rs"
 
 [dependencies]
 qtbridge = { version = "=0.4.1", features = ["serde_json"] }
-serde_json = "1"
-png = "0.18"
-base64 = "0.22"
+mailstore = { path = "../cxx-qt/mailstore" }
+mail-parser = "=1.0.2"
+serde_json = "=1.0.154"
+base64 = "=0.22.1"
 
 [profile.release]
 opt-level = 3
-strip = true
 lto = "thin"
+strip = true

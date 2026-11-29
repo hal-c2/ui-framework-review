@@ -1,0 +1,17 @@
+singleton Theme Theme.qml
+AttachmentStrip AttachmentStrip.qml
+Composer Composer.qml
+ConversationList ConversationList.qml
+ConversationRow ConversationRow.qml
+EarlierMessage EarlierMessage.qml
+IconButton IconButton.qml
+Icon Icon.qml
+ImagePreview ImagePreview.qml
+Main Main.qml
+Marked Marked.qml
+MessageHeader MessageHeader.qml
+MessageView MessageView.qml
+PlainText PlainText.qml
+SettingsDialog SettingsDialog.qml
+SideBar SideBar.qml
+TopBar TopBar.qml
