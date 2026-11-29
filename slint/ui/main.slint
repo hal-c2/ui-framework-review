@@ -475,11 +475,13 @@ export component MailWindow inherits Window {
                 }
                 return reject;
             }
-            VerticalLayout {
+            // The header is as tall as its lines (a two-line subject, a Cc line), at least 96 px, so
+            // the body starts under it rather than over the Cc line.
+            head := VerticalLayout {
                 x: 20px;
                 y: 0px;
                 width: 540px;
-                height: 96px;
+                height: max(96px, self.preferred-height);
                 padding-top: 6px;
                 spacing: 2px;
                 alignment: start;
@@ -519,7 +521,7 @@ export component MailWindow inherits Window {
             }
             if root.blocked: Rectangle {
                 x: 0px;
-                y: 96px;
+                y: head.height;
                 width: 580px;
                 height: 36px;
                 background: Theme.bar;
@@ -541,7 +543,7 @@ export component MailWindow inherits Window {
             }
             body := ScrollView {
                 x: 20px;
-                y: root.blocked ? 132px : 96px;
+                y: head.height + (root.blocked ? 36px : 0px);
                 width: 540px;
                 height: (root.cards.length > 0 ? 604px : 700px) - self.y;
                 content-width: self.visible-width;
