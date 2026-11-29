@@ -8,15 +8,16 @@ What goes in:
   site/data/entries.json      the entries; every page reads it, so a new entry is data, not code
   RESULTS.json                copied to data/RESULTS.json for results.html
   screenshots/<entry>/        copied to screenshots/<entry>/
-  builds/<entry>/             every web build, copied to run/<entry>/, with the fixture placed in
-                              run/<entry>/data/ (or the entry's `data_dir`) the way bin/data.sh
-                              places it for that app. An entry with `build_base` is stored as only
-                              the files that differ from that other build: the other build is copied
-                              first and this one over it.
+  builds/<entry>/             every web build, copied to run/<entry>/, with the small mail store's
+                              web half (corpus/small: <Folder>.mbox, flags.json, remote/) placed in
+                              run/<entry>/store/ (SPEC §1). An entry with `build_base` is stored as
+                              only the files that differ from that other build: the other build is
+                              copied first and this one over it.
   <entry>.html                one page per entry, made from site/entry.html with the id filled in
 
-Every build fetches its data as `data/issues.json` relative to its page, so the builds cannot
-share one copy of the fixture without being rebuilt; each gets its own.
+Every build fetches the store as `store/…` relative to its page, so the builds cannot share one
+copy without being rebuilt; each gets its own. The site runs on the small store (a visitor
+downloads it); every measurement ran on the large one.
 """
 import json
 import os
@@ -27,17 +28,13 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "_site"))
 
 
-def place_fixture(dest, form):
-    fixture = os.path.join(REPO, "fixture")
-    os.makedirs(os.path.join(dest, "avatars"), exist_ok=True)
-    for name in sorted(os.listdir(os.path.join(fixture, "avatars"))):
-        if name.endswith(".png"):
-            shutil.copy(os.path.join(fixture, "avatars", name), os.path.join(dest, "avatars", name))
-    raw = open(os.path.join(fixture, "issues.json"), "rb").read()
-    if form == "wrapped":
-        # Declare's DataSource reads a named root: the same records as {"issues":[...]} (bin/data.sh).
-        raw = b'{"issues":' + raw.strip().replace(b"\n", b"") + b"}"
-    open(os.path.join(dest, "issues.json"), "wb").write(raw)
+def place_store(dest):
+    store = os.path.join(REPO, "corpus", "small")
+    os.makedirs(dest, exist_ok=True)
+    for name in sorted(os.listdir(store)):
+        if name.endswith(".mbox") or name == "flags.json":
+            shutil.copy(os.path.join(store, name), os.path.join(dest, name))
+    shutil.copytree(os.path.join(store, "remote"), os.path.join(dest, "remote"))
 
 
 if os.path.exists(out):
@@ -57,8 +54,7 @@ for e in entries:
         if e.get("build_base"):
             shutil.copytree(os.path.join(REPO, "builds", e["build_base"]), run)
         shutil.copytree(build, run, dirs_exist_ok=True)
-        if e.get("data", "plain"):
-            place_fixture(os.path.join(run, e.get("data_dir", "data")), e.get("data", "plain"))
+        place_store(os.path.join(run, "store"))
     page = template.replace('data-entry=""', f'data-entry="{e["id"]}"', 1)
     page = page.replace("<title>Entry", f"<title>{e['name']}", 1)
     open(os.path.join(out, f"{e['id']}.html"), "w", encoding="utf-8").write(page)

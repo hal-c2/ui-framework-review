@@ -4,13 +4,13 @@
 //   node harness/shots/web.mjs <site> [entry,entry…] [--out <dir>] [--base <url>]
 //
 // It serves <site> with harness/web/server.mjs (unless --base names a running copy, such as the
-// deployed site), opens run/<entry>/ in Chromium at 1280x800, light, and drives it with the
-// session's own clicks (SPEC §9), as harness/shots/native.py does for the native entries:
+// deployed site), opens run/<entry>/ in Chromium at 1280x800 once per theme, each a fresh page
+// on the site's own small store (run/<entry>/store/), brings it to the theme with the top bar's
+// toggle (SPEC §6), and drives it through harness/shots/plan.json, the session's own clicks and
+// keys (SPEC §2, §9), as harness/shots/native.py does for the native entries:
 //
-//   row 0    [0.3594, 0.1500]   -> <out>/<entry>/light.png
-//   settings [0.0859, 0.9550]   -> <out>/<entry>/settings-light.png
-//   close    [0.6406, 0.6850]
-//   theme    [0.9703, 0.0350]   -> <out>/<entry>/dark.png
+//   <out>/<entry>/<name>-light.png, <name>-dark.png   for inbox, newsletter, newsletter-images,
+//   survey, hostile, composer-error, settings-ja
 //
 // Because every build runs from run/<entry>/, a picture is also a check that it works under a
 // sub-path. PLAYWRIGHT_BROWSERS_PATH names the browsers. --out defaults to screenshots/ in the repository.
@@ -34,7 +34,11 @@ let base = opt("--base", null);
 const site = path.resolve(args[0] ?? "_site");
 const entries = JSON.parse(readFileSync(path.join(site, "data", "entries.json"), "utf8")).entries;
 const names = args[1] ? args[1].split(",") : entries.filter((e) => e.kind === "web" && e.run !== false).map((e) => e.id);
+const plan = JSON.parse(readFileSync(path.join(here, "plan.json"), "utf8"));
 const W = 1280, H = 800;
+// session.json's key names, as Playwright names them.
+const KEYS = { Ctrl: "Control", Down: "ArrowDown", Up: "ArrowUp", Return: "Enter", BackSpace: "Backspace" };
+const keyName = (k) => k.split("+").map((p) => KEYS[p] ?? p).join("+");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let server = null;
@@ -83,8 +87,8 @@ async function hits(locator, fx, fy) {
 
 const browser = await chromium.launch();
 const failed = [];
-for (const name of names) {
-  console.log(`== ${name}`);
+for (const name of names) for (const theme of ["light", "dark"]) {
+  console.log(`== ${name} (${theme})`);
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "en-US", reducedMotion: "no-preference", colorScheme: "light" });
   const page = await context.newPage();
   const errors = [];
@@ -93,42 +97,38 @@ for (const name of names) {
   const save = async (shot) => {
     const dir = path.join(out, name);
     mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, shot + ".png");
+    const file = path.join(dir, `${shot}-${theme}.png`);
     await page.screenshot({ path: file });
     console.log(`  ${file} (${Math.round(statSync(file).size / 1024)} KB)`);
   };
   const click = async (fx, fy) => { await page.mouse.click(fx * W, fy * H); await sleep(300); await still(page); };
+  const entry = entries.find((e) => e.id === name) ?? {};
   try {
     await page.goto(`${base}run/${name}/`, { waitUntil: "load", timeout: 30000 });
     await sleep(1000);
     await still(page, 30000);
-    if ((await luminance(page)) < 110) { console.log("  starts dark: toggling to light first"); await click(0.9703, 0.035); await page.mouse.move(W - 5, H - 5); await still(page); }
-    await click(0.3594, 0.15);
-    await page.mouse.move(W - 5, H - 5);
-    await still(page);
-    await save("light");
-    await click(0.0859, 0.955);
-    await save("settings-light");
-    // The dialog's Close button, where the session clicks it unless an entry put it elsewhere
-    // (Declare's is right of that point): then the button itself, found by its name, or, on a
-    // canvas where it has no name, at the entry's close_at.
-    const entry = entries.find((e) => e.id === name) ?? {};
-    const close = page.getByRole("button", { name: /^close$/i });
-    if (entry.close_at) await page.mouse.click(entry.close_at[0] * W, entry.close_at[1] * H);
-    else if (await close.count() === 1 && !(await hits(close, 0.6406, 0.685))) await close.click();
-    else await page.mouse.click(0.6406 * W, 0.685 * H);
-    await sleep(300);
-    await still(page);
-    await click(0.9703, 0.035);
-    await page.mouse.move(W - 5, H - 5);
-    await still(page);
-    await save("dark");
-    if ((await luminance(page)) >= 110) throw new Error("dark.png is not dark");
+    if (((await luminance(page)) < 110) !== (theme === "dark")) { await click(0.9703, 0.035); await page.mouse.move(W - 5, H - 5); await still(page); }
+    if (((await luminance(page)) < 110) !== (theme === "dark")) throw new Error(`the theme toggle did not bring it to ${theme}`);
+    for (const step of plan) {
+      if (step.shot) { await page.mouse.move(W - 5, H - 5); await still(page); await save(step.shot); }
+      else if (step.click) {
+        // The dialog's Close button where the spec puts it, unless an entry's is elsewhere: then
+        // the button itself, found by its name, or, on a canvas where it has no name, close_at.
+        if (step.name === "close settings" && entry.close_at) await click(...entry.close_at);
+        else if (step.name === "close settings") {
+          const close = page.getByRole("button", { name: /^close$|^閉じる$/i });
+          if (await close.count() === 1 && !(await hits(close, ...step.click))) { await close.click(); await sleep(300); await still(page); }
+          else await click(...step.click);
+        } else await click(...step.click);
+      } else if (step.key) { await page.keyboard.press(keyName(step.key)); await sleep(100); await still(page); }
+      else if (step.type) { await page.keyboard.type(step.type, { delay: 80 }); await still(page); }
+      else if (step.wait) await sleep(step.wait);
+    }
     if (errors.length) console.log("  errors:\n    " + errors.join("\n    "));
   } catch (e) {
     console.log(`  failed: ${e.message}`);
     if (errors.length) console.log("  errors:\n    " + errors.join("\n    "));
-    failed.push(name);
+    failed.push(`${name} (${theme})`);
   }
   await context.close();
 }
