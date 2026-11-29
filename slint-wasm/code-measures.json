@@ -1,13 +1,13 @@
 {
- "tokens": 30328,
- "chars": 136610,
- "gzip": 31285,
+ "tokens": 30389,
+ "chars": 136824,
+ "gzip": 31336,
  "files": 10,
  "per_file": [
   {
    "file": "../slint/src/web.rs",
    "tokens": 645,
-   "chars": 2806
+   "chars": 2786
   },
   {
    "file": "../slint/src/lib.rs",
@@ -16,8 +16,8 @@
   },
   {
    "file": "../slint/src/app.rs",
-   "tokens": 10031,
-   "chars": 40190
+   "tokens": 9801,
+   "chars": 39226
   },
   {
    "file": "../slint/src/store.rs",
@@ -31,23 +31,23 @@
   },
   {
    "file": "../slint/ui/web.slint",
-   "tokens": 40,
-   "chars": 340
+   "tokens": 36,
+   "chars": 255
   },
   {
    "file": "../slint/ui/main.slint",
-   "tokens": 5274,
-   "chars": 29247
+   "tokens": 5282,
+   "chars": 29264
   },
   {
    "file": "../slint/ui/parts.slint",
-   "tokens": 3709,
-   "chars": 19031
+   "tokens": 3972,
+   "chars": 20204
   },
   {
    "file": "../slint/ui/theme.slint",
-   "tokens": 692,
-   "chars": 2849
+   "tokens": 716,
+   "chars": 2942
   },
   {
    "file": "../slint/index.html",
@@ -55,5 +55,5 @@
    "chars": 741
   }
  ],
- "note": "No source of its own: the slint entry's crate built for wasm32 by trunk with default features off. Shared with slint: lib.rs, app.rs, store.rs, html.rs and ui/{main,parts,theme}.slint. Not counted: build.rs, the lang/*.po catalogues, the embedded font subsets (fonts/), tests/, tools/, Cargo files and the lock, and the native-only main.rs, native.rs and ui/app.slint."
+ "note": "No source of its own: the slint entry's crate built for wasm32 by trunk with default features off. Shared with slint: lib.rs, app.rs, store.rs, html.rs and ui/{main,parts,theme}.slint. Not counted: build.rs, the lang/*.po catalogues, the embedded fonts (fonts/), tests/, tools/, Cargo files and the lock, and the native-only main.rs, native.rs and ui/app.slint."
 }

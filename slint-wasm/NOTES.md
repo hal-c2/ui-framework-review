@@ -18,7 +18,7 @@ browser changes. `code.json` here names exactly what the wasm build compiles.
 - trunk, with wasm-bindgen and `wasm-opt -O3`. `rustc --version` and `trunk --version` are in the build log.
 - Rust 1.98.1.
 - The other crates are those in `slint/NOTES.md`. `mail-builder` runs without default features: its hostname lookup has no wasm build.
-- The build is 9.4 MB: a 9.3 MB wasm and a 103 KB JS loader. It is uncompressed; server.mjs serves it gzip.
+- The build is 9.5 MB: a 9.4 MB wasm (two embedded Mail Sans faces, about 355 KB each) and a 103 KB JS loader. It is uncompressed; server.mjs serves it gzip.
 
 ## Build and run
 
@@ -46,12 +46,9 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
   - An earlier build that built the window before the loop ran drew a blank canvas.
 - **Parsing.** The browser has one thread, so the store's `parallel_map` runs on that one.
 - **Fonts.**
-  - A canvas sees no system fonts. Slint embeds the faces `ui/web.slint` imports.
-  - These are subsets of Noto Sans JP and Noto Sans Arabic, regular and bold, cut to the characters the corpus and the catalogues use (`tools/corpus-text.py`, `tools/arabic-font.mjs`, `fonts/README.md`).
-  - Emoji have no face, so they do not show.
-  - **Bug: Arabic shows as boxes.** The page names one family (`Noto Sans CJK JP`), and Slint on the web does not fall back from it to the embedded Arabic face. So Arabic senders, subjects and bodies draw as missing glyphs. The shots show it (`inbox-light.png`).
-  - **Bug: 月 is missing.** The Japanese dates (`11月16日`) are formatted in `src/app.rs`, which was not in the subset's input, so 月 draws as a box (`settings-ja-light.png`).
-  - The fix to try for both: add `src/app.rs` to the subset input, and name a family stack (`"Noto Sans CJK JP, Noto Sans Arabic"`) or merge the Arabic glyphs into the CJK subset. Neither has been built: capped refused the build because the data drive was under its 90G floor (exit 75).
+  - A canvas sees no system fonts. Slint embeds the faces `ui/web.slint` imports: one face, "Mail Sans", Regular and Bold (`fonts/MailSans-*.ttf`, about 355 KB each), and `web.rs` names it.
+  - Slint on the web draws a `Text` in the one family it names and falls back to no other embedded face. Probed in this build: naming Noto Sans CJK JP drew Arabic and emoji as boxes; a comma list (`"Noto Sans CJK JP, Noto Sans Arabic, Noto Emoji"`) named no face at all, so Latin came from Slint's default and Arabic and kanji drew blank. A line mixes scripts (an Arabic name, "☕ Budget review"), so every glyph has to be in one face.
+  - Mail Sans is three subsets merged (`tools/fonts.mjs` cuts them with harfbuzz, `tools/merge-fonts.py` merges them with fontTools): Noto Sans CJK JP (Latin, kana, kanji), Noto Sans Arabic (with its contextual forms) and Noto Emoji (monochrome). The subset input is the small and large stores' text (`tools/corpus-text.py`), the Japanese catalogue, `ui/*.slint` and `src/*.rs`, where the Japanese date formats (`11月16日`) are written. `fonts/README.md` has the commands.
 - **Drafts.** The web has no drafts folder (`Platform::drafts_dir` is `None`). A saved draft goes into the store's Drafts folder, in memory, and is lost on reload.
 - **Remote images.** `http://localhost:8737/remote/<name>` is fetched as `store/remote/<name>`, next to the page (SPEC §1), after Load images.
 - **Attachment thumbnails** decode one per turn of the event loop (`Timer::single_shot`) instead of on a thread.
@@ -62,23 +59,23 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 
 ## The session (SPEC §9, large store)
 
-`node harness/web/session.mjs --url http://127.0.0.1:8880/ --browser chromium --repeat 1 --canvas --name slint-wasm`, served by `server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-large`, in SwiftShader.
+`node harness/web/session.mjs --url http://127.0.0.1:8885/ --browser chromium --repeat 1 --canvas --name slint-wasm`, served by `server.mjs builds/slint-wasm 8885 --store $S/review3/corpus-large`, in SwiftShader, after the merged font and the highlight marks. The machine's load average was 90–114, so times are slow against an idle machine.
 - All 28 steps ran, and the exit code was 0.
-- First contentful paint 4 564 ms; the first frame that answers a click 4 555 ms. Most of that is parsing 12 000 messages on one thread.
-- Idle CPU 0.12 %, PSS 362 MiB.
-- 3.98 MB transferred over 19 requests at startup, plus the 75.5 MB store.
-- Steps answer in 7–163 ms. Opening the first row is the slowest (163 ms); the search step answers in 96 ms and settles in 2.5 s, because every key scans the store.
+- First contentful paint 6 144 ms; the first frame that answers a click 6 111 ms. Most of that is parsing 12 000 messages on one thread.
+- Idle CPU 0.12 %, PSS 324 MiB.
+- 3.92 MB transferred over 19 requests at startup, plus the 75.5 MB store.
+- Steps answer in 1–273 ms. Opening the heavy HTML message is the slowest (273 ms); the search step answers in 70 ms and settles in 2.6 s, because every key scans the store.
+- Wheel scrolling: p95 frame interval 33.3 ms.
 - The one console line, "Using exceptions for control flow, don't mind me", is winit's web backend saying it is not an error.
 
 ## Code measures
 
-`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` PRETTIER=<prettier 3.6.2> `python3 harness/code-measures.py slint-wasm`: 30 328 tokens, 136 610 chars, 31 285 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
+`SLINT_LSP=<a wrapper: slint-lsp 1.19.1 reads no stdin from `-`, so `format -` runs as `format /dev/stdin`>` PRETTIER=<prettier 3.6.2> `python3 harness/code-measures.py slint-wasm`: 30 389 tokens, 136 824 chars, 31 336 gzip bytes, 10 files (`code-measures.json`). slint-lsp 1.19.1 was installed with `cargo install slint-lsp --locked --version 1.19.1`.
 
 ## What is missing from SPEC
 
-- Everything listed in `slint/NOTES.md` (table layout, clipped marked rows, no system reduced-motion setting).
-- Arabic text and the 月 of Japanese dates draw as boxes (see Fonts above).
-- Emoji do not render: the embedded fonts have none.
+- Everything listed in `slint/NOTES.md` (table layout, no system reduced-motion setting).
+- Emoji draw in one colour, the text's: the colour emoji face's bitmaps do not survive subsetting (`fonts/README.md`).
 - Drafts do not outlive the page.
 
 ## DECISIONs
@@ -86,6 +83,8 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 - DECISION: the web build is the native crate with `desktop` off. It has its own entry point (`web.rs`) and root (`ui/web.slint`), and no other web-only code.
 - DECISION: the store is loaded inside Slint's event loop (`spawn_local`), and the loop runs until quit. Showing the window before the loop runs leaves the canvas blank.
 - DECISION: drafts are kept in memory. The browser has no folder to write them to.
-- DECISION: the fonts are subsets embedded in the wasm, cut to the corpus and the catalogues. Emoji are left out, to keep the build small.
+- DECISION: the fonts are one merged face embedded in the wasm, cut to the corpus, the catalogue and the sources' strings: Slint on the web falls back to no other family, so a family stack cannot work.
+- DECISION: emoji come from monochrome Noto Emoji (the `epaint_default_fonts` 0.37.0 crate's copy, OFL): harfbuzz's subsetter keeps no CBDT bitmaps, so a Noto Color Emoji subset has no glyphs.
+- DECISION: the merge uses fontTools 4.66 from the machine's uv cache (`PYTHONPATH`), nothing downloaded; the merged faces are committed, so a build needs neither.
 - DECISION: thumbnails decode on timers, one per event-loop turn, because the page has one thread.
 - All of `slint/NOTES.md`'s DECISIONs hold here too.

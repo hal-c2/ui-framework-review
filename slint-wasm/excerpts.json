@@ -5,7 +5,7 @@
       "file": "slint/src/web.rs",
       "lines": [
         55,
-        73
+        75
       ]
     },
     {
@@ -52,32 +52,32 @@
       "step": "the rows as a Slint model that reads the state on demand",
       "file": "slint/src/app.rs",
       "lines": [
-        60,
-        77
+        59,
+        76
       ]
     },
     {
       "step": "a row's drawn fields",
       "file": "slint/src/app.rs",
       "lines": [
-        208,
-        239
+        193,
+        214
       ]
     },
     {
       "step": "ListView virtualises the 72 px rows",
       "file": "slint/ui/main.slint",
       "lines": [
-        329,
-        346
+        327,
+        344
       ]
     },
     {
       "step": "re-run the query and tell the model to reset",
       "file": "slint/src/app.rs",
       "lines": [
-        389,
-        410
+        364,
+        385
       ]
     }
   ],
@@ -86,16 +86,16 @@
       "step": "every edit searches, with no debounce",
       "file": "slint/ui/main.slint",
       "lines": [
-        186,
-        187
+        184,
+        185
       ]
     },
     {
       "step": "store the query and refresh",
       "file": "slint/src/app.rs",
       "lines": [
-        944,
-        948
+        918,
+        922
       ]
     },
     {
@@ -123,11 +123,19 @@
       ]
     },
     {
-      "step": "marked text: bold accent runs in StyledText",
+      "step": "the matched runs, as the text before each and the run",
       "file": "slint/src/app.rs",
       "lines": [
-        185,
-        206
+        184,
+        191
+      ]
+    },
+    {
+      "step": "each run on the highlight colour, under the line's own eliding Text",
+      "file": "slint/ui/parts.slint",
+      "lines": [
+        194,
+        242
       ]
     }
   ],
@@ -176,32 +184,32 @@
       "step": "blocks become UI rows: cid: images, remote images after Load images",
       "file": "slint/src/app.rs",
       "lines": [
-        505,
-        559
+        480,
+        534
       ]
     },
     {
       "step": "fetch remote images on Load images",
       "file": "slint/src/app.rs",
       "lines": [
-        672,
-        703
+        647,
+        678
       ]
     },
     {
       "step": "draw a block: text, image or rule, with quote bars",
       "file": "slint/ui/parts.slint",
       "lines": [
-        350,
-        407
+        393,
+        450
       ]
     },
     {
       "step": "only http(s) and mailto links open",
       "file": "slint/src/app.rs",
       "lines": [
-        1000,
-        1005
+        974,
+        979
       ]
     }
   ],
@@ -218,16 +226,16 @@
       "step": "cards: icon, kind and size",
       "file": "slint/src/app.rs",
       "lines": [
-        333,
-        363
+        308,
+        338
       ]
     },
     {
       "step": "thumbnails decode one per event-loop turn (the browser has one thread)",
       "file": "slint/src/app.rs",
       "lines": [
-        889,
-        899
+        864,
+        874
       ]
     },
     {
@@ -242,8 +250,8 @@
       "step": "preview, open and save",
       "file": "slint/src/app.rs",
       "lines": [
-        977,
-        999
+        951,
+        973
       ]
     }
   ],
@@ -252,32 +260,32 @@
       "step": "split and check the address lists",
       "file": "slint/src/app.rs",
       "lines": [
-        243,
-        277
+        218,
+        252
       ]
     },
     {
       "step": "the four rules (SPEC §5)",
       "file": "slint/src/app.rs",
       "lines": [
-        279,
-        295
+        254,
+        270
       ]
     },
     {
       "step": "a pure callback re-validates on every keystroke",
       "file": "slint/ui/main.slint",
       "lines": [
-        92,
-        95
+        91,
+        94
       ]
     },
     {
       "step": "Rust answers the validate callback",
       "file": "slint/src/app.rs",
       "lines": [
-        1006,
-        1006
+        980,
+        980
       ]
     },
     {
@@ -300,16 +308,16 @@
       "step": "the draft as RFC 5322, written by mail-builder",
       "file": "slint/src/app.rs",
       "lines": [
-        301,
-        320
+        276,
+        295
       ]
     },
     {
       "step": "save: the web has no drafts folder, so the draft lives in the store, in memory",
       "file": "slint/src/app.rs",
       "lines": [
-        845,
-        853
+        820,
+        828
       ]
     }
   ]
