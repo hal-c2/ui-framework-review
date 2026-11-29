@@ -1,0 +1,78 @@
+From: Northwind Weekly <news@northwind.example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Your monthly summary
+Date: Sun, 30 Mar 2025 07:33:00 +0900
+Message-ID: <00131.25db3979@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00131_a"
+
+--=_ufr_00131_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your monthly summary
+
+Tip of the month
+Keyboard shortcuts are listed under Help, and most of them work in every vi=
+ew.
+
+People
+Welcome to the eleven people who joined in November across four offices.
+--=_ufr_00131_a
+Content-Type: multipart/related; boundary="=_ufr_00131_r"
+
+--=_ufr_00131_r
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"><title>Your monthly summary</title>
+<style>
+  body { margin: 0; background: #eef1f5; }
+  .wrap { width: 600px; margin: 0 auto; background: #ffffff; }
+  .h1 { letter-spacing: -0.5px; }
+  a.button:hover { background: #073763 !important; }
+  @media (max-width: 620px) { .wrap { width: 100% !important; } }
+</style></head>
+<body><table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspa=
+cing=3D"0" style=3D"background:#eef1f5"><tr><td align=3D"center" style=3D"p=
+adding:24px 0">
+<table role=3D"presentation" class=3D"wrap" width=3D"600" cellpadding=3D"0"=
+ cellspacing=3D"0" style=3D"background:#ffffff">
+<tr><td style=3D"padding:0"><img src=3D"cid:logo131@mail.example.com" width=
+=3D"64" height=3D"64" alt=3D"logo" style=3D"display:block;margin:16px auto"=
+></td></tr>
+<tr><td class=3D"h1" style=3D"padding:24px 32px 8px;font:bold 24px Georgia,=
+serif;color:#1d2b3a">Your monthly summary</td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">Tip of the month</h2><p style=3D"margin:0 0 12px">Keyboard shortcuts a=
+re listed under Help, and most of them work in every view.</p></td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">People</h2><p style=3D"margin:0 0 12px">Welcome to the eleven people w=
+ho joined in November across four offices.</p></td></tr>
+<tr><td style=3D"padding:24px 32px;text-align:center"><a class=3D"button" h=
+ref=3D"https://www.example.com/read" style=3D"background:#0b5394;color:#fff=
+fff;padding:12px 24px;border-radius:4px;text-decoration:none;font:bold 15px=
+ Arial,sans-serif">Read online</a></td></tr>
+<tr><td style=3D"padding:16px 32px;font:12px Arial,sans-serif;color:#888;te=
+xt-align:center">Northwind Weekly =C2=B7 1 Example Road =C2=B7 <a href=3D"h=
+ttps://www.example.com/unsubscribe" style=3D"color:#888">Unsubscribe</a></t=
+d></tr>
+</table></td></tr></table></body></html>
+
+--=_ufr_00131_r
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <logo131@mail.example.com>
+
+iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAtUlEQVR42u3asQ2AMAxE0RuHTRiU
+vaiYgZoeCQgJSS7mSx7gvw7saN23oUcAAAAAAAAAgNNMy3w11oCb7noSNe7+XKK+9eUG9U0vZ8ik
+Ptsgn/o8g6zqMwxyq39rkGH9K8NvAI3r0w2yrU80APAHdKxPMQAwB3SvfzQAAAAAAAAAfEoAqArg
+hwYAWwkWWyaA4XejEbbTEe4DES40EW5kEa6UQe7EES71cd5K8NwGAAAAAAA0nwMkbVPC6duu0QAA
+AABJRU5ErkJggg==
+
+--=_ufr_00131_r--
+
+--=_ufr_00131_a--

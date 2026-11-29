@@ -1,0 +1,74 @@
+From: Contoso Travel <trips@contoso.example.org>
+To: Ada Okafor <ada@example.com>
+Subject: Quarterly report: August 2026
+Date: Mon, 24 Aug 2026 14:16:00 +0300
+Message-ID: <00163.9d92a098@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00163_a"
+
+--=_ufr_00163_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Quarterly report: August 2026
+
+Numbers
+Orders grew by twelve per cent and returns fell for the third month in a ro=
+w.
+
+People
+Welcome to the eleven people who joined in November across four offices.
+
+Coming up
+The spring workshop opens for sign-up next week. Seats are limited to sixty.
+
+Tip of the month
+Keyboard shortcuts are listed under Help, and most of them work in every vi=
+ew.
+--=_ufr_00163_a
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"><title>Quarterly report: August 2026</t=
+itle>
+<style>
+  body { margin: 0; background: #eef1f5; }
+  .wrap { width: 600px; margin: 0 auto; background: #ffffff; }
+  .h1 { letter-spacing: -0.5px; }
+  a.button:hover { background: #073763 !important; }
+  @media (max-width: 620px) { .wrap { width: 100% !important; } }
+</style></head>
+<body><table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspa=
+cing=3D"0" style=3D"background:#eef1f5"><tr><td align=3D"center" style=3D"p=
+adding:24px 0">
+<table role=3D"presentation" class=3D"wrap" width=3D"600" cellpadding=3D"0"=
+ cellspacing=3D"0" style=3D"background:#ffffff">
+<tr><td class=3D"h1" style=3D"padding:24px 32px 8px;font:bold 24px Georgia,=
+serif;color:#1d2b3a">Quarterly report: August 2026</td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">Numbers</h2><p style=3D"margin:0 0 12px">Orders grew by twelve per cen=
+t and returns fell for the third month in a row.</p></td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">People</h2><p style=3D"margin:0 0 12px">Welcome to the eleven people w=
+ho joined in November across four offices.</p></td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">Coming up</h2><p style=3D"margin:0 0 12px">The spring workshop opens f=
+or sign-up next week. Seats are limited to sixty.</p></td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">Tip of the month</h2><p style=3D"margin:0 0 12px">Keyboard shortcuts a=
+re listed under Help, and most of them work in every view.</p></td></tr>
+<tr><td style=3D"padding:24px 32px;text-align:center"><a class=3D"button" h=
+ref=3D"https://www.example.com/read" style=3D"background:#0b5394;color:#fff=
+fff;padding:12px 24px;border-radius:4px;text-decoration:none;font:bold 15px=
+ Arial,sans-serif">Read online</a></td></tr>
+<tr><td style=3D"padding:16px 32px;font:12px Arial,sans-serif;color:#888;te=
+xt-align:center">Contoso Travel =B7 1 Example Road =B7 <a href=3D"https://w=
+ww.example.com/unsubscribe" style=3D"color:#888">Unsubscribe</a></td></tr>
+</table></td></tr></table></body></html>
+
+--=_ufr_00163_a--

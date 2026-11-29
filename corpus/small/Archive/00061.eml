@@ -1,0 +1,59 @@
+From: Fabrikam Billing <billing@fabrikam.example.net>
+To: Ada Okafor <ada@example.com>
+Subject: Winter offers
+Date: Sun, 19 Oct 2025 08:09:00 +0000
+Message-ID: <00184.520816fb@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00184_a"
+
+--=_ufr_00184_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Winter offers
+
+Numbers
+Orders grew by twelve per cent and returns fell for the third month in a ro=
+w.
+
+Coming up
+The spring workshop opens for sign-up next week. Seats are limited to sixty.
+--=_ufr_00184_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"><title>Winter offers</title>
+<style>
+  body { margin: 0; background: #eef1f5; }
+  .wrap { width: 600px; margin: 0 auto; background: #ffffff; }
+  .h1 { letter-spacing: -0.5px; }
+  a.button:hover { background: #073763 !important; }
+  @media (max-width: 620px) { .wrap { width: 100% !important; } }
+</style></head>
+<body><table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspa=
+cing=3D"0" style=3D"background:#eef1f5"><tr><td align=3D"center" style=3D"p=
+adding:24px 0">
+<table role=3D"presentation" class=3D"wrap" width=3D"600" cellpadding=3D"0"=
+ cellspacing=3D"0" style=3D"background:#ffffff">
+<tr><td class=3D"h1" style=3D"padding:24px 32px 8px;font:bold 24px Georgia,=
+serif;color:#1d2b3a">Winter offers</td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">Numbers</h2><p style=3D"margin:0 0 12px">Orders grew by twelve per cen=
+t and returns fell for the third month in a row.</p></td></tr>
+<tr><td style=3D"padding:8px 32px;font:15px/1.5 Arial,sans-serif;color:#333=
+"><h2 style=3D"font:bold 18px Arial,sans-serif;margin:16px 0 4px;color:#0b5=
+394">Coming up</h2><p style=3D"margin:0 0 12px">The spring workshop opens f=
+or sign-up next week. Seats are limited to sixty.</p></td></tr>
+<tr><td style=3D"padding:24px 32px;text-align:center"><a class=3D"button" h=
+ref=3D"https://www.example.com/read" style=3D"background:#0b5394;color:#fff=
+fff;padding:12px 24px;border-radius:4px;text-decoration:none;font:bold 15px=
+ Arial,sans-serif">Read online</a></td></tr>
+<tr><td style=3D"padding:16px 32px;font:12px Arial,sans-serif;color:#888;te=
+xt-align:center">Fabrikam Billing =C2=B7 1 Example Road =C2=B7 <a href=3D"h=
+ttps://www.example.com/unsubscribe" style=3D"color:#888">Unsubscribe</a></t=
+d></tr>
+</table></td></tr></table></body></html>
+
+--=_ufr_00184_a--

@@ -1,0 +1,46 @@
+From: =?utf-8?q?Rosa_Mart=C3=ADnez?= <rosa@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Invoice 4471 is overdue
+Date: Sun, 25 Oct 2026 15:51:00 +0100
+Message-ID: <00232.9e09c4b2@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00232_a"
+
+--=_ufr_00232_a
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+Please forward this to anyone I have missed. I am out of the office on Mond=
+ay, back on Tuesday.
+
+Let me know if Thursday afternoon is better. Can we keep the old process un=
+til the new one is tested?
+
+Nothing urgent, just keeping you in the loop. I fixed the typo on page thre=
+e.
+
+Best,
+Rosa Mart=EDnez
+--=_ufr_00232_a
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Please <b>forward</b> this to anyone I have missed. I am out of the offi=
+ce on Monday, back on Tuesday.</p>
+<p>Let me know if Thursday afternoon is better. Can we keep the old process=
+ until the new one is tested?</p>
+<p>Nothing urgent, just keeping you in the loop. I fixed the typo on page t=
+hree.</p>
+<p>Best,<br>
+Rosa Mart=EDnez</p>
+<p><a href=3D"https://www.example.org/docs/4381">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00232_a--

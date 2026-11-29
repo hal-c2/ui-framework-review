@@ -1,0 +1,37 @@
+From: Priya Raman <priya@example.org>
+To: Ada Okafor <ada@example.com>
+Cc: =?utf-8?b?55Sw5LitIOWEqg==?= <yu.tanaka@example.net>
+Subject: Volunteer day sign-up
+Date: Thu, 12 Feb 2026 01:05:00 +0000
+Message-ID: <00284.d565f2c9@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00284_a"
+
+--=_ufr_00284_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpJIGZpeGVkIHRoZSB0eXBvIG9uIHBhZ2UgdGhyZWUuIExvb2tpbmcgZm9yd2Fy
+ZCB0byBzZWVpbmcgZXZlcnlvbmUgdGhlcmUuDQoNCk5vdGhpbmcgdXJnZW50LCBqdXN0IGtlZXBp
+bmcgeW91IGluIHRoZSBsb29wLg0KDQpCZXN0LA0KUHJpeWEgUmFtYW4=
+
+--=_ufr_00284_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>fixed</b> the typo on page three. Looking forward to seeing everyon=
+e there.</p>
+<p>Nothing urgent, just keeping you in the loop.</p>
+<p>Best,<br>
+Priya Raman</p>
+<p><a href=3D"https://www.example.org/docs/9293">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-3.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00284_a--

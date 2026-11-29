@@ -1,0 +1,57 @@
+From: =?utf-8?q?Rosa_Mart=C3=ADnez?= <rosa@example.com>
+To: Ada Okafor <ada@example.com>
+Cc: =?utf-8?b?zqPOv8+Gzq/OsSDOoM6xz4DPgM6s?= <sofia@example.org>
+Subject: Welcome to the team
+Date: Wed, 01 Jul 2026 12:42:00 -0800
+Message-ID: <00204.336d9a88@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00204_a"
+
+--=_ufr_00204_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+I fixed the typo on page three.
+
+We should write this down so the next person knows.
+
+Best,
+Rosa Mart=C3=ADnez
+--=_ufr_00204_a
+Content-Type: multipart/related; boundary="=_ufr_00204_r"
+
+--=_ufr_00204_r
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>fixed</b> the typo on page three.</p>
+<p>We should write this down so the next person knows.</p>
+<p>Best,<br>
+Rosa Mart=EDnez</p>
+<p><a href=3D"https://www.example.org/docs/5095">Open in the portal</a></p>
+<p><img src=3D"cid:logo204@mail.example.com" width=3D"64" height=3D"64" alt=
+=3D"logo"></p>
+</body></html>
+
+--=_ufr_00204_r
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <logo204@mail.example.com>
+Content-Disposition: inline; filename="logo.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAsklEQVR42u3ayw2AMAwE0S2HvumL
+MnLmjgTkQ5KNGckFzLuBHR0pLT0CAAAAAAAAAFxm2/e7sQY8dPeTaHD35xLNrW83aG56O0Mm9dUG
++dTXGWRVX2GQW32pQYb1RYbfAAbX5xtkW59pAOAPmFifYwBgDphe/2oAAAAAAAAA+JQA0BXADw0A
+thIstkwAy+9GI2ynI9wHIlxoItzIIlwpg9yJI1zq47yV4LkNAAAAAAAYPier0DzxSLYjiQAAAABJ
+RU5ErkJggg==
+
+--=_ufr_00204_r--
+
+--=_ufr_00204_a--

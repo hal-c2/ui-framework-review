@@ -1,0 +1,40 @@
+From: Ada Okafor <ada@example.com>
+To: Quentin Dubois <quentin@example.net>
+Subject: =?utf-8?q?=F0=9F=8E=89_Office_move_timeline?=
+Date: Fri, 27 Mar 2026 18:37:00 +0900
+Message-ID: <00094.f2b14e4d@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00094_a"
+
+--=_ufr_00094_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Quentin,
+
+Can we keep the old process until the new one is tested?
+
+We should write this down so the next person knows.
+
+Here is the link to the shared folder.
+
+Best,
+Ada Okafor
+--=_ufr_00094_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Quentin,</p>
+<p>Can <b>we</b> keep the old process until the new one is tested?</p>
+<p>We should write this down so the next person knows.</p>
+<p>Here is the link to the shared folder.</p>
+<p>Best,<br>
+Ada Okafor</p>
+<p><a href=3D"https://www.example.org/docs/4042">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00094_a--

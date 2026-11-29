@@ -1,0 +1,36 @@
+From: =?utf-8?b?6Yi05pyoIOWBpQ==?= <ken.suzuki@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Thank you!
+Date: Wed, 23 Sep 2026 21:31:00 +0900
+Message-ID: <00113.7f9b3c68@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00113_a"
+
+--=_ufr_00113_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+The venue confirmed the booking for forty people. Happy to jump on a call i=
+f that is easier.
+
+Best,
+=E9=88=B4=E6=9C=A8 =E5=81=A5
+--=_ufr_00113_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>venue</b> confirmed the booking for forty people. Happy to jump o=
+n a call if that is easier.</p>
+<p>Best,<br>
+=E9=88=B4=E6=9C=A8 =E5=81=A5</p>
+<p><a href=3D"https://www.example.org/docs/9715">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00113_a--

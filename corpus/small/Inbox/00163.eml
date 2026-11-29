@@ -1,0 +1,42 @@
+From: Chen Wei <chen.wei@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Welcome to the team
+Date: Mon, 23 Nov 2026 17:05:00 -0800
+Message-ID: <00264.bcd49928@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00264_a"
+
+--=_ufr_00264_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+I am out of the office on Monday, back on Tuesday. Looking forward to seein=
+g everyone there.
+
+Please forward this to anyone I have missed.
+
+I have attached the latest version, with the changes we discussed.
+
+Best,
+Chen Wei
+--=_ufr_00264_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>am</b> out of the office on Monday, back on Tuesday. Looking forwar=
+d to seeing everyone there.</p>
+<p>Please forward this to anyone I have missed.</p>
+<p>I have attached the latest version, with the changes we discussed.</p>
+<p>Best,<br>
+Chen Wei</p>
+<p><a href=3D"https://www.example.org/docs/6373">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00264_a--

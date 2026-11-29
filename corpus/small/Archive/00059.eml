@@ -1,0 +1,37 @@
+From: Ingrid Larsen <ingrid@example.org>
+To: Ada Okafor <ada@example.com>
+Subject: Book club: next pick
+Date: Thu, 02 Oct 2025 13:18:00 -0500
+Message-ID: <00221.8da085d9@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00221_a"
+
+--=_ufr_00221_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+Thanks for sending this over so quickly. I had a look this morning and it m=
+ostly works for me. Please forward this to anyone I have missed.
+
+Best,
+Ingrid Larsen
+--=_ufr_00221_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Thanks <b>for</b> sending this over so quickly. I had a look this mornin=
+g and it mostly works for me. Please forward this to anyone I have missed.<=
+/p>
+<p>Best,<br>
+Ingrid Larsen</p>
+<p><a href=3D"https://www.example.org/docs/4848">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00221_a--

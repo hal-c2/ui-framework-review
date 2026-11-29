@@ -1,0 +1,41 @@
+From: =?utf-8?q?Bjarni_Sigur=C3=B0sson?= <bjarni@example.net>
+To: Ada Okafor <ada@example.com>
+Subject: The printer on the third floor
+Date: Mon, 23 Nov 2026 07:48:00 +0000
+Message-ID: <00169.e1c8eaaa@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00169_a"
+
+--=_ufr_00169_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpQbGVhc2UgZm9yd2FyZCB0aGlzIHRvIGFueW9uZSBJIGhhdmUgbWlzc2VkLiBX
+ZSBzdGlsbCBuZWVkIHNpZ24tb2ZmIGZyb20gZmluYW5jZS4NCg0KVGhlIGRlYWRsaW5lIGlzIHRo
+ZSBlbmQgb2YgdGhlIG1vbnRoLCBzbyB0aGVyZSBpcyBzb21lIHJvb20uIEkgaGF2ZSBhdHRhY2hl
+ZCB0aGUgbGF0ZXN0IHZlcnNpb24sIHdpdGggdGhlIGNoYW5nZXMgd2UgZGlzY3Vzc2VkLiBDYW4g
+d2Uga2VlcCB0aGUgb2xkIHByb2Nlc3MgdW50aWwgdGhlIG5ldyBvbmUgaXMgdGVzdGVkPw0KDQpM
+ZXQgbWUga25vdyBpZiBUaHVyc2RheSBhZnRlcm5vb24gaXMgYmV0dGVyLg0KDQpCZXN0LA0KQmph
+cm5pIFNpZ3Vyw7Bzc29u
+
+--=_ufr_00169_a
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Please <b>forward</b> this to anyone I have missed. We still need sign-o=
+ff from finance.</p>
+<p>The deadline is the end of the month, so there is some room. I have atta=
+ched the latest version, with the changes we discussed. Can we keep the old=
+ process until the new one is tested?</p>
+<p>Let me know if Thursday afternoon is better.</p>
+<p>Best,<br>
+Bjarni Sigur=F0sson</p>
+<p><a href=3D"https://www.example.org/docs/7627">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00169_a--

@@ -1,0 +1,37 @@
+From: =?utf-8?b?R3XDsHLDum4gSsOzbnNkw7N0dGly?= <gudrun@example.net>
+To: Ada Okafor <ada@example.com>
+Cc: Dana Kowalski <dana@example.org>
+Subject: Welcome to the team
+Date: Mon, 03 Aug 2026 21:19:00 -0800
+Message-ID: <00176.0b2ab0b7@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00176_a"
+
+--=_ufr_00176_a
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+The client liked the direction and asked for more detail. I fixed the typo =
+on page three. Here is the link to the shared folder.
+
+Best,
+Gu=F0r=FAn J=F3nsd=F3ttir
+--=_ufr_00176_a
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>client</b> liked the direction and asked for more detail. I fixed=
+ the typo on page three. Here is the link to the shared folder.</p>
+<p>Best,<br>
+Gu=F0r=FAn J=F3nsd=F3ttir</p>
+<p><a href=3D"https://www.example.org/docs/6918">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00176_a--

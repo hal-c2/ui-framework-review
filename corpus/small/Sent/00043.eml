@@ -1,0 +1,37 @@
+From: Ada Okafor <ada@example.com>
+To: Nia Mensah <nia@example.org>
+Cc: =?utf-8?b?2LnZhdixINin2YTZgdin2LPZig==?= <omar@example.net>
+Subject: Welcome to the team
+Date: Tue, 24 Nov 2026 19:24:00 +0900
+Message-ID: <00068.539db0e4@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00068_a"
+
+--=_ufr_00068_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgTmlhLA0KDQpIZXJlIGlzIHRoZSBsaW5rIHRvIHRoZSBzaGFyZWQgZm9sZGVyLiBQbGVhc2Ug
+Zm9yd2FyZCB0aGlzIHRvIGFueW9uZSBJIGhhdmUgbWlzc2VkLg0KDQpUaGFua3MgZm9yIHNlbmRp
+bmcgdGhpcyBvdmVyIHNvIHF1aWNrbHkuDQoNCkJlc3QsDQpBZGEgT2thZm9y
+
+--=_ufr_00068_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Nia,</p>
+<p>Here <b>is</b> the link to the shared folder. Please forward this to any=
+one I have missed.</p>
+<p>Thanks for sending this over so quickly.</p>
+<p>Best,<br>
+Ada Okafor</p>
+<p><a href=3D"https://www.example.org/docs/1008">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-2.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00068_a--

@@ -1,0 +1,4 @@
+# The corpus is bytes: .eml files keep their CRLF line ends, whatever core.autocrlf says,
+# so `corpus/generate.py --check` holds on every checkout.
+corpus/small/** -text -diff
+corpus/assets/** -text -diff

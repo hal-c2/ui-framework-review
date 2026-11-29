@@ -1,0 +1,39 @@
+From: noreply@example.com
+To: Ada Okafor <ada@example.com>
+Cc: Uma Patel <uma@example.net>
+Subject: Data export request
+Date: Mon, 23 Nov 2026 04:59:00 +0100
+Message-ID: <00185.2d979ceb@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00185_a"
+
+--=_ufr_00185_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+The client liked the direction and asked for more detail. Looking forward t=
+o seeing everyone there.
+
+Best,
+noreply@example.com
+--=_ufr_00185_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>client</b> liked the direction and asked for more detail. Looking=
+ forward to seeing everyone there.</p>
+<p>Best,<br>
+noreply@example.com</p>
+<p><a href=3D"https://www.example.org/docs/9265">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-0.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00185_a--

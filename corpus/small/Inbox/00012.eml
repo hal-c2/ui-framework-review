@@ -1,0 +1,47 @@
+From: =?utf-8?b?w57Ds3LDsHVyIMOTbGFmc3Nvbg==?= <thordur@example.org>
+To: Ada Okafor <ada@example.com>
+Cc: =?utf-8?b?55Sw5LitIOWEqg==?= <yu.tanaka@example.net>,
+ Dana Kowalski <dana@example.org>, Kavya Nair <kavya@example.com>,
+ =?utf-8?b?0J7Qu9C10LMg0KHQvNC40YDQvdC+0LI=?= <oleg@example.com>,
+ Gustavo Pereira <gustavo@example.com>,
+ =?utf-8?b?U8OzbHZlaWcgw4FybmFkw7N0dGly?= <solveig@example.com>,
+ noreply@example.com,
+ =?utf-8?b?2YTZitmE2Ykg2K3Yr9in2K8=?= <layla.haddad@example.org>,
+ Oskar Lindqvist <oskar@example.com>
+Subject: =?utf-8?q?Breytingar_=C3=A1_vaktaplani?=
+Date: Fri, 02 Jan 2026 04:43:00 +0100
+Message-ID: <00136.bb16b711@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00136_a"
+
+--=_ufr_00136_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+S=C3=A6l/l Ada,
+
+Reikningurinn er =C3=AD vi=C3=B0henginu. =C3=89g sendi =C3=BE=C3=A9r skjali=
+=C3=B0 aftur me=C3=B0 breytingunum.
+
+=C3=9Ea=C3=B0 snj=C3=B3a=C3=B0i miki=C3=B0 =C3=A1 Akureyri =C3=AD g=C3=A6r.
+
+Kve=C3=B0ja,
+=C3=9E=C3=B3r=C3=B0ur =C3=93lafsson
+--=_ufr_00136_a
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>S=E6l/l Ada,</p>
+<p>Reikningurinn er =ED vi=F0henginu. =C9g sendi =FE=E9r skjali=F0 aftur me=
+=F0 breytingunum.</p>
+<p>=DEa=F0 snj=F3a=F0i miki=F0 =E1 Akureyri =ED g=E6r.</p>
+<p>Kve=F0ja,<br>
+=DE=F3r=F0ur =D3lafsson</p>
+<p><a href=3D"https://www.example.org/docs/1518">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00136_a--

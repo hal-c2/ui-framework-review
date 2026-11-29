@@ -1,0 +1,43 @@
+From: Viktor Petrov <viktor@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Invoice 4471 is overdue
+Date: Sat, 21 Nov 2026 14:13:00 +0900
+Message-ID: <00074.9273d98a@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00074_a"
+
+--=_ufr_00074_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+I fixed the typo on page three. I think the second option is cleaner, but b=
+oth would work. The client liked the direction and asked for more detail.
+
+Here is the link to the shared folder.
+
+Looking forward to seeing everyone there.
+
+Best,
+Viktor Petrov
+--=_ufr_00074_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>fixed</b> the typo on page three. I think the second option is clea=
+ner, but both would work. The client liked the direction and asked for more=
+ detail.</p>
+<p>Here is the link to the shared folder.</p>
+<p>Looking forward to seeing everyone there.</p>
+<p>Best,<br>
+Viktor Petrov</p>
+<p><a href=3D"https://www.example.org/docs/7160">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00074_a--

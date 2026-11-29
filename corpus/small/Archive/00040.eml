@@ -1,0 +1,36 @@
+From: Chen Wei <chen.wei@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Lunch on Friday?
+Date: Sat, 14 Jun 2025 23:20:00 +0300
+Message-ID: <00289.98a77a14@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00289_a"
+
+--=_ufr_00289_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+Here is the link to the shared folder. I have attached the latest version, =
+with the changes we discussed.
+
+Best,
+Chen Wei
+--=_ufr_00289_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Here <b>is</b> the link to the shared folder. I have attached the latest=
+ version, with the changes we discussed.</p>
+<p>Best,<br>
+Chen Wei</p>
+<p><a href=3D"https://www.example.org/docs/8419">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00289_a--

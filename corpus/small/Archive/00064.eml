@@ -1,0 +1,33 @@
+From: Uma Patel <uma@example.net>
+To: Ada Okafor <ada@example.com>
+Subject: Budget review for next year
+Date: Sun, 21 Dec 2025 01:20:00 +0000
+Message-ID: <00281.bba263ef@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00281_a"
+
+--=_ufr_00281_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpJIGFtIG91dCBvZiB0aGUgb2ZmaWNlIG9uIE1vbmRheSwgYmFjayBvbiBUdWVz
+ZGF5LiBDb3VsZCB5b3UgY2hlY2sgdGhlIG51bWJlcnMgaW4gdGhlIHNlY29uZCB0YWJsZT8NCg0K
+QmVzdCwNClVtYSBQYXRlbA==
+
+--=_ufr_00281_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>am</b> out of the office on Monday, back on Tuesday. Could you chec=
+k the numbers in the second table?</p>
+<p>Best,<br>
+Uma Patel</p>
+<p><a href=3D"https://www.example.org/docs/9522">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00281_a--

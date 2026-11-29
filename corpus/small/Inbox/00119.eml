@@ -1,0 +1,60 @@
+From: Wen Li <wen.li@example.org>
+To: Ada Okafor <ada@example.com>
+Subject: Invoice 4471 is overdue
+Date: Mon, 26 Oct 2026 18:50:00 +0000
+Message-ID: <00008.e9feed71@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00008_a"
+
+--=_ufr_00008_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpUaGUgY2xpZW50IGxpa2VkIHRoZSBkaXJlY3Rpb24gYW5kIGFza2VkIGZvciBt
+b3JlIGRldGFpbC4gSSBoYXZlIGF0dGFjaGVkIHRoZSBsYXRlc3QgdmVyc2lvbiwgd2l0aCB0aGUg
+Y2hhbmdlcyB3ZSBkaXNjdXNzZWQuIFRoYW5rcyBmb3Igc2VuZGluZyB0aGlzIG92ZXIgc28gcXVp
+Y2tseS4NCg0KTGV0IG1lIGtub3cgaWYgVGh1cnNkYXkgYWZ0ZXJub29uIGlzIGJldHRlci4gSSBh
+bSBvdXQgb2YgdGhlIG9mZmljZSBvbiBNb25kYXksIGJhY2sgb24gVHVlc2RheS4NCg0KQ2FuIHdl
+IGtlZXAgdGhlIG9sZCBwcm9jZXNzIHVudGlsIHRoZSBuZXcgb25lIGlzIHRlc3RlZD8NCg0KQmVz
+dCwNCldlbiBMaQ==
+
+--=_ufr_00008_a
+Content-Type: multipart/related; boundary="=_ufr_00008_r"
+
+--=_ufr_00008_r
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>client</b> liked the direction and asked for more detail. I have =
+attached the latest version, with the changes we discussed. Thanks for send=
+ing this over so quickly.</p>
+<p>Let me know if Thursday afternoon is better. I am out of the office on M=
+onday, back on Tuesday.</p>
+<p>Can we keep the old process until the new one is tested?</p>
+<p>Best,<br>
+Wen Li</p>
+<p><a href=3D"https://www.example.org/docs/6118">Open in the portal</a></p>
+<p><img src=3D"cid:logo8@mail.example.com" width=3D"64" height=3D"64" alt=
+=3D"logo"></p>
+</body></html>
+
+--=_ufr_00008_r
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <logo8@mail.example.com>
+Content-Disposition: inline; filename="logo.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAsklEQVR42u3awQ2AIBBE0SmHvu2L
+Mjx7N1EBBYb1J1vAfzfdRXvOS48AAAAAAAAAAKfZUroaa8BNdz+JBnd/LtHc+vcGzU1/z5BJfbNB
+PvVtBlnVNxjkVl9rkGF9leE3gMH15QbZ1hcaAPgDJtaXGACYA6bXPxoAAAAAAAAAPiUAdAXwQwOA
+rQSLLRPA8rvRCNvpCPeBCBeaCDeyCFfKIHfiCJf6OG8leG4DAAAAAACGzwH57llOLFq47AAAAABJ
+RU5ErkJggg==
+
+--=_ufr_00008_r--
+
+--=_ufr_00008_a--

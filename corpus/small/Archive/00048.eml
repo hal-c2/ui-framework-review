@@ -1,0 +1,41 @@
+From: =?utf-8?b?R3XDsHLDum4gSsOzbnNkw7N0dGly?= <gudrun@example.net>
+To: Ada Okafor <ada@example.com>
+Subject: Invoice 4471 is overdue
+Date: Thu, 31 Jul 2025 09:40:00 -0800
+Message-ID: <00141.746aedc6@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00141_a"
+
+--=_ufr_00141_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpUaGUgdmVudWUgY29uZmlybWVkIHRoZSBib29raW5nIGZvciBmb3J0eSBwZW9w
+bGUuDQoNCkNhbiB3ZSBrZWVwIHRoZSBvbGQgcHJvY2VzcyB1bnRpbCB0aGUgbmV3IG9uZSBpcyB0
+ZXN0ZWQ/IFdlIHN0aWxsIG5lZWQgc2lnbi1vZmYgZnJvbSBmaW5hbmNlLg0KDQpJIHRoaW5rIHRo
+ZSBzZWNvbmQgb3B0aW9uIGlzIGNsZWFuZXIsIGJ1dCBib3RoIHdvdWxkIHdvcmsuDQoNCkhhcHB5
+IHRvIGp1bXAgb24gYSBjYWxsIGlmIHRoYXQgaXMgZWFzaWVyLg0KDQpXZSBzaG91bGQgd3JpdGUg
+dGhpcyBkb3duIHNvIHRoZSBuZXh0IHBlcnNvbiBrbm93cy4NCg0KQmVzdCwNCkd1w7Byw7puIErD
+s25zZMOzdHRpcg==
+
+--=_ufr_00141_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>venue</b> confirmed the booking for forty people.</p>
+<p>Can we keep the old process until the new one is tested? We still need s=
+ign-off from finance.</p>
+<p>I think the second option is cleaner, but both would work.</p>
+<p>Happy to jump on a call if that is easier.</p>
+<p>We should write this down so the next person knows.</p>
+<p>Best,<br>
+Gu=C3=B0r=C3=BAn J=C3=B3nsd=C3=B3ttir</p>
+<p><a href=3D"https://www.example.org/docs/3581">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00141_a--

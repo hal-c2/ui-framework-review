@@ -1,0 +1,41 @@
+From: =?utf-8?q?Rosa_Mart=C3=ADnez?= <rosa@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Release checklist
+Date: Thu, 12 Jun 2025 14:25:00 +0100
+Message-ID: <00153.91376eef@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00153_a"
+
+--=_ufr_00153_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpDYW4gd2Uga2VlcCB0aGUgb2xkIHByb2Nlc3MgdW50aWwgdGhlIG5ldyBvbmUg
+aXMgdGVzdGVkPw0KDQpUaGUgZGVhZGxpbmUgaXMgdGhlIGVuZCBvZiB0aGUgbW9udGgsIHNvIHRo
+ZXJlIGlzIHNvbWUgcm9vbS4NCg0KSSBoYXZlIGF0dGFjaGVkIHRoZSBsYXRlc3QgdmVyc2lvbiwg
+d2l0aCB0aGUgY2hhbmdlcyB3ZSBkaXNjdXNzZWQuIFRoZSB0ZWFtIGFncmVlZCB0byBrZWVwIHRo
+ZSBzY29wZSBhcyBpdCBpcyBmb3Igbm93LiBMZXQgbWUga25vdyBpZiBUaHVyc2RheSBhZnRlcm5v
+b24gaXMgYmV0dGVyLg0KDQpCZXN0LA0KUm9zYSBNYXJ0w61uZXo=
+
+--=_ufr_00153_a
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Can <b>we</b> keep the old process until the new one is tested?</p>
+<p>The deadline is the end of the month, so there is some room.</p>
+<p>I have attached the latest version, with the changes we discussed. The t=
+eam agreed to keep the scope as it is for now. Let me know if Thursday afte=
+rnoon is better.</p>
+<p>Best,<br>
+Rosa Mart=EDnez</p>
+<p><a href=3D"https://www.example.org/docs/8720">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-0.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00153_a--

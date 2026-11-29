@@ -1,0 +1,25 @@
+From: =?utf-8?b?2LnZhdixINin2YTZgdin2LPZig==?= <omar@example.net>
+To: Ada Okafor <ada@example.com>
+Subject: Shipping delay on order 2281
+Date: Thu, 07 May 2026 15:10:00 +0100
+Message-ID: <00029.59a70dfd@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_ufr_00029_m"
+
+--=_ufr_00029_m
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpJIHRoaW5rIHRoZSBzZWNvbmQgb3B0aW9uIGlzIGNsZWFuZXIsIGJ1dCBib3Ro
+IHdvdWxkIHdvcmsuIEhlcmUgaXMgdGhlIGxpbmsgdG8gdGhlIHNoYXJlZCBmb2xkZXIuDQoNCkJl
+c3QsDQrYudmF2LEg2KfZhNmB2KfYs9mK
+
+--=_ufr_00029_m
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="notes.txt"
+
+TWVldGluZyBub3Rlcw0KDQotIEFncmVlZCBvbiB0aGUgc2NvcGUuDQotIE5leHQgcmV2aWV3IGlu
+IHR3byB3ZWVrcy4NCg==
+
+--=_ufr_00029_m--

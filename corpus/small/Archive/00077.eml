@@ -1,0 +1,41 @@
+From: Priya Raman <priya@example.org>
+To: Ada Okafor <ada@example.com>
+Cc: =?utf-8?b?2LnZhdixINin2YTZgdin2LPZig==?= <omar@example.net>
+Subject: Thank you!
+Date: Mon, 03 Aug 2026 05:42:00 +0000
+Message-ID: <00233.690a6a57@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00233_a"
+
+--=_ufr_00233_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpUaGUgY2xpZW50IGxpa2VkIHRoZSBkaXJlY3Rpb24gYW5kIGFza2VkIGZvciBt
+b3JlIGRldGFpbC4NCg0KSSB0aGluayB0aGUgc2Vjb25kIG9wdGlvbiBpcyBjbGVhbmVyLCBidXQg
+Ym90aCB3b3VsZCB3b3JrLiBIZXJlIGlzIHRoZSBsaW5rIHRvIHRoZSBzaGFyZWQgZm9sZGVyLiBD
+b3VsZCB5b3UgY2hlY2sgdGhlIG51bWJlcnMgaW4gdGhlIHNlY29uZCB0YWJsZT8NCg0KVGhhbmtz
+IGZvciBzZW5kaW5nIHRoaXMgb3ZlciBzbyBxdWlja2x5Lg0KDQpCZXN0LA0KUHJpeWEgUmFtYW4=
+
+--=_ufr_00233_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>client</b> liked the direction and asked for more detail.</p>
+<p>I think the second option is cleaner, but both would work. Here is the l=
+ink to the shared folder. Could you check the numbers in the second table?<=
+/p>
+<p>Thanks for sending this over so quickly.</p>
+<p>Best,<br>
+Priya Raman</p>
+<p><a href=3D"https://www.example.org/docs/7508">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-0.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00233_a--

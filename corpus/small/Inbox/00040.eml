@@ -1,0 +1,48 @@
+From: noreply@example.com
+To: Ada Okafor <ada@example.com>
+Cc: =?utf-8?b?2LnZhdixINin2YTZgdin2LPZig==?= <omar@example.net>
+Subject: Office move timeline
+Date: Tue, 12 May 2026 06:31:00 +0000
+Message-ID: <00055.7c8f2c41@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00055_a"
+
+--=_ufr_00055_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+The client liked the direction and asked for more detail.
+
+The deadline is the end of the month, so there is some room. I have attache=
+d the latest version, with the changes we discussed.
+
+Can we keep the old process until the new one is tested?
+
+Could you check the numbers in the second table?
+
+Best,
+noreply@example.com
+--=_ufr_00055_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>client</b> liked the direction and asked for more detail.</p>
+<p>The deadline is the end of the month, so there is some room. I have atta=
+ched the latest version, with the changes we discussed.</p>
+<p>Can we keep the old process until the new one is tested?</p>
+<p>Could you check the numbers in the second table?</p>
+<p>Best,<br>
+noreply@example.com</p>
+<p><a href=3D"https://www.example.org/docs/2597">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-3.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00055_a--

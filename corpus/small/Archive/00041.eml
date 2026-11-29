@@ -1,0 +1,40 @@
+From: Quentin Dubois <quentin@example.net>
+To: Ada Okafor <ada@example.com>
+Cc: Chen Wei <chen.wei@example.com>
+Subject: Welcome to the team
+Date: Tue, 17 Jun 2025 21:53:00 +0300
+Message-ID: <00157.98795439@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00157_a"
+
+--=_ufr_00157_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+Happy to jump on a call if that is easier.
+
+The team agreed to keep the scope as it is for now. I fixed the typo on pag=
+e three.
+
+Best,
+Quentin Dubois
+--=_ufr_00157_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Happy <b>to</b> jump on a call if that is easier.</p>
+<p>The team agreed to keep the scope as it is for now. I fixed the typo on =
+page three.</p>
+<p>Best,<br>
+Quentin Dubois</p>
+<p><a href=3D"https://www.example.org/docs/9206">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00157_a--

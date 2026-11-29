@@ -1,0 +1,44 @@
+From: Gustavo Pereira <gustavo@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: The printer on the third floor
+Date: Mon, 23 Nov 2026 01:53:00 +0100
+Message-ID: <00164.698cda04@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00164_a"
+
+--=_ufr_00164_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+I fixed the typo on page three. Happy to jump on a call if that is easier. =
+Can we keep the old process until the new one is tested?
+
+The team agreed to keep the scope as it is for now.
+
+I had a look this morning and it mostly works for me. Thanks for sending th=
+is over so quickly.
+
+Best,
+Gustavo Pereira
+--=_ufr_00164_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>fixed</b> the typo on page three. Happy to jump on a call if that i=
+s easier. Can we keep the old process until the new one is tested?</p>
+<p>The team agreed to keep the scope as it is for now.</p>
+<p>I had a look this morning and it mostly works for me. Thanks for sending=
+ this over so quickly.</p>
+<p>Best,<br>
+Gustavo Pereira</p>
+<p><a href=3D"https://www.example.org/docs/9372">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00164_a--

@@ -1,0 +1,35 @@
+From: noreply@example.com
+To: Ada Okafor <ada@example.com>
+Subject: Expense policy changes
+Date: Sun, 28 Sep 2025 18:53:00 -0800
+Message-ID: <00248.c0be3572@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00248_a"
+
+--=_ufr_00248_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpUaGUgdmVudWUgY29uZmlybWVkIHRoZSBib29raW5nIGZvciBmb3J0eSBwZW9w
+bGUuIEkgYW0gb3V0IG9mIHRoZSBvZmZpY2Ugb24gTW9uZGF5LCBiYWNrIG9uIFR1ZXNkYXkuDQoN
+ClRoZSB0ZWFtIGFncmVlZCB0byBrZWVwIHRoZSBzY29wZSBhcyBpdCBpcyBmb3Igbm93Lg0KDQpC
+ZXN0LA0Kbm9yZXBseUBleGFtcGxlLmNvbQ==
+
+--=_ufr_00248_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>The <b>venue</b> confirmed the booking for forty people. I am out of the=
+ office on Monday, back on Tuesday.</p>
+<p>The team agreed to keep the scope as it is for now.</p>
+<p>Best,<br>
+noreply@example.com</p>
+<p><a href=3D"https://www.example.org/docs/8628">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00248_a--

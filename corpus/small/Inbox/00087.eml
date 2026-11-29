@@ -1,0 +1,40 @@
+From: Jamal Carter <jamal@example.net>
+To: Ada Okafor <ada@example.com>
+Subject: The printer on the third floor
+Date: Sat, 12 Sep 2026 14:57:00 -0800
+Message-ID: <00182.4590f663@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00182_a"
+
+--=_ufr_00182_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpIZXJlIGlzIHRoZSBsaW5rIHRvIHRoZSBzaGFyZWQgZm9sZGVyLiBQbGVhc2Ug
+Zm9yd2FyZCB0aGlzIHRvIGFueW9uZSBJIGhhdmUgbWlzc2VkLg0KDQpJIGFtIG91dCBvZiB0aGUg
+b2ZmaWNlIG9uIE1vbmRheSwgYmFjayBvbiBUdWVzZGF5Lg0KDQpIYXBweSB0byBqdW1wIG9uIGEg
+Y2FsbCBpZiB0aGF0IGlzIGVhc2llci4NCg0KV2Ugc2hvdWxkIHdyaXRlIHRoaXMgZG93biBzbyB0
+aGUgbmV4dCBwZXJzb24ga25vd3MuDQoNCkJlc3QsDQpKYW1hbCBDYXJ0ZXI=
+
+--=_ufr_00182_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Here <b>is</b> the link to the shared folder. Please forward this to any=
+one I have missed.</p>
+<p>I am out of the office on Monday, back on Tuesday.</p>
+<p>Happy to jump on a call if that is easier.</p>
+<p>We should write this down so the next person knows.</p>
+<p>Best,<br>
+Jamal Carter</p>
+<p><a href=3D"https://www.example.org/docs/7808">Open in the portal</a></p>
+<p><img src=3D"http://localhost:8737/remote/banner-4.png" width=3D"600" hei=
+ght=3D"200" alt=3D"banner"></p>
+</body></html>
+
+--=_ufr_00182_a--

@@ -1,0 +1,33 @@
+From: Oskar Lindqvist <oskar@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Draft contract for the vendor
+Date: Fri, 03 Jul 2026 12:24:00 +0300
+Message-ID: <00133.e38d1acc@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00133_a"
+
+--=_ufr_00133_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgQWRhLA0KDQpJIGFtIG91dCBvZiB0aGUgb2ZmaWNlIG9uIE1vbmRheSwgYmFjayBvbiBUdWVz
+ZGF5LiBOb3RoaW5nIHVyZ2VudCwganVzdCBrZWVwaW5nIHlvdSBpbiB0aGUgbG9vcC4NCg0KQmVz
+dCwNCk9za2FyIExpbmRxdmlzdA==
+
+--=_ufr_00133_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>I <b>am</b> out of the office on Monday, back on Tuesday. Nothing urgent=
+, just keeping you in the loop.</p>
+<p>Best,<br>
+Oskar Lindqvist</p>
+<p><a href=3D"https://www.example.org/docs/5918">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00133_a--

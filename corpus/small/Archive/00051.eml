@@ -1,0 +1,41 @@
+From: Kavya Nair <kavya@example.com>
+To: Ada Okafor <ada@example.com>
+Subject: Invoice 4471 is overdue
+Date: Tue, 19 Aug 2025 10:41:00 +0900
+Message-ID: <00088.535bd057@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_ufr_00088_m"
+
+--=_ufr_00088_m
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+The deadline is the end of the month, so there is some room.
+
+The team agreed to keep the scope as it is for now. We should write this do=
+wn so the next person knows.
+
+I think the second option is cleaner, but both would work. We still need si=
+gn-off from finance.
+
+Here is the link to the shared folder.
+
+Best,
+Kavya Nair
+--=_ufr_00088_m
+Content-Type: application/zip
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="workshop-files.zip"
+
+UEsDBBQAAAAIAABIdF2QkVnGGwAAABkAAAAJAAAAbm90ZXMudHh088svSS1WSCvKz1UoyUhVKM8v
+yi7OyC/Q4wIAUEsDBBQAAAAIAABIdF1Onl+9uQAAAEkBAAAKAAAAb3JkZXJzLmNzdj3MO4oDMRCE
+4dzgm5REP9Td0gE23cSBY4PFehMPaMY+/7LMyFDZx1/329Yx+s/v8sQy7n2sGP3dn69+PgmJJ+JE
+jK/busHD4WGWrU6URIJrXzewBkyjeWabqol0VyNIkxbZZGJJVHbUwmASjRyfY0tkR+oCi+q5lon/
+w2V5bQ9IbWCualk+bSSKvRUlqHOx3HRqTVTxvYztATOHmUTJlSa3RO34dlG4aYtc4mCmxHTUwg1C
+rpK5nU9/UEsBAhQDFAAAAAgAAEh0XZCRWcYbAAAAGQAAAAkAAAAAAAAAAAAAAIABAAAAAG5vdGVz
+LnR4dFBLAQIUAxQAAAAIAABIdF1Onl+9uQAAAEkBAAAKAAAAAAAAAAAAAACAAUIAAABvcmRlcnMu
+Y3N2UEsFBgAAAAACAAIAbwAAACMBAAAAAA==
+
+--=_ufr_00088_m--

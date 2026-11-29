@@ -1,0 +1,38 @@
+From: Dana Kowalski <dana@example.org>
+To: Ada Okafor <ada@example.com>
+Subject: Notes from Tuesday's planning
+Date: Wed, 11 Feb 2026 14:32:00 +0900
+Message-ID: <00071.20ef031e@mail.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ufr_00071_a"
+
+--=_ufr_00071_a
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ada,
+
+Thanks for sending this over so quickly. I fixed the typo on page three.
+
+The venue confirmed the booking for forty people.
+
+Best,
+Dana Kowalski
+--=_ufr_00071_a
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><head><meta charset=3D"utf-8"></head>
+<body style=3D"font-family: Arial, sans-serif; font-size: 14px; color: #222=
+">
+<p>Hi Ada,</p>
+<p>Thanks <b>for</b> sending this over so quickly. I fixed the typo on page=
+ three.</p>
+<p>The venue confirmed the booking for forty people.</p>
+<p>Best,<br>
+Dana Kowalski</p>
+<p><a href=3D"https://www.example.org/docs/1877">Open in the portal</a></p>
+</body></html>
+
+--=_ufr_00071_a--
