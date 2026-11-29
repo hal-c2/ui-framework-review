@@ -122,7 +122,9 @@ class _ConversationListState extends State<ConversationList> with SingleTickerPr
     if (model.store != null && rows.isEmpty) {
       return Focus(
         focusNode: widget.focusNode,
-        child: Center(child: Text(s.empty, style: textStyle(color: p.muted))),
+        child: Center(
+          child: Text(s.empty, style: textStyle(color: p.muted)),
+        ),
       );
     }
     return Focus(
@@ -208,7 +210,12 @@ class _ConversationRowState extends State<ConversationRow> {
     final sender = m.sender;
     final subject = row.subject;
     final background = widget.selected ? p.selection : (_hover ? p.hover : Colors.transparent);
-    final senderStyle = textStyle(size: 14, weight: unread ? FontWeight.w700 : FontWeight.w400, color: p.text, height: 1.3);
+    final senderStyle = textStyle(
+      size: 14,
+      weight: unread ? FontWeight.w700 : FontWeight.w400,
+      color: p.text,
+      height: 1.3,
+    );
     final label = [
       sender,
       subject,
@@ -241,7 +248,13 @@ class _ConversationRowState extends State<ConversationRow> {
               child: Stack(
                 children: [
                   if (unread) Positioned(left: 0, top: 0, bottom: 0, width: 3, child: ColoredBox(color: p.accent)),
-                  Positioned(left: 16, top: 20, width: 32, height: 32, child: Avatar(name: m.p.senderName, address: m.p.senderAddr)),
+                  Positioned(
+                    left: 16,
+                    top: 20,
+                    width: 32,
+                    height: 32,
+                    child: Avatar(name: m.head.senderName, address: m.head.senderAddr),
+                  ),
                   Positioned(
                     left: 60,
                     right: 16,
@@ -267,12 +280,18 @@ class _ConversationRowState extends State<ConversationRow> {
                                       ),
                                     ),
                                     if (row.count > 1)
-                                      Text(' (${number(row.count, widget.locale)})', style: textStyle(color: p.muted, height: 1.3)),
+                                      Text(
+                                        ' (${number(row.count, widget.locale)})',
+                                        style: textStyle(color: p.muted, height: 1.3),
+                                      ),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(rowDate(m.date, widget.locale), style: textStyle(size: 12, color: p.muted, height: 1.3)),
+                              Text(
+                                rowDate(m.date, widget.locale),
+                                style: textStyle(size: 12, color: p.muted, height: 1.3),
+                              ),
                             ],
                           ),
                         ),
@@ -283,15 +302,26 @@ class _ConversationRowState extends State<ConversationRow> {
                             children: [
                               Expanded(
                                 child: Text.rich(
-                                  highlighted(subject, widget.query, textStyle(color: p.text, height: 1.3), p.highlight),
+                                  highlighted(
+                                    subject,
+                                    widget.query,
+                                    textStyle(color: p.text, height: 1.3),
+                                    p.highlight,
+                                  ),
                                   maxLines: 1,
                                   softWrap: false,
                                   overflow: TextOverflow.ellipsis,
                                   textDirection: direction(subject),
                                 ),
                               ),
-                              if (row.attachment) ...[const SizedBox(width: 6), Icon(Icons.attach_file, size: 16, color: p.muted)],
-                              if (row.starred) ...[const SizedBox(width: 4), Icon(Icons.star, size: 16, color: p.accent)],
+                              if (row.attachment) ...[
+                                const SizedBox(width: 6),
+                                Icon(Icons.attach_file, size: 16, color: p.muted),
+                              ],
+                              if (row.starred) ...[
+                                const SizedBox(width: 4),
+                                Icon(Icons.star, size: 16, color: p.accent),
+                              ],
                             ],
                           ),
                         ),
@@ -328,7 +358,12 @@ TextSpan highlighted(String text, String query, TextStyle style, Color highlight
   var at = 0;
   for (final (a, b) in ranges) {
     if (a > at) spans.add(TextSpan(text: text.substring(at, a)));
-    spans.add(TextSpan(text: text.substring(a, b), style: TextStyle(backgroundColor: highlight)));
+    spans.add(
+      TextSpan(
+        text: text.substring(a, b),
+        style: TextStyle(backgroundColor: highlight),
+      ),
+    );
     at = b;
   }
   if (at < text.length) spans.add(TextSpan(text: text.substring(at)));

@@ -1,5 +1,5 @@
-// One message read with enough_mail: what the list and search need (SPEC §3, §4), and on opening, what
-// the message view needs.
+// One message read with enough_mail: its headers for the list (SPEC §3), its body for search and the
+// snippet (§4), and on opening, what the message view needs.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,22 +7,25 @@ import 'package:enough_mail/mime.dart';
 
 import 'text.dart';
 
-/// What the list and search keep of a message; plain data, so it crosses isolates.
-class Parsed {
-  Parsed({
+/// What the list needs of a message before anything else: its headers (SPEC §3). Plain data, so it
+/// crosses isolates.
+class Head {
+  Head({
     required this.mid,
     required this.root,
     required this.subject,
     required this.senderName,
     required this.senderAddr,
     required this.date,
-    required this.text,
-    required this.attachments,
-    required this.html,
   });
 
   final String mid, root, subject, senderName, senderAddr;
   final DateTime date;
+}
+
+/// What search and the snippet need of a message's body (§3, §4). Plain data too.
+class Body {
+  Body({required this.text, required this.attachments, required this.html});
 
   /// The body text (§4): the first text/plain part that is not an attachment, else the first HTML part's text.
   final String text;
@@ -30,8 +33,7 @@ class Parsed {
   final bool html;
 }
 
-bool isAttachment(MimePart part) =>
-    part.getHeaderContentDisposition()?.disposition == ContentDisposition.attachment;
+bool isAttachment(MimePart part) => part.getHeaderContentDisposition()?.disposition == ContentDisposition.attachment;
 
 /// Every part in pre-order, the message itself first, as Python's `walk()` visits them.
 Iterable<MimePart> walk(MimePart part) sync* {
@@ -51,10 +53,34 @@ String _root(MimeMessage m, String mid) {
   return irt.isNotEmpty ? irt : mid;
 }
 
-Parsed parse(Uint8List data) {
-  final m = MimeMessage.parseFromData(data);
+/// Where the header section ends: after its first empty line (CRLF or LF), or at the message's end.
+int headerEnd(Uint8List data) {
+  for (var i = 0; i + 1 < data.length; i++) {
+    if (data[i] != 0x0A) continue;
+    if (data[i + 1] == 0x0A) return i + 2;
+    if (i + 2 < data.length && data[i + 1] == 0x0D && data[i + 2] == 0x0A) return i + 3;
+  }
+  return data.length;
+}
+
+/// The headers alone: enough_mail reads only the header section, so a message with a large attachment
+/// costs no more than any other.
+Head parseHead(Uint8List data) {
+  final m = MimeMessage.parseFromData(Uint8List.sublistView(data, 0, headerEnd(data)));
   final mid = (m.getHeaderValue('message-id') ?? '').trim();
   final from = m.from?.firstOrNull;
+  return Head(
+    mid: mid,
+    root: _root(m, mid),
+    subject: m.decodeSubject() ?? '',
+    senderName: from?.personalName ?? '',
+    senderAddr: from?.email ?? '',
+    date: (m.decodeDate() ?? DateTime.utc(1970)).toUtc(),
+  );
+}
+
+Body parseBody(Uint8List data) {
+  final m = MimeMessage.parseFromData(data);
   String? plain, html;
   var attachments = 0;
   for (final part in walk(m)) {
@@ -70,13 +96,7 @@ Parsed parse(Uint8List data) {
       html = part.decodeContentText() ?? '';
     }
   }
-  return Parsed(
-    mid: mid,
-    root: _root(m, mid),
-    subject: m.decodeSubject() ?? '',
-    senderName: from?.personalName ?? '',
-    senderAddr: from?.email ?? '',
-    date: (m.decodeDate() ?? DateTime.utc(1970)).toUtc(),
+  return Body(
     text: plain != null ? plain.replaceAll('\r\n', '\n') : (html != null ? htmlText(html) : ''),
     attachments: attachments,
     html: html != null,

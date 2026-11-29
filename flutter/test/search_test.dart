@@ -72,11 +72,15 @@ void check(String set, String dir, String how, Future<Store> Function() load) {
       final summary = set_['summary'] as Map<String, dynamic>;
       for (final folder in folders) {
         final want = summary[folder] as Map<String, dynamic>;
-        expect({
-          'messages': store.count(folder),
-          'unread': store.unread(folder),
-          'conversations': store.conversations(folder).length,
-        }, want, reason: folder);
+        expect(
+          {
+            'messages': store.count(folder),
+            'unread': store.unread(folder),
+            'conversations': store.conversations(folder).length,
+          },
+          want,
+          reason: folder,
+        );
       }
     });
 
@@ -102,10 +106,17 @@ void both(String set, String? dir) {
     test('$set store', () {}, skip: 'set MAIL_LARGE_STORE to the large store');
     return;
   }
-  check(set, dir, 'eml', () => fromDirectory(dir));
-  check(set, dir, 'mbox', () {
+  // As the app does: the headers, then the bodies into the index.
+  check(set, dir, 'eml', () async {
+    final store = await fromDirectory(dir);
+    await indexDirectory(store, dir);
+    return store;
+  });
+  check(set, dir, 'mbox', () async {
     final mboxes = {for (final f in folders) f: File('$dir/$f.mbox').readAsBytesSync()};
-    return fromMbox(mboxes, flagsOf(dir));
+    final store = await fromMbox(mboxes, flagsOf(dir));
+    await store.index();
+    return store;
   });
 }
 

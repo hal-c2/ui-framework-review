@@ -48,13 +48,17 @@ class AppModel extends ChangeNotifier {
   Future<void> load() async {
     store = await platform.loadStore();
     _refresh();
+    // The list is up before the bodies are read for search; a query typed meanwhile answers once they are.
+    await WidgetsBinding.instance.endOfFrame;
+    await platform.indexStore(store!);
+    _refresh();
   }
 
   bool get searching => words(query).isNotEmpty;
 
   void _refresh() {
     final s = store;
-    if (s == null) return;
+    if (s == null || (searching && !s.indexed)) return;
     rows = searching ? s.search(folder, query) : s.conversations(folder);
     notifyListeners();
   }
@@ -201,7 +205,8 @@ class AppModel extends ChangeNotifier {
       }
     }
     final (file, source) = await platform.saveDraft(eml, next);
-    s.add('Drafts', file, source, parse(platform.messageBytes(source)), const ['seen']);
+    final bytes = platform.messageBytes(source);
+    s.add('Drafts', file, source, parseHead(bytes), const ['seen'], body: parseBody(bytes));
     pane = Pane.message;
     _refresh();
   }
@@ -219,8 +224,7 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleTheme(Brightness current) =>
-      setTheme(current == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
+  void toggleTheme(Brightness current) => setTheme(current == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
 /// The model to every widget below the app.

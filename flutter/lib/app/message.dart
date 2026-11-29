@@ -29,7 +29,7 @@ class Toolbar extends StatelessWidget {
     final row = model.open;
     final on = row != null && model.pane == Pane.message;
     final newest = row?.newest;
-    final hasHtml = newest != null && newest.p.html;
+    final hasHtml = newest != null && newest.body.html;
     Widget button(double centre, IconData icon, String label, VoidCallback action) => Positioned(
       left: centre - paneLeft - 20,
       top: 2,
@@ -80,7 +80,13 @@ class Toolbar extends StatelessWidget {
 }
 
 class _Segment extends StatelessWidget {
-  const _Segment({required this.label, required this.selected, required this.first, required this.onTap, required this.color});
+  const _Segment({
+    required this.label,
+    required this.selected,
+    required this.first,
+    required this.onTap,
+    required this.color,
+  });
   final String label;
   final bool selected, first;
   final VoidCallback? onTap;
@@ -99,15 +105,29 @@ class _Segment extends StatelessWidget {
       enabled: enabled,
       child: Material(
         color: selected && enabled ? p.selection : Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: p.border)),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: p.border),
+        ),
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              style: textStyle(size: 13, color: enabled ? p.text : p.muted.withValues(alpha: 0.6), weight: selected ? FontWeight.w600 : null),
+          // テキスト is about as wide as the segment; it shrinks a little rather than spill over the edge.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: textStyle(
+                    size: 13,
+                    color: enabled ? p.text : p.muted.withValues(alpha: 0.6),
+                    weight: selected ? FontWeight.w600 : null,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -130,7 +150,9 @@ class MessagePane extends StatelessWidget {
     if (row == null) {
       return Padding(
         padding: const EdgeInsets.only(top: 100 - paneTop),
-        child: Center(child: Text(s.select, style: textStyle(color: p.muted))),
+        child: Center(
+          child: Text(s.select, style: textStyle(color: p.muted)),
+        ),
       );
     }
     // Opening fades the message in, 120 ms, with or without reduced motion (SPEC §7); the old one is
@@ -187,12 +209,18 @@ class _ConversationState extends State<_Conversation> {
     final html = content.html != null && !model.plain ? _html(model, newest, content) : null;
     final blocked = html != null && html.remote.isNotEmpty && !model.loaded.contains(newest);
     final attachments = content.attachments;
-    final earlier = [for (final m in thread) if (m != newest) m];
+    final earlier = [
+      for (final m in thread)
+        if (m != newest) m,
+    ];
     final bodyTop = (blocked ? 232.0 : 196.0) - paneTop;
     final bodyBottom = attachments.isEmpty ? 0.0 : 96.0;
 
     final earlierSlivers = [
-      for (final m in earlier) SliverToBoxAdapter(child: _Earlier(mail: m, expanded: model.expanded.contains(m))),
+      for (final m in earlier)
+        SliverToBoxAdapter(
+          child: _Earlier(mail: m, expanded: model.expanded.contains(m)),
+        ),
       if (earlier.isNotEmpty) const SliverToBoxAdapter(child: SizedBox(height: 8)),
     ];
     final label = '${s.viewHtml}: ${widget.row.subject}';
@@ -234,7 +262,13 @@ class _ConversationState extends State<_Conversation> {
       },
       child: Stack(
         children: [
-          Positioned(left: 20, right: 20, top: 100 - paneTop, height: 96, child: _Header(mail: newest, content: content, locale: locale)),
+          Positioned(
+            left: 20,
+            right: 20,
+            top: 100 - paneTop,
+            height: 96,
+            child: _Header(mail: newest, content: content, locale: locale),
+          ),
           if (blocked)
             Positioned(
               left: 0,
@@ -248,13 +282,29 @@ class _ConversationState extends State<_Conversation> {
                   children: [
                     Icon(Icons.image_not_supported_outlined, size: 16, color: p.muted),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(s.remoteBlocked, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle(size: 13, color: p.text))),
+                    Expanded(
+                      child: Text(
+                        s.remoteBlocked,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle(size: 13, color: p.text),
+                      ),
+                    ),
                     SizedBox(
                       width: 120,
                       height: 30,
                       child: TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(120, 30),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         onPressed: () => model.loadImages(newest, html.remote),
-                        child: Text(s.remoteLoad, maxLines: 1, style: textStyle(size: 13, weight: FontWeight.w600, color: p.accent)),
+                        child: Text(
+                          s.remoteLoad,
+                          maxLines: 1,
+                          style: textStyle(size: 13, weight: FontWeight.w600, color: p.accent),
+                        ),
                       ),
                     ),
                   ],
@@ -263,7 +313,13 @@ class _ConversationState extends State<_Conversation> {
             ),
           Positioned(left: 20, right: 20, top: bodyTop, bottom: bodyBottom, child: body),
           if (attachments.isNotEmpty)
-            Positioned(left: 0, right: 0, bottom: 0, height: 96, child: AttachmentStrip(attachments: attachments, locale: locale)),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 96,
+              child: AttachmentStrip(attachments: attachments, locale: locale),
+            ),
         ],
       ),
     );
@@ -280,7 +336,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final p = Palette.of(context);
-    final from = mail.p.senderName.isEmpty ? mail.p.senderAddr : '${mail.p.senderName} <${mail.p.senderAddr}>';
+    final from = mail.head.senderName.isEmpty
+        ? mail.head.senderAddr
+        : '${mail.head.senderName} <${mail.head.senderAddr}>';
     final line = textStyle(size: 13, color: p.muted, height: 1.35);
     Widget people(String label, List<String> names) => _People(label: label, names: names, style: line, more: s.more);
     String name(m) => (m.personalName ?? '').isEmpty ? m.email as String : m.personalName as String;
@@ -291,17 +349,22 @@ class _Header extends StatelessWidget {
         children: [
           const SizedBox(height: 6),
           Text(
-            mail.p.subject,
+            mail.head.subject,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            textDirection: direction(mail.p.subject),
+            textDirection: direction(mail.head.subject),
             style: textStyle(size: 20, weight: FontWeight.w600, color: p.text, height: 1.25),
           ),
           const SizedBox(height: 4),
           Row(
             children: [
               Expanded(
-                child: Text(from, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle(size: 13, color: p.text, height: 1.35)),
+                child: Text(
+                  from,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle(size: 13, color: p.text, height: 1.35),
+                ),
               ),
               const SizedBox(width: 12),
               Text(longDate(mail.date, locale), style: line),
@@ -328,8 +391,11 @@ class _People extends StatelessWidget {
     builder: (context, box) {
       final dir = Directionality.of(context);
       bool fits(String t) {
-        final tp = TextPainter(text: TextSpan(text: t, style: style), textDirection: dir, maxLines: 1)
-          ..layout(maxWidth: box.maxWidth);
+        final tp = TextPainter(
+          text: TextSpan(text: t, style: style),
+          textDirection: dir,
+          maxLines: 1,
+        )..layout(maxWidth: box.maxWidth);
         final over = tp.didExceedMaxLines;
         tp.dispose();
         return !over;
@@ -369,10 +435,18 @@ class _Earlier extends StatelessWidget {
           height: 36,
           child: Row(
             children: [
-              Text(mail.sender, style: textStyle(size: 13, weight: FontWeight.w600, color: p.text)),
+              Text(
+                mail.sender,
+                style: textStyle(size: 13, weight: FontWeight.w600, color: p.text),
+              ),
               Text('  ·  ${rowDate(mail.date, locale)}  ·  ', style: textStyle(size: 13, color: p.muted)),
               Expanded(
-                child: Text(mail.snippet, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle(size: 13, color: p.muted)),
+                child: Text(
+                  mail.snippet,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle(size: 13, color: p.muted),
+                ),
               ),
             ],
           ),
@@ -389,9 +463,16 @@ class _Earlier extends StatelessWidget {
     // Expanding grows the height to fit, 180 ms ease-out; with reduced motion the text fades in instead.
     final body = reduced
         ? AnimatedSwitcher(duration: const Duration(milliseconds: 180), child: more)
-        : AnimatedSize(duration: const Duration(milliseconds: 180), curve: Curves.easeOut, alignment: Alignment.topLeft, child: more);
+        : AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            alignment: Alignment.topLeft,
+            child: more,
+          );
     return DecoratedBox(
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.border)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, body]),
     );
   }
@@ -408,7 +489,10 @@ class PlainText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = text.split('\n');
-    return SliverList.builder(itemCount: lines.length, itemBuilder: (context, i) => PlainLine(line: lines[i]));
+    return SliverList.builder(
+      itemCount: lines.length,
+      itemBuilder: (context, i) => PlainLine(line: lines[i]),
+    );
   }
 }
 
@@ -448,14 +532,18 @@ class PlainLine extends StatelessWidget {
         TextSpan(
           text: url,
           style: TextStyle(color: p.accent, decoration: TextDecoration.underline),
-          recognizer: TapGestureRecognizer()..onTap = () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
           mouseCursor: SystemMouseCursors.click,
         ),
       );
       at = m.end;
     }
     if (at < rest.length) spans.add(TextSpan(text: rest.substring(at)));
-    final text = Text.rich(TextSpan(style: style, children: spans), textDirection: direction(rest));
+    final text = Text.rich(
+      TextSpan(style: style, children: spans),
+      textDirection: direction(rest),
+    );
     if (level == 0) return SizedBox(width: double.infinity, child: rest.isEmpty ? Text(' ', style: style) : text);
     return IntrinsicHeight(
       child: Row(

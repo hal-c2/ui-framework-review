@@ -1,0 +1,25 @@
+{
+  "files": [
+    "lib/main.dart",
+    "lib/app/attachments.dart",
+    "lib/app/composer.dart",
+    "lib/app/format.dart",
+    "lib/app/html_native.dart",
+    "lib/app/html_view.dart",
+    "lib/app/list.dart",
+    "lib/app/message.dart",
+    "lib/app/model.dart",
+    "lib/app/platform.dart",
+    "lib/app/platform_io.dart",
+    "lib/app/settings.dart",
+    "lib/app/shell.dart",
+    "lib/app/theme.dart",
+    "lib/mail/draft.dart",
+    "lib/mail/load_io.dart",
+    "lib/mail/parse.dart",
+    "lib/mail/sanitize.dart",
+    "lib/mail/store.dart",
+    "lib/mail/text.dart"
+  ],
+  "note": "What the Linux build compiles of the shared Flutter project: the platform_io/html_native halves of the conditional exports and the .eml loader. Not counted: the generated localisations (lib/l10n/strings*.dart, from the ARB files, which are strings), the flutter create runner (linux/, only the window size and title changed), the tests (test/search_test.dart is the search check), tool/ (font subsetting), pubspec files and the lock file."
+}

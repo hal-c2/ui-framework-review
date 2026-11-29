@@ -5,15 +5,12 @@ import 'mbox.dart';
 import 'parse.dart';
 import 'store.dart';
 
-/// The store from [mboxes] (folder name → its `.mbox` bytes) and flags.json's map. Every [yieldEvery]
-/// messages it waits a turn, so a page keeps painting while it parses.
-Future<Store> fromMbox(
-  Map<String, Uint8List> mboxes,
-  Map<String, dynamic> flags, {
-  int yieldEvery = 200,
-}) async {
-  final store = Store();
-  var n = 0;
+/// The store from [mboxes] (folder name → its `.mbox` bytes) and flags.json's map, headers only: the
+/// bodies are read when a row or the pane asks, and all of them by [Store.index]. It waits a turn every
+/// 8 ms, so a page keeps painting while it reads.
+Future<Store> fromMbox(Map<String, Uint8List> mboxes, Map<String, dynamic> flags) async {
+  final store = Store(mboxMessage);
+  final slice = Stopwatch()..start();
   for (final folder in folders) {
     final data = mboxes[folder];
     if (data == null) continue;
@@ -22,8 +19,13 @@ Future<Store> fromMbox(
       // The mbox keeps the folder's file order, so the i-th message is the file flags.json names.
       final file = '$folder/${(i + 1).toString().padLeft(5, '0')}.eml';
       final source = messages[i];
-      store.add(folder, file, source, parse(unescapeMessage(source)), [...?(flags[file] as List?)?.cast<String>()]);
-      if (++n % yieldEvery == 0) await Future<void>.delayed(Duration.zero);
+      // Only the header section is unescaped and read; no header line starts with `From `.
+      final head = parseHead(unescapeMessage(Uint8List.sublistView(source, 0, headerEnd(source))));
+      store.add(folder, file, source, head, [...?(flags[file] as List?)?.cast<String>()]);
+      if (slice.elapsedMilliseconds >= 8) {
+        await Future<void>.delayed(Duration.zero);
+        slice.reset();
+      }
     }
   }
   return store;

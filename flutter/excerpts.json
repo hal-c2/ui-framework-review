@@ -1,0 +1,356 @@
+{
+  "list": [
+    {
+      "step": "start-up: read the store, show the list, then index the bodies",
+      "file": "flutter/lib/app/model.dart",
+      "lines": [
+        48,
+        55
+      ]
+    },
+    {
+      "step": "list every folder's .eml files in order",
+      "file": "flutter/lib/mail/load_io.dart",
+      "lines": [
+        11,
+        23
+      ]
+    },
+    {
+      "step": "parse in up to 16 isolates at once",
+      "file": "flutter/lib/mail/load_io.dart",
+      "lines": [
+        25,
+        35
+      ]
+    },
+    {
+      "step": "headers only (enough_mail on the bytes up to the blank line), then add each message",
+      "file": "flutter/lib/mail/load_io.dart",
+      "lines": [
+        37,
+        50
+      ]
+    },
+    {
+      "step": "parse the header section with enough_mail",
+      "file": "flutter/lib/mail/parse.dart",
+      "lines": [
+        57,
+        80
+      ]
+    },
+    {
+      "step": "add a message: subject and sender words, its thread",
+      "file": "flutter/lib/mail/store.dart",
+      "lines": [
+        105,
+        121
+      ]
+    },
+    {
+      "step": "group a folder into conversations, newest first",
+      "file": "flutter/lib/mail/store.dart",
+      "lines": [
+        152,
+        174
+      ]
+    },
+    {
+      "step": "the list: ListView.builder, a fixed 72 px extent, only the rows in sight built",
+      "file": "flutter/lib/app/list.dart",
+      "lines": [
+        130,
+        173
+      ]
+    },
+    {
+      "step": "one row: unread bar, avatar, sender (count), date, subject, snippet",
+      "file": "flutter/lib/app/list.dart",
+      "lines": [
+        200,
+        347
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field sends each change to the model",
+      "file": "flutter/lib/app/shell.dart",
+      "lines": [
+        109,
+        127
+      ]
+    },
+    {
+      "step": "the query re-filters the rows; a query waits for the index",
+      "file": "flutter/lib/app/model.dart",
+      "lines": [
+        57,
+        78
+      ]
+    },
+    {
+      "step": "parse every body in isolates, then index it here a slice at a time",
+      "file": "flutter/lib/mail/load_io.dart",
+      "lines": [
+        52,
+        60
+      ]
+    },
+    {
+      "step": "body text: text/plain, else the HTML's text",
+      "file": "flutter/lib/mail/parse.dart",
+      "lines": [
+        82,
+        104
+      ]
+    },
+    {
+      "step": "index every body, 8 ms at a time",
+      "file": "flutter/lib/mail/store.dart",
+      "lines": [
+        128,
+        142
+      ]
+    },
+    {
+      "step": "words: runs of letters and digits; last word a prefix, Japanese a substring",
+      "file": "flutter/lib/mail/text.dart",
+      "lines": [
+        5,
+        27
+      ]
+    },
+    {
+      "step": "which vocabulary words a query word matches",
+      "file": "flutter/lib/mail/store.dart",
+      "lines": [
+        76,
+        88
+      ]
+    },
+    {
+      "step": "score each conversation (subject 4, sender 2, body 1), rank, ties newest first",
+      "file": "flutter/lib/mail/store.dart",
+      "lines": [
+        176,
+        222
+      ]
+    },
+    {
+      "step": "the ranges to mark in a text",
+      "file": "flutter/lib/mail/store.dart",
+      "lines": [
+        228,
+        248
+      ]
+    },
+    {
+      "step": "mark them on the highlight colour in the row",
+      "file": "flutter/lib/app/list.dart",
+      "lines": [
+        353,
+        371
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "open a conversation",
+      "file": "flutter/lib/app/model.dart",
+      "lines": [
+        87,
+        100
+      ]
+    },
+    {
+      "step": "parse the newest message: text, HTML, attachments",
+      "file": "flutter/lib/mail/parse.dart",
+      "lines": [
+        116,
+        157
+      ]
+    },
+    {
+      "step": "sanitise: allow-listed tags and attributes, safe links and CSS, cid: inlined, remote images held back",
+      "file": "flutter/lib/app/message.dart",
+      "lines": [
+        187,
+        198
+      ]
+    },
+    {
+      "step": "the sanitiser itself (html package DOM)",
+      "file": "flutter/lib/mail/sanitize.dart",
+      "lines": [
+        65,
+        157
+      ]
+    },
+    {
+      "step": "the blocked-images bar and Load images",
+      "file": "flutter/lib/app/message.dart",
+      "lines": [
+        272,
+        313
+      ]
+    },
+    {
+      "step": "Load images: remember the URLs and re-sanitise with them",
+      "file": "flutter/lib/app/model.dart",
+      "lines": [
+        117,
+        125
+      ]
+    },
+    {
+      "step": "the remote image is its URL natively",
+      "file": "flutter/lib/app/platform_io.dart",
+      "lines": [
+        48,
+        49
+      ]
+    },
+    {
+      "step": "the body: HTML or plain text in the message's scroll view",
+      "file": "flutter/lib/app/message.dart",
+      "lines": [
+        240,
+        252
+      ]
+    },
+    {
+      "step": "flutter_widget_from_html_core on a white sheet; blocked images as boxes",
+      "file": "flutter/lib/app/html_native.dart",
+      "lines": [
+        15,
+        78
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "which parts are attachments",
+      "file": "flutter/lib/mail/parse.dart",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "step": "collect them with their decoded names, bytes decoded when first asked",
+      "file": "flutter/lib/mail/parse.dart",
+      "lines": [
+        106,
+        136
+      ]
+    },
+    {
+      "step": "the strip appears under the body",
+      "file": "flutter/lib/app/message.dart",
+      "lines": [
+        315,
+        322
+      ]
+    },
+    {
+      "step": "the cards in a horizontal ListView",
+      "file": "flutter/lib/app/attachments.dart",
+      "lines": [
+        31,
+        53
+      ]
+    },
+    {
+      "step": "one card: thumbnail or icon, name, type and size, Open and Save",
+      "file": "flutter/lib/app/attachments.dart",
+      "lines": [
+        65,
+        134
+      ]
+    },
+    {
+      "step": "image cards open the preview",
+      "file": "flutter/lib/app/attachments.dart",
+      "lines": [
+        202,
+        240
+      ]
+    },
+    {
+      "step": "Save writes the decoded bytes into MAIL_SAVE_DIR; Open hands a copy to the system",
+      "file": "flutter/lib/app/platform_io.dart",
+      "lines": [
+        39,
+        57
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "an address is valid: bare or Name <addr>",
+      "file": "flutter/lib/mail/draft.dart",
+      "lines": [
+        10,
+        45
+      ]
+    },
+    {
+      "step": "the problems per field, as you type",
+      "file": "flutter/lib/app/composer.dart",
+      "lines": [
+        66,
+        75
+      ]
+    },
+    {
+      "step": "each problem as the field's own error text",
+      "file": "flutter/lib/app/composer.dart",
+      "lines": [
+        53,
+        58
+      ]
+    },
+    {
+      "step": "the fields with their errors",
+      "file": "flutter/lib/app/composer.dart",
+      "lines": [
+        77,
+        129
+      ]
+    },
+    {
+      "step": "Save is enabled only for a valid draft",
+      "file": "flutter/lib/app/composer.dart",
+      "lines": [
+        178,
+        194
+      ]
+    },
+    {
+      "step": "Save draft: build the RFC 5322 message and add it to Drafts",
+      "file": "flutter/lib/app/model.dart",
+      "lines": [
+        190,
+        212
+      ]
+    },
+    {
+      "step": "RFC 5322 text with In-Reply-To/References (enough_mail MessageBuilder)",
+      "file": "flutter/lib/mail/draft.dart",
+      "lines": [
+        66,
+        85
+      ]
+    },
+    {
+      "step": "write it as the next free NNNNN.eml in MAIL_DRAFTS_DIR",
+      "file": "flutter/lib/app/platform_io.dart",
+      "lines": [
+        27,
+        37
+      ]
+    }
+  ]
+}

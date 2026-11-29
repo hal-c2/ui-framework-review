@@ -1,4 +1,5 @@
 // The mail store in memory: folders, conversations, search and highlighting (SPEC §1, §3).
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'parse.dart';
@@ -10,23 +11,28 @@ const folders = ['Inbox', 'Sent', 'Archive', 'Drafts'];
 typedef Source = Object;
 
 class Mail {
-  Mail(this.folder, this.file, this.source, this.p, this.flags, this.subjectIds, this.senderIds, this.bodyIds)
-    : snippet = snippetOf(p.text);
+  Mail(this._store, this.folder, this.file, this.source, this.head, this.flags, this.subjectIds, this.senderIds);
 
+  final Store _store;
   String folder;
 
   /// `Inbox/00042.eml`: the key into flags.json.
   final String file;
   final Source source;
-  final Parsed p;
+  final Head head;
   final Set<String> flags;
-  final String snippet;
-  final Int32List subjectIds, senderIds, bodyIds;
+  final Int32List subjectIds, senderIds;
+  Body? _body;
+  Int32List? _bodyIds;
 
-  String get mid => p.mid;
-  String get root => p.root;
-  DateTime get date => p.date;
-  String get sender => p.senderName.isNotEmpty ? p.senderName : p.senderAddr;
+  /// Read the first time a row or the pane asks, unless the index got there first.
+  Body get body => _body ??= parseBody(_store.bytes(source));
+  late final String snippet = snippetOf(body.text);
+
+  String get mid => head.mid;
+  String get root => head.root;
+  DateTime get date => head.date;
+  String get sender => head.senderName.isNotEmpty ? head.senderName : head.senderAddr;
   bool get seen => flags.contains('seen');
   bool get flagged => flags.contains('flagged');
 }
@@ -45,8 +51,8 @@ class Conversation {
   int get count => thread.length;
   bool get unread => here.any((m) => !m.seen);
   bool get starred => here.any((m) => m.flagged);
-  bool get attachment => thread.any((m) => m.p.attachments > 0);
-  String get subject => bareSubject(newest.p.subject);
+  bool get attachment => thread.any((m) => m.body.attachments > 0);
+  String get subject => bareSubject(newest.head.subject);
 }
 
 /// Every word the store holds, once; messages keep the ids of their words.
@@ -57,10 +63,12 @@ class Vocabulary {
   Int32List ids(List<String> ws) {
     final out = <int>{};
     for (final w in ws) {
-      out.add(_ids.putIfAbsent(w, () {
-        words.add(w);
-        return words.length - 1;
-      }));
+      out.add(
+        _ids.putIfAbsent(w, () {
+          words.add(w);
+          return words.length - 1;
+        }),
+      );
     }
     return Int32List.fromList(out.toList());
   }
@@ -81,24 +89,56 @@ class Vocabulary {
 }
 
 class Store {
+  Store(this.bytes);
+
+  /// A loaded message's bytes, from its [Mail.source].
+  final Uint8List Function(Source) bytes;
   final vocabulary = Vocabulary();
   final mails = <Mail>[];
   final _threads = <String, List<Mail>>{};
+  final _indexed = Completer<void>();
 
-  Mail add(String folder, String file, Source source, Parsed p, Iterable<String> flags) {
+  /// Whether every body is in the index, so a search sees them all.
+  bool get indexed => _indexed.isCompleted;
+  Future<void> get ready => _indexed.future;
+
+  /// A message from its headers; [body] when it is at hand already (a saved draft).
+  Mail add(String folder, String file, Source source, Head head, Iterable<String> flags, {Body? body}) {
     final mail = Mail(
+      this,
       folder,
       file,
       source,
-      p,
+      head,
       {...flags},
-      vocabulary.ids(words(p.subject)),
-      vocabulary.ids(words('${p.senderName} ${p.senderAddr}')),
-      vocabulary.ids(words(p.text)),
+      vocabulary.ids(words(head.subject)),
+      vocabulary.ids(words('${head.senderName} ${head.senderAddr}')),
     );
+    if (body != null) _indexBody(mail, body);
     mails.add(mail);
     _threads.putIfAbsent(mail.root, () => []).add(mail);
     return mail;
+  }
+
+  void _indexBody(Mail mail, Body? body) {
+    if (body != null) mail._body ??= body;
+    mail._bodyIds = vocabulary.ids(words(mail.body.text));
+  }
+
+  /// Puts every body into the search index, 8 ms at a time so frames keep coming while it runs (the
+  /// list is up before it starts). [parsed] gives the i-th message's body where the caller read the
+  /// bodies elsewhere (natively, in isolates); any other is read here.
+  Future<void> index({Body? Function(int i)? parsed}) async {
+    final all = [...mails];
+    final slice = Stopwatch()..start();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i]._bodyIds == null) _indexBody(all[i], parsed?.call(i));
+      if (slice.elapsedMilliseconds >= 8) {
+        await Future<void>.delayed(Duration.zero);
+        slice.reset();
+      }
+    }
+    _indexed.complete();
   }
 
   /// Every folder's messages of a conversation, oldest first.
@@ -113,7 +153,10 @@ class Store {
   List<Conversation> conversations(String folder) {
     final rows = <Conversation>[];
     for (final MapEntry(key: id, value: thread) in _threads.entries) {
-      final here = [for (final m in thread) if (m.folder == folder) m];
+      final here = [
+        for (final m in thread)
+          if (m.folder == folder) m,
+      ];
       if (here.isEmpty) continue;
       var newest = here.first;
       for (final m in here.skip(1)) {
@@ -131,6 +174,7 @@ class Store {
   }
 
   /// The folder's conversations that match [query], best first; the folder itself when it has no words.
+  /// Bodies not yet in the index match nothing, so callers wait for [ready].
   List<Conversation> search(String folder, String query) {
     final rows = conversations(folder);
     final q = words(query);
@@ -150,7 +194,7 @@ class Store {
             ? 4
             : any(mail.senderIds, m)
             ? 2
-            : any(mail.bodyIds, m)
+            : any(mail._bodyIds ?? Int32List(0), m)
             ? 1
             : 0;
         if (best == 0) return null;

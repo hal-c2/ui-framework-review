@@ -29,10 +29,10 @@ class _ComposerState extends State<Composer> {
     final model = Model.read(context);
     final s = lookupStrings(model.locale);
     final name = m.sender;
-    final from = m.p.senderName.isEmpty ? m.p.senderAddr : '${m.p.senderName} <${m.p.senderAddr}>';
+    final from = m.head.senderName.isEmpty ? m.head.senderAddr : '${m.head.senderName} <${m.head.senderAddr}>';
     _to = TextEditingController(text: from);
     _cc = TextEditingController();
-    _subject = TextEditingController(text: replySubject(m.p.subject));
+    _subject = TextEditingController(text: replySubject(m.head.subject));
     final text = model.content(m).text;
     _body = TextEditingController(text: replyBody(s.wrote(longDate(m.date, model.locale.languageCode), name), text));
     for (final c in [_to, _cc, _subject, _body]) {
@@ -59,13 +59,8 @@ class _ComposerState extends State<Composer> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await Model.read(context).saveDraft(
-      original: widget.original,
-      to: _to.text,
-      cc: _cc.text,
-      subject: _subject.text,
-      body: _body.text,
-    );
+    await Model.read(context)
+        .saveDraft(original: widget.original, to: _to.text, cc: _cc.text, subject: _subject.text, body: _body.text);
   }
 
   @override
@@ -85,18 +80,30 @@ class _ComposerState extends State<Composer> {
         width: 72,
         child: Padding(
           padding: const EdgeInsets.only(left: 12),
-          child: Align(alignment: Alignment.centerLeft, child: Text(label, style: textStyle(size: 13, color: p.muted))),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(label, style: textStyle(size: 13, color: p.muted)),
+          ),
         ),
       ),
       prefixIconConstraints: const BoxConstraints(minWidth: 72, minHeight: 36),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      constraints: const BoxConstraints(minHeight: 36, maxHeight: 36),
+      // The field is 36 px; its error, when there is one, is a line under it, above the next field.
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       errorText: error,
       errorStyle: textStyle(size: 12, color: p.error, height: 1.2),
       errorMaxLines: 1,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.border)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.border)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.accent, width: 1.5)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide(color: p.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide(color: p.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide(color: p.accent, width: 1.5),
+      ),
     );
     final field = textStyle(size: 14, color: p.text, height: 1.3);
     Widget line(double top, String label, TextEditingController c, String? error) => Positioned(
@@ -139,9 +146,18 @@ class _ComposerState extends State<Composer> {
                 errorText: bodyError,
                 errorStyle: textStyle(size: 12, color: p.error, height: 1.2),
                 contentPadding: const EdgeInsets.all(12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.border)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.border)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.accent, width: 1.5)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: BorderSide(color: p.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: BorderSide(color: p.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: BorderSide(color: p.accent, width: 1.5),
+                ),
               ),
             ),
           ),
@@ -152,7 +168,10 @@ class _ComposerState extends State<Composer> {
             height: 40,
             child: OutlinedButton(
               onPressed: model.closeComposer,
-              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: BorderSide(color: p.border)),
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.zero,
+                side: BorderSide(color: p.border),
+              ),
               child: Text(s.discard, maxLines: 1, style: textStyle(size: 13, color: p.text)),
             ),
           ),

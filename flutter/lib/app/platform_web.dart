@@ -20,19 +20,16 @@ Future<Uint8List?> _fetch(String url) async {
 }
 
 Future<Store> loadStore() async {
-  final results = await Future.wait([
-    for (final f in folders) _fetch('store/$f.mbox'),
-    _fetch('store/flags.json'),
-  ]);
-  final mboxes = {
-    for (var i = 0; i < folders.length; i++)
-      folders[i]: ?results[i],
-  };
+  final results = await Future.wait([for (final f in folders) _fetch('store/$f.mbox'), _fetch('store/flags.json')]);
+  final mboxes = {for (var i = 0; i < folders.length; i++) folders[i]: ?results[i]};
   final flags = results.last == null
       ? <String, dynamic>{}
       : jsonDecode(utf8.decode(results.last!)) as Map<String, dynamic>;
   return fromMbox(mboxes, flags);
 }
+
+/// The bodies into the search index, between frames (no isolates on the web).
+Future<void> indexStore(Store store) => store.index();
 
 /// A saved draft keeps its bytes; an mbox message is a view of its folder, still escaped.
 class _Draft {
@@ -85,7 +82,7 @@ Future<void> openAttachment(String name, String type, Uint8List bytes) async {
 }
 
 /// The families the text styles name, as subsets of the Noto files cut to the corpus and the UI's
-/// strings (web/fonts/README.md). Loaded at start-up, so the canvas never asks the CDN for a glyph.
+/// strings (tool/fonts.mjs, NOTES.md). Loaded at start-up, so the canvas never asks the CDN for a glyph.
 const _fonts = {
   'Noto Sans': ['fonts/NotoSans-Regular.ttf', 'fonts/NotoSans-Bold.ttf'],
   'Noto Sans CJK JP': ['fonts/NotoSansCJKJP-Regular.otf', 'fonts/NotoSansCJKJP-Bold.otf'],

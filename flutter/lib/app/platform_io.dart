@@ -18,9 +18,11 @@ final _storeDir = _env('MAIL_STORE', 'corpus/small');
 
 Future<Store> loadStore() => fromDirectory(_storeDir);
 
+/// The bodies into the search index, read on the other cores.
+Future<void> indexStore(Store store) => indexDirectory(store, _storeDir);
+
 /// A message's bytes: its file, or a saved draft's bytes.
-Uint8List messageBytes(Object source) =>
-    source is Uint8List ? source : File(source as String).readAsBytesSync();
+Uint8List messageBytes(Object source) => source is Uint8List ? source : File(source as String).readAsBytesSync();
 
 /// Writes [eml] as the next free `NNNNN.eml` in the drafts directory and returns its store key.
 Future<(String, Object)> saveDraft(String eml, int index) async {
