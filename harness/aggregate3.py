@@ -231,8 +231,11 @@ def web(web_dir):
         m["requests"] = stat([x.get("requests") for x in ups])
         m["idle_cpu_percent_browser_tree"] = stat([get(x, "idle", "cpu_percent") for x in runs])
         m["pss_after_session_mib_browser_tree"] = stat([get(x, "idle", "pss_kib") / 1024 if get(x, "idle", "pss_kib") else None for x in runs])
-        m["a11y_rows"] = stat([x.get("a11y_rows") for x in runs])
+        # Read on the wheel run's page (the whole Inbox); older reports kept it on the session's.
+        m["a11y_rows"] = stat([x.get("a11y_rows") for x in (wheels if any("a11y_rows" in x for x in wheels) else runs)])
         m["page_errors"] = sum(len(x.get("errors") or []) for x in [*ups, *runs, *wheels])
+        # Scripts a sandboxed message frame refused (the sanitiser at work), apart from errors.
+        m["sandbox_blocked_scripts"] = sum(x.get("blocked_scripts") or 0 for x in [*ups, *runs, *wheels])
         steps = {}
         for want in STEP_NAMES:
             rows = [next((st for st in (x.get("steps") or []) if st.get("name") == want), None) for x in runs]

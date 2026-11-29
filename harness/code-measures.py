@@ -21,7 +21,8 @@ dense or loose formatting move a number:
 
 Formatters: rustfmt, clang-format, qmlformat, dart format ($DART or `dart`),
 prettier ($PRETTIER or `prettier`), slint-lsp format ($SLINT_LSP or
-`slint-lsp`). A language whose formatter is missing stops the run: a number
+`slint-lsp`), Declare's own canon formatter ($DECLARE_FORMAT, else
+declare/upstream/tools/format.mjs, the clone declare/build.sh pins). A language whose formatter is missing stops the run: a number
 taken without its formatter would not be comparable.
 """
 import argparse
@@ -45,7 +46,7 @@ LANGS = {
     ".h": ("cpp", "clang-format"), ".hpp": ("cpp", "clang-format"),
     # Pygments has no Slint or Declare lexer; both are C-family in their tokens (identifiers,
     # numbers, strings, punctuation, // and /* */ comments), which the TypeScript lexer splits alike.
-    ".slint": ("typescript", "slint"), ".declare": ("typescript", "prettier-ts"),
+    ".slint": ("typescript", "slint"), ".declare": ("typescript", "declare"),
 }
 
 
@@ -98,9 +99,22 @@ def fmt(text, key, path):
         return r.stdout
     if key == "dart":
         return run([tool("DART", "dart"), "format", "--output=show", "--summary=none"])
-    if key in ("prettier", "prettier-ts"):
-        name = path.name if key == "prettier" else path.stem + ".ts"
-        return run([tool("PRETTIER", "prettier"), "--stdin-filepath", name])
+    if key == "prettier":
+        return run([tool("PRETTIER", "prettier"), "--stdin-filepath", path.name])
+    if key == "declare":
+        # Prettier cannot parse Declare; its own formatter reads a file and prints the canon form.
+        formatter = os.environ.get("DECLARE_FORMAT") or str(Path(__file__).resolve().parents[1] / "declare/upstream/tools/format.mjs")
+        if not Path(formatter).is_file():
+            raise SystemExit(f"Declare's formatter {formatter} not found (run declare/build.sh once, or set $DECLARE_FORMAT)")
+        tmp = Path(os.environ.get("TMPDIR", ".")) / f"code-measures-{os.getpid()}.declare"
+        tmp.write_text(text)
+        try:
+            r = subprocess.run([tool("NODE", "node"), formatter, str(tmp)], capture_output=True, text=True)
+        finally:
+            tmp.unlink()
+        if r.returncode:
+            raise SystemExit(f"{path}: Declare's formatter failed:\n{r.stderr}")
+        return r.stdout
     if key == "slint":
         return run([tool("SLINT_LSP", "slint-lsp"), "format", "-"])
     raise ValueError(key)

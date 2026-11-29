@@ -13,8 +13,7 @@
     "app/sanitise.ts",
     "app/search.ts",
     "app/text.ts",
-    "app/worker.ts",
-    "build.sh"
+    "app/worker.ts"
   ],
-  "note": "The whole app: mail.declare is the interface, app.ts the script block it imports, host.ts the page module that mounts the HTML frame into the DOMIsland, and the rest is the store, MIME, search, sanitiser and draft code (most of it the same logic as the Solid entry). build.sh pins and builds Declare and bundles the worker and host. Not counted: test/search-cases.mjs, package files, the lock file, upstream/ and node_modules. The icons are corpus/icons, copied at build time. declare-canvas builds from this same source."
+  "note": "The whole app: mail.declare is the interface, app.ts the script block it imports, host.ts the page module that mounts the HTML frame into the DOMIsland, and the rest is the store, MIME, search, sanitiser and draft code (most of it the same logic as the Solid entry). Not counted (as for every entry, no build configuration): build.sh, test/search-cases.mjs, package files, the lock file, upstream/ and node_modules. The icons are corpus/icons, copied at build time. declare-canvas builds from this same source."
 }
