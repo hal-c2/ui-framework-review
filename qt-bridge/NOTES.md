@@ -1,68 +1,200 @@
-# Inbox in Qt Quick with Rust logic through Qt Bridge — implementation notes
+# Mail in Qt Quick with Rust logic through Qt Bridge — implementation notes
 
-## Facts
+> **Status: written, not yet built.** The one capped release build this
+> entry asked for was refused with exit 75: 82 GB free on the data drive,
+> under capped's 90 GB floor. Per the brief it was reported and not
+> retried in a loop. So nothing below has been compiled, run, tested or
+> shot yet. Each claim that needs a build says so.
 
-- **Framework:** Qt Bridge for Rust, crate **`qtbridge` 0.4.1** (The Qt Company / Qt Group; repo `https://code.qt.io/cgit/qt/qtbridge-rust.git/`, examples `https://github.com/qt/qtbridge-rust-examples`), over the system Qt **6.12.0** (Qt Quick, Quick Controls Basic, Linguist tools). Same Qt as the `qtquick` entry. Status: "Technology Preview" on doc.qt.io/qtbridges (APIs, platforms and requirements may change). Its dependency tree pulls in CXX-Qt's `cxx-qt`/`cxx-qt-lib`/`cxx-qt-build` 0.10.0 and CXX 1.0.205 (`Cargo.lock`).
-- **Requirements met here:** Qt ≥ 6.10 with the private headers (qtbase-private), qmake on PATH; the docs ask for Rust ≥ 1.87.
-- **Language / toolchain:** QML (copied from `qt/qml`) + Rust 2024 edition, cargo release build. **No C++ of our own.** `build.rs` runs Qt's `lrelease` and `rcc` (found through `qmake -query`).
-- **Licence:** `qtbridge` is `LicenseRef-Qt-Commercial OR LGPL-3.0-only` (crates.io). Qt as in the qt entry. App: none set.
-- **Directory:** `qt-bridge/`. Data: `fixture/` (argv[1], or `INBOX_DATA`).
-- **Build:** `cd qt-bridge && cargo build --release` (qmake6 on PATH).
-- **Release profile:** opt-level 3, thin LTO, `strip = true`, default codegen units, panic unwind.
-- **Run:** `QT_QPA_PLATFORM=wayland <target>/release/inbox-qt-bridge fixture` (`harness/native/apps-like.json` also unsets `QT_IM_MODULE`). `INBOX_REDUCE_MOTION=1` starts with reduced motion. `QT_FORCE_STDERR_LOGGING=1` shows QML warnings on stderr.
-- **Binary:** `inbox-qt-bridge` **2 036 128 bytes, stripped**. The QML files, a hand-written qmldir and both `.qm` catalogues are in one `rcc -binary` resource embedded with `include_bytes!` and registered at start. The QML is **not** compiled ahead of time (no qmlcachegen; the engine compiles it at load). Dynamically linked to the system Qt; the Qt libraries are not included.
-- **LOC (cloc, hand-written):**
-  - Rust **873** (`src/logic.rs` 395 lines incl. comments — identical to the cxx-qt entry's; `src/inbox.rs` 447 — the bridge; `src/avatar.rs` 74; `src/main.rs` 32; `build.rs`);
-  - QML **775** (15 files + a 15-line `qmldir`; the qt entry's QML with 40 changed diff lines);
-  - C++ **0**; Qt Linguist `.ts` 770 (copied), TOML 16.
-  - **Generated bridge code:** none on disk; `#[qobject]`, `qproperty!` and `#[derive(QModelItem)]` expand inside rustc (proc macros), so there is no file to count. `OUT_DIR` holds only the qrc, the two `.qm` and the `.rcc`.
-- **Build times** (through capped; load average about 7, other lanes may have built; sccache state unknown — read as rough):
-  - first build with all dependencies: **71 s** wall from `build.start` to `build.end`, including capped's wait (that run stopped on one error in our `main.rs`, after every dependency had built);
-  - incremental after that one-line fix: **2.5 s** (cargo's figure).
-- **Time to write:** about 25 min wall for this entry and the cxx-qt entry together (shared `logic.rs`). Not a person's time. The qtbridge crate's source was not read; the API came from docs.rs and doc.qt.io.
-- **Backend:** native Wayland, Controls Basic style (set through `QT_QUICK_CONTROLS_STYLE=Basic` in `main.rs`).
+## Versions
 
-## How each requirement is met
+- **Qt Bridge for Rust**, crate **`qtbridge` =0.4.1**, with the `serde_json` feature. Its status on doc.qt.io/qtbridges is "Technology Preview". It pulls in CXX-Qt 0.10.0 and CXX 1.0.205 (`Cargo.lock`).
+- **Qt 6.12.0**, the system install: Qt Quick, Quick Controls Basic, Linguist tools, and the SVG image plugin for the `data:image/svg+xml` icons. qtbridge needs Qt ≥ 6.10 with qtbase-private and qmake on PATH.
+- **Rust 1.98.1**, edition 2024.
+- **Rust dependencies:**
+  - `mailstore`, the shared crate, at `../cxx-qt/mailstore`;
+  - `mail-parser` =1.0.2, used only to read `format=flowed`;
+  - `serde_json` =1.0.154;
+  - `base64` =0.22.1.
+- **Code of our own:**
+  - Rust: `src/` is 1242 lines, plus `build.rs`.
+  - QML: the qt entry's 17 files, with 6 small edits (listed under "What was hard").
+  - C++: none.
 
-| Need | Means |
+## Licence
+
+- `qtbridge` is `LicenseRef-Qt-Commercial OR LGPL-3.0-only` (crates.io).
+- Qt is used under the LGPL, as in the qt entry.
+- `mailstore` and the app have no licence set.
+
+## Build and run
+
+- **Build:**
+  ```
+  cd qt-bridge; CARGO_TARGET_DIR=$S/fix-targets/review-3/qt-bridge \
+    CAPPED_MIN_FREE_G=90 $S/bin/capped mise exec -- bash -c \
+    'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ cargo build --release
+  ```
+- `build.rs` finds Qt's `lrelease` and `rcc` through `qmake6 -query`. You can override them with `LRELEASE` and `RCC`.
+- **Run:**
+  ```
+  MAIL_STORE=<corpus> [MAIL_DRAFTS_DIR=…] [MAIL_SAVE_DIR=…] \
+    env -u QT_IM_MODULE QT_QPA_PLATFORM=wayland $S/fix-targets/review-3/qt-bridge/release/inbox-qt-bridge
+  ```
+  The binary ignores its arguments.
+- **Release profile:** opt-level 3, thin LTO, stripped.
+- **Style:** Basic. Qt Bridge has no style API, so `main.rs` sets `QT_QUICK_CONTROLS_STYLE=Basic` before `QApp::new()`.
+
+## MIME
+
+All MIME handling is `mailstore`, through mail-parser 1.0.2:
+
+- the store, threads and folders;
+- text bodies, HTML bodies, attachments, `cid:` parts and drafts (mail-builder).
+
+The entry adds one thing. `Mail::flowed` (`src/mail.rs`) re-reads the message and checks the `format` parameter of its first non-attachment text/plain part. mailstore does not keep that parameter (see the DECISION below).
+
+Plain text runs through `text::plain_blocks`:
+
+- lines are split the way Python's `splitlines` splits them;
+- for RFC 3676 flowed text, a line ending in a space joins the next one, except the `-- ` signature line;
+- the quote depth is the count of `>` characters;
+- URLs and `mailto:` links are linkified with the qt entry's regex, matched by hand, and the text is HTML-escaped.
+
+## HTML: means and limits
+
+**Means.** HTML is shown with `Text { textFormat: Text.RichText }`, which is Qt's QTextDocument HTML subset:
+
+- The text is ammonia-sanitised by `mailstore::sanitize`.
+- `fit::fit` then fits it into 516 px (the 540 px body less 12 px insets).
+- A fresh Text is created for each message, through `Repeater { model: [Mail.html] }` (MessageView.qml, unchanged).
+
+**Width fit.** It is a Rust pass over html5ever's serialisation (`src/fit.rs`).
+
+- Measuring:
+  - Each element's own fixed width comes from `width="N"`/`Npx`, or a CSS `width`/`min-width` in px. Percentages are not fixed widths.
+  - Margins and paddings come from `margin`/`padding`, including the shorthand forms.
+  - A cell also counts 2 × cellpadding plus cellspacing; a table counts cellspacing plus 2 × border.
+  - Row width is the sum of its cells; any other element is the widest of its children.
+- If the widest layout is over 516 px, every px length is scaled by 516/W. That covers `width`, `cellpadding`, `cellspacing`, an image's `height`, and the CSS `width`, `min-width`, `max-width`, `margin*` and `padding*`.
+- Scaled values are floored, with a minimum of 1 px.
+- It runs up to three rounds, because the floors and the unscaled default spacing can leave a few px over.
+- `fit.rs` has unit tests; they have not been run yet.
+
+**Limits, from the design and Qt's documented rich-text subset (not yet checked on screen):**
+
+| Feature | Behaviour |
 |---|---|
-| Model | One Rust struct `Inbox` with `#[qobject(Base = QListModel, Singleton, ConvertToCamelCase)]` (`src/inbox.rs:146-165`): the singleton is the list model and holds 18 `qproperty!`s. `impl QListModel` (`len`, `get`, `*_unnotified`) over a `Vec<Row>`; `Row` is `#[derive(QModelItem)]` with the 14 roles as fields (`src/inbox.rs:16-34`). Filtering, sorting, chart and stats are `src/logic.rs`. |
-| Virtualised list | The qt entry's `ListView` over this model (`model: Inbox`), fixed 64 px rows. The model keeps a `Row` copy of every visible record (`rows`), rebuilt on reset. |
-| Search | `search` property; `set_search` re-filters in Rust and resets the model (`src/inbox.rs:197-206`); no debounce. |
-| Row changes | Close and new issue use `QListModelBase::remove`/`insert`/`set` (`src/inbox.rs:293-319`), which emit the row signals, so the ListView `add`/`remove`/`displaced` transitions run. There is no move: a moved row is a remove plus an insert. |
-| i18n | `qsTr` + the qt entry's `.ts`; `build.rs` runs `lrelease` into `i18n/qml_<lang>.qm` inside the resource, next to `Main.qml`. Qt Bridge binds no translator, so `Main.qml` sets `Qt.uiLanguage` and the engine loads the catalogue itself. No default-locale setter either, so `Fmt.qml` formats with `Qt.locale(lang === "ja" ? "ja_JP" : "en_US")`. Japanese checked on screen. |
-| Avatars | No image provider in the API: the `avatar(nn, px)` slot reads the fixture PNG, scales it, cuts it round with an antialiased edge and returns a `data:image/png;base64,` URL, cached per size (`src/avatar.rs`, `src/inbox.rs:436-446`). |
-| Chart, stats, issue | `#[qslot]`s returning `serde_json::Value` (feature `serde_json`), which QML sees as JS objects (`src/inbox.rs:419-434`). |
-| Dialog, animation, theme | Unchanged qt-entry QML. The system colour scheme is pushed into Rust with a `Binding` on `Inbox.systemDark`. |
-| Accessibility | Qt Quick's AT-SPI bridge, as in the qt entry. **Not walked over AT-SPI in this lane.** |
+| Tables | `table`/`tr`/`td` with width, cellpadding, cellspacing, bgcolor and align, scaled to fit. Nested layout tables work, within QTextDocument's table model. |
+| Inline CSS | Only Qt's supported subset (colour, background-color, font-*, text-align, margin, padding, width on tables and images). There is no flex, grid, float, position, or max-width layout. |
+| `<style>` | Dropped with its content by the sanitiser (`DROP_WITH_CONTENT`), so class-based styling is lost. |
+| Web fonts | None: `@font-face` lives in `<style>`, which is dropped, and remote fonts are never fetched. `face=` falls back to system fonts. |
+| Background colours | `bgcolor` and CSS `background-color` on cells and blocks. CSS `background-image: url(…)` is stripped while remote content is blocked. |
+| `cid:` | The part is inlined as a `data:<mime>;base64` URL (`Mail::update_html`). A missing part drops the image (mailstore). |
+| Blocked remote images | An SVG `data:` URL of the declared size (`images::blank`), #eeeeee with a #c8c8c8 edge. `blocked` counts them for the Load images bar. An image without a declared size becomes 1×1. |
+| Image natural size | Not known before layout. A `cid:` image or loaded remote image with no width attribute is not counted by the fit, and may push past 516 px. |
+| RTL | `dir=` is kept by the sanitiser. QTextDocument picks direction per paragraph from the text. |
+| Links | `onLinkActivated` → `Mail.openLink`. It opens http, https and mailto only, through `xdg-open`, because there is no QDesktopServices binding. |
 
-## Checks
+## Sanitiser
 
-- Pictures (`screenshots/qt-bridge/`, review harness `native.py` in the cua sandbox): light, settings-light and dark differ from the qtquick entry's by about **155, 95 and 184 pixels** (ImageMagick AE, fuzz 2 %): the avatars, resampled in Rust instead of by QPainter. Everything else matches. Japanese looked at by eye: whole UI in Japanese, Japanese dates; it differs from the cxx-qt entry's Japanese picture by 189 pixels (avatars).
-- Smoke: `READY` — the SPEC §9 session through `harness/native/run.sh`, outcome ok, 25/25 steps, exit 0; only Mesa EGL warnings in the app log. Its numbers belong to the lead's runs.
-- QML errors: none on stderr with `QT_FORCE_STDERR_LOGGING=1`.
+The sanitiser is `mailstore::sanitize` (ammonia 4.2.5):
+
+- an allow-list of tags and attributes;
+- `script`, `style`, `iframe` and similar elements are dropped with their content;
+- URL schemes limited to http, https, mailto and cid; relative URLs are denied;
+- `rel="noopener noreferrer"` on links;
+- comments are stripped;
+- while remote content is blocked, CSS `url(…)` is stripped and remote `<img>` becomes a placeholder.
+
+The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside attributes the sanitiser already allowed. It writes the values back exactly as they came, still escaped.
+
+## i18n
+
+- `translations/inbox_en.ts` and `inbox_ja.ts` are the qt entry's, copied.
+- `build.rs` runs `lrelease` on them into `qml_en.qm` and `qml_ja.qm`, aliased in the resource as `i18n/qml_<lang>.qm`, beside `Main.qml`.
+- Qt Bridge has no QTranslator API. Main.qml therefore sets `Qt.uiLanguage = Mail.language`, at start and on `languageChanged`. The QML engine then loads `i18n/qml_<lang>.qm` from the main file's directory and retranslates (Qt docs: "Qt.uiLanguage", and QQmlApplicationEngine's automatic translation loading).
+- English has its own catalogue for the plural forms.
+- There is no `QLocale::setDefault`:
+  - dates (`text::date_text`, `header_date`) and sizes (`format_size`, SI with one decimal, like `QLocale::formattedDataSize`) are formatted in Rust per language;
+  - QML numbers use `Theme.locale`.
+- A language change re-sends only the model rows the view has read, then rebuilds the open message.
+- Not yet run: whether qtbridge's engine is a QQmlApplicationEngine that does this loading. The earlier qt-bridge entry relied on the same mechanism.
+
+## Virtualisation
+
+- The qt entry's `ListView` with fixed 64 px rows, over `model: Mail`.
+- `Mail` is itself the `QListModel`.
+- It keeps the folder's `mailstore::Row`s, plus one `OnceCell<Item>` per row, filled the first time `get()` is called. So only the rows the ListView asks for are formatted (date, snippet, initials, marks). On the large store, a reset costs one `search`, not one item per conversation.
+- `QListModelBase` provides set, remove and reset:
+  - a requery is a reset;
+  - archive is a remove;
+  - star, read and language changes are `set` on that row.
+
+## Search
+
+- `Mail.query` → `Store::search(folder, query)`. That returns the rows ranked by `corpus/search.py`'s score, plus the query words.
+- `Mail.searching` is "the query has words".
+- Highlights use `marks_utf16` against the subject and sender. They are flattened to `[start, end, …]` because a QModelItem role holds lists of numbers, not lists of pairs. Marked.qml reads the pairs.
+
+## Icons
+
+- The 21 `corpus/icons/*.svg` files are compiled in with `include_str!`.
+- `Mail.icon(name, rrggbb)` replaces `currentColor` and returns a `data:image/svg+xml;base64` URL. Results are cached per (name, colour).
+- Icon.qml sets `source: Mail.icon(name, Theme.hex(color))` with a 16 px `sourceSize`.
+- Image attachments become `data:` URLs of their bytes the same way, since Qt Bridge has no `QQuickImageProvider`.
+
+## How the QML is compiled
+
+**Design:** the QML is loaded from an rcc resource at run time and compiled by the engine when it loads. There is no qmlcachegen or AOT step.
+
+- `build.rs` writes `OUT_DIR/inbox.qrc` with prefix `/inbox`. It lists every `qml/` file and the two `.qm` catalogues, then runs `rcc -binary`.
+- `main.rs` embeds the result with `include_bytes!`, registers it with `qtbridge::qresource::register_bytes`, and loads `qrc:/inbox/Main.qml` through `QApp::load_qml_from_file`.
+- Qt Bridge's documented API (docs.rs/qtbridge 0.4.1: `QApp`, `qresource`, `include_bytes_qml!`) has no step that runs qmlcachegen, and no `qt_add_qml_module` equivalent. qmlcachegen's AOT output is C++ that a CMake/qmake build compiles in, and this cargo build compiles no C++ of ours.
+- The qmldir has no `module` line. It is read as the implicit import of the `qrc:/inbox/` directory, for `singleton Theme` and the components.
+- `import Inbox` is the module that qtbridge registers for the `#[qobject]` types, named after the Cargo package (`name = "Inbox"`).
+- **Evidence still owed (needs the build):**
+  - a listing of `OUT_DIR`: only `inbox.qrc`, `qml_*.qm` and `inbox.rcc` are expected, with no `.cpp` or `.qmlc`;
+  - the build log, with no qmlcachegen invocation;
+  - `strings` on the binary showing the QML source text inside the resource.
+- Docs: https://docs.rs/qtbridge/0.4.1/qtbridge/ · https://doc.qt.io/qt-6/resources.html · https://doc.qt.io/qt-6/qtqml-qtquick-compiler-tech.html
+
+## What was hard
+
+- **No image provider.** Icons, placeholders, `cid:` parts and attachment previews all became `data:` URLs (`src/images.rs`). Large inline images make the HTML string large.
+- **No QDesktopServices, QLocale default or QTranslator.** These were replaced by `xdg-open`, Rust formatting and `Qt.uiLanguage`.
+- **`get()` returns `&Item`.** Lazy rows needed a `OnceCell` per row, not a computed value.
+- **Roles hold only primitives, strings and lists of primitives.** That forced the flat mark pairs.
+- **Reentrancy.** Objects live in `Rc<RefCell>`. A separate model object called from Mail's slots, while QML reads it, risks a borrow panic. So Mail is the model, as in the earlier qt-bridge entry.
+- **QML changes** to the qt entry's files:
+  - `model: Mail` (ConversationList);
+  - flat mark pairs (Marked);
+  - `Mail.icon` and `import Inbox` (Icon);
+  - `Qt.uiLanguage` and a Connections block (Main);
+  - one comment (Theme).
+- **Width fit in Rust.** It works on the sanitised HTML, so it has to parse html5ever's serialisation without a DOM. The scan is quote-aware.
+
+## What is missing
+
+- **Everything that needs a build** (capped exit 75: 82 GB free < 90 GB floor):
+  - compiling the code, fixing compile errors, and running the `fit.rs`/`text.rs` unit tests;
+  - the mailstore tests (small 28/28, large 28/28);
+  - the §9 session on the large store;
+  - the screenshots;
+  - the "How the QML is compiled" evidence;
+  - binary size and build times.
+- `cid:` and remote images without declared sizes are not measured by the width fit.
+- `<style>` blocks are dropped (by the sanitiser, for every entry).
 
 ## DECISIONs
 
-- DECISION: the singleton is itself the list model (`Base = QListModel, Singleton` on one impl block; the combination works), as in the cxx-qt entry.
-- DECISION: QML, qmldir and `.qm` go into one rcc resource built in `build.rs` and registered with `qresource::register_bytes`, loaded with `load_qml_from_file("qrc:/inbox/Main.qml")`; Qt Bridge has no QML module build step. A qmldir lists `Theme` and `Fmt` as singletons.
-- DECISION: avatars are `data:` URLs made in Rust (no image provider in the API).
-- DECISION: translations through `Qt.uiLanguage` and the engine's `i18n/` lookup; the locale through `Fmt.loc(lang)`; the Controls style through the `QT_QUICK_CONTROLS_STYLE` environment variable, set in `main()` before Qt starts.
-- DECISION: a moved row is remove + insert (`QListModelBase` has no move), so after a save that re-sorts a row the list would show a remove and an insert, not a move; save resets quietly anyway, as in the other Qt entries.
-- DECISION: title sort is a lowercase compare, not a locale collation.
-- DECISION: QML changes from the qt entry: `import inbox_qtbridge` where `Inbox` is used; avatar `source:` calls `Inbox.avatar(…)`; `Fmt.loc(lang)` replaces `Qt.locale()`; `model: Inbox`; explicit `""` tag for `showView`; the `systemDark` Binding; `Qt.uiLanguage` follows `Inbox.language`.
-- DECISION: `logic.rs` is shared byte for byte with the cxx-qt entry.
-- DECISION: the qtbridge crate's source was not read (clean room covers Qt's code; docs only).
-- DECISION: the SPEC's "221 results" and "7 051 open" are stale; on the pinned fixture this app, like every other entry, gives 133 and 7 017.
-
-## Easy / hard
-
-- **Easy:** no C++ and no CMake; a plain Rust struct with `qproperty!(…, Member = field, Notify = …)` lines and `#[qsignal]`/`#[qslot]`; `#[derive(QModelItem)]` turns a struct into roles; `QListModelBase` insert/remove/set emit the right model signals; `serde_json::Value` crosses to QML as an object; `ConvertToCamelCase` keeps Rust names snake_case.
-- **Hard:** the API covers a backend object and models only — no translator, locale default, style, image provider or QML module build (each needed a workaround above); `rcc` for Qt 6 lives in libexec, not next to `lrelease`; the model keeps its own copy of the visible rows; no move signal; a Technology Preview: 0.1.0 (August 2025) to 0.4.1 (October 2026) on crates.io, with no stability promise yet.
-
-## Unmet SPEC requirements (as the qt entry, plus)
-
-- Title sort is not locale-aware (lowercase compare).
-- Avatars are resampled by our own code, a few pixels off the Qt entry's.
-- Reduced motion does not follow the system; theme change has no cross-fade (as the qt entry).
-- Accessibility was not walked over AT-SPI in this lane.
+- DECISION: the Cargo package is named `Inbox`, so qtbridge's QML module is `import Inbox` and the qt QML imports stay unchanged. The binary is still `inbox-qt-bridge`.
+- DECISION: the QML, a qmldir without a `module` line, and the `.qm` files go in one `rcc -binary` resource under `qrc:/inbox/`, not `qrc:/qt/qml/Inbox/` (which is on the default import path and would clash with qtbridge's registered `Inbox`).
+- DECISION: `Mail` is itself the list model (`Base = QListModel, Singleton`), and the QML uses `model: Mail` instead of `Mail.conversations`. This avoids reentrant borrows of a second object.
+- DECISION: list items are made lazily (`OnceCell` per row) and refreshed with `set`.
+- DECISION: images are `data:` URLs (SVG for icons and blocked placeholders, the decoded bytes for `cid:` parts and image attachments).
+- DECISION: format=flowed is read in the entry with mail-parser =1.0.2, and mailstore is left unchanged, because another worker edits it in parallel.
+- DECISION: links and attachments open through `xdg-open`, spawned from Rust and reaped on a thread.
+- DECISION: the language is switched through `Qt.uiLanguage`, and dates and sizes are formatted in Rust.
+- DECISION: no mailstore DECISIONs in the old cxx-qt notes applied (they concern the issue tracker).
+- DECISION: after capped's exit 75 the build was reported, not retried in a loop.
