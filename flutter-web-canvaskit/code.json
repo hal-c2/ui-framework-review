@@ -1,0 +1,26 @@
+{
+  "files": [
+    "../flutter/lib/main.dart",
+    "../flutter/lib/app/attachments.dart",
+    "../flutter/lib/app/composer.dart",
+    "../flutter/lib/app/format.dart",
+    "../flutter/lib/app/html_view.dart",
+    "../flutter/lib/app/html_web.dart",
+    "../flutter/lib/app/list.dart",
+    "../flutter/lib/app/message.dart",
+    "../flutter/lib/app/model.dart",
+    "../flutter/lib/app/platform.dart",
+    "../flutter/lib/app/platform_web.dart",
+    "../flutter/lib/app/settings.dart",
+    "../flutter/lib/app/shell.dart",
+    "../flutter/lib/app/theme.dart",
+    "../flutter/lib/mail/draft.dart",
+    "../flutter/lib/mail/load.dart",
+    "../flutter/lib/mail/mbox.dart",
+    "../flutter/lib/mail/parse.dart",
+    "../flutter/lib/mail/sanitize.dart",
+    "../flutter/lib/mail/store.dart",
+    "../flutter/lib/mail/text.dart"
+  ],
+  "note": "What the web build compiles of the shared Flutter project (../flutter): the platform_web/html_web halves of the conditional exports, the mbox loader and parser. Not counted: the generated localisations (lib/l10n/strings*.dart, from the ARB files), web/index.html (the flutter create template, title and base changed), web/flutter_bootstrap.js (8 lines: the loader config), tool/ (font subsetting), pubspec files and the lock file. Built with the JS compiler for CanvasKit."
+}
