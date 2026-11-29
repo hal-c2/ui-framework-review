@@ -2,11 +2,11 @@
  "closure": {
   "entries": [
    {
-    "id": "../app/inbox.declare",
+    "id": "../app/mail.declare",
     "kind": "file",
     "v": {
-     "hash": "2e1ac83e28b134e9",
-     "size": 29041
+     "hash": "ee074077f2effda0",
+     "size": 36247
     }
    },
    {
@@ -66,6 +66,22 @@
     }
    },
    {
+    "id": "library/button.declare",
+    "kind": "file",
+    "v": {
+     "hash": "7b4e17a911be290c",
+     "size": 10607
+    }
+   },
+   {
+    "id": "library/control.declare",
+    "kind": "file",
+    "v": {
+     "hash": "6f0592dfbc0bd6f3",
+     "size": 17220
+    }
+   },
+   {
     "id": "library/searchfield.declare",
     "kind": "file",
     "v": {
@@ -90,22 +106,6 @@
     }
    },
    {
-    "id": "library/control.declare",
-    "kind": "file",
-    "v": {
-     "hash": "6f0592dfbc0bd6f3",
-     "size": 17220
-    }
-   },
-   {
-    "id": "library/button.declare",
-    "kind": "file",
-    "v": {
-     "hash": "7b4e17a911be290c",
-     "size": 10607
-    }
-   },
-   {
     "id": "library/appearanceswitch.declare",
     "kind": "file",
     "v": {
@@ -127,14 +127,6 @@
     "v": {
      "hash": "c4a14581e0dddea0",
      "size": 24257
-    }
-   },
-   {
-    "id": "library/tabbar.declare",
-    "kind": "file",
-    "v": {
-     "hash": "8718231f9b8f4d55",
-     "size": 1821
     }
    },
    {
@@ -186,11 +178,11 @@
     }
    },
    {
-    "id": "../app/inbox-data.ts",
+    "id": "../app/app.ts",
     "kind": "file",
     "v": {
-     "hash": "5bb3c81e44ae6dc2",
-     "size": 10544
+     "hash": "78bd736f3c0bf299",
+     "size": 19790
     }
    },
    {
@@ -210,211 +202,347 @@
     }
    },
    {
-    "id": "../app/data/avatars/00.png",
+    "id": "../app/format.ts",
     "kind": "file",
     "v": {
-     "hash": "15b0a2779f963af5",
-     "size": 238
+     "hash": "2d9f47d1a6e06220",
+     "size": 2431
     }
    },
    {
-    "id": "../app/data/avatars/01.png",
+    "id": "../app/draft.ts",
     "kind": "file",
     "v": {
-     "hash": "a60705135600ec6b",
-     "size": 239
+     "hash": "d1c14796b0783b10",
+     "size": 2508
     }
    },
    {
-    "id": "../app/data/avatars/02.png",
+    "id": "../app/text.ts",
     "kind": "file",
     "v": {
-     "hash": "179d47cfc5adaf04",
-     "size": 237
+     "hash": "354911a04a54152d",
+     "size": 3533
     }
    },
    {
-    "id": "../app/data/avatars/03.png",
+    "id": "../app/mail.ts",
     "kind": "file",
     "v": {
-     "hash": "c53207c593a00486",
-     "size": 247
+     "hash": "9ba288f06e41dc1d",
+     "size": 3164
     }
    },
    {
-    "id": "../app/data/avatars/04.png",
+    "id": "../app/mbox.ts",
     "kind": "file",
     "v": {
-     "hash": "706c466054b2562e",
-     "size": 240
+     "hash": "41b18c3733eac7b8",
+     "size": 2086
     }
    },
    {
-    "id": "../app/data/avatars/05.png",
+    "id": "../app/folder.ts",
     "kind": "file",
     "v": {
-     "hash": "670003ceb0b9c71c",
-     "size": 236
+     "hash": "b45a1f26674bde46",
+     "size": 939
     }
    },
    {
-    "id": "../app/data/avatars/06.png",
+    "id": "../app/i18n.ts",
     "kind": "file",
     "v": {
-     "hash": "3a3905b85401bec2",
-     "size": 235
+     "hash": "f2851a29df764efd",
+     "size": 4580
     }
    },
    {
-    "id": "../app/data/avatars/07.png",
+    "id": "../app/loader.ts",
     "kind": "file",
     "v": {
-     "hash": "5cada84ada84dc15",
-     "size": 229
+     "hash": "6aea0e7fb909966d",
+     "size": 2695
     }
    },
    {
-    "id": "../app/data/avatars/08.png",
+    "id": "../app/search.ts",
     "kind": "file",
     "v": {
-     "hash": "90120eef71f9ba0a",
-     "size": 241
+     "hash": "6f35d2b1e829e3a3",
+     "size": 3194
     }
    },
    {
-    "id": "../app/data/avatars/09.png",
+    "id": "../app/sanitise.ts",
     "kind": "file",
     "v": {
-     "hash": "992a0279e86f1566",
-     "size": 236
+     "hash": "27743694766a6ef3",
+     "size": 2986
     }
    },
    {
-    "id": "../app/data/avatars/10.png",
+    "id": "../app/draft.ts",
     "kind": "file",
     "v": {
-     "hash": "7aa2e4c554adf531",
-     "size": 236
+     "hash": "d1c14796b0783b10",
+     "size": 2508
     }
    },
    {
-    "id": "../app/data/avatars/11.png",
+    "id": "../app/folder.ts",
     "kind": "file",
     "v": {
-     "hash": "95e6728726b84765",
-     "size": 232
+     "hash": "b45a1f26674bde46",
+     "size": 939
     }
    },
    {
-    "id": "../app/data/avatars/12.png",
+    "id": "../app/format.ts",
     "kind": "file",
     "v": {
-     "hash": "ce2246eb270f32d5",
+     "hash": "2d9f47d1a6e06220",
+     "size": 2431
+    }
+   },
+   {
+    "id": "../app/host.ts",
+    "kind": "file",
+    "v": {
+     "hash": "066c31a6448341c2",
+     "size": 1508
+    }
+   },
+   {
+    "id": "../app/i18n.ts",
+    "kind": "file",
+    "v": {
+     "hash": "f2851a29df764efd",
+     "size": 4580
+    }
+   },
+   {
+    "id": "../app/icons/archive.svg",
+    "kind": "file",
+    "v": {
+     "hash": "b896b8a21009eb02",
+     "size": 295
+    }
+   },
+   {
+    "id": "../app/icons/close.svg",
+    "kind": "file",
+    "v": {
+     "hash": "b4c35b006422f676",
+     "size": 228
+    }
+   },
+   {
+    "id": "../app/icons/drafts.svg",
+    "kind": "file",
+    "v": {
+     "hash": "d170ddd70a7ddeea",
+     "size": 251
+    }
+   },
+   {
+    "id": "../app/icons/file-calendar.svg",
+    "kind": "file",
+    "v": {
+     "hash": "ac0e6409f55bd97d",
+     "size": 285
+    }
+   },
+   {
+    "id": "../app/icons/file-image.svg",
+    "kind": "file",
+    "v": {
+     "hash": "f069eebcbed3baeb",
+     "size": 327
+    }
+   },
+   {
+    "id": "../app/icons/file-pdf.svg",
+    "kind": "file",
+    "v": {
+     "hash": "e4a0f08441dad5e5",
+     "size": 290
+    }
+   },
+   {
+    "id": "../app/icons/file-table.svg",
+    "kind": "file",
+    "v": {
+     "hash": "0fe007c4dccdf491",
+     "size": 297
+    }
+   },
+   {
+    "id": "../app/icons/file-text.svg",
+    "kind": "file",
+    "v": {
+     "hash": "daed9d4a51f246a5",
+     "size": 283
+    }
+   },
+   {
+    "id": "../app/icons/file-zip.svg",
+    "kind": "file",
+    "v": {
+     "hash": "856638a0ee01435f",
+     "size": 345
+    }
+   },
+   {
+    "id": "../app/icons/file.svg",
+    "kind": "file",
+    "v": {
+     "hash": "019f19575a9cb192",
+     "size": 249
+    }
+   },
+   {
+    "id": "../app/icons/inbox.svg",
+    "kind": "file",
+    "v": {
+     "hash": "1670a3afa44d766e",
+     "size": 270
+    }
+   },
+   {
+    "id": "../app/icons/mail.svg",
+    "kind": "file",
+    "v": {
+     "hash": "2783b633929b8474",
+     "size": 279
+    }
+   },
+   {
+    "id": "../app/icons/moon.svg",
+    "kind": "file",
+    "v": {
+     "hash": "359f9d62a9dbecaf",
+     "size": 252
+    }
+   },
+   {
+    "id": "../app/icons/paperclip.svg",
+    "kind": "file",
+    "v": {
+     "hash": "03354107ecb4a701",
+     "size": 294
+    }
+   },
+   {
+    "id": "../app/icons/reply.svg",
+    "kind": "file",
+    "v": {
+     "hash": "e4675e751fa29b04",
+     "size": 259
+    }
+   },
+   {
+    "id": "../app/icons/search.svg",
+    "kind": "file",
+    "v": {
+     "hash": "540e5e95e4dd6f74",
+     "size": 251
+    }
+   },
+   {
+    "id": "../app/icons/sent.svg",
+    "kind": "file",
+    "v": {
+     "hash": "449ecf23853c0232",
      "size": 246
     }
    },
    {
-    "id": "../app/data/avatars/13.png",
+    "id": "../app/icons/settings.svg",
     "kind": "file",
     "v": {
-     "hash": "a4308c8a3412609a",
-     "size": 238
+     "hash": "1645c9840d637a11",
+     "size": 607
     }
    },
    {
-    "id": "../app/data/avatars/14.png",
+    "id": "../app/icons/star-filled.svg",
     "kind": "file",
     "v": {
-     "hash": "930dc0cf18621cb6",
-     "size": 243
+     "hash": "9d6fb232c29567da",
+     "size": 290
     }
    },
    {
-    "id": "../app/data/avatars/15.png",
+    "id": "../app/icons/star.svg",
     "kind": "file",
     "v": {
-     "hash": "a00eb5f291807393",
-     "size": 234
+     "hash": "331fb0e9c2b0375e",
+     "size": 270
     }
    },
    {
-    "id": "../app/data/avatars/16.png",
+    "id": "../app/icons/sun.svg",
     "kind": "file",
     "v": {
-     "hash": "fe7af003c297e1b4",
-     "size": 235
+     "hash": "62a3d503066c17a1",
+     "size": 303
     }
    },
    {
-    "id": "../app/data/avatars/17.png",
+    "id": "../app/loader.ts",
     "kind": "file",
     "v": {
-     "hash": "42bca2f5faecce35",
-     "size": 236
+     "hash": "6aea0e7fb909966d",
+     "size": 2695
     }
    },
    {
-    "id": "../app/data/avatars/18.png",
+    "id": "../app/mail.ts",
     "kind": "file",
     "v": {
-     "hash": "dff09fb637cdbbc9",
-     "size": 237
+     "hash": "9ba288f06e41dc1d",
+     "size": 3164
     }
    },
    {
-    "id": "../app/data/avatars/19.png",
+    "id": "../app/mbox.ts",
     "kind": "file",
     "v": {
-     "hash": "9628f9f4187de34d",
-     "size": 246
+     "hash": "41b18c3733eac7b8",
+     "size": 2086
     }
    },
    {
-    "id": "../app/data/avatars/20.png",
+    "id": "../app/sanitise.ts",
     "kind": "file",
     "v": {
-     "hash": "a093ab497e16fe6c",
-     "size": 223
+     "hash": "27743694766a6ef3",
+     "size": 2986
     }
    },
    {
-    "id": "../app/data/avatars/21.png",
+    "id": "../app/search.ts",
     "kind": "file",
     "v": {
-     "hash": "4a755ba148594644",
-     "size": 244
+     "hash": "6f35d2b1e829e3a3",
+     "size": 3194
     }
    },
    {
-    "id": "../app/data/avatars/22.png",
+    "id": "../app/text.ts",
     "kind": "file",
     "v": {
-     "hash": "372a7e8cd1d15790",
-     "size": 233
+     "hash": "354911a04a54152d",
+     "size": 3533
     }
    },
    {
-    "id": "../app/data/avatars/23.png",
+    "id": "../app/worker.ts",
     "kind": "file",
     "v": {
-     "hash": "37542a4dc2048218",
-     "size": 233
-    }
-   },
-   {
-    "id": "../app/data/issues.json",
-    "kind": "file",
-    "v": {
-     "hash": "c37e6e9a855d3483",
-     "size": 7092998
-    }
-   },
-   {
-    "id": "../app/inbox-data.ts",
-    "kind": "file",
-    "v": {
-     "hash": "5bb3c81e44ae6dc2",
-     "size": 10544
+     "hash": "1761e98c2222ad2c",
+     "size": 1721
     }
    },
    {
@@ -490,6 +618,38 @@
     }
    },
    {
+    "id": "runtime/dist/shape.js",
+    "kind": "file",
+    "v": {
+     "hash": "d35b81d9424db15b",
+     "size": 2324
+    }
+   },
+   {
+    "id": "runtime/dist/easing.js",
+    "kind": "file",
+    "v": {
+     "hash": "3246c14f46b88e04",
+     "size": 7018
+    }
+   },
+   {
+    "id": "runtime/dist/effects.js",
+    "kind": "file",
+    "v": {
+     "hash": "f22ffc5daa87171a",
+     "size": 7220
+    }
+   },
+   {
+    "id": "runtime/dist/face-literal.js",
+    "kind": "file",
+    "v": {
+     "hash": "f9f0a5417d8a0456",
+     "size": 4776
+    }
+   },
+   {
     "id": "runtime/dist/literal-parse.js",
     "kind": "file",
     "v": {
@@ -519,14 +679,6 @@
     "v": {
      "hash": "11729916a35d35f4",
      "size": 4844
-    }
-   },
-   {
-    "id": "runtime/dist/effects.js",
-    "kind": "file",
-    "v": {
-     "hash": "f22ffc5daa87171a",
-     "size": 7220
     }
    },
    {
@@ -1146,11 +1298,11 @@
     }
    },
    {
-    "id": "runtime/dist/island.js",
+    "id": "runtime/dist/scroll-places.js",
     "kind": "file",
     "v": {
-     "hash": "72b16647c03aca2d",
-     "size": 15409
+     "hash": "8e8fdb6af8a5bcb7",
+     "size": 4241
     }
    },
    {
@@ -1162,19 +1314,19 @@
     }
    },
    {
+    "id": "runtime/dist/island.js",
+    "kind": "file",
+    "v": {
+     "hash": "72b16647c03aca2d",
+     "size": 15409
+    }
+   },
+   {
     "id": "runtime/dist/hydrate.js",
     "kind": "file",
     "v": {
      "hash": "214af3289d78b0d8",
      "size": 1713
-    }
-   },
-   {
-    "id": "runtime/dist/scroll-places.js",
-    "kind": "file",
-    "v": {
-     "hash": "8e8fdb6af8a5bcb7",
-     "size": 4241
     }
    },
    {
@@ -1191,6 +1343,30 @@
     "v": {
      "hash": "9a2b3726eb2f8369",
      "size": 13970
+    }
+   },
+   {
+    "id": "runtime/dist/a11y-vocab.js",
+    "kind": "file",
+    "v": {
+     "hash": "9514adb5b9ea914d",
+     "size": 1454
+    }
+   },
+   {
+    "id": "runtime/dist/schema.js",
+    "kind": "file",
+    "v": {
+     "hash": "2b68da5667cee0f1",
+     "size": 94472
+    }
+   },
+   {
+    "id": "runtime/dist/program-schema.js",
+    "kind": "file",
+    "v": {
+     "hash": "29c37bcae9028ecd",
+     "size": 28859
     }
    },
    {
@@ -1215,14 +1391,6 @@
     "v": {
      "hash": "e77031b7ff2b2b73",
      "size": 2388
-    }
-   },
-   {
-    "id": "runtime/dist/a11y-vocab.js",
-    "kind": "file",
-    "v": {
-     "hash": "9514adb5b9ea914d",
-     "size": 1454
     }
    },
    {
@@ -1287,6 +1455,62 @@
     "v": {
      "hash": "1729f50af335b0d6",
      "size": 10587
+    }
+   },
+   {
+    "id": "runtime/dist/slug.js",
+    "kind": "file",
+    "v": {
+     "hash": "a0a7315456a7f26a",
+     "size": 1158
+    }
+   },
+   {
+    "id": "runtime/dist/rich-views.js",
+    "kind": "file",
+    "v": {
+     "hash": "2ca8ef7012484064",
+     "size": 54095
+    }
+   },
+   {
+    "id": "runtime/dist/rich-doc.js",
+    "kind": "file",
+    "v": {
+     "hash": "0b42290dff1b0272",
+     "size": 4266
+    }
+   },
+   {
+    "id": "runtime/dist/rich-text.js",
+    "kind": "file",
+    "v": {
+     "hash": "132b76d7ff31261e",
+     "size": 85713
+    }
+   },
+   {
+    "id": "runtime/dist/md.js",
+    "kind": "file",
+    "v": {
+     "hash": "7de079a3a13c7c4d",
+     "size": 34796
+    }
+   },
+   {
+    "id": "runtime/dist/html.js",
+    "kind": "file",
+    "v": {
+     "hash": "626b09b0c0ebfcac",
+     "size": 13111
+    }
+   },
+   {
+    "id": "runtime/dist/html-text.js",
+    "kind": "file",
+    "v": {
+     "hash": "779aee314db841fe",
+     "size": 1460
     }
    },
    {
@@ -1400,13 +1624,20 @@
  "capabilities": {
   "needed": {
    "text-measure": "names measureText",
+   "rich-dom": "constructs HTMLText",
+   "rich-views": "constructs HTMLText",
    "rich-doc": "renders on dom",
+   "literal-parsing": "constructs HTMLText, a RichText",
+   "easing": "required by literal-parsing",
+   "effects": "required by literal-parsing",
+   "routing": "constructs HTMLText, a RichText",
    "replication": "uses replication",
    "virtualize": "sets virtualize",
    "state": "constructs State",
-   "animator": "constructs Spring, an Animator",
+   "islands": "constructs DOMIsland",
+   "animator": "constructs Animator",
    "spring": "constructs Spring",
-   "easing": "constructs Spring, an Animator"
+   "tween": "constructs Animator itself"
   },
   "absent": [
    "checker",
@@ -1417,15 +1648,8 @@
    "compiler",
    "canvas-renderer",
    "color",
-   "effects",
-   "rich-dom",
-   "rich-views",
-   "literal-parsing",
-   "routing",
    "size-report",
    "class-for",
-   "islands",
-   "tween",
    "animator-group",
    "tween-layout"
   ],
