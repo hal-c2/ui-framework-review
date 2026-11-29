@@ -20,8 +20,25 @@
    "strategy": "Ljós dialect QML and TypeScript, run by the native Ljós engine and drawn through egui.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written",
-    "note": "Own TypeScript MIME code (logic/mime.ts) handles folding, RFC 2047 words, nested multipart, quoted-printable, base64, UTF-8 and ISO-8859-1; other charsets, flowed reflow, S/MIME, uuencode and RFC 2231 filename* are not handled."
+    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "note": "Own TypeScript MIME code (logic/mime.ts) handles folding, RFC 2047 words, nested multipart, quoted-printable, base64, UTF-8 and ISO-8859-1; other charsets, flowed reflow, S/MIME, uuencode and RFC 2231 filename* are not handled.",
+    "handled": [
+     "header folding",
+     "encoded-word headers (RFC 2047, B and Q, UTF-8 and ISO-8859-1, adjacent words joined)",
+     "UTF-8, US-ASCII and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "multipart/mixed, alternative and related, nested",
+     "attachment names from Content-Disposition filename and Content-Type name, encoded too",
+     "Content-ID (cid:)"
+    ],
+    "not_handled": [
+     "other charsets (none in the corpus)",
+     "format=flowed reflow (shown as sent)",
+     "S/MIME",
+     "uuencode",
+     "RFC 2231 filename* (none in the corpus)"
+    ]
    },
    "html": {
     "way": "Ljós's stock rich text: Text { format: Text.RichText } in a scrolling Flickable",
@@ -73,8 +90,26 @@
    "strategy": "Ljós dialect QML and TypeScript, compiled by qmlc and run on ljos-web's Solid-based runtime, drawn through the DOM.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written",
-    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript."
+    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript.",
+    "handled": [
+     "header folding",
+     "encoded-word headers (RFC 2047, B and Q, UTF-8 and ISO-8859-1, adjacent words joined)",
+     "UTF-8, US-ASCII and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "multipart/mixed, alternative and related, nested",
+     "attachment names from Content-Disposition filename and Content-Type name, encoded too",
+     "Content-ID (cid:)",
+     "mboxrd files (own mbox.ts: >From unquoting, LF to CRLF)"
+    ],
+    "not_handled": [
+     "other charsets (none in the corpus)",
+     "format=flowed reflow (shown as sent)",
+     "S/MIME",
+     "uuencode",
+     "RFC 2231 filename* (none in the corpus)"
+    ]
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
@@ -118,8 +153,26 @@
    "strategy": "The same app on ljos-web's runtime with Ljós's own reactive graph compiled to wasm, drawn through the DOM.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written",
-    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript."
+    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript.",
+    "handled": [
+     "header folding",
+     "encoded-word headers (RFC 2047, B and Q, UTF-8 and ISO-8859-1, adjacent words joined)",
+     "UTF-8, US-ASCII and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "multipart/mixed, alternative and related, nested",
+     "attachment names from Content-Disposition filename and Content-Type name, encoded too",
+     "Content-ID (cid:)",
+     "mboxrd files (own mbox.ts: >From unquoting, LF to CRLF)"
+    ],
+    "not_handled": [
+     "other charsets (none in the corpus)",
+     "format=flowed reflow (shown as sent)",
+     "S/MIME",
+     "uuencode",
+     "RFC 2231 filename* (none in the corpus)"
+    ]
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
@@ -163,8 +216,26 @@
    "strategy": "The same app compiled inside the page by ljos-web's wasm compiler, then run on its runtime and drawn through the DOM.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written",
-    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript."
+    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript.",
+    "handled": [
+     "header folding",
+     "encoded-word headers (RFC 2047, B and Q, UTF-8 and ISO-8859-1, adjacent words joined)",
+     "UTF-8, US-ASCII and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "multipart/mixed, alternative and related, nested",
+     "attachment names from Content-Disposition filename and Content-Type name, encoded too",
+     "Content-ID (cid:)",
+     "mboxrd files (own mbox.ts: >From unquoting, LF to CRLF)"
+    ],
+    "not_handled": [
+     "other charsets (none in the corpus)",
+     "format=flowed reflow (shown as sent)",
+     "S/MIME",
+     "uuencode",
+     "RFC 2231 filename* (none in the corpus)"
+    ]
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
@@ -210,7 +281,22 @@
    "status": "ok",
    "mime": {
     "library": "KMime 6.31.0 (with KCodecs 6.31.0)",
-    "note": "KMime parses headers, RFC 2047 words, multipart, quoted-printable, base64 and charsets; it needs LF input, is not thread-safe so every call holds one lock, and has no mbox reader (the store splits mbox itself)."
+    "note": "KMime parses headers, RFC 2047 words, multipart, quoted-printable, base64 and charsets; it needs LF input, is not thread-safe so every call holds one lock, and has no mbox reader (the store splits mbox itself).",
+    "handled": [
+     "encoded-word headers (RFC 2047) in Subject, From, To and Cc",
+     "charsets by name (the corpus's UTF-8 and ISO-8859-1)",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, mixed and related",
+     "Content-Disposition file names",
+     "Content-ID (cid:)",
+     "the format=flowed parameter"
+    ],
+    "not_handled": [
+     "CRLF input (the store converts it to LF first)",
+     "format=flowed unwrapping (the entry's own code)",
+     "mbox files (the store's own splitter)"
+    ]
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
@@ -260,7 +346,22 @@
    "status": "ok",
    "mime": {
     "library": "KMime 6.31.0 (with KCodecs 6.31.0)",
-    "note": "KMime parses headers, RFC 2047 words, multipart, quoted-printable, base64 and charsets; it needs LF input, is not thread-safe so every call holds one lock, and has no mbox reader (the store splits mbox itself)."
+    "note": "KMime parses headers, RFC 2047 words, multipart, quoted-printable, base64 and charsets; it needs LF input, is not thread-safe so every call holds one lock, and has no mbox reader (the store splits mbox itself).",
+    "handled": [
+     "encoded-word headers (RFC 2047) in Subject, From, To and Cc",
+     "charsets by name (the corpus's UTF-8 and ISO-8859-1)",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, mixed and related",
+     "Content-Disposition file names",
+     "Content-ID (cid:)",
+     "the format=flowed parameter"
+    ],
+    "not_handled": [
+     "CRLF input (the store converts it to LF first)",
+     "format=flowed unwrapping (the entry's own code)",
+     "mbox files (the store's own splitter)"
+    ]
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
@@ -310,7 +411,22 @@
    "status": "partial",
    "mime": {
     "library": "KMime 6.31.0 (with KCodecs 6.31.0)",
-    "note": "The same KMime as the desktop entry, cross-built as static libraries; the store splits the mbox files itself and parses single-threaded."
+    "note": "The same KMime as the desktop entry, cross-built as static libraries; the store splits the mbox files itself and parses single-threaded.",
+    "handled": [
+     "encoded-word headers (RFC 2047) in Subject, From, To and Cc",
+     "charsets by name (the corpus's UTF-8 and ISO-8859-1)",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, mixed and related",
+     "Content-Disposition file names",
+     "Content-ID (cid:)",
+     "the format=flowed parameter"
+    ],
+    "not_handled": [
+     "CRLF input (the store converts it to LF first)",
+     "format=flowed unwrapping (the entry's own code)",
+     "mbox files (the store's own splitter)"
+    ]
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
@@ -361,7 +477,20 @@
    "status": "partial",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "A shared Rust mailstore crate reads headers, encoded words, multipart, nested messages and charsets; the entry adds format=flowed detection and joining."
+    "note": "A shared Rust mailstore crate reads headers, encoded words, multipart, nested messages and charsets; the entry adds format=flowed detection and joining.",
+    "handled": [
+     "header fields, unfolded",
+     "encoded-word headers",
+     "the corpus's charsets",
+     "multipart, leaf parts in order",
+     "nested message/rfc822, walked into",
+     "a missing Content-Type, read as text/plain",
+     "attachments by disposition or file name",
+     "Content-ID (cid:)"
+    ],
+    "not_handled": [
+     "format=flowed joining (the entry's own code)"
+    ]
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset, after a Rust pass that scales px sizes to fit the pane",
@@ -412,7 +541,21 @@
    "status": "partial",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "The same shared Rust mailstore crate as the cxx-qt entry; the entry re-reads the message to check format=flowed because the store does not keep it."
+    "note": "The same shared Rust mailstore crate as the cxx-qt entry; the entry re-reads the message to check format=flowed because the store does not keep it.",
+    "handled": [
+     "header fields, unfolded",
+     "encoded-word headers",
+     "the corpus's charsets",
+     "multipart, leaf parts in order",
+     "nested message/rfc822, walked into",
+     "a missing Content-Type, read as text/plain",
+     "attachments by disposition or file name",
+     "Content-ID (cid:)"
+    ],
+    "not_handled": [
+     "the format=flowed parameter (the store drops it; the entry re-reads the message)",
+     "format=flowed joining (the entry's own code)"
+    ]
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset, after a Rust pass that scales px sizes to fit the pane",
@@ -459,7 +602,19 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 0.4.4 writes drafts)",
-    "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself."
+    "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "UTF-8 and ISO-8859-1",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "address lists"
+    ],
+    "not_handled": [
+     "mbox files (the entry's own split_mbox and mboxrd unescaping)"
+    ]
    },
    "html": {
     "way": "No stock HTML view: the sanitised DOM is walked into blocks drawn with Slint's StyledText (a CommonMark subset) on a white sheet",
@@ -506,7 +661,19 @@
    "status": "partial",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 0.4.4 writes drafts)",
-    "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself."
+    "note": "Handles encoded headers, UTF-8 and ISO-8859-1, quoted-printable, base64, multipart and cid: parts; the entry wrote the mbox reader and the threading itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "UTF-8 and ISO-8859-1",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "address lists"
+    ],
+    "not_handled": [
+     "mbox files (the entry's own split_mbox and mboxrd unescaping)"
+    ]
    },
    "html": {
     "way": "No stock HTML view: the sanitised DOM is walked into blocks drawn with Slint's StyledText (a CommonMark subset) on a white sheet",
@@ -556,7 +723,20 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Handles encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names; the entry wrote threading, format=flowed unflowing and the HTML search text itself."
+    "note": "Handles encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names; the entry wrote threading, format=flowed unflowing and the HTML search text itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "charsets",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "attachment names",
+     "address lists"
+    ],
+    "not_handled": [
+     "format=flowed unflowing (the entry's own code)"
+    ]
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as egui Labels and Hyperlinks on a white sheet",
@@ -604,7 +784,21 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Handles encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names; the entry wrote threading, format=flowed unflowing and the HTML search text itself."
+    "note": "Handles encoded headers and charsets, quoted-printable, base64, multipart, Content-ID and attachment names; the entry wrote threading, format=flowed unflowing and the HTML search text itself.",
+    "handled": [
+     "encoded-word headers (RFC 2047)",
+     "charsets",
+     "quoted-printable",
+     "base64",
+     "multipart/alternative, related and mixed",
+     "Content-ID (cid:)",
+     "attachment names",
+     "address lists",
+     "mbox files (mail-parser's mbox iterator)"
+    ],
+    "not_handled": [
+     "format=flowed unflowing (the entry's own code)"
+    ]
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as egui Labels and Hyperlinks on a white sheet",
@@ -651,7 +845,18 @@
    "status": "ok",
    "mime": {
     "library": "enough_mail 3.0.0",
-    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed."
+    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed.",
+    "handled": [
+     "UTF-8 and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "encoded words (RFC 2047) in subjects, names and file names",
+     "multipart/alternative, mixed and related"
+    ],
+    "not_handled": [
+     "format=flowed reflow (untested; none in the corpus)",
+     "mbox files (the entry's own mbox.dart: mboxrd split, >From unescaping)"
+    ]
    },
    "html": {
     "way": "flutter_widget_from_html_core 0.17.4 turns the sanitised DOM into widgets on a white sheet",
@@ -696,7 +901,18 @@
    "status": "ok",
    "mime": {
     "library": "enough_mail 3.0.0",
-    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed."
+    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed.",
+    "handled": [
+     "UTF-8 and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "encoded words (RFC 2047) in subjects, names and file names",
+     "multipart/alternative, mixed and related"
+    ],
+    "not_handled": [
+     "format=flowed reflow (untested; none in the corpus)",
+     "mbox files (the entry's own mbox.dart: mboxrd split, >From unescaping)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: a sandboxed <iframe srcdoc> through HtmlElementView, no allow-scripts and no allow-same-origin, with a CSP",
@@ -741,7 +957,18 @@
    "status": "ok",
    "mime": {
     "library": "enough_mail 3.0.0",
-    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed."
+    "note": "Parses UTF-8 and ISO-8859-1 bodies, quoted-printable, base64, RFC 2047 words and multipart; it has no mbox reader (written here) and does not reflow format=flowed.",
+    "handled": [
+     "UTF-8 and ISO-8859-1 bodies",
+     "quoted-printable",
+     "base64",
+     "encoded words (RFC 2047) in subjects, names and file names",
+     "multipart/alternative, mixed and related"
+    ],
+    "not_handled": [
+     "format=flowed reflow (untested; none in the corpus)",
+     "mbox files (the entry's own mbox.dart: mboxrd split, >From unescaping)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: a sandboxed <iframe srcdoc> through HtmlElementView, no allow-scripts and no allow-same-origin, with a CSP",
@@ -783,7 +1010,22 @@
    "status": "ok",
    "mime": {
     "library": "postal-mime 4.2.1",
-    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool."
+    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool.",
+    "handled": [
+     "UTF-8 and ISO-8859-1 bodies (through TextDecoder)",
+     "quoted-printable",
+     "base64",
+     "encoded-word headers (RFC 2047, Q and B)",
+     "format=flowed with delsp",
+     "multipart/alternative",
+     "multipart/related and cid:",
+     "multipart/mixed attachments",
+     "address lists"
+    ],
+    "not_handled": [
+     "mbox files (the entry's own mboxrd reader)",
+     "which text parts a message really has (read from a private field)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: a sandboxed <iframe srcdoc> with no allow-scripts, a CSP, and a white sheet",
@@ -826,7 +1068,22 @@
    "status": "ok",
    "mime": {
     "library": "postal-mime 4.2.1",
-    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool."
+    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool.",
+    "handled": [
+     "UTF-8 and ISO-8859-1 bodies (through TextDecoder)",
+     "quoted-printable",
+     "base64",
+     "encoded-word headers (RFC 2047, Q and B)",
+     "format=flowed with delsp",
+     "multipart/alternative",
+     "multipart/related and cid:",
+     "multipart/mixed attachments",
+     "address lists"
+    ],
+    "not_handled": [
+     "mbox files (the entry's own mboxrd reader)",
+     "which text parts a message really has (read from a private field)"
+    ]
    },
    "html": {
     "way": "A DOMIsland (Declare's embedding mechanism) filled by the page module with a sandboxed <iframe srcdoc>, no allow-scripts",
@@ -871,7 +1128,22 @@
    "status": "partial",
    "mime": {
     "library": "postal-mime 4.2.1",
-    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool."
+    "note": "Handles charsets, quoted-printable, base64, RFC 2047, format=flowed with delsp, multipart and address lists; no mbox reader (written here), it fills text from HTML and html from plain, and its Blob joins are replaced for speed in a worker pool.",
+    "handled": [
+     "UTF-8 and ISO-8859-1 bodies (through TextDecoder)",
+     "quoted-printable",
+     "base64",
+     "encoded-word headers (RFC 2047, Q and B)",
+     "format=flowed with delsp",
+     "multipart/alternative",
+     "multipart/related and cid:",
+     "multipart/mixed attachments",
+     "address lists"
+    ],
+    "not_handled": [
+     "mbox files (the entry's own mboxrd reader)",
+     "which text parts a message really has (read from a private field)"
+    ]
    },
    "html": {
     "way": "A DOMIsland: a positioned DOM overlay above the canvas holding a sandboxed <iframe srcdoc>, no allow-scripts",
@@ -916,7 +1188,18 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened.",
+    "handled": [
+     "text/plain and text/html parts, the first of each",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition, decoded",
+     "Content-ID (cid:) images",
+     "address lists (From, To, Cc)",
+     "mbox files (mail-parser's mbox iterator)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (plain text is split on line ends)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
@@ -961,7 +1244,18 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened.",
+    "handled": [
+     "text/plain and text/html parts, the first of each",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition, decoded",
+     "Content-ID (cid:) images",
+     "address lists (From, To, Cc)",
+     "mbox files (mail-parser's mbox iterator)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (plain text is split on line ends)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
@@ -1004,7 +1298,17 @@
    "status": "partial",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened.",
+    "handled": [
+     "text/plain and text/html parts, the first of each",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition, decoded",
+     "Content-ID (cid:) images",
+     "address lists (From, To, Cc)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (plain text is split on line ends)"
+    ]
    },
    "html": {
     "way": "The webview's own DOM: a sandboxed <iframe srcdoc> with no allow-scripts and a CSP",
@@ -1048,7 +1352,17 @@
    "status": "partial",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened.",
+    "handled": [
+     "text/plain and text/html parts, the first of each",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition, decoded",
+     "Content-ID (cid:) images",
+     "address lists (From, To, Cc)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (plain text is split on line ends)"
+    ]
    },
    "html": {
     "way": "The sanitised HTML is inlined into the page (dangerous_inner_html) in a sheet div, because Blitz has no iframe",
@@ -1085,7 +1399,18 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened.",
+    "handled": [
+     "text/plain and text/html parts, the first of each",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition, decoded",
+     "Content-ID (cid:) images",
+     "address lists (From, To, Cc)",
+     "mbox files (mail-parser's mbox iterator)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (plain text is split on line ends)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
@@ -1127,7 +1452,18 @@
    "status": "ok",
    "mime": {
     "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
-    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened."
+    "note": "Used through the shared mail-core crate: the mbox split, threads, search index, drafts and plain-text paragraphs; a message is parsed in full only when opened.",
+    "handled": [
+     "text/plain and text/html parts, the first of each",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition, decoded",
+     "Content-ID (cid:) images",
+     "address lists (From, To, Cc)",
+     "mbox files (mail-parser's mbox iterator)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (plain text is split on line ends)"
+    ]
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
