@@ -13,8 +13,9 @@ own clicks and keys (SPEC §2, §9) with a {"shot": "<name>"} where a picture is
   newsletter-images, survey, hostile, composer-error, settings-ja
 
 Each theme is a fresh start, so the newsletter's remote images are blocked in both. Clicks go
-through a virtual pointer on the compositor's seat (pointer.py) and keys through wtype, which
-reach Wayland and XWayland clients alike. Each picture is grim's PNG of the window's rectangle.
+through a virtual pointer on the compositor's seat (pointer.py) and keys through one virtual
+keyboard with the US layout's real keycodes (keyboard.py), which reach Wayland and XWayland
+clients alike. Each picture is grim's PNG of the window's rectangle.
 
 Environment:
   APPS     the commands, {"<entry>": {"command": [...]}} (default harness/native/apps-fair.json;
@@ -118,6 +119,12 @@ pointer = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path
                             str(SW), str(SH)], env=dict(tool_env, XDG_RUNTIME_DIR=senv.get("XDG_RUNTIME_DIR", "")),
                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 assert pointer.stdout.readline().strip() == "ok", "pointer.py did not start"
+# One keyboard too: wtype's keyboard per call, each with keycodes of its own, loses keys in
+# toolkits that read shortcuts by keycode or drop the first key after a keymap change.
+keyboard = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "keyboard.py")],
+                            env=dict(tool_env, XDG_RUNTIME_DIR=senv.get("XDG_RUNTIME_DIR", "")),
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+assert keyboard.stdout.readline().strip() == "ok", "keyboard.py did not start"
 
 
 def point(word, x, y):
@@ -156,19 +163,15 @@ def save(name, shot, rect):
     print(f"  {path} ({os.path.getsize(path) // 1024} KB)", flush=True)
 
 
+def keys(line):
+    keyboard.stdin.write(line + "\n")
+    keyboard.stdin.flush()
+    assert keyboard.stdout.readline().strip() == "ok", f"keyboard.py failed on {line!r}"
+
+
 def key(name):
-    """A key as session.json names it (Ctrl+A, Down, Return, BackSpace), through wtype."""
-    *mods, k = name.split("+")
-    # The modifier's own key is pressed too, as a hand would: Slint's winit backend reads
-    # modifiers from key events, so a modifier-state change alone types a plain "a" (slint/NOTES.md).
-    keysym = {"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L"}
-    args = []
-    for m in mods:
-        args += ["-M", m.lower(), "-P", keysym[m.lower()]]
-    args += ["-k", k] if len(k) > 1 else [k]
-    for m in reversed(mods):
-        args += ["-p", keysym[m.lower()], "-m", m.lower()]
-    subprocess.run(["wtype", *args], env=tool_env, check=True)
+    """A key as session.json names it (Ctrl+A, Down, Return, BackSpace)."""
+    keys(f"key {name}")
 
 
 def play(name, rect, theme):
@@ -189,7 +192,7 @@ def play(name, rect, theme):
             still(rect)
         elif "type" in step:
             # One key each 80 ms, as the session types (SPEC §9).
-            subprocess.run(["wtype", "-d", "80", step["type"]], env=tool_env, check=True)
+            keys(f"type 80 {step['type']}")
             still(rect)
         elif "wait" in step:
             time.sleep(step["wait"] / 1000)
