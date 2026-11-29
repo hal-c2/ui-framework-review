@@ -1,0 +1,12 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/app.rs",
+    "src/mail.rs",
+    "src/platform.rs",
+    "src/rich.rs",
+    "src/theme.rs",
+    "src/view.rs"
+  ],
+  "note": "mail.rs is the egui entry's, copied byte for byte; rich.rs differs from it in its header comment. Not counted: locales/app.yml, Cargo files. The corpus icons are included from ../corpus/icons."
+}

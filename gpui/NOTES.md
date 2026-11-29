@@ -1,59 +1,94 @@
-# Issue inbox in gpui
+# Mail in GPUI
 
-> **Round 3 status: not started.** This is still round 2's issue tracker, not the SPEC.md mail app. The round-3 port (gpui-kit 0.11.0, gpui-component 0.11.0 with TextView html, run as an X11 client through `harness/native/x11.sh`) was not written: capped refused every build on 2026-11-29 (exit 75, the data drive at 82–84 G, under its 90 G floor), and Iced came first in the lane. The Wayland panic under the bench's virtual keyboard was **not re-checked**, since that needs a build.
->
-> DECISION: keep round 2's gpui entry intact rather than delete it with nothing to replace it.
+> **Status: built and run** (2026-11-29, rustc 1.98.1). The search tests pass on both stores, the scripted session runs to the end as an X11 client, and the pictures were taken in light and dark. This replaces round 2's issue tracker.
 
-## Facts
-- Framework: **gpui** as published on crates.io through **gpui-kit 0.11.0** (pins `gpui-pre 0.3.14`, Zed's gpui republished; the crates.io `gpui` name itself is stale). Widgets: **gpui-component 0.11.0** (re-exported as `gpui_kit::component`), `gpui-base 0.11.0`, assets `gpui_kit::assets`. Licence: Apache-2.0 (gpui-kit, gpui-component, gpui). Rust-side extras: rust-i18n 4.2, serde, serde_json, anyhow, unicode-normalization.
-- Toolchain: rustup's cargo (stable, edition 2024). No missing system package: Vulkan, Wayland and X11 libs were all present, nothing recorded as a drawback.
-- Build: `cargo build --release`
-- Run: `gpui/target/release/inbox-gpui [data-dir]` (default data dir `$CARGO_MANIFEST_DIR/data`).
-- Binary: `gpui/target/release/inbox-gpui`, 44,667,136 B stripped (release: opt 3, strip, lto thin, cgu 16).
-- Build times via capped: clean (deps + app, includes queue wait) ≈ 424 s (.build_start→.build_end); incremental app-only ≈ 107 s.
-- LOC (tokei): Rust 1,546 code lines (main.rs 1,397 + model.rs 267 raw lines), YAML locales 58, Cargo.toml 19.
-- Time to write: ≥ 27 min of wall time from the `.started` marker to the final check; the marker was set after the first skeleton, so real time is longer (several build/fix cycles of ≈ 2–7 min each).
-- Memory: 125 MB RSS after the session. Idle CPU: 1 tick (10 ms) per 5 s ≈ 0 %.
+## Versions and licences
 
-## Means used
-- Virtualisation: `v_virtual_list` (gpui-component) with a per-item `Rc<Vec<Size<Pixels>>>` of heights, which also lets the insert/remove animation change one row's height. 10 000 rows, only visible ones built. Keyboard moves use `scroll_to_item`.
-- Search: no debounce (DECISION below): lower-cased `hay` per issue is prebuilt, every word must be a substring; filtering 10 000 rows is below a frame.
-- i18n: rust-i18n (`locales/app.yml`, `t!`), en/ja, `%{n}` interpolation, plus `component::set_locale`. Numbers are grouped by own `group_thousands` (no ICU).
-- Sort by title: own NFKD + strip-combining-marks + lowercase key (no ICU collation).
-- Chart: gpui-component `BarChart` (`.appear(false)`), 12 ISO weeks, nice-max axis, value labels, week labels.
-- Dialog: `window.open_dialog` (Settings 480×360; language, theme, reduce motion).
-- Animations: own `Instant` tweens (`Clock`, `RowAnim`) driven by `window.request_animation_frame()`: row insert/remove, tab slide 24 px + fade 180 ms. `with_animation` was not used because the tweens must follow an app-owned reduce-motion flag.
-- Theme: `Theme::change` + `sync_system_appearance`, light/dark/system.
-- Accessibility: AccessKit via gpui-pre-linux; `.role()`, `.aria_label`, `.aria_selected`, `.aria_position_in_set`, `.aria_size_of_set`. AT-SPI check (`atspi-tree.txt`): application, frame, 2 headings, 26 buttons, entry, combo box "Sort", list "7,017 issues", 13 list items with SELECTED state, 3 page tabs. Only the visible virtualised rows are exposed.
-- Source read to debug (declared): gpui-component-0.11.0 (button, select, input, theme, dialog, list, blink), gpui-base-0.11.0 (input state, blink_cursor, component traits), gpui-kit-0.11.0 (lib.rs, Cargo.toml), gpui-pre-0.3.14 (div.rs, accessibility). No Qt or Slint source and no Ljós bench/inbox code was opened.
+- GPUI through **gpui-kit 0.11.0**, which pins **gpui-pre 0.3.14** (Zed's gpui republished, since the crates.io `gpui` name is stale) and **gpui-component 0.11.0** (re-exported as `gpui_kit::component`). Apache-2.0.
+  - On wgpu 30.0.1 (Vulkan; llvmpipe in the sandbox), cosmic-text 0.19.0, x11rb 0.13.2, accesskit 0.24.1.
+- The mail core is the egui entry's, copied: `mail.rs` is identical, and `rich.rs` differs in its header comment.
+  - mail-parser 1.0.2, mail-builder 2.0.1 (no default features), ammonia 4.2.5, html2text 0.17.4 (`css`), html5ever 0.40.1, image 0.25.10 (PNG, JPEG), ehttp 0.7.3, rust-i18n 4.2.4 (the version gpui-component reads its own locale with), chrono, serde_json, crc32fast.
+- The crate is MIT. The release profile is opt-level 3, thin LTO, stripped. The binary is 48.8 MB.
 
-## Backend
-Opens at 1280×800 by itself, no titlebar (the window is undecorated), focuses the list on start (`cx.activate(true)`), first click works without a mouse move. Native **Wayland** run works on llvmpipe Vulkan (screenshot taken). The §9 session was driven through **XWayland** (`WAYLAND_DISPLAY` unset) with xdotool because wtype cannot click and ydotool is absent; X11 prints MESA/DRI3 warnings only.
+## Build and run
+
+```sh
+cd gpui
+CARGO_TARGET_DIR=$S/fix-targets/review-3/gpui CAPPED_MIN_FREE_G=90 $S/bin/capped \
+  mise exec -- bash -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ cargo build --release
+MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/gpui/release/mail-gpui
+```
+
+- **Harness entry:** `gpui/apps.json`. It runs `{target:gpui}/release/mail-gpui` through `harness/native/x11.sh` (an X11 client of the sandbox's XWayland), with NVIDIA's EGL vendor and Vulkan driver left out. The binary takes no argument; the store comes from `MAIL_STORE`. App id `mail-gpui`.
+- The environment variables are egui's: `MAIL_STORE`, `MAIL_DRAFTS_DIR`, `MAIL_SAVE_DIR`.
+- **Search check:** `MAIL_STORE_LARGE=$S/review3/corpus-large cargo test --release` runs `search_cases_small` and `search_cases_large`. Both agree with SPEC's cases, 28 of 28 on each store.
+
+## MIME: mail-parser
+
+The same as `../egui/NOTES.md`. `platform::load` runs `Store::open_dir` on GPUI's background executor, which parses the `.eml` files on up to 16 threads. Threading, `format=flowed` and the HTML search text are our own.
+
+## HTML
+
+**How it is shown**
+- The part is sanitised with ammonia (`mail::sanitize`) and laid out as lines by html2text's rich renderer (`rich::lines`), as in egui and Iced.
+- `view::message_body` draws each text line as one `StyledText` on the white sheet. `html_runs` turns the spans into highlight runs (weight, italic, colour, background, strike-through, underline), mono runs and link ranges. `rich_line` makes the links clickable through `InteractiveText`.
+- gpui-component's `TextView` (markdown and a subset of HTML) was not used: it would be a second HTML path beside the shared core's.
+
+**What renders** (seen in the pictures)
+- Bold and semibold, italic, code in the mono face, strike-through, text and span background colour, headings h1–h6.
+- Links, opened with `xdg-open`. `javascript:` is gone before drawing (the hostile picture shows the link text and no script).
+- `cid:` images at their declared size, capped to the sheet. Remote images after Load images, fetched with ehttp. A blocked remote image is a box with its alt text.
+- RTL: every line of a right-to-left paragraph, its left-to-right lines too, is `text_right`. GPUI shapes right-to-left text (bidi inside a line, so links stay clickable) but starts each line at the left, which the first RTL picture showed. A paragraph's direction is its first strong character; a blank line or a change of quote depth starts a new one.
+
+**What does not render**
+- These are html2text's limits, as in egui and Iced: tables (one cell per line), `<style>` blocks (ammonia removes them), web fonts, and block backgrounds, widths, padding, borders and alignment.
+
+**Sanitiser:** ammonia, configured as in egui.
+
+## The rest
+
+- **i18n:** `rust-i18n` with the egui entry's `locales/app.yml` (en, ja).
+- **Virtualisation:** gpui-component's `v_virtual_list`, given each row's height. The archived row is a ghost row whose height shrinks.
+- **Search:** egui's vocabulary index, searched on each `InputEvent::Change` of gpui-component's `InputState`, with no debounce.
+- **Highlight and elision:** matches are `StyledText` highlights. GPUI's `truncate` ends a line with "…". Attachment names use `text_ellipsis_middle`.
+- **Icons:** the `corpus/icons` SVGs, served through the app's `AssetSource` and tinted by GPUI's `svg` mask.
+- **Motion:** frames are requested only while something animates. The app keeps its own reduce-motion setting, so GPUI's own is set off.
+- **Caret:** it blinks, then rests after 3 s (`CursorBlink::with_idle_timeout`), so an idle composer draws nothing.
+- **Focus:** GPUI focus handles, plus the app's own `Focus` for rings and Tab order across the toolbar, list and composer.
+- **Accessibility:** rows, buttons and fields carry `.role(...)` and `aria_*` names, and accesskit 0.24.1 is in the build. Not checked with AT-SPI in this round.
+- **Theme:** Light, Dark or System; System follows `observe_window_appearance`.
+- **Header:** the From, To and Cc lines are 18 px lines. GPUI's default line height for 13 px text overflowed SPEC's 96 px header and clipped Cc.
+
+## The session
+
+`harness/native/run.sh ljos,gpui session`, round 0 of 1, large store, `TARGETS=$S/fix-targets/review-3`, with the lane's `apps.json`; report `smoke-gpui/session/round-0/report.md` in the lane's directory. The machine was shared and loaded (one-minute load 70 to 79), so times are high for both runtimes. The session ran on the build before the RTL changes, which moves only right-to-left lines.
+
+- First frame 350 ms, first frame that answers input 458 ms, CPU to first frame 298 ms.
+- Peak cgroup memory while starting 132 MiB, settled PSS 233 MiB, settled private 155 MiB, PSS after driving 353 MiB.
+- Idle: 0.34 % of one core, 67 wakeups a second, no frames.
+- Driven: 32.5 % of one core; median input-to-frame 22.7 ms, p95 1113 ms; median frame interval 33.1 ms.
+- Every step ran. The 2000-rows PageDown step showed 168 frames (p50 33.0 ms, 16 over 50 ms).
+- Three steps drew no changed frame: "open row 0" (the first click after start is dropped; the PageDown step still reached the list), "plain", and "to typed" (as with Iced on its loaded run). The search and body typing steps drew a frame per key.
+
+## Pictures
+
+In the lane's `shots/gpui/` (not committed): inbox, newsletter, newsletter-images, survey, hostile, composer-error and settings-ja, each light and dark; rtl and rtl-plain (the Arabic message, light).
+
+## What is missing from SPEC
+
+- Accessibility names are set but were not checked against a screen reader.
+- Tables keep no layout, as in egui and Iced.
+- The native Wayland backend cannot run the bench (see below), so the entry runs under XWayland.
 
 ## DECISIONs
-- No search debounce: filtering is instant on prebuilt `hay`.
-- New issue clears the search, sets filter Inbox, selects the new issue, opens the Edit tab, animates the insert.
-- Reduce motion is an app flag; `cx.set_reduce_motion(false)` is set because gpui's own switch is all-or-nothing and SPEC §7 forbids snapping everything. Reduced motion shortens movement only.
-- Caret blink: `CursorBlink` idle timeout 3 s so an idle app is 0 % CPU (otherwise 5.9 %).
-- Title sort via an ICU-less NFKD key.
-- Layout uses fixed absolute offsets for the 1280×800 design; settings dialog radios/checkbox use explicit margins.
-- AT-SPI only activates when the bus `IsEnabled` flag is true; the check set it by hand (cua-driver was not running).
-- Avatars through `img(path)` from the data dir.
-- Search count: SPEC says 221 results for its example query, but applying the SPEC's own rule (all words, case-insensitive substring over title, author, tags) to this fixture gives 133. Implemented the rule, not the number.
 
-## Hard / easy
-- Easy: entities + `Render`, theme switching, dialog, select, bar chart, virtual list once per-item sizes were understood, i18n via rust-i18n.
-- Hard: the docs are thin (read gpui-component source to learn Button `Disableable`, `Select` footers, input blink); no pointer-driving on Wayland in the sandbox; the textarea/select visuals need manual margins; reduce-motion all-or-nothing; the 3.5-minute-plus cold builds.
-
-## What gpui lacks (plainly)
-- No stable API: gpui is a Zed internal republished (`gpui-pre`), signatures changed between the versions I tried; gpui-component/gpui-kit are pre-1.0.
-- Almost no docs: examples in the repos are the documentation.
-- No built-in i18n, number/date formatting, collation or plural rules (rust-i18n and hand-written helpers fill in).
-- Accessibility is young: AccessKit wiring exists but is only on when a screen reader enables the bus, roles must be set by hand, virtual lists expose only visible rows.
-- Reduce-motion is a single global switch.
-
-## Unmet SPEC requirements
-- The search count 221 (see DECISION): 133 shown.
-- Light-theme contrast was glanced at only, not measured.
-- Reduced-motion checkbox effect was not re-driven after the last build.
-- Pointer driving via native Wayland was not exercised (XWayland used).
+- DECISION: gpui-kit 0.11.0 as the published GPUI, with gpui-component 0.11.0 for the list, inputs and textarea.
+- DECISION: the egui entry's mail core copied in; HTML through html2text's lines, not gpui-component's `TextView`.
+- DECISION: run as an X11 client. The Wayland panic was checked once: gpui-pre 0.3.14 panics at `src/linux/wayland/client.rs:2099:64` (`keymap_state.as_mut().unwrap()`) when the bench's virtual keyboard sends Modifiers before a Keymap.
+- DECISION: the pictures were driven with xdotool (XTEST on the sandbox's XWayland), since the lane's picture tool's wtype and virtual-pointer input did not reach the X11 client; each picture run sends one wake click first, as the first click after start is dropped.
+- DECISION: the caret rests after 3 s of blinking.
+- DECISION: `set_reduce_motion(false)`, with the app's own setting deciding motion.
+- DECISION: RTL lines are placed with `text_right`, since GPUI leaves right-to-left lines at the left.
+- DECISION: 18 px header lines, so SPEC's 96 px header holds From, To and Cc.
+- DECISION: a change of quote depth starts a plain-text paragraph, so a quote under an English "wrote:" line takes its own direction (egui's `app.rs` keeps the old rule).
+- DECISION: round 2's issue tracker removed with `git rm -r`.

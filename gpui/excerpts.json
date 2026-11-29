@@ -1,0 +1,276 @@
+{
+  "list": [
+    {
+      "step": "read the store on GPUI's background executor and hand it back",
+      "file": "gpui/src/app.rs",
+      "lines": [
+        209,
+        218
+      ]
+    },
+    {
+      "step": "MAIL_STORE, or the corpus beside the binary",
+      "file": "gpui/src/platform.rs",
+      "lines": [
+        13,
+        20
+      ]
+    },
+    {
+      "step": "parse every .eml with mail-parser, on up to 16 threads",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        296,
+        333
+      ]
+    },
+    {
+      "step": "a message's summary: sender, date, threading ids, snippet, search words",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        246,
+        280
+      ]
+    },
+    {
+      "step": "one sorted vocabulary; group into threads",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        353,
+        388
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        429,
+        462
+      ]
+    },
+    {
+      "step": "gpui-component's v_virtual_list with each row's height",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        334,
+        387
+      ]
+    },
+    {
+      "step": "the archived row's ghost",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        389,
+        401
+      ]
+    },
+    {
+      "step": "a row's drawn fields; GPUI's truncate ends lines with an ellipsis",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        417,
+        486
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field's Change event",
+      "file": "gpui/src/app.rs",
+      "lines": [
+        186,
+        198
+      ]
+    },
+    {
+      "step": "store the query and refresh",
+      "file": "gpui/src/app.rs",
+      "lines": [
+        281,
+        293
+      ]
+    },
+    {
+      "step": "words, and CJK substrings",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        90,
+        128
+      ]
+    },
+    {
+      "step": "query words become vocabulary ranges",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        395,
+        417
+      ]
+    },
+    {
+      "step": "rank",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        419,
+        427
+      ]
+    },
+    {
+      "step": "marked text: StyledText with mark-background highlights",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        60,
+        73
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "pick the HTML part, cid: parts and attachments with mail-parser",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        560,
+        592
+      ]
+    },
+    {
+      "step": "sanitise with ammonia",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        646,
+        657
+      ]
+    },
+    {
+      "step": "html2text's rich renderer into lines of styled spans and images",
+      "file": "gpui/src/rich.rs",
+      "lines": [
+        51,
+        110
+      ]
+    },
+    {
+      "step": "a line's spans as one string with highlight runs",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        96,
+        126
+      ]
+    },
+    {
+      "step": "a line as StyledText, with mono runs and clickable links",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        79,
+        94
+      ]
+    },
+    {
+      "step": "the sheet: lines, RTL at the right, images cid:, remote, or a blocked box",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        726,
+        784
+      ]
+    },
+    {
+      "step": "fetch remote images on Load images",
+      "file": "gpui/src/app.rs",
+      "lines": [
+        604,
+        623
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "the attachment and inline parts mail-parser finds",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        560,
+        592
+      ]
+    },
+    {
+      "step": "the card strip, names elided in the middle",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        786,
+        854
+      ]
+    },
+    {
+      "step": "file icons from MIME type and extension",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        128,
+        145
+      ]
+    },
+    {
+      "step": "the image preview layer",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        1086,
+        1120
+      ]
+    },
+    {
+      "step": "Save into MAIL_SAVE_DIR, Open through xdg-open",
+      "file": "gpui/src/platform.rs",
+      "lines": [
+        37,
+        54
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "split one address",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        753,
+        768
+      ]
+    },
+    {
+      "step": "the four rules (SPEC §5)",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        770,
+        785
+      ]
+    },
+    {
+      "step": "each field's message from the input states",
+      "file": "gpui/src/app.rs",
+      "lines": [
+        750,
+        765
+      ]
+    },
+    {
+      "step": "the composer shows each field's message and enables Save",
+      "file": "gpui/src/view.rs",
+      "lines": [
+        856,
+        942
+      ]
+    },
+    {
+      "step": "Save validates again, then writes the draft",
+      "file": "gpui/src/app.rs",
+      "lines": [
+        774,
+        802
+      ]
+    },
+    {
+      "step": "the draft as RFC 5322, written by mail-builder",
+      "file": "gpui/src/mail.rs",
+      "lines": [
+        787,
+        809
+      ]
+    }
+  ]
+}
