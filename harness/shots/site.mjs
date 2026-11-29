@@ -42,7 +42,8 @@ const { entries } = await (await fetch(base + "data/entries.json")).json();
 const pages = [
   ["index", "", "table tbody tr"],
   ["results", "results.html", "table tbody tr"],
-  ...entries.map((e) => [e.id, `${e.id}.html`, ".shots img"]),
+  // An entry with no picture (not built, or not run off-screen) says why on its page instead.
+  ...entries.map((e) => [e.id, `${e.id}.html`, e.pictures?.length ? ".shots img" : "body"]),
   ...entries.filter((e) => e.kind === "web" && e.run !== false).map((e) => [`run-${e.id}`, `run/${e.id}/`, null]),
 ];
 const viewport = narrow ? { width: 390, height: 844 } : { width: 1280, height: 800 };
@@ -76,7 +77,9 @@ for (const scheme of ["light", "dark"]) {
       errors.push(e.message.split("\n")[0]);
     }
     // A Dioxus build built for the root asks for its stylesheet there too; its page says so.
-    const real = errors.filter((x) => !(name === "run-dioxus" && /\/assets\/main-[^/]*\.css$/.test(x) && !x.includes("/run/dioxus/")));
+    // winit on the web (Slint, Iced) throws this on purpose to leave its start-up call; it is not a fault.
+    const real = errors.filter((x) => !(name === "run-dioxus" && /\/assets\/main-[^/]*\.css$/.test(x) && !x.includes("/run/dioxus/")))
+      .filter((x) => !x.includes("Using exceptions for control flow, don't mind me. This isn't actually an error!"));
     console.log(`${real.length ? "FAIL" : "ok  "} ${scheme} ${url || "index"}${real.length ? "\n       " + real.join("\n       ") : ""}`);
     if (real.length) problems.push(`${scheme} ${url}`);
     await page.close();
