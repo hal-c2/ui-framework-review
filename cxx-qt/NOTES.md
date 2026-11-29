@@ -7,13 +7,18 @@ showed empty boxes after "Load images". afb49f2 (13:59) brought the fetcher to
 `main`: the shared mailstore fetches remote images as `data:` URLs, and the
 shots taken after it show the images. The §9 numbers are from the build before it.
 
+The 21:06 build takes the qt entry's QML fixes: Escape closes the image preview (it takes focus),
+the composer resets its scroll through the ScrollView's Flickable, search marks are measured by a
+hidden TextInput, and Accessible sits on the dialogs' content items. The 6.11 reduced-motion fix is
+not needed on 6.12.
+
 ## Versions, licence, build and run
 
 - **Framework:** CXX-Qt **0.10.0** (KDAB): `cxx-qt`, `cxx-qt-lib` (features
   `qt_gui`, `qt_qml`), `cxx-qt-build`, all pinned `=0.10.0`, with CXX 1.0.
   It runs over the system Qt **6.12.0** (`qmake6 -query QT_VERSION`): Qt Quick,
   Quick Controls 2 (Basic style), Qt Svg and Qt Linguist's `lrelease`.
-- **Code** (`harness/code-measures.py cxx-qt --print`): 27 415 tokens, 143 519 characters, 34 857 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
+- **Code** (`harness/code-measures.py cxx-qt --print`): 27 820 tokens, 145 810 characters, 35 298 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
 - **Rust:** 1.98.1, edition 2024. The release profile is opt-level 3,
   `lto = "thin"` and `strip = true`.
 - **Licences:**
@@ -31,7 +36,7 @@ shots taken after it show the images. The §9 numbers are from the build before 
 - **Build** (from `cxx-qt/`):
   `CARGO_TARGET_DIR=$S/fix-targets/review-3/cxx-qt CAPPED_MIN_FREE_G=90 $S/bin/capped mise exec -- bash -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ cargo build --release`
   It needs `qmake6` on PATH and `lrelease` at `/usr/lib/qt6/bin/lrelease`. Set `LRELEASE` to use another.
-- **Binary:** `$S/fix-targets/review-3/cxx-qt/release/inbox-cxx-qt`, 4 976 352 bytes (4.7 MiB, stripped), linked against the system Qt 6.12 libraries.
+- **Binary:** `$S/fix-targets/review-3/cxx-qt/release/inbox-cxx-qt`, 5 024 736 bytes (4.8 MiB, stripped), linked against the system Qt 6.12 libraries.
 - **Run:**
   `MAIL_STORE=<store> QT_QPA_PLATFORM=wayland env -u QT_IM_MODULE inbox-cxx-qt`.
   - Drafts go to `MAIL_DRAFTS_DIR`, else `<MAIL_STORE>/Drafts`.

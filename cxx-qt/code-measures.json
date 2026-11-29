@@ -1,7 +1,7 @@
 {
- "tokens": 27415,
- "chars": 143519,
- "gzip": 34857,
+ "tokens": 27820,
+ "chars": 145810,
+ "gzip": 35298,
  "files": 26,
  "per_file": [
   {
@@ -11,8 +11,8 @@
   },
   {
    "file": "src/bridge.rs",
-   "tokens": 7874,
-   "chars": 36190
+   "tokens": 7882,
+   "chars": 36346
   },
   {
    "file": "src/fit.rs",
@@ -36,13 +36,13 @@
   },
   {
    "file": "mailstore/src/lib.rs",
-   "tokens": 5304,
-   "chars": 22732
+   "tokens": 5310,
+   "chars": 22765
   },
   {
    "file": "mailstore/src/sanitize.rs",
-   "tokens": 1476,
-   "chars": 6572
+   "tokens": 1697,
+   "chars": 7668
   },
   {
    "file": "mailstore/src/text.rs",
@@ -56,8 +56,8 @@
   },
   {
    "file": "qml/Composer.qml",
-   "tokens": 694,
-   "chars": 4805
+   "tokens": 695,
+   "chars": 4837
   },
   {
    "file": "qml/ConversationList.qml",
@@ -86,8 +86,8 @@
   },
   {
    "file": "qml/ImagePreview.qml",
-   "tokens": 200,
-   "chars": 1663
+   "tokens": 238,
+   "chars": 1960
   },
   {
    "file": "qml/Main.qml",
@@ -96,8 +96,8 @@
   },
   {
    "file": "qml/Marked.qml",
-   "tokens": 112,
-   "chars": 695
+   "tokens": 241,
+   "chars": 1356
   },
   {
    "file": "qml/MessageHeader.qml",
@@ -116,8 +116,8 @@
   },
   {
    "file": "qml/SettingsDialog.qml",
-   "tokens": 444,
-   "chars": 4043
+   "tokens": 446,
+   "chars": 4059
   },
   {
    "file": "qml/SideBar.qml",

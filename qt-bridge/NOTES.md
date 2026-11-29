@@ -7,6 +7,11 @@
 > fetcher to `main`: the shared mailstore fetches remote images as `data:`
 > URLs, and the shots taken after it show the images. The §9 numbers are from
 > the build before it.
+>
+> The 21:06 build takes the qt entry's QML fixes: Escape closes the image preview (it takes focus),
+> the composer resets its scroll through the ScrollView's Flickable, search marks are measured by a
+> hidden TextInput (over the flat mark pairs), and Accessible sits on the dialogs' content items. The
+> 6.11 reduced-motion fix is not needed on 6.12.
 
 ## Versions
 
@@ -45,8 +50,8 @@
   ```
   The binary ignores its arguments.
 - **Release profile:** opt-level 3, thin LTO, stripped.
-- **Binary:** `$S/fix-targets/review-3/qt-bridge/release/inbox-qt-bridge`, 4 265 760 bytes (4.1 MiB), linked against the system Qt 6.12 libraries. The QML is inside it as a 43 589-byte rcc resource.
-- **Code** (`harness/code-measures.py qt-bridge --print`): 25 856 tokens, 136 737 characters, 34 275 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
+- **Binary:** `$S/fix-targets/review-3/qt-bridge/release/inbox-qt-bridge`, 4 297 312 bytes (4.1 MiB), linked against the system Qt 6.12 libraries. The QML is inside it as a 45 685-byte rcc resource.
+- **Code** (`harness/code-measures.py qt-bridge --print`): 26 263 tokens, 139 027 characters, 34 721 bytes gzipped, 26 files (`code.json`, which counts the shared mailstore).
 - **Style:** Basic. Qt Bridge has no style API, so `main.rs` sets `QT_QUICK_CONTROLS_STYLE=Basic` before `QApp::new()`.
 
 ## MIME
