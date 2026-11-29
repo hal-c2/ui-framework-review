@@ -30,5 +30,8 @@
   "source/read.d.ts",
   "source/read.js"
  ],
- "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, an XHR .pragma library script and its .d.ts, base64). Not counted: run.sh (3 lines turning MAIL_* into arguments, G1), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."
+ "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, an XHR .pragma library script and its .d.ts, base64). Not counted: run.sh (3 lines turning MAIL_* into arguments, G1), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations).",
+ "formatters": {
+  "qmlformat": "ljos-fmt"
+ }
 }

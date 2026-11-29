@@ -29,5 +29,8 @@
   "source/base64.ts",
   "source/mbox.ts"
  ],
- "note": "Shared by ljos-web, ljos-web-wasm and ljos-web-compile: the native app's QML and TS (../ljos/) with this directory's source/ (fetching store/*.mbox, mboxrd splitting, a TS base64). Not counted: build.sh, manifest.mjs and compile/ (build glue and the in-page compile host), i18n/ja.po."
+ "note": "Shared by ljos-web, ljos-web-wasm and ljos-web-compile: the native app's QML and TS (../ljos/) with this directory's source/ (fetching store/*.mbox, mboxrd splitting, a TS base64). Not counted: build.sh, manifest.mjs and compile/ (build glue and the in-page compile host), i18n/ja.po.",
+ "formatters": {
+  "qmlformat": "ljos-fmt"
+ }
 }

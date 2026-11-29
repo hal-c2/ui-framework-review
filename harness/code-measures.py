@@ -9,6 +9,10 @@ and nothing else (no generated code, corpus, lock files or vendored libraries):
 
   {"files": ["src/main.rs", "ui/app.slint"], "note": "build.rs only compiles the .slint"}
 
+An entry whose language is a dialect its standard formatter cannot parse names its own in
+"formatters", by key: {"formatters": {"qmlformat": "ljos-fmt"}} formats Ljós's QML with
+`ljos fmt` ($LJOS or `ljos`), since Qt's qmlformat rejects typed parameters, t`` and Ljos imports.
+
 For each file the measure is taken on a copy with its comments stripped and
 then run through the language's standard formatter, so neither comments nor
 dense or loose formatting move a number:
@@ -121,6 +125,8 @@ def fmt(text, key, path):
         if r.returncode:
             raise SystemExit(f"{path}: Declare's formatter failed:\n{r.stderr}")
         return r.stdout
+    if key == "ljos-fmt":
+        return run([tool("LJOS", "ljos"), "fmt", "-"])
     if key == "slint":
         return run([tool("SLINT_LSP", "slint-lsp"), "format", "-"])
     raise ValueError(key)
@@ -152,6 +158,7 @@ def measure(entry):
     per_file, formatted_all = [], []
     for f in files:
         lexer, key = lexer_for(f)
+        key = spec.get("formatters", {}).get(key, key)
         formatted = fmt(strip_comments(f.read_text(), lexer), key, f)
         formatted_all.append(formatted)
         per_file.append({"file": str(f.relative_to(entry)), "tokens": tokens(formatted, lexer), "chars": len(formatted)})
