@@ -18,15 +18,15 @@ msgstr "アーカイブ"
 msgid "At most 200 characters"
 msgstr "200 文字以内で入力してください"
 
-#: ../Reader.qml:368
+#: ../Reader.qml:373
 msgid "Attachments"
 msgstr "添付ファイル"
 
-#: ../MessageList.qml:49
+#: ../MessageList.qml:50
 msgid "Best match"
 msgstr "関連度順"
 
-#: ../Composer.qml:87 ../Reader.qml:243
+#: ../Composer.qml:87 ../Reader.qml:248
 msgid "Cc"
 msgstr "Cc"
 
@@ -34,7 +34,7 @@ msgstr "Cc"
 msgid "Close"
 msgstr "閉じる"
 
-#: ../MessageList.qml:71
+#: ../MessageList.qml:72
 msgid "Conversations"
 msgstr "会話"
 
@@ -50,7 +50,7 @@ msgstr "破棄"
 msgid "Drafts"
 msgstr "下書き"
 
-#: ../Reader.qml:125
+#: ../Reader.qml:127
 msgid "HTML"
 msgstr "HTML"
 
@@ -66,9 +66,13 @@ msgstr "言語"
 msgid "Light"
 msgstr "ライト"
 
-#: ../Reader.qml:282
+#: ../Reader.qml:287
 msgid "Load images"
 msgstr "画像を表示"
+
+#: ../MessageList.qml:151
+msgid "Loading mail… {done} of {total}"
+msgstr "メールを読み込み中… {total} 件中 {done} 件"
 
 #: ../TopBar.qml:19
 msgid "Mail"
@@ -82,11 +86,11 @@ msgstr "未読にする"
 msgid "Message"
 msgstr "本文"
 
-#: ../MessageList.qml:49
+#: ../MessageList.qml:50
 msgid "Newest first"
 msgstr "新しい順"
 
-#: ../MessageList.qml:147
+#: ../MessageList.qml:162
 msgid "No conversations match"
 msgstr "一致する会話はありません"
 
@@ -94,7 +98,7 @@ msgstr "一致する会話はありません"
 msgid "Not an email address: {entry}"
 msgstr "メールアドレスではありません: {entry}"
 
-#: ../Store.qml:262
+#: ../Store.qml:276
 msgid "On {date}, {name} wrote:"
 msgstr "{date}、{name} さんが書きました:"
 
@@ -102,7 +106,7 @@ msgstr "{date}、{name} さんが書きました:"
 msgid "Open"
 msgstr "開く"
 
-#: ../Reader.qml:140
+#: ../Reader.qml:144
 msgid "Plain"
 msgstr "テキスト"
 
@@ -110,7 +114,7 @@ msgstr "テキスト"
 msgid "Reduce motion"
 msgstr "動きを減らす"
 
-#: ../Reader.qml:270
+#: ../Reader.qml:275
 msgid "Remote images are blocked"
 msgstr "リモート画像はブロックされています"
 
@@ -130,7 +134,7 @@ msgstr "下書きを保存"
 msgid "Search mail"
 msgstr "メールを検索"
 
-#: ../Reader.qml:165
+#: ../Reader.qml:169
 msgid "Select a conversation"
 msgstr "会話を選択してください"
 
@@ -158,7 +162,7 @@ msgstr "システム"
 msgid "Theme"
 msgstr "テーマ"
 
-#: ../Composer.qml:97 ../Reader.qml:228
+#: ../Composer.qml:97 ../Reader.qml:233
 msgid "To"
 msgstr "宛先"
 
@@ -178,11 +182,11 @@ msgstr "{0, plural, other {#}}"
 msgid "{0, plural, other {At most # characters}}"
 msgstr "{0, plural, other {# 文字以内で入力してください}}"
 
-#: ../Reader.qml:231 ../Reader.qml:246
+#: ../Reader.qml:236 ../Reader.qml:251
 msgid "{label}: {names} + {n} more"
 msgstr "{label}: {names} 他 {n} 件"
 
-#: ../MessageList.qml:32
+#: ../MessageList.qml:33
 msgid "{n, plural, one {# conversation} other {# conversations}}"
 msgstr "{n, plural, other {# 件の会話}}"
 

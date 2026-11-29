@@ -18,6 +18,12 @@ Item {
     property int rev: 0
     property bool ready: false
     property int loaded: 0
+    // How many there are, and the count the list shows while they load:
+    // moved on at most every 100 ms, so the window says the store is
+    // loading without drawing once a message.
+    property int total: 0
+    property int progress: 0
+    property double progressAt: 0
 
     property string folder: "Inbox"
     property string query: ""
@@ -93,6 +99,14 @@ Item {
         onMessage: (folder: string, file: string, raw: string, flags: list<string>) => {
             Mail.add(store.box, Mail.folderOf(folder), file, raw, flags, false)
             store.loaded += 1
+            const now = Date.now()
+            if (now - store.progressAt >= 100) {
+                store.progressAt = now
+                store.progress = store.loaded
+            }
+        }
+        onCounted: (total: number) => {
+            store.total = total
         }
         onFinished: {
             store.ready = true

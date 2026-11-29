@@ -18,6 +18,8 @@ Item {
     // One message read: its folder, its file ("Inbox/00042.eml"), its text
     // and its flags.
     signal message(folder: string, file: string, raw: string, flags: list<string>)
+    // How many messages there are, once the listing is in.
+    signal counted(total: number)
     signal finished()
     signal failed(why: string)
 
@@ -59,6 +61,7 @@ Item {
             }
         }
         source.queue = out
+        source.counted(out.length)
         source.pump()
     }
 

@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
 import "logic/mail.ts" as Mail
+import "logic/view.ts" as View
 
 // The list: a header with the count and the order, then one 72 px row per
 // conversation. It is Ljós's ListView: only the rows in sight (and a few
@@ -139,6 +140,20 @@ Rectangle {
         }
 
         ScrollBar.vertical: ScrollBar {}
+    }
+
+    Text {
+        anchors.centerIn: view
+        visible: !pane.store.ready && pane.store.note === ""
+        text: {
+            const done = View.count(pane.store.progress)
+            const total = View.count(pane.store.total)
+            return t`Loading mail… ${done} of ${total}`
+        }
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text
+        color: Theme.textMuted
+        font.size: 14
     }
 
     Text {
