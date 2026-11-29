@@ -1,0 +1,284 @@
+{
+  "list": [
+    {
+      "step": "start the store: read every folder's messages, a few in flight at once",
+      "file": "ljos/source/Source.qml",
+      "lines": [
+        35,
+        48
+      ]
+    },
+    {
+      "step": "read the store's directory listing and each .eml (Qt-compat XMLHttpRequest on file:, a classic script)",
+      "file": "ljos/source/read.js",
+      "lines": [
+        1,
+        17
+      ]
+    },
+    {
+      "step": "hand each message to the box as it arrives",
+      "file": "ljos/Store.qml",
+      "lines": [
+        97,
+        122
+      ]
+    },
+    {
+      "step": "parse the RFC 5322 / MIME structure (own TS parser)",
+      "file": "ljos/logic/mime.ts",
+      "lines": [
+        99,
+        126
+      ]
+    },
+    {
+      "step": "add a message: summary, thread key, search words",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        367,
+        418
+      ]
+    },
+    {
+      "step": "group a folder into conversations, newest first",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        447,
+        488
+      ]
+    },
+    {
+      "step": "the list: Ljós's ListView, which creates only the rows in sight",
+      "file": "ljos/MessageList.qml",
+      "lines": [
+        56,
+        143
+      ]
+    },
+    {
+      "step": "one row: unread bar, avatar, sender (count), date, subject, snippet",
+      "file": "ljos/MessageRow.qml",
+      "lines": [
+        10,
+        139
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field writes the query to the store",
+      "file": "ljos/TopBar.qml",
+      "lines": [
+        26,
+        46
+      ]
+    },
+    {
+      "step": "the list's rows are a binding on folder and query",
+      "file": "ljos/Store.qml",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "step": "index words while adding (subject, sender, body, weights)",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        326,
+        336
+      ]
+    },
+    {
+      "step": "prefix / CJK substring match against the word table",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        494,
+        499
+      ]
+    },
+    {
+      "step": "candidates for a query word from the index",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        508,
+        522
+      ]
+    },
+    {
+      "step": "score every candidate message",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        534,
+        557
+      ]
+    },
+    {
+      "step": "rank conversations by score, then date",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        559,
+        584
+      ]
+    },
+    {
+      "step": "the ranges to mark in a text",
+      "file": "ljos/logic/mail.ts",
+      "lines": [
+        615,
+        646
+      ]
+    },
+    {
+      "step": "mark them as rich text in the row",
+      "file": "ljos/logic/view.ts",
+      "lines": [
+        534,
+        539
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "open a conversation: read and parse each message",
+      "file": "ljos/Store.qml",
+      "lines": [
+        182,
+        227
+      ]
+    },
+    {
+      "step": "what the pane shows of a message: html or text, cards, remote images",
+      "file": "ljos/logic/view.ts",
+      "lines": [
+        371,
+        424
+      ]
+    },
+    {
+      "step": "sanitise: allow-listed tags and attributes, safe links and CSS, cid: inlined, remote images blocked",
+      "file": "ljos/logic/view.ts",
+      "lines": [
+        136,
+        226
+      ]
+    },
+    {
+      "step": "the document with loaded images swapped in",
+      "file": "ljos/logic/view.ts",
+      "lines": [
+        234,
+        247
+      ]
+    },
+    {
+      "step": "Ljós's stock rich text on a light sheet",
+      "file": "ljos/Reader.qml",
+      "lines": [
+        327,
+        353
+      ]
+    },
+    {
+      "step": "Load images: fetch each, make it a data: URL",
+      "file": "ljos/Store.qml",
+      "lines": [
+        339,
+        383
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "which parts are attachments",
+      "file": "ljos/logic/mime.ts",
+      "lines": [
+        176,
+        178
+      ]
+    },
+    {
+      "step": "a card per attachment, with a thumbnail for images",
+      "file": "ljos/logic/view.ts",
+      "lines": [
+        371,
+        424
+      ]
+    },
+    {
+      "step": "the cards in a horizontal strip",
+      "file": "ljos/Reader.qml",
+      "lines": [
+        397,
+        404
+      ]
+    },
+    {
+      "step": "one card: thumbnail or icon, name, type and size",
+      "file": "ljos/AttachmentCard.qml",
+      "lines": [
+        10,
+        112
+      ]
+    },
+    {
+      "step": "Save: the decoded bytes, written the stock way",
+      "file": "ljos/Store.qml",
+      "lines": [
+        304,
+        324
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "an address is valid",
+      "file": "ljos/logic/compose.ts",
+      "lines": [
+        48,
+        54
+      ]
+    },
+    {
+      "step": "the draft's problems, per field",
+      "file": "ljos/logic/compose.ts",
+      "lines": [
+        56,
+        69
+      ]
+    },
+    {
+      "step": "the message under each field",
+      "file": "ljos/Composer.qml",
+      "lines": [
+        54,
+        63
+      ]
+    },
+    {
+      "step": "Save is enabled only for a valid draft",
+      "file": "ljos/Composer.qml",
+      "lines": [
+        150,
+        160
+      ]
+    },
+    {
+      "step": "Save draft: RFC 5322 text into Drafts",
+      "file": "ljos/Store.qml",
+      "lines": [
+        281,
+        302
+      ]
+    },
+    {
+      "step": "build the RFC 5322 message (encoded words, quoted-printable)",
+      "file": "ljos/logic/compose.ts",
+      "lines": [
+        177,
+        192
+      ]
+    }
+  ]
+}
