@@ -45,7 +45,7 @@ All paths are in `$S/review3/ljos-ui`.
 - So the startup of the `ljos` entry includes, in this order:
   - the compile of 29 files and about 4 400 lines, on its own thread while the window is made;
   - first paint (199 ms on the large store, answering at 217 ms): it comes before any mail is read;
-  - reading and parsing 12 012 messages, incrementally, eight reads in flight and one message a turn. Meanwhile the list says "Loading mail… n of 12 012". This took 8.5 s headless at machine load 37. The list fills when the last message is in.
+  - reading and parsing 12 012 messages, incrementally, eight reads in flight and one message a turn. Meanwhile the list says "Loading mail… n of 12 012". This took 8.5 s headless at machine load 37, and 27–32 s in round 3's interleaved first-frame pass (software GL, a window on the sandbox's display, load 10–60). The list fills when the last message is in.
 
 **Ahead of time exists, but only for an app's own Rust program. There is no `ljos compile` and no precompiled bundle `ljos run` can load.**
 
@@ -146,7 +146,7 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 - **The newsletter does not look like the newsletter** (G15): no colours, boxes or widths.
 - **Highlighted rows show unhighlighted text when they would elide** (G13).
 - **The survey's 4th card is past the window edge** at SPEC's geometry: the attachment strip scrolls sideways to it.
-- **The large store's list is empty for its first ~8.5 s**, while it loads (see Session).
+- **The large store's list is empty for its first 27–32 s** in round 3's first-frame pass (8.5 s headless), while it loads (see Session). The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms. Reading 12 012 files that way takes about 21 s; the MIME parse and the word index take the other 5–7 s. The entry reads no more than SPEC asks and the egui and Qt entries read.
 
 ## Per entry
 
@@ -167,7 +167,7 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 - Archive settle 129 ms.
 - **Steps 1–3 fall inside the load.** The store takes about 8.5 s to read. The harness waits at most 5 s for 300 ms of stillness (`QUIET_LIMIT`, `ljos_bench/src/measure.rs:593-595`), so its "wait before driving" is "—". "open row 0" lands on an empty list (no frame), and the PageDowns move nothing until rows exist. From step 4 on, every step has frames.
 - Without the loading line, the window was static while loading. The harness then started driving after 300 ms, and steps 1–4 had no frames at all.
-- More reads in flight do not help. With 64, the load took 11.5 s against 8.5 s with 8: the parse, not the reads, is the cost.
+- More reads in flight did not help headless (64 reads: 11.5 s against 8.5 s with 8). With a display, the wait between replies is the larger cost (about 21 s of 27 s, measured with `ljos run --mcp=inspect`): see the paragraph above under the entry's shortcomings.
 
 ## Code measures
 
