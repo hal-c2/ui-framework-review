@@ -38,7 +38,52 @@
      "S/MIME",
      "uuencode",
      "RFC 2231 filename* (none in the corpus)"
-    ]
+    ],
+    "library_name": "none",
+    "library_version": null,
+    "own_code": [
+     "ljos/logic/mime.ts",
+     "ljos/logic/mail.ts",
+     "ljos/logic/view.ts",
+     "ljos/source/base64.ts"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "ljos/logic/mail.ts:292",
+      "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:377",
+      "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
+     },
+     "charsets": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:253",
+      "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "ljos/logic/mime.ts:306",
+      "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "ljos/logic/view.ts:302",
+      "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:390",
+      "how": "disposition=attachment parts become cards with size and a type label from MIME type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:113",
+      "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
+     }
+    }
    },
    "html": {
     "way": "Ljós's stock rich text: Text { format: Text.RichText } in a scrolling Flickable",
@@ -109,7 +154,55 @@
      "S/MIME",
      "uuencode",
      "RFC 2231 filename* (none in the corpus)"
-    ]
+    ],
+    "library_name": "none",
+    "library_version": null,
+    "own_code": [
+     "ljos/logic/mime.ts",
+     "ljos/logic/mail.ts",
+     "ljos/logic/view.ts",
+     "ljos-web/source/base64.ts",
+     "ljos-web/source/mbox.ts"
+    ],
+    "same_as": "ljos",
+    "same_as_where": "ljos-web/NOTES.md:3",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "ljos/logic/mail.ts:292",
+      "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:377",
+      "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
+     },
+     "charsets": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:253",
+      "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "ljos/logic/mime.ts:306",
+      "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "ljos/logic/view.ts:302",
+      "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:390",
+      "how": "disposition=attachment parts become cards with size and a type label from MIME type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:113",
+      "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
+     }
+    }
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
@@ -172,7 +265,55 @@
      "S/MIME",
      "uuencode",
      "RFC 2231 filename* (none in the corpus)"
-    ]
+    ],
+    "library_name": "none",
+    "library_version": null,
+    "own_code": [
+     "ljos/logic/mime.ts",
+     "ljos/logic/mail.ts",
+     "ljos/logic/view.ts",
+     "ljos-web/source/base64.ts",
+     "ljos-web/source/mbox.ts"
+    ],
+    "same_as": "ljos",
+    "same_as_where": "ljos-web/NOTES.md:3",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "ljos/logic/mail.ts:292",
+      "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:377",
+      "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
+     },
+     "charsets": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:253",
+      "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "ljos/logic/mime.ts:306",
+      "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "ljos/logic/view.ts:302",
+      "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:390",
+      "how": "disposition=attachment parts become cards with size and a type label from MIME type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:113",
+      "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
+     }
+    }
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
@@ -235,7 +376,55 @@
      "S/MIME",
      "uuencode",
      "RFC 2231 filename* (none in the corpus)"
-    ]
+    ],
+    "library_name": "none",
+    "library_version": null,
+    "own_code": [
+     "ljos/logic/mime.ts",
+     "ljos/logic/mail.ts",
+     "ljos/logic/view.ts",
+     "ljos-web/source/base64.ts",
+     "ljos-web/source/mbox.ts"
+    ],
+    "same_as": "ljos",
+    "same_as_where": "ljos-web/NOTES.md:3",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "ljos/logic/mail.ts:292",
+      "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:377",
+      "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
+     },
+     "charsets": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:253",
+      "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "ljos/logic/mime.ts:306",
+      "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "ljos/logic/view.ts:302",
+      "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "ljos/logic/view.ts:390",
+      "how": "disposition=attachment parts become cards with size and a type label from MIME type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "ljos/logic/mime.ts:113",
+      "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
+     }
+    }
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
@@ -296,7 +485,51 @@
      "CRLF input (the store converts it to LF first)",
      "format=flowed unwrapping (the entry's own code)",
      "mbox files (the store's own splitter)"
-    ]
+    ],
+    "library_name": "KMime (with KCodecs)",
+    "library_version": "6.31.0",
+    "own_code": [
+     "qt/src/store.cpp",
+     "qt/src/mail.cpp",
+     "qt/src/sanitize.cpp"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:404",
+      "how": "first text/html kept, first text/plain is body text; Plain toggle (MessageView.qml:90)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "qt/src/mail.cpp:279",
+      "how": "sanitiser maps cid: to the Content-ID part via image://mail/part provider"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:45",
+      "how": "KMime decodedText uses QStringDecoder by charset; system Qt links ICU; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:169",
+      "how": "KMime asUnicodeString, mailbox names, filename() decode RFC 2047/2231; library source checked"
+     },
+     "flowed": {
+      "verdict": "partly",
+      "where": "qt/src/mail.cpp:402",
+      "how": "own code joins lines ending in space; space-stuffing and DelSp not handled"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:401",
+      "how": "attachment parts listed with decodedBody size and MIME type, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "qt/src/store.cpp:33",
+      "how": "leaves() descends multipart only; message/rfc822 listed if attachment, else ignored"
+     }
+    }
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
@@ -362,7 +595,53 @@
      "CRLF input (the store converts it to LF first)",
      "format=flowed unwrapping (the entry's own code)",
      "mbox files (the store's own splitter)"
-    ]
+    ],
+    "library_name": "KMime (with KCodecs)",
+    "library_version": "6.31.0",
+    "own_code": [
+     "qt/src/store.cpp",
+     "qt/src/mail.cpp",
+     "qt/src/sanitize.cpp"
+    ],
+    "same_as": "qtquick",
+    "same_as_where": "qt/NOTES.md:4",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:404",
+      "how": "first text/html kept, first text/plain is body text; Plain toggle (MessageView.qml:90)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "qt/src/mail.cpp:279",
+      "how": "sanitiser maps cid: to the Content-ID part via image://mail/part provider"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:45",
+      "how": "KMime decodedText uses QStringDecoder by charset; system Qt links ICU; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:169",
+      "how": "KMime asUnicodeString, mailbox names, filename() decode RFC 2047/2231; library source checked"
+     },
+     "flowed": {
+      "verdict": "partly",
+      "where": "qt/src/mail.cpp:402",
+      "how": "own code joins lines ending in space; space-stuffing and DelSp not handled"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:401",
+      "how": "attachment parts listed with decodedBody size and MIME type, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "qt/src/store.cpp:33",
+      "how": "leaves() descends multipart only; message/rfc822 listed if attachment, else ignored"
+     }
+    }
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
@@ -430,7 +709,56 @@
      "CRLF input (the store converts it to LF first)",
      "format=flowed unwrapping (the entry's own code)",
      "mbox files (the store's own splitter)"
-    ]
+    ],
+    "library_name": "KMime (with KCodecs)",
+    "library_version": "6.31.0",
+    "own_code": [
+     "qt/src/store.cpp",
+     "qt/src/mail.cpp",
+     "qt/src/sanitize.cpp"
+    ],
+    "same_as": "qtquick",
+    "same_as_where": "qt-wasm/NOTES.md:11",
+    "differs": [
+     "charsets"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:404",
+      "how": "first text/html kept, first text/plain is body text; Plain toggle (MessageView.qml:90)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "qt/src/mail.cpp:279",
+      "how": "sanitiser maps cid: to the Content-ID part via image://mail/part provider"
+     },
+     "charsets": {
+      "verdict": "partly",
+      "where": "qt/src/store.cpp:45",
+      "how": "same decodedText, but the wasm Qt kit has ICU disabled: Latin-1/UTF only"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:169",
+      "how": "KMime asUnicodeString, mailbox names, filename() decode RFC 2047/2231; library source checked"
+     },
+     "flowed": {
+      "verdict": "partly",
+      "where": "qt/src/mail.cpp:402",
+      "how": "own code joins lines ending in space; space-stuffing and DelSp not handled"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "qt/src/store.cpp:401",
+      "how": "attachment parts listed with decodedBody size and MIME type, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "qt/src/store.cpp:33",
+      "how": "leaves() descends multipart only; message/rfc822 listed if attachment, else ignored"
+     }
+    }
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset (QTextDocument)",
@@ -487,12 +815,55 @@
      "multipart, leaf parts in order",
      "nested message/rfc822, walked into",
      "a missing Content-Type, read as text/plain",
-     "attachments by disposition or file name",
+     "attachments by Content-Disposition",
      "Content-ID (cid:)"
     ],
     "not_handled": [
      "format=flowed joining (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "cxx-qt/mailstore/src/lib.rs",
+     "cxx-qt/src/bridge.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:229",
+      "how": "first text/plain and text/html leaves; MessageView showHtml toggles to plain text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "cxx-qt/src/bridge.rs:668",
+      "how": "cid: URLs mapped via part_by_cid (Content-ID) to image provider serving part bytes"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:174",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:212",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "partly",
+      "where": "cxx-qt/src/bridge.rs:780",
+      "how": "joins lines ending in space; space-stuffing not removed, DelSp ignored"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "cxx-qt/src/bridge.rs:629",
+      "how": "disposition=attachment parts: name, decoded size, icon from MIME type/extension"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "cxx-qt/mailstore/src/lib.rs:145",
+      "how": "walks into nested message; its attachments listed, its headers and body never shown"
+     }
+    }
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset, after a Rust pass that scales px sizes to fit the pane",
@@ -550,13 +921,57 @@
      "multipart, leaf parts in order",
      "nested message/rfc822, walked into",
      "a missing Content-Type, read as text/plain",
-     "attachments by disposition or file name",
+     "attachments by Content-Disposition",
      "Content-ID (cid:)"
     ],
     "not_handled": [
      "the format=flowed parameter (the store drops it; the entry re-reads the message)",
      "format=flowed joining (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "cxx-qt/mailstore/src/lib.rs",
+     "qt-bridge/src/mail.rs",
+     "qt-bridge/src/text.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "qt-bridge/src/mail.rs:237",
+      "how": "shared store's html(); MessageView showHtml toggle shows store's plain text instead"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "qt-bridge/src/mail.rs:250",
+      "how": "cid: resolved by store part_by_cid, inlined as data: URL"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:174",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:212",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "partly",
+      "where": "qt-bridge/src/text.rs:178",
+      "how": "joins lines ending in space; space-stuffing not removed, DelSp ignored"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "qt-bridge/src/mail.rs:218",
+      "how": "store's attachments: name, MIME type, formatted size, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "cxx-qt/mailstore/src/lib.rs:145",
+      "how": "shared store walks into nested message; attachments listed, headers/body never shown"
+     }
+    }
    },
    "html": {
     "way": "Qt Quick's stock rich text: Text { textFormat: Text.RichText }, Qt's HTML subset, after a Rust pass that scales px sizes to fit the pane",
@@ -614,7 +1029,51 @@
     ],
     "not_handled": [
      "mbox files (the entry's own split_mbox and mboxrd unescaping)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "slint/src/store.rs",
+     "slint/src/app.rs",
+     "slint/src/html.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "slint/src/app.rs:473",
+      "how": "first non-attachment HTML part shown unless Plain toggled; then body_text plain part"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "slint/src/app.rs:487",
+      "how": "inline_parts maps Content-ID to decoded image; cid: img src looks it up"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "slint/src/store.rs:221",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "slint/src/store.rs:298",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "slint/src/html.rs:476",
+      "how": "plain text split into one block per line; format=flowed never read"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "slint/src/app.rs:599",
+      "how": "disposition=attachment parts: name, kind label from MIME/extension, size, icon"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "slint/src/store.rs:244",
+      "how": "Message::parts() spans nested; rfc822 part listed if attachment, headers/body not shown"
+     }
+    }
    },
    "html": {
     "way": "No stock HTML view: the sanitised DOM is walked into blocks drawn with Slint's StyledText (a CommonMark subset) on a white sheet",
@@ -672,7 +1131,52 @@
     ],
     "not_handled": [
      "mbox files (the entry's own split_mbox and mboxrd unescaping)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "slint/src/store.rs",
+     "slint/src/app.rs",
+     "slint/src/html.rs"
+    ],
+    "same_as": "slint",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "slint/src/app.rs:473",
+      "how": "first non-attachment HTML part shown unless Plain toggled; then body_text plain part"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "slint/src/app.rs:487",
+      "how": "inline_parts maps Content-ID to decoded image; cid: img src looks it up"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "slint/src/store.rs:221",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "slint/src/store.rs:298",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "slint/src/html.rs:476",
+      "how": "plain text split into one block per line; format=flowed never read"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "slint/src/app.rs:599",
+      "how": "disposition=attachment parts: name, kind label from MIME/extension, size, icon"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "slint/src/store.rs:244",
+      "how": "Message::parts() spans nested; rfc822 part listed if attachment, headers/body not shown"
+     }
+    }
    },
    "html": {
     "way": "No stock HTML view: the sanitised DOM is walked into blocks drawn with Slint's StyledText (a CommonMark subset) on a white sheet",
@@ -733,7 +1237,51 @@
     ],
     "not_handled": [
      "format=flowed unflowing (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "egui/src/mail.rs",
+     "egui/src/app.rs",
+     "egui/src/views.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "egui/src/views.rs:1009",
+      "how": "first HTML part shown unless Plain toggled; plain view shows body_text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "egui/src/views.rs:1099",
+      "how": "Content-ID parts registered as egui bytes; cid: img src looks them up"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "egui/src/mail.rs:220",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "egui/src/mail.rs:575",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "egui/src/mail.rs:595",
+      "how": "unflow joins soft breaks, removes space-stuffing, keeps quote prefix; DelSp ignored"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "egui/src/views.rs:1222",
+      "how": "card shows name, extension/MIME label and size; icon from MIME type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "egui/src/mail.rs:564",
+      "how": "root().parts() skips nested parts; rfc822 part only listed as attachment"
+     }
+    }
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as egui Labels and Hyperlinks on a white sheet",
@@ -795,7 +1343,52 @@
     ],
     "not_handled": [
      "format=flowed unflowing (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "egui/src/mail.rs",
+     "egui/src/app.rs",
+     "egui/src/views.rs"
+    ],
+    "same_as": "egui",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "egui/src/views.rs:1009",
+      "how": "first HTML part shown unless Plain toggled; plain view shows body_text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "egui/src/views.rs:1099",
+      "how": "Content-ID parts registered as egui bytes; cid: img src looks them up"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "egui/src/mail.rs:220",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "egui/src/mail.rs:575",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "egui/src/mail.rs:595",
+      "how": "unflow joins soft breaks, removes space-stuffing, keeps quote prefix; DelSp ignored"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "egui/src/views.rs:1222",
+      "how": "card shows name, extension/MIME label and size; icon from MIME type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "egui/src/mail.rs:564",
+      "how": "root().parts() skips nested parts; rfc822 part only listed as attachment"
+     }
+    }
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as egui Labels and Hyperlinks on a white sheet",
@@ -854,7 +1447,51 @@
     ],
     "not_handled": [
      "format=flowed unflowing (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "iced/src/mail.rs",
+     "iced/src/app.rs",
+     "iced/src/view.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "iced/src/view.rs:577",
+      "how": "first text/html shown; Plain toggle shows first text/plain (mail.rs open, body_text)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "iced/src/view.rs:610",
+      "how": "parts with Content-ID kept in body.cid; cid: img src looked up there"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "iced/src/mail.rs:220",
+      "how": "part.text() converts charset; ISO-8859/windows built in, CJK multi-byte off; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "iced/src/mail.rs:252",
+      "how": "library decodes subject, names, attachment names (RFC 2047/2231); library source checked"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "iced/src/app.rs:845",
+      "how": "format=flowed flag; own unflow joins soft breaks, drops stuffed space"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "iced/src/view.rs:649",
+      "how": "Disposition attachment parts; extension or MIME label, decoded size, icon from mime"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "iced/src/mail.rs:564",
+      "how": "root().parts() skips nested messages; rfc822 only listed when Content-Disposition attachment"
+     }
+    }
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as rich_text spans on a white sheet",
@@ -914,7 +1551,52 @@
     ],
     "not_handled": [
      "format=flowed unflowing (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "iced/src/mail.rs",
+     "iced/src/app.rs",
+     "iced/src/view.rs"
+    ],
+    "same_as": "iced",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "iced/src/view.rs:577",
+      "how": "first text/html shown; Plain toggle shows first text/plain (mail.rs open, body_text)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "iced/src/view.rs:610",
+      "how": "parts with Content-ID kept in body.cid; cid: img src looked up there"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "iced/src/mail.rs:220",
+      "how": "part.text() converts charset; ISO-8859/windows built in, CJK multi-byte off; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "iced/src/mail.rs:252",
+      "how": "library decodes subject, names, attachment names (RFC 2047/2231); library source checked"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "iced/src/app.rs:845",
+      "how": "format=flowed flag; own unflow joins soft breaks, drops stuffed space"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "iced/src/view.rs:649",
+      "how": "Disposition attachment parts; extension or MIME label, decoded size, icon from mime"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "iced/src/mail.rs:564",
+      "how": "root().parts() skips nested messages; rfc822 only listed when Content-Disposition attachment"
+     }
+    }
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as rich_text spans on a white sheet",
@@ -972,7 +1654,51 @@
     ],
     "not_handled": [
      "format=flowed unflowing (the entry's own code)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "gpui/src/mail.rs",
+     "gpui/src/app.rs",
+     "gpui/src/view.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "gpui/src/view.rs:728",
+      "how": "first text/html shown; Plain toggle shows first text/plain (mail.rs open, body_text)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "gpui/src/view.rs:751",
+      "how": "parts with Content-ID kept in body.cid; cid: img src looked up there"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "gpui/src/mail.rs:220",
+      "how": "part.text() converts charset; ISO-8859/windows built in, CJK multi-byte off; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "gpui/src/mail.rs:252",
+      "how": "library decodes subject, names, attachment names (RFC 2047/2231); library source checked"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "gpui/src/app.rs:828",
+      "how": "format=flowed flag; own unflow joins soft breaks, drops stuffed space"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "gpui/src/view.rs:819",
+      "how": "Disposition attachment parts; extension or MIME label, decoded size, icon from mime"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "gpui/src/mail.rs:564",
+      "how": "root().parts() skips nested messages; rfc822 only listed when Content-Disposition attachment"
+     }
+    }
    },
    "html": {
     "way": "No HTML view: html2text 0.17.4's rich renderer turns the sanitised HTML into styled lines drawn as StyledText with InteractiveText links on a white sheet",
@@ -1028,9 +1754,54 @@
      "multipart/alternative, mixed and related"
     ],
     "not_handled": [
-     "format=flowed reflow (untested; none in the corpus)",
+     "format=flowed reflow (shown as sent)",
      "mbox files (the entry's own mbox.dart: mboxrd split, >From unescaping)"
-    ]
+    ],
+    "library_name": "enough_mail",
+    "library_version": "3.0.0",
+    "own_code": [
+     "flutter/lib/mail/parse.dart",
+     "flutter/lib/mail/mbox.dart",
+     "flutter/lib/app/message.dart",
+     "flutter/lib/app/attachments.dart"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:131",
+      "how": "first plain and HTML parts decoded; model.plain toggle picks which shows (message.dart:209)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:152",
+      "how": "getPartWithContentId finds the part; cid: src becomes a data: URI"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:131",
+      "how": "enough_mail decodeContentText: Latin-1..16, windows-125x, gbk, big5, koi8; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:127",
+      "how": "enough_mail decodeSubject, personalName, decodeFileName decode RFC 2047; library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "flutter/lib/app/message.dart:491",
+      "how": "plain text split on newlines as sent; enough_mail only reads the format parameter"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "flutter/lib/app/attachments.dart:91",
+      "how": "attachment parts shown with a type label from MIME type and decoded size"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "flutter/lib/mail/parse.dart:46",
+      "how": "enough_mail splits a nested multipart message into child parts; walked, its headers never shown"
+     }
+    }
    },
    "html": {
     "way": "flutter_widget_from_html_core 0.17.4 turns the sanitised DOM into widgets on a white sheet",
@@ -1083,9 +1854,56 @@
      "multipart/alternative, mixed and related"
     ],
     "not_handled": [
-     "format=flowed reflow (untested; none in the corpus)",
+     "format=flowed reflow (shown as sent)",
      "mbox files (the entry's own mbox.dart: mboxrd split, >From unescaping)"
-    ]
+    ],
+    "library_name": "enough_mail",
+    "library_version": "3.0.0",
+    "own_code": [
+     "flutter/lib/mail/parse.dart",
+     "flutter/lib/mail/mbox.dart",
+     "flutter/lib/app/message.dart",
+     "flutter/lib/app/attachments.dart"
+    ],
+    "same_as": "flutter",
+    "same_as_where": "flutter-web-canvaskit/NOTES.md:3",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:131",
+      "how": "first plain and HTML parts decoded; model.plain toggle picks which shows (message.dart:209)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:152",
+      "how": "getPartWithContentId finds the part; cid: src becomes a data: URI"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:131",
+      "how": "enough_mail decodeContentText: Latin-1..16, windows-125x, gbk, big5, koi8; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:127",
+      "how": "enough_mail decodeSubject, personalName, decodeFileName decode RFC 2047; library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "flutter/lib/app/message.dart:491",
+      "how": "plain text split on newlines as sent; enough_mail only reads the format parameter"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "flutter/lib/app/attachments.dart:91",
+      "how": "attachment parts shown with a type label from MIME type and decoded size"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "flutter/lib/mail/parse.dart:46",
+      "how": "enough_mail splits a nested multipart message into child parts; walked, its headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: a sandboxed <iframe srcdoc> through HtmlElementView, no allow-scripts and no allow-same-origin, with a CSP",
@@ -1138,9 +1956,56 @@
      "multipart/alternative, mixed and related"
     ],
     "not_handled": [
-     "format=flowed reflow (untested; none in the corpus)",
+     "format=flowed reflow (shown as sent)",
      "mbox files (the entry's own mbox.dart: mboxrd split, >From unescaping)"
-    ]
+    ],
+    "library_name": "enough_mail",
+    "library_version": "3.0.0",
+    "own_code": [
+     "flutter/lib/mail/parse.dart",
+     "flutter/lib/mail/mbox.dart",
+     "flutter/lib/app/message.dart",
+     "flutter/lib/app/attachments.dart"
+    ],
+    "same_as": "flutter",
+    "same_as_where": "flutter-web-skwasm/NOTES.md:3",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:131",
+      "how": "first plain and HTML parts decoded; model.plain toggle picks which shows (message.dart:209)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:152",
+      "how": "getPartWithContentId finds the part; cid: src becomes a data: URI"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:131",
+      "how": "enough_mail decodeContentText: Latin-1..16, windows-125x, gbk, big5, koi8; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "flutter/lib/mail/parse.dart:127",
+      "how": "enough_mail decodeSubject, personalName, decodeFileName decode RFC 2047; library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "flutter/lib/app/message.dart:491",
+      "how": "plain text split on newlines as sent; enough_mail only reads the format parameter"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "flutter/lib/app/attachments.dart:91",
+      "how": "attachment parts shown with a type label from MIME type and decoded size"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "flutter/lib/mail/parse.dart:46",
+      "how": "enough_mail splits a nested multipart message into child parts; walked, its headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: a sandboxed <iframe srcdoc> through HtmlElementView, no allow-scripts and no allow-same-origin, with a CSP",
@@ -1196,7 +2061,54 @@
     "not_handled": [
      "mbox files (the entry's own mboxrd reader)",
      "which text parts a message really has (read from a private field)"
-    ]
+    ],
+    "library_name": "postal-mime",
+    "library_version": "4.2.1",
+    "own_code": [
+     "solid/src/mail.ts",
+     "solid/src/opened.ts",
+     "solid/src/sanitise.ts",
+     "solid/src/worker.ts",
+     "solid/src/mbox.ts",
+     "solid/src/text.ts"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "solid/src/mail.ts:61",
+      "how": "HTML if parser met html; Plain toggle shows real text/plain, else text from HTML"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "solid/src/sanitise.ts:33",
+      "how": "contentId parts become blob URLs; DOMPurify hook rewrites cid: img src"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "solid/src/mail.ts:57",
+      "how": "postal-mime TextDecoder with label table, latin1 to windows-1252; bundled library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "solid/src/mail.ts:57",
+      "how": "postal-mime decodes Q and B in subject, names, filenames; bundled library source checked"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "solid/src/mail.ts:57",
+      "how": "postal-mime decodeFlowedText for format=flowed with delsp; bundled library source checked"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "solid/src/MessageView.tsx:117",
+      "how": "disposition attachment parts listed: subtype label, byte size, icon from MIME type"
+     },
+     "rfc822": {
+      "verdict": "yes",
+      "where": "solid/src/mail.ts:57",
+      "how": "postal-mime inlines inline rfc822 with From/Subject block; disposition=attachment ones only listed"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: a sandboxed <iframe srcdoc> with no allow-scripts, a CSP, and a white sheet",
@@ -1254,7 +2166,54 @@
     "not_handled": [
      "mbox files (the entry's own mboxrd reader)",
      "which text parts a message really has (read from a private field)"
-    ]
+    ],
+    "library_name": "postal-mime",
+    "library_version": "4.2.1",
+    "own_code": [
+     "declare/app/mail.ts",
+     "declare/app/app.ts",
+     "declare/app/sanitise.ts",
+     "declare/app/worker.ts",
+     "declare/app/mbox.ts",
+     "declare/app/text.ts"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:61",
+      "how": "HTML if parser met html; Plain toggle shows real text/plain, else text from HTML"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "declare/app/sanitise.ts:33",
+      "how": "contentId parts become blob URLs; DOMPurify hook rewrites cid: img src"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime TextDecoder with label table, latin1 to windows-1252; bundled library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime decodes Q and B in subject, names, filenames; bundled library source checked"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime decodeFlowedText for format=flowed with delsp; bundled library source checked"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "declare/app/app.ts:471",
+      "how": "disposition attachment parts listed: subtype label, byte size, icon from MIME type"
+     },
+     "rfc822": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime inlines inline rfc822 with From/Subject block; disposition=attachment ones only listed"
+     }
+    }
    },
    "html": {
     "way": "A DOMIsland (Declare's embedding mechanism) filled by the page module with a sandboxed <iframe srcdoc>, no allow-scripts",
@@ -1314,7 +2273,53 @@
     "not_handled": [
      "mbox files (the entry's own mboxrd reader)",
      "which text parts a message really has (read from a private field)"
-    ]
+    ],
+    "library_name": "postal-mime",
+    "library_version": "4.2.1",
+    "own_code": [
+     "declare/app/mail.ts",
+     "declare/app/app.ts",
+     "declare/app/sanitise.ts",
+     "declare/app/worker.ts"
+    ],
+    "same_as": "declare",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:61",
+      "how": "HTML if parser met html; Plain toggle shows real text/plain, else text from HTML"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "declare/app/sanitise.ts:33",
+      "how": "contentId parts become blob URLs; DOMPurify hook rewrites cid: img src"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime TextDecoder with label table, latin1 to windows-1252; bundled library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime decodes Q and B in subject, names, filenames; bundled library source checked"
+     },
+     "flowed": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime decodeFlowedText for format=flowed with delsp; bundled library source checked"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "declare/app/app.ts:471",
+      "how": "disposition attachment parts listed: subtype label, byte size, icon from MIME type"
+     },
+     "rfc822": {
+      "verdict": "yes",
+      "where": "declare/app/mail.ts:57",
+      "how": "postal-mime inlines inline rfc822 with From/Subject block; disposition=attachment ones only listed"
+     }
+    }
    },
    "html": {
     "way": "A DOMIsland: a positioned DOM overlay above the canvas holding a sandboxed <iframe srcdoc>, no allow-scripts",
@@ -1370,7 +2375,50 @@
     ],
     "not_handled": [
      "format=flowed reflow (plain text is split on line ends)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "dioxus/mail/src/lib.rs",
+     "leptos/src/main.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "leptos/src/main.rs:1002",
+      "how": "first text/html shown sanitised; Plain toggle shows first text/plain (mail-core bodies)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:807",
+      "how": "non-attachment parts with Content-ID inlined as data URLs by ammonia attribute filter"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:171",
+      "how": "mail-parser part.text() decodes charset; ISO-8859-1 as windows-1252, many more; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:727",
+      "how": "mail-parser subject(), names, attachment_name() decode RFC 2047/2231; library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "dioxus/mail/src/lib.rs:857",
+      "how": "mail-parser does not reflow; plain view splits text on every newline"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "leptos/src/main.rs:1081",
+      "how": "Content-Disposition attachment parts: subtype label, size of decoded bytes, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "dioxus/mail/src/lib.rs:710",
+      "how": "m.parts() flattens nested message parts in; container skipped, nested headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
@@ -1426,7 +2474,50 @@
     ],
     "not_handled": [
      "format=flowed reflow (plain text is split on line ends)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "dioxus/mail/src/lib.rs",
+     "dioxus/src/main.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "dioxus/src/main.rs:973",
+      "how": "bodies(): first text/html in sandboxed iframe; Plain toggle shows first text/plain"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:807",
+      "how": "Content-ID parts collected; ammonia filter rewrites cid: src to data URLs"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:172",
+      "how": "part.text() converts charset; ISO-8859/windows built in, CJK multi-byte off; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:416",
+      "how": "library decodes subject, names, attachment names (RFC 2047/2231); library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "dioxus/mail/src/lib.rs:857",
+      "how": "plain_paras splits on line ends; format=flowed never read, shown as sent"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "dioxus/src/main.rs:1042",
+      "how": "Disposition attachment parts; MIME subtype label, decoded size, icon from mime/extension"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "dioxus/mail/src/lib.rs:710",
+      "how": "m.parts() flattens nested message parts in; container skipped, nested headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
@@ -1479,7 +2570,51 @@
     ],
     "not_handled": [
      "format=flowed reflow (plain text is split on line ends)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "dioxus/mail/src/lib.rs",
+     "dioxus/src/main.rs"
+    ],
+    "same_as": "dioxus",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "dioxus/src/main.rs:973",
+      "how": "bodies(): first text/html in sandboxed iframe; Plain toggle shows first text/plain"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:807",
+      "how": "Content-ID parts collected; ammonia filter rewrites cid: src to data URLs"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:172",
+      "how": "part.text() converts charset; ISO-8859/windows built in, CJK multi-byte off; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:416",
+      "how": "library decodes subject, names, attachment names (RFC 2047/2231); library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "dioxus/mail/src/lib.rs:857",
+      "how": "plain_paras splits on line ends; format=flowed never read, shown as sent"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "dioxus/src/main.rs:1042",
+      "how": "Disposition attachment parts; MIME subtype label, decoded size, icon from mime/extension"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "dioxus/mail/src/lib.rs:710",
+      "how": "m.parts() flattens nested message parts in; container skipped, nested headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The webview's own DOM: a sandboxed <iframe srcdoc> with no allow-scripts and a CSP",
@@ -1533,7 +2668,51 @@
     ],
     "not_handled": [
      "format=flowed reflow (plain text is split on line ends)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "dioxus/mail/src/lib.rs",
+     "dioxus/src/main.rs"
+    ],
+    "same_as": "dioxus",
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "dioxus/src/main.rs:973",
+      "how": "bodies(): first text/html in sandboxed iframe; Plain toggle shows first text/plain"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:807",
+      "how": "cid: rewritten to data URLs; native puts HTML in Blitz DOM (main.rs:1007)"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:172",
+      "how": "part.text() converts charset; ISO-8859/windows built in, CJK multi-byte off; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:416",
+      "how": "library decodes subject, names, attachment names (RFC 2047/2231); library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "dioxus/mail/src/lib.rs:857",
+      "how": "plain_paras splits on line ends; format=flowed never read, shown as sent"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "dioxus/src/main.rs:1042",
+      "how": "Disposition attachment parts; MIME subtype label, decoded size, icon from mime/extension"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "dioxus/mail/src/lib.rs:710",
+      "how": "m.parts() flattens nested message parts in; container skipped, nested headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The sanitised HTML is inlined into the page (dangerous_inner_html) in a sheet div, because Blitz has no iframe",
@@ -1583,7 +2762,50 @@
     ],
     "not_handled": [
      "format=flowed reflow (plain text is split on line ends)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "dioxus/mail/src/lib.rs",
+     "sycamore/src/pane.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "sycamore/src/pane.rs:276",
+      "how": "first text/html shown sanitised; Plain toggle shows first text/plain (mail-core bodies)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:807",
+      "how": "non-attachment parts with Content-ID inlined as data URLs by ammonia attribute filter"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:171",
+      "how": "mail-parser part.text() decodes charset; ISO-8859-1 as windows-1252, many more; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:727",
+      "how": "mail-parser subject(), names, attachment_name() decode RFC 2047/2231; library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "dioxus/mail/src/lib.rs:857",
+      "how": "mail-parser does not reflow; plain view splits text on every newline"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "sycamore/src/pane.rs:338",
+      "how": "Content-Disposition attachment parts: subtype label, size of decoded bytes, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "dioxus/mail/src/lib.rs:710",
+      "how": "m.parts() flattens nested message parts in; container skipped, nested headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
@@ -1636,7 +2858,50 @@
     ],
     "not_handled": [
      "format=flowed reflow (plain text is split on line ends)"
-    ]
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "dioxus/mail/src/lib.rs",
+     "yew/src/message.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "yew/src/message.rs:242",
+      "how": "first text/html shown sanitised; Plain toggle shows first text/plain (mail-core bodies)"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:807",
+      "how": "non-attachment parts with Content-ID inlined as data URLs by ammonia attribute filter"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:171",
+      "how": "mail-parser part.text() decodes charset; ISO-8859-1 as windows-1252, many more; library source checked"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "dioxus/mail/src/lib.rs:727",
+      "how": "mail-parser subject(), names, attachment_name() decode RFC 2047/2231; library source checked"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "dioxus/mail/src/lib.rs:857",
+      "how": "mail-parser does not reflow; plain view splits text on every newline"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "yew/src/message.rs:294",
+      "how": "Content-Disposition attachment parts: subtype label, size of decoded bytes, icon from type"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "dioxus/mail/src/lib.rs:710",
+      "how": "m.parts() flattens nested message parts in; container skipped, nested headers never shown"
+     }
+    }
    },
    "html": {
     "way": "The browser's own DOM: the sanitised HTML in a sandboxed <iframe srcdoc> (allow-popups only), a CSP and a white sheet",
