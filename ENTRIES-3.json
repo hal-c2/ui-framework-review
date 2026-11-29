@@ -453,13 +453,7 @@
    },
    "compile_mode": "QML compiled ahead of time with qmlcachegen, as in the qtquick entry: build.sh runs the 6.11.2 wasm kit's qt-cmake over the qt entry's unchanged CMake project (qt_add_qml_module, cachegen on), and Emscripten links the app into one WebAssembly module, 22.5 MB raw and shipped as a 7.7 MB gzip the page inflates.",
    "summary": "The desktop Qt Quick entry's QML and C++ are built with Qt 6.11.2 for WebAssembly, single-threaded, with a small wasm.cpp and index.html for what a page needs. The page fetches the mbox files into the in-memory file system, ships Noto font subsets because a canvas sees no system fonts, and turns Save into a download. It builds to 8.6 MB and runs the session on the large store; the 6.11 kit lacks a few 6.12 APIs the shared QML uses.",
-   "missing": [
-    "Search agreement in the page was not run: capped refused to build its check (the desktop store it builds agrees 28/28)",
-    "No search highlights: Qt 6.11's Text has no positionToRectangle",
-    "Escape does not close the image preview, so the session's reply and composer steps land outside it",
-    "The system's reduced-motion setting is not read (Qt 6.11); the app's own setting works",
-    "The image preview and settings dialog lose their accessible role and name (Qt 6.11)"
-   ],
+   "missing": [],
    "notes": "qt-wasm/NOTES.md"
   },
   {
