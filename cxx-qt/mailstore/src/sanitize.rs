@@ -94,6 +94,29 @@ pub fn sanitize(
     cid_url: &dyn Fn(&str) -> Option<String>,
     placeholder_url: &dyn Fn(u32, u32) -> String,
 ) -> Sanitized {
+    clean(html, load_remote, cid_url, placeholder_url, None)
+}
+
+/// [`sanitize`], and once remote images are loaded each `http(s)` image's
+/// `src` becomes `remote_url(src)` (the app's own copy, a `data:` URL from
+/// [`crate::remote::data_url`], say), or the placeholder when that is None.
+pub fn sanitize_remote(
+    html: &str,
+    load_remote: bool,
+    cid_url: &dyn Fn(&str) -> Option<String>,
+    placeholder_url: &dyn Fn(u32, u32) -> String,
+    remote_url: &dyn Fn(&str) -> Option<String>,
+) -> Sanitized {
+    clean(html, load_remote, cid_url, placeholder_url, Some(remote_url))
+}
+
+fn clean(
+    html: &str,
+    load_remote: bool,
+    cid_url: &dyn Fn(&str) -> Option<String>,
+    placeholder_url: &dyn Fn(u32, u32) -> String,
+    remote_url: Option<&dyn Fn(&str) -> Option<String>>,
+) -> Sanitized {
     let mut b = Builder::empty();
     b.tags(TAGS.iter().copied().collect::<HashSet<_>>())
         .clean_content_tags(DROP_WITH_CONTENT.iter().copied().collect())
@@ -108,7 +131,7 @@ pub fn sanitize(
             if attribute == "style" && !load_remote { Some(strip_css_urls(value)) } else { Some(Cow::Borrowed(value)) }
         });
     let clean = b.clean(html).to_string();
-    rewrite_images(&clean, load_remote, cid_url, placeholder_url)
+    rewrite_images(&clean, load_remote, cid_url, placeholder_url, remote_url)
 }
 
 fn strip_css_urls(style: &str) -> Cow<'_, str> {
@@ -127,6 +150,7 @@ fn rewrite_images(
     load_remote: bool,
     cid_url: &dyn Fn(&str) -> Option<String>,
     placeholder_url: &dyn Fn(u32, u32) -> String,
+    remote_url: Option<&dyn Fn(&str) -> Option<String>>,
 ) -> Sanitized {
     let mut out = String::with_capacity(html.len());
     let mut blocked = 0;
@@ -156,6 +180,9 @@ fn rewrite_images(
             Some(s) if !load_remote && is_remote(s) => {
                 blocked += 1;
                 Some(placeholder_url(dim("width"), dim("height")))
+            }
+            Some(s) if is_remote(s) => {
+                remote_url.map(|f| f(s.trim()).unwrap_or_else(|| placeholder_url(dim("width"), dim("height"))))
             }
             _ => None,
         };
