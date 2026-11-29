@@ -43,7 +43,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/egui/release/mail-egu
 - `MAIL_DRAFTS_DIR` is where drafts go. The default is `$MAIL_STORE/Drafts`.
 - `MAIL_SAVE_DIR` is where saved attachments go. The default is the current folder.
 
-**Harness entry** (`harness/native/apps.json`): `{"bin": "{target:egui}/release/mail-egui"}`, native Wayland, no extra environment.
+**Harness entry** (`harness/native/apps.json`): `{"command": ["env", "{target:egui}/release/mail-egui"]}`, native Wayland, no extra environment.
 
 **Tests**
 - `cargo test --release` runs the following:

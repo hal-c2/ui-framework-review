@@ -5,60 +5,20 @@
    "-u",
    "QT_IM_MODULE",
    "QT_QPA_PLATFORM=wayland",
-   "{repo}/qt/build/inbox",
-   "{repo}/fixture"
+   "{repo}/qt/build/inbox"
   ],
-  "note": "Qt 6.12.0 Quick + Controls (Basic), C++ host, qmlcachegen AOT, CMake Release, system Qt shared libs, native Wayland"
+  "note": "Qt 6.12.0 Quick + Controls (Basic), C++ host, KMime 6.31.0, QML compiled ahead of time (qmlcachegen), CMake Release, system Qt shared libs, native Wayland"
  },
- "slint": {
+ "qtquick-jit": {
   "command": [
    "env",
-   "{target:slint}/release/inbox",
-   "{repo}/fixture"
+   "-u",
+   "QT_IM_MODULE",
+   "QT_QPA_PLATFORM=wayland",
+   "QML_DISABLE_DISK_CACHE=1",
+   "{repo}/qt/build-jit/inbox"
   ],
-  "note": "Slint 1.19.1, winit + femtovg, fluent style, opt 3 thin LTO, native Wayland"
- },
- "egui": {
-  "command": [
-   "env",
-   "INBOX_DATA={repo}/fixture",
-   "{target:egui}/release/inbox-egui"
-  ],
-  "note": "egui/eframe 0.37.0 (wgpu), opt 3 thin LTO, native Wayland"
- },
- "iced": {
-  "command": [
-   "env",
-   "INBOX_DATA={repo}/fixture",
-   "{target:iced}/release/inbox-iced"
-  ],
-  "note": "Iced 0.14.0 (wgpu, tiny-skia fallback), opt 3 thin LTO, native Wayland"
- },
- "flutter": {
-  "command": [
-   "env",
-   "GDK_BACKEND=wayland",
-   "GDK_SCALE=1",
-   "INBOX_DATA={repo}/fixture",
-   "{repo}/flutter/build/linux/x64/release/bundle/inbox"
-  ],
-  "note": "Flutter desktop (GTK embedder, Impeller on GLES), release AOT, native Wayland"
- },
- "gpui-x11": {
-  "command": [
-   "env",
-   "{repo}/harness/native/x11.sh",
-   "{target:gpui}/release/inbox-gpui",
-   "{repo}/fixture"
-  ],
-  "note": "gpui-pre 0.3.14 via gpui-kit 0.11.0 + gpui-component 0.11.0 (Vulkan on llvmpipe), opt 3 thin LTO, X11 client of the sandbox's XWayland (its Wayland backend panics under the bench's virtual keyboard)"
- },
- "dioxus-desktop": {
-  "command": [
-   "{target:dioxus-desktop}/release/inbox-dioxus-desktop",
-   "{repo}/fixture"
-  ],
-  "note": "Dioxus 0.7.10 desktop (wry 0.53.5 / tao 0.34.8, system WebKitGTK 2.54.1 + GTK 3.24.52), undecorated 1280x800 window, opt 3 thin LTO strip, native Wayland"
+  "note": "the qtquick app built with INBOX_NO_CACHEGEN=ON and run with no disk cache: its QML compiled at run time on every start, as Ljós's is"
  },
  "cxx-qt": {
   "command": [
@@ -66,10 +26,9 @@
    "-u",
    "QT_IM_MODULE",
    "QT_QPA_PLATFORM=wayland",
-   "{target:cxx-qt}/release/inbox-cxx-qt",
-   "{repo}/fixture"
+   "{target:cxx-qt}/release/inbox-cxx-qt"
   ],
-  "note": "CXX-Qt 0.10.0 (KDAB): QML UI in a qml_module, Rust QAbstractListModel singleton, 71-line C++ glue (translator, style, image provider, loadFromModule); Qt 6.12.0 system shared libs, Controls Basic, opt 3 thin LTO strip, native Wayland"
+  "note": "CXX-Qt 0.10.0, QML compiled ahead of time in a qml_module, Rust model, mail-parser 1.0.2; Qt 6.12.0 system shared libs, Controls Basic, opt 3 thin LTO strip, native Wayland"
  },
  "qt-bridge": {
   "command": [
@@ -77,9 +36,60 @@
    "-u",
    "QT_IM_MODULE",
    "QT_QPA_PLATFORM=wayland",
-   "{target:qt-bridge}/release/inbox-qt-bridge",
-   "{repo}/fixture"
+   "{target:qt-bridge}/release/inbox-qt-bridge"
   ],
-  "note": "Qt Bridge for Rust 0.4.1 (qtbridge crate, Qt Group, beta/technology preview): QML UI from an rcc resource, Rust QListModel singleton, no C++; Qt 6.12.0 system shared libs, Controls Basic, opt 3 thin LTO strip, native Wayland"
+  "note": "Qt Bridge for Rust 0.4.1, QML from an rcc resource compiled at run time, Rust model, mail-parser 1.0.2; Qt 6.12.0 system shared libs, Controls Basic, opt 3 thin LTO strip, native Wayland"
+ },
+ "slint": {
+  "command": [
+   "env",
+   "{target:slint}/release/mail"
+  ],
+  "note": "Slint 1.19.1, winit + femtovg, opt 3 thin LTO strip, native Wayland"
+ },
+ "egui": {
+  "command": [
+   "env",
+   "{target:egui}/release/mail-egui"
+  ],
+  "note": "egui/eframe (wgpu), html2text rich renderer, opt 3 thin LTO strip, native Wayland"
+ },
+ "iced": {
+  "command": [
+   "env",
+   "{target:iced}/release/mail-iced"
+  ],
+  "note": "Iced 0.14.0 (wgpu, tiny-skia fallback), html2text rich renderer, opt 3 thin LTO, native Wayland"
+ },
+ "gpui-x11": {
+  "command": [
+   "env",
+   "{repo}/harness/native/x11.sh",
+   "{target:gpui}/release/mail-gpui"
+  ],
+  "note": "gpui-pre via gpui-kit + gpui-component, X11 client of the sandbox's XWayland (its Wayland backend panics under the bench's virtual keyboard)"
+ },
+ "flutter": {
+  "command": [
+   "env",
+   "GDK_BACKEND=wayland",
+   "GDK_SCALE=1",
+   "{repo}/flutter/build/linux/x64/release/bundle/mail"
+  ],
+  "note": "Flutter 3.50.1 desktop (GTK embedder, Impeller on GLES), release AOT, native Wayland"
+ },
+ "dioxus-desktop": {
+  "command": [
+   "env",
+   "{target:dioxus-desktop}/native/mail-dioxus"
+  ],
+  "note": "Dioxus 0.7.10 desktop (wry over the system WebKitGTK 2.54.1), opt 3 thin LTO strip, native Wayland"
+ },
+ "dioxus-native": {
+  "command": [
+   "env",
+   "{target:dioxus-native}/blitz/mail-dioxus"
+  ],
+  "note": "Dioxus 0.7.10 native (Blitz: Stylo, Taffy, Vello), native Wayland; partial (dioxus-native/NOTES.md)"
  }
 }

@@ -24,7 +24,7 @@
 set -euo pipefail
 h="$(cd "$(dirname "$0")" && pwd)"
 r="${RESULTS:-$(cd "$h/../.." && pwd)/results}"
-list="${1:-ljos,qtquick,slint,egui,iced,gpui-x11,flutter,dioxus-desktop}"
+list="${1:-ljos,qtquick,qtquick-jit,cxx-qt,qt-bridge,slint,egui,iced,gpui-x11,flutter,dioxus-desktop,dioxus-native}"
 passes="${2:-sw-default,sw-4,sw-own,gpu}"
 base="__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia*"
 IFS=, read -r -a plist <<< "$passes"

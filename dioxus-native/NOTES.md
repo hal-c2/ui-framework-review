@@ -20,7 +20,7 @@ CAPPED_MIN_FREE_G=90 $S/bin/capped mise exec -- bash -c 'export PATH="$HOME/.car
 MAIL_STORE=<store dir> MAIL_DRAFTS_DIR=<dir> $S/fix-targets/review-3/dioxus-native/blitz/mail-dioxus
 ```
 
-The build took 1 min 56 s and the binary is 33 677 208 B. `apps.json` names it `{target:dioxus}/blitz/mail-dioxus`.
+The build took 1 min 56 s and the binary is 33 677 208 B. `apps.json` names it `{target:dioxus-native}/blitz/mail-dioxus` (TARGETS=$S/fix-targets/review-3, apps.py).
 
 ## What happens (the exact error)
 

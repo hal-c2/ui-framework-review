@@ -20,7 +20,7 @@ CAPPED_MIN_FREE_G=90 $S/bin/capped mise exec -- bash -c 'export PATH="$HOME/.car
 MAIL_STORE=<store dir> MAIL_DRAFTS_DIR=<dir> $S/fix-targets/review-3/dioxus-desktop/native/mail-dioxus
 ```
 
-The binary is 7 746 904 B; an incremental build takes 13 s. `apps.json` names it `{target:dioxus}/native/mail-dioxus`,
+The binary is 7 746 904 B; an incremental build takes 13 s. `apps.json` names it `{target:dioxus-desktop}/native/mail-dioxus` (TARGETS=$S/fix-targets/review-3, apps.py),
 and `harness/native/apps.py` fills that in under the CARGO_TARGET_DIR above. The window is 1280×800 and
 undecorated, with no menu bar.
 
