@@ -5,7 +5,7 @@
 - Declare v0.7.1 (MIT), pinned at commit `6b3607c9cc8bbf52e4bf047bc3bd8cba129fe8bf`. It is not vendored: `build.sh` clones it into `upstream/` (git-ignored) and runs `npm install` there.
 - Node 26.13.1. `esbuild` (from Declare's own `node_modules`) bundles the MIME worker and the page module.
 - Libraries: `postal-mime` 4.2.1 (MIT-0) parses MIME; `dompurify` 3.5.0 (MPL-2.0 or Apache-2.0) sanitises HTML.
-- Production build: `builds/declare/` is 1.5 MB in all. `app.6dccebe4.js` is 1 202 902 B (305 174 gzipped), `mime-worker.js` 96 706 B (31 510), `mail-host.js` 671 B. declarec also copies the sibling `.ts` files into the build as source assets. It loads everything from `./` and fetches `store/<Folder>.mbox` and `store/flags.json`.
+- Production build: `builds/declare/` is 1.5 MB in all, from ufr commit `59a9017` (source as of `2c28073`). `app.fa86b0d8.js` is 1 203 519 B (305 309 gzipped), `mime-worker.js` 96 706 B (31 510), `mail-host.js` 671 B. declarec also copies the sibling `.ts` files into the build as source assets. It loads everything from `./` and fetches `store/<Folder>.mbox` and `store/flags.json`.
 
 ## Build and run
 
@@ -42,42 +42,41 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 
 ## The rest
 
-- **Search:** a scan with no debounce, as SPEC §3. Small 28/28 and large 28/28 against `corpus/search.py` (`test/search-cases.mjs`, 12 012 messages read in 2.5 s in Node), with no differences in row fields. The highlight is a `Mark` view inside the row's text (`tagViews`).
+- **Search:** a scan with no debounce, as SPEC §3. Small 28/28 and large 28/28 against `corpus/search.py` (`test/search-cases.mjs`, 12 012 messages read in 2.4 s in Node), with no differences in row fields. The highlight is a `Mark` view inside the row's text (`tagViews`).
 - **List:** the library `Table` with `MailRow [ datapath = :rows[], virtualize = true ]`, 72 px rows, exposed as `option` rows (40 on a fresh load). A new query or folder scrolls it to the top.
 - **i18n:** a plain catalogue (en, ja) in `i18n.ts`; dates, numbers and sizes through `Intl`.
 - **Motion:** the library's Floating/Dialog springs; with reduced motion (the setting or `prefers-reduced-motion`) the dialog's scale is overridden so it only fades.
 - **Icons:** `corpus/icons`, copied in at build time, drawn through `Icon` subclasses or tinted `Image`s.
+- **Code measures** (`harness/code-measures.py declare --print`, TypeScript through prettier 3.10.1, `.declare` through Declare's own `tools/format.mjs`): 19 695 tokens, 76 110 formatted characters, 21 734 gzip bytes, 14 files.
 
 ## The session (SPEC §9, large store)
 
-`session.mjs … --name declare`, no `--canvas`, no `--isolate`. The machine's load average was 54–65 on 32 cores during the run (other lanes' builds, and this lane's canvas build for part of it).
+`session.mjs … --name declare`, no `--canvas`, no `--isolate`, on build `59a9017`. The machine's load average was about 30 on 32 cores during the run (other lanes' builds).
 
-- All 28 steps ran, exit 0. First contentful paint 500 ms, answers 568 ms. 317 671 B over 32 requests, plus the 75.5 MB store.
-- Every step but three lagged 0–263 ms. "close settings" 87 ms lag, 340 ms settle; "archive" 6 / 318 ms.
-- "2000 rows down": lag 1 428 ms, settle 6 264 ms. "search": lag 4 347 ms in one long task. "search attachment": 723 / 2 195 ms.
-- "open row 0" and "preview closed" show no frame change. The Solid entry shows the same, so it is the harness's detector.
-- Idle CPU 11.99 % over the whole browser tree; a main-thread probe on the idle page measured about 1 %. The rest was not traced and may be the machine's load.
-- PSS 1.63 GB (Solid: 326 MB); the JS heap is 40–76 MB. Most of the rest is likely the retained rows below.
-- 15 errors, all "Blocked script execution in 'about:srcdoc'/'about:blank'": the harness's probe trying to run in the sandboxed frame.
-- `a11y_rows` 0: the session ends with an empty list (it archives the only "site survey" result), and the harness's pattern does not allow Playwright's quoted `'option "…"'`. A fresh load has 40 option rows.
-- Wheel: p95 33 ms, 0 px per notch (the harness waits a fixed 1.5 s before scrolling).
+- All 28 steps ran, exit 0, and every step has a lag and a settle. First contentful paint 404 ms, answers 493 ms. 321 671 B over 44 requests, plus the 75.5 MB store.
+- "open row 0": 580 ms (one 317 ms long task: the first full parse and the frame). The previous build's run showed no change for this step.
+- "2000 rows down": lag 9 ms, settle 34 819 ms, 166 long tasks. "search": lag 3 587 ms, settle 4 072 ms. "search attachment": 490 / 2 068 ms. "focus search" 165 ms, "japanese" 156 ms. Every other step lagged 0–53 ms.
+- Idle CPU 5.58 % over the whole browser tree (the previous run, at a load average of 54–65: 11.99 %). Not traced further.
+- PSS 552 MB, RSS 883 MB (previous run: 1.63 GB PSS).
+- No errors. 12 blocked scripts: the harness's probe trying to run in the sandboxed frame.
+- Wheel: p95 16.8 ms, 100 px per notch, 40 `option` rows for the accessibility tree.
 
-**Why search is slow here.** Two causes, measured with a probe:
-1. `rowsFor` builds every result row again on each key, and each row's date makes new `Intl` formatters: 128–347 ms a key. A cached-formatter `format.ts` is written but not built (capped refused, below).
-2. The library Table keeps every row view it has built. After "2000 rows down" there are 2 011 row views and 48 343 DOM nodes, and replacing the dataset spends about 1.8 s in native `remove`. The first key, "q", took 3 890 ms after the deep scroll and 1 262 ms on a fresh load. That is the library's behaviour; the app has no handle to release the rows.
+**What is still slow, and why.**
+1. **Fixed:** `rowsFor` rebuilds every result row on each key, and each row's date made new `Intl` formatters. `format.ts` now keeps one per language and options. The first key, "q", on a fresh load: 360 ms (was 1 262 ms), and `Intl` no longer shows in its profile.
+2. **The library's behaviour:** Declare's `Table` keeps every row view it has built, and the app has no handle to release them. After 200 PageDowns the first key "q" took 7 958 ms (at a load average of 62), 4 003 ms of it in the browser's native `remove`, replacing the dataset under the 2 000-odd retained rows. That is why "search" in the session, which comes after "2000 rows down", still lags 3.6 s. It is not the app's code and it is not fixed here.
 
 ## Screenshots
 
-`$S/tmp/r3-l6.V63z/shots/declare/`, 1280×800, light and dark, not committed. Checked by eye:
+`$S/tmp/r3-l6b.60wp/shots/declare/`, 1280×800, light and dark, not committed, from build `59a9017`. Checked by eye:
 - In Japanese the toolbar labels elide ("アー…", "テキ…") in the pinned 80 px buttons; English fits.
 - The Settings "Close" label sits in about 7 px of a 40 px button's height.
 - The list's focus ring outlines the whole Table (library).
+- `7a`–`7d`: an HTML message with a PDF card, its Open/Save Menu, and Settings over it. The large store has no HTML message with an attachment card, so these use a copy of `corpus/small` with one such message added (`$S/tmp/r3-l6b.60wp/store-menu`). While the Menu or Settings is open the HTML body is hidden (below), and it comes back when they close.
 
 ## What is missing from SPEC
 
 - The theme switch has no cross-fade (optional in the SPEC).
 - Search lag after a deep scroll is far over budget, for the library reason above.
-- The cached formatter fix is not in the build: `CAPPED_MIN_FREE_G=90 capped ./build.sh both` exited 75 (84 G free, under the 90 G floor). `app/format.ts` was put back to what the build has, so source and build agree; the fix is kept outside the repo.
 
 ## DECISIONs
 
@@ -97,5 +96,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 - DECISION: dialog motion is the library Spring, with a reduced-motion scale override.
 - DECISION: ArrowDown in search moves focus to the list a frame later; Return in search opens the selection.
 - DECISION: toolbar buttons use 12 px labels to fit the pinned 80 px.
-- DECISION: after capped's exit 75 the build was not retried; the source was kept equal to the build.
+- DECISION: Intl formatters are made once per language and options (`format.ts`), not once per row.
+- DECISION: the HTML island is hidden while Settings, the image preview or the card Menu is `shown`. The canvas build needs it (`../declare-canvas/NOTES.md`); the DOM build shares the source and does the same, so its message body blanks while one of them is open.
+- DECISION: the Menu-over-HTML pictures use a copy of the small store with one HTML message carrying a PDF, because no corpus message has both.
 - DECISION: one source for the DOM and canvas entries (`build.sh dom|canvas|both`).

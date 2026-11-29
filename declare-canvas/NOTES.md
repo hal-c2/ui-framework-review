@@ -6,7 +6,7 @@ The same program as `../declare`: `app/mail.declare`, its script block and the s
 
 - Declare v0.7.1 (MIT) at `6b3607c9`, `postal-mime` 4.2.1, `dompurify` 3.5.0, Node 26.13.1. Declare's renderers (guide/24-renderers.md): DOM (`../declare`), canvas (this entry), and a native Mac host.
 - Build: `cd declare && CAPPED_MIN_FREE_G=90 $S/bin/capped ./build.sh canvas` runs `declarec app/mail.declare -o ../builds/declare-canvas --render=canvas` and bundles the same `mime-worker.js` and `mail-host.js`.
-- Size: `builds/declare-canvas/` is 1.5 MB; `app.5423d7a0.js` is 1 283 272 B (326 917 gzipped), against 1 202 902 B for the DOM build.
+- Size: `builds/declare-canvas/` is 1.5 MB, from ufr commit `59a9017` (source as of `2c28073`); `app.f27e9754.js` is 1 283 889 B (329 880 gzipped), against 1 203 519 B for the DOM build.
 - Serve: `node harness/web/server.mjs builds/declare-canvas 8902 --store $S/review3/corpus-large`. The session needs `--canvas`; no `--isolate`.
 - `code.json` and `excerpts.json` point at `../declare`, because that is the source.
 
@@ -16,34 +16,36 @@ The same program as `../declare`: `app/mail.declare`, its script block and the s
 - **Text input** (search, the composer fields) is a native input laid over the canvas, glued to its view's box every frame. That is Declare's design, measured as it is.
 - **HTML mail:** the `mail` DOMIsland is "a positioned overlay above the canvas" (guide/24-renderers.md, the renderer table; guide/25-embedding.md). `host.ts` mounts the same sandboxed iframe into it, so HTML renders, and is blocked, exactly as in the DOM build.
 - **What canvas cannot do here:**
-  - **The island sits above every canvas layer.** An overlay cannot be drawn under a canvas Dialog or Menu, so when Settings or an attachment Menu opens over an HTML message, the frame stays on top and covers part of the dialog. The closest documented thing is to hide the island while a Floating is shown (`visible = { app.hasHtmlBody && app.view == "html" && !app.dialog.shown && … }`, using the library's `shown`). That change is written down, not built: capped exited 75 (84 G free under the 90 G floor), so the build keeps the plain `visible`.
+  - **The island sits above every canvas layer.** An overlay cannot be drawn under a canvas Dialog or Menu, so before this build, Settings opened over an HTML message was partly covered by the frame. The island now hides while any Floating that can open over it is shown, through the library's `shown`: `visible = { app.hasHtmlBody && app.view == "html" && !app.dialog.shown && !app.preview.shown && !app.cardMenu.shown }` (`../declare/app/mail.declare`). Checked in pictures and through the island element's `display`: Settings and the card Menu now draw over an empty body, and the frame comes back when they close. The cost is that the message body blanks while a dialog or menu is open, where a DOM page would show it dimmed behind.
   - **Accessibility:** the canvas is one opaque element, and the docs say a screen reader sees nothing of it (guide/24-renderers.md). A fresh load's ARIA snapshot is one line, and the session's `a11y_rows` is 0. The DOM build exposes 40 option rows.
 
 ## The session (SPEC §9, large store)
 
-`session.mjs … --name declare-canvas --canvas`, on the same loaded machine as `../declare`.
+`session.mjs … --name declare-canvas --canvas`, on build `59a9017`, on the same loaded machine as `../declare` (load average about 30).
 
-- All 28 steps ran, exit 0. First contentful paint 344 ms, answers 350 ms. 338 833 B over 24 requests at start-up, plus the 75.5 MB store. The harness's first-canvas-frame time came out as −1.6 ms, before the paint it is measured from.
-- "close settings" now changes a frame: lag 45 ms, settle 245 ms. Round 2 saw no change for this step. "archive" 3 / 237 ms.
-- "2000 rows down": lag 926 ms, settle 25 192 ms. "search": lag 1 685 ms, settle 4 168 ms. The causes are the ones in `../declare/NOTES.md` (a new formatter per row, and the Table's retained rows).
-- Idle CPU 0.12 % (the DOM build: 11.99 %). PSS 3.32 GB.
-- 14 errors, all "Blocked script execution in 'about:blank'/'about:srcdoc'": the harness's probe in the sandboxed frame.
-- Wheel: p95 16.8 ms; the harness reports no px per notch for a canvas.
+- All 28 steps ran, exit 0. First contentful paint 628 ms, answers 628 ms, first changed canvas frame 9.7 ms. 340 678 B over 31 requests, plus the 75.5 MB store.
+- "2000 rows down": lag 1 641 ms, settle 20 124 ms, 209 long tasks. "search": lag 780 ms, settle 3 047 ms (previous build: 1 685 / 4 168 ms). "search attachment": 210 / 1 327 ms. "image preview" 121 ms, "focus search" 115 ms. Every other step lagged 2–48 ms.
+- **Three steps have no lag or settle:** "open row 0" (as in the previous run), "to cleared" and "to typed". The harness's canvas detector recorded no changed frame in their windows. The app does change: one probe that ran the session's own clicks and keys found the To field empty after Ctrl+A Backspace, with "Add a recipient" drawn and Save draft disabled, and holding `Nia Mensah <nia@example.org>` after typing (`$S/tmp/r3-l6b.60wp/probe/to-*.png`). The cause of the missed frames was not found.
+- Idle CPU 3.10 % over the browser tree (previous run 0.12 %). PSS 650 MB, RSS 926 MB (previous run 3.32 GB PSS).
+- No errors. 14 blocked scripts: the harness's probe in the sandboxed frame.
+- Wheel: p95 49.9 ms; the harness reports no px per notch for a canvas, and 0 accessibility rows.
+- What is still slow is what `../declare/NOTES.md` says: the Table keeps every row view it has built (the library's behaviour), so search after a deep scroll is far over budget. The formatter fix is in this build.
+- **Code measures:** the same 14 files as `../declare` (19 695 tokens, 76 110 formatted characters, 21 734 gzip bytes).
 
 ## Screenshots
 
-`$S/tmp/r3-l6.V63z/shots/declare-canvas/`, 1280×800, light and dark, not committed. They match the DOM shots, except that in `6-settings-ja-*` the HTML frame of the open message covers the settings dialog, as described above.
+`$S/tmp/r3-l6b.60wp/shots/declare-canvas/`, 1280×800, light and dark, not committed, from build `59a9017`. They match the DOM shots. `6-settings-ja-*` shows Settings over the hostile HTML message with the frame hidden. `7a`–`7d` show an HTML message with a PDF card, its Open/Save Menu, Settings over it, and the frame back after closing. They use a copy of `corpus/small` with one such message added, because the corpus has no HTML message with an attachment card.
 
 ## What is missing from SPEC
 
 - Accessibility: no tree for assistive technology (renderer limit).
-- The island over Dialogs and Menus (fix written down, not built).
+- While a Dialog or Menu is open the HTML body is hidden, not shown behind it (the island's stacking, above).
 - Everything listed under "What is missing" in `../declare/NOTES.md`.
 
 ## DECISIONs
 
 - DECISION: one source tree; this build is `../declare` with `--render=canvas`, so the two entries cannot drift.
 - DECISION: text input stays the native input Declare lays over the canvas.
-- DECISION: on canvas, HTML mail stays in a DOMIsland, Declare's documented overlay, because the canvas cannot draw an HTML document itself. Its stacking above Dialogs is documented, and the fix (hide it while a Floating is `shown`) is not built after capped's exit 75.
+- DECISION: on canvas, HTML mail stays in a DOMIsland, Declare's documented overlay, because the canvas cannot draw an HTML document itself. Its stacking above Dialogs is documented, so it is hidden while a Dialog or Menu is `shown`.
 - DECISION: the Mac host is not built: it is macOS only, and this machine is Linux.
 - DECISION: all DECISIONs in `../declare/NOTES.md` apply here unchanged.
