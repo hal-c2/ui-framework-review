@@ -18,7 +18,7 @@ Rectangle {
     readonly property bool current: ListView.isCurrentItem
     // The subject and the sender with the search's words marked, as rich
     // text, or "" when nothing is marked (plain text then, which elides:
-    // rich text does not, gap G13).
+    // rich text does not, gap G13, so only it is clipped: a clip cuts accents).
     readonly property string subjectMarked: row.store.searching ? View.highlight(row.data.subject, row.store.query, row.store.highlight) : ""
     readonly property string senderMarked: row.store.searching ? View.highlight(row.data.sender, row.store.query, row.store.highlight) : ""
 
@@ -57,7 +57,7 @@ Rectangle {
     // Line 1: the sender, the count, the date at the right.
     Text {
         id: date
-        x: 464 - date.implicitWidth
+        x: row.width - 16 - date.implicitWidth
         y: 10
         text: View.rowDate(row.data.date, row.store.lang)
         color: row.data.unread ? Theme.text : Theme.textMuted
@@ -76,6 +76,7 @@ Rectangle {
         font.weight: row.data.unread ? Font.Bold : Font.Normal
         elide: Text.ElideRight
         maximumLineCount: 1
+        clip: row.senderMarked !== ""
     }
 
     Text {
@@ -92,24 +93,25 @@ Rectangle {
     Text {
         x: 60
         y: 30
-        width: 404 - (row.data.attachment ? 20 : 0) - (row.data.starred ? 20 : 0)
+        width: row.width - 76 - (row.data.attachment ? 20 : 0) - (row.data.starred ? 20 : 0)
         text: row.subjectMarked !== "" ? row.subjectMarked : row.data.subject
         format: row.subjectMarked !== "" ? Text.RichText : Text.PlainText
         color: Theme.text
         font.size: 14
         elide: Text.ElideRight
         maximumLineCount: 1
+        clip: row.subjectMarked !== ""
     }
 
     Glyph {
-        x: row.data.starred ? 428 : 448
+        x: row.width - (row.data.starred ? 52 : 32)
         y: 32
         visible: row.data.attachment
         name: "paperclip"
     }
 
     Glyph {
-        x: 448
+        x: row.width - 32
         y: 32
         visible: row.data.starred
         name: "star-filled"
@@ -121,7 +123,7 @@ Rectangle {
     Text {
         x: 60
         y: 51
-        width: 404
+        width: row.width - 76
         text: row.data.snippet
         color: Theme.textMuted
         font.size: 12

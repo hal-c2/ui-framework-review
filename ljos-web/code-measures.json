@@ -1,7 +1,7 @@
 {
- "tokens": 25964,
- "chars": 119990,
- "gzip": 28157,
+ "tokens": 26285,
+ "chars": 121785,
+ "gzip": 28461,
  "files": 28,
  "per_file": [
   {
@@ -16,8 +16,8 @@
   },
   {
    "file": "../ljos/Composer.qml",
-   "tokens": 578,
-   "chars": 4034
+   "tokens": 629,
+   "chars": 4233
   },
   {
    "file": "../ljos/EarlierRow.qml",
@@ -41,18 +41,18 @@
   },
   {
    "file": "../ljos/Main.qml",
-   "tokens": 258,
-   "chars": 1903
+   "tokens": 346,
+   "chars": 2752
   },
   {
    "file": "../ljos/MessageList.qml",
-   "tokens": 822,
-   "chars": 5256
+   "tokens": 826,
+   "chars": 5269
   },
   {
    "file": "../ljos/MessageRow.qml",
-   "tokens": 625,
-   "chars": 3463
+   "tokens": 659,
+   "chars": 3596
   },
   {
    "file": "../ljos/PlainBody.qml",
@@ -66,18 +66,18 @@
   },
   {
    "file": "../ljos/Reader.qml",
-   "tokens": 1548,
-   "chars": 11345
+   "tokens": 1688,
+   "chars": 11945
   },
   {
    "file": "../ljos/SettingsDialog.qml",
-   "tokens": 486,
-   "chars": 4326
+   "tokens": 482,
+   "chars": 4304
   },
   {
    "file": "../ljos/Sidebar.qml",
-   "tokens": 210,
-   "chars": 1371
+   "tokens": 214,
+   "chars": 1384
   },
   {
    "file": "../ljos/Store.qml",
@@ -96,8 +96,8 @@
   },
   {
    "file": "../ljos/TopBar.qml",
-   "tokens": 227,
-   "chars": 1481
+   "tokens": 231,
+   "chars": 1491
   },
   {
    "file": "../ljos/logic/compose.ts",

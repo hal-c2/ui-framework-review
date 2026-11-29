@@ -61,7 +61,7 @@
       "file": "ljos/MessageRow.qml",
       "lines": [
         10,
-        139
+        141
       ]
     }
   ],
@@ -176,8 +176,8 @@
       "step": "Ljós's stock rich text on a light sheet",
       "file": "ljos/Reader.qml",
       "lines": [
-        327,
-        353
+        336,
+        362
       ]
     },
     {
@@ -210,8 +210,8 @@
       "step": "the cards in a horizontal strip",
       "file": "ljos/Reader.qml",
       "lines": [
-        397,
-        404
+        406,
+        413
       ]
     },
     {

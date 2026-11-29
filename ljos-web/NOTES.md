@@ -116,7 +116,7 @@ DECISION: Ljós's stock rich text, as on native, not an `<iframe>`.
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos-web --print`: 25 964 tokens, 119 990 chars, 28 157 gzip bytes, 28 files (the shared app plus `source/`).
+`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos-web --print`: 26 285 tokens, 121 785 chars, 28 461 gzip bytes, 28 files (the shared app plus `source/`).
 
 ## Gaps
 

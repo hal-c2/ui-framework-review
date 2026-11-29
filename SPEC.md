@@ -90,10 +90,17 @@ tracker; it was replaced on 2026-11-29 (git history keeps it).
 
 ## 2. Window and layout
 
-DECISION: the window is **1280 × 800 logical pixels** at scale 1, and the
-layout below is **pinned in logical pixels**, so that the scripted session
-can click by window fraction and hit the same control in every toolkit.
-An implementation may style freely inside a region but may not move one.
+DECISION: the window opens at **1280 × 800 logical pixels** at scale 1,
+and every measured run is made at that size. At 1280 × 800 the layout below
+is **pinned in logical pixels**, so that the scripted session can click by
+window fraction and hit the same control in every toolkit. An
+implementation may style freely inside a region but may not move one.
+
+The app may grow and shrink with its window (DECISION, 2026-11-29): the top
+bar spans the width, the folder column and the list keep their widths, the
+message pane takes the rest, every pane runs to the bottom, and Settings
+stays at the bottom of the folder column. At 1280 × 800 that is exactly the
+layout below, so the coordinates and fractions hold for every measured run.
 
 ```
 0        220                      700                                1280
@@ -484,7 +491,8 @@ of time). Where both ways exist, both are measured and shown.
 - DECISION: a mail reader over `.eml` files (user, 2026-11-29), replacing
   the issue tracker: real MIME and real HTML stress each toolkit where it
   differs most, and show its strengths.
-- DECISION: pinned layout geometry, so one script drives all (§2).
+- DECISION: pinned layout geometry at 1280 × 800, the size of every
+  measured run, so one script drives all; an app may grow with its window (§2).
 - DECISION: PageDown = 10 rows; wheel measured separately.
 - DECISION: the small corpus is committed, the large one generated: the
   generator and its hashes are the corpus.

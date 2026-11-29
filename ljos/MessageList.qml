@@ -25,7 +25,7 @@ Rectangle {
     Text {
         x: 16
         y: 0
-        width: 300
+        width: pane.width - 180
         height: 32
         verticalAlignment: Text.AlignVCenter
         text: {

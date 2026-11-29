@@ -50,7 +50,7 @@ Rectangle {
         id: settingsButton
         objectName: "settings"
         x: 8
-        y: 688
+        y: side.height - 56
         width: side.width - 16
         height: 40
         iconName: "settings"
