@@ -3,92 +3,218 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Measured Results · UI Framework Review</title>
+<title>Results · UI framework review</title>
+<meta name="description" content="Every measured number of the mail reader in every UI toolkit: cold open, scroll, heavy HTML, a large attachment, search per key, memory and idle, per native pass and browser, with the load each run saw.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <a class="home" href="./">UI framework review</a>
-  <nav id="nav"></nav>
+  <nav><a href="results.html" aria-current="page">Results</a><a href="rendering.html">Rendering</a><a id="repo" href="#">Source</a></nav>
 </header>
-<main id="main">
+<main>
   <h1>Results</h1>
-  <p class="lede">Every number in <code>RESULTS.json</code>, as median (min–max) over the runs. The
-    lowest median in a row is bold, the highest where more is better (frames per second, rows seen by
-    the screen reader). <a id="md" href="#">RESULTS.md</a> says how each was measured and what it means.
-    A pass marked <strong class="warn">loaded</strong> ran while other work shared the machine; read its
-    numbers within that pass. <span class="dropped">[n dropped]</span> counts readings left out as
-    measurement faults (hover for why). The <a id="r1" href="#">first round's results</a> are kept in the repository.</p>
-  <p id="meta" class="muted"></p>
+  <p class="lede">Every number the harness measured, one table per measure, with every entry that has a
+    number in it. Native apps ran in four passes, the browsers in three; each is a column. A cell is the
+    median of the runs, with the lowest and highest run and the spread under it. Lower is better unless
+    a table says otherwise; the best cell of a column is in bold.</p>
+  <nav class="toc" id="toc" aria-label="On this page"></nav>
+  <div id="body"></div>
 </main>
+<footer id="foot"></footer>
 <script src="site.js"></script>
 <script>
 (async () => {
-  const { el, $, load, blob, tree, resultTable, resultNames, passes, loadedMark } = site;
+  const { el, $, load, blob, num, environments, failures, metricTable, byResults } = site;
   const data = await load();
-  $("#md").href = blob(data, "RESULTS.md");
-  $("#r1").href = tree(data, "round-1");
+  $("#repo").href = data.repo;
   const r = data.results;
-  const main = $("#main");
-  const put = (...xs) => main.append(...xs.filter((x) => x != null));
-  if (!r) { main.append(el("p", { text: "RESULTS.json did not load." })); return; }
-  const names = resultNames(data);
-  const nav = $("#nav");
-  if (r.spread) $("#meta").textContent = r.spread + (r.generated_by ? ` · made by ${r.generated_by}` : "");
-  const notes = (meta) => meta?.notes?.length ? el("details", {}, el("summary", { text: "How these runs were set up" }),
-    el("ul", {}, meta.notes.map((n) => el("li", { text: n })))) : null;
-  const shownIntro = (ls) => el("p", { class: "muted", text: "Time from process start until the window is mapped and until the list is on screen." +
-    (ls?.gpu ? ` Device: ${ls.gpu}.` : "") });
+  const body = $("#body");
+  const toc = [];
+  const section = (id, title, intro) => {
+    const s = el("section", { id }, el("h2", { text: title }), intro ? el("p", {}, intro) : null);
+    body.append(s);
+    toc.push([id, title]);
+    return s;
+  };
+  const get = (o, ...path) => path.reduce((x, k) => (x == null ? x : x[k]), o);
+  // A table only when it has numbers; its title and what it counts go with it.
+  const metric = (s, m) => {
+    const t = metricTable(data, m);
+    if (!t) return false;
+    s.append(el("h3", { text: m.title + (m.unit ? `, ${m.unit}` : "") }));
+    if (m.about) s.append(el("p", { class: "about", text: m.about }));
+    s.append(t);
+    return true;
+  };
+  const sec = (id, title, intro, ms) => {
+    const s = section(id, title, intro);
+    const any = ms.map((m) => metric(s, m)).some(Boolean);
+    if (!any) { s.remove(); toc.pop(); }
+  };
+  const step = (name, key) => ({ native: (rt) => get(rt, "session", "steps", name, key), web: (w) => get(w, "steps", name, key) });
 
-  for (const [k, p] of passes(r)) {
-    const id = `native-${k}`;
-    nav.append(el("a", { href: `#${id}`, text: `Native, ${p.label}` }));
-    main.append(el("h2", { id, text: `Native, ${p.label}` }));
-    main.append(el("p", {}, p.renderer, p.load ? el("span", { class: "muted" }, ` · load average ${p.load.min}–${p.load.max}`) : null));
-    put(loadedMark(p.load, "This pass"));
-    if (p.rerun) main.append(el("p", {}, `Rerun once (${p.rerun.tag}): ${p.rerun.why}. The first run is kept in RESULTS.json under `,
-      el("code", { text: "earlier_runs" }), "."));
-    // Columns merged in from a supplement run come from another run of the machine: mark them.
-    const sups = (p.supplements || []).filter((s) => s.added?.length);
-    const marks = {};
-    for (const s of sups) for (const a of s.added)
-      if (p.runtimes?.[a]) marks[a] = ["†", `from the ${s.tag} run${s.load?.loaded ? ", which was loaded" : ""}: compare it in the ${s.tag} table below`];
-    if (Object.keys(marks).length) main.append(el("p", { class: "muted" },
-      el("strong", { class: "warn", text: "† " }), `${Object.keys(marks).join(" and ")} come from a later run (${sups.map((s) => s.tag).join(", ")}), not this one; their own comparison is in the table after this pass's.`));
-    if (p.env) main.append(el("p", { class: "muted env" }, "Environment: ", el("code", { text: p.env })));
-    put(notes(p.meta));
-    main.append(resultTable(p.runtimes || {}, names, { marks }));
-    if (p.list_shown?.runtimes) {
-      main.append(el("h3", { id: `${id}-shown`, text: `Native, ${p.label}: list shown` }), shownIntro(p.list_shown));
-      main.append(resultTable(p.list_shown.runtimes, names, { marks }));
+  if (!r) {
+    body.append(el("p", { class: "notice", text: "The round-3 timing runs are not in yet: RESULTS.json has not been committed. The code measures below are from each entry's code-measures.json." }));
+  } else {
+    const { native, web } = environments(r);
+    const where = section("where", "Where it ran",
+      "Every native app ran off-screen in a headless sway of its own, driven by ljos bench; the passes run one after another and, within a pass, the apps take turns (harness/native/run.sh rotates the order each round), so a busy stretch of the machine falls on every app alike. The web builds ran in Playwright, every entry once per browser per round (harness/web/like.sh). A pass whose load average went over 15 is marked loaded.");
+    const rows = native.map((p) => el("tr", {},
+      el("th", { scope: "row", text: p.label }), el("td", { text: p.about }),
+      el("td", { class: "num" + (p.load?.loaded ? " warn" : "") }, p.load ? `${num(p.load.min)}–${num(p.load.max)}${p.load.loaded ? ", loaded" : ""}` : ""),
+      el("td", {}, el("pre", { class: "env", text: (p.env || "").split(" ").join("\n") }))));
+    where.append(el("h3", { text: "Native passes" }), el("div", { class: "scroll" }, el("table", { class: "facts" },
+      el("thead", {}, el("tr", {}, ["Pass", "Renderer", "Load average", "Driver environment, the same for every app"].map((h) => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, rows))));
+    if (web.length) where.append(el("h3", { text: "Browsers" }), el("p", { class: "about", text: "The web reports carry no load average." }),
+      el("div", { class: "scroll" }, el("table", { class: "facts" },
+        el("thead", {}, el("tr", {}, ["Browser", "Renderer", "Version"].map((h) => el("th", { scope: "col", text: h })))),
+        el("tbody", {}, web.map((b) => el("tr", {}, el("th", { scope: "row", text: b.label }), el("td", { text: b.about }), el("td", { class: "num", text: b.version || "" })))))));
+    const m0 = Object.values(r.native || {})[0]?.meta?.machine;
+    if (m0) where.append(el("p", { text: `The machine: ${m0.cpu}, ${m0.cpus} CPUs, ${num(m0.memory_bytes / 2 ** 30)} GiB, Linux ${m0.kernel}. Native clocks start at process start (ljos bench), web clocks at navigation start (harness/web/session.mjs).` }));
+
+    sec("open", "Opening the folder cold",
+      "SPEC §9 step 0: the program starts on the large store (12 000 messages) and the session waits for its first frame.", [
+      { title: "First frame", unit: "ms", about: "Native: when the compositor maps a drawn window, from process start. Web: from navigation start. An app may map an empty window and load the records afterwards, so the next two tables matter more.",
+        native: (rt) => rt.session?.first_frame_ms, web: (w) => w.first_frame_ms },
+      { title: "List shown and still", unit: "ms", about: "harness/native/shown.py: from process start to the first capture of the list's rows (header with its count, and the rows) after which every capture is the same: the list complete and still.",
+        native: (rt, p, k) => p.shown[k]?.shown_ms },
+      { title: "First answering frame", unit: "ms", about: "The data is in and the app answers: the first frame after a click on row 0 changed what is shown (web: clicked every 50 ms from the first paint until one does).",
+        native: (rt) => rt.session?.first_answering_frame_ms, web: (w) => w.first_answering_frame_ms },
+      { title: "Startup CPU", unit: "ms", about: "CPU time the app spent starting: parse and first paint.", native: (rt) => rt.session?.startup_cpu_ms },
+      { title: "First contentful paint", unit: "ms", about: "The page's own paint entry, from navigation start.", web: (w) => w.fcp_ms },
+      { title: "App transfer", unit: "KiB", about: "Encoded bytes of every response but the mail store's (gzip from harness/web/server.mjs): code, styles, fonts.", web: (w) => w.startup_transfer_kib },
+    ]);
+
+    sec("scroll", "Scrolling the list",
+      "Step 3: PageDown 200 times, one each 33 ms, 2 000 rows. The wheel run is separate: 10 notches down and 10 up over the list, 50 ms apart.", [
+      { title: "PageDown: frame interval p95", unit: "ms", about: "The 95th percentile of the frame intervals while the 200 keys go in.", ...step("2000 rows down", "frame_p95_ms") },
+      { title: "PageDown: longest frame", unit: "ms", ...step("2000 rows down", "frame_max_ms") },
+      { title: "PageDown: long frames", about: "Frames over 50 ms while the keys go in.", noBest: false, ...step("2000 rows down", "long_frames") },
+      { title: "PageDown: every key's lag", unit: "ms", about: "Each key's lag, pooled over the runs: p50 / p95, with the longest under it.", ...step("2000 rows down", "every_input_lag_ms") },
+      { title: "Wheel: frame interval p95", unit: "ms", native: (rt) => rt.scroll?.frame_p95_ms, web: (w) => w.wheel?.p95_ms },
+      { title: "Wheel: frame interval p50", unit: "ms", native: (rt) => rt.scroll?.frame_p50_ms, web: (w) => w.wheel?.p50_ms },
+      { title: "Wheel: longest frame", unit: "ms", native: (rt) => rt.scroll?.frame_max_ms, web: (w) => w.wheel?.max_ms },
+      { title: "Wheel: long frames", web: (w) => w.wheel?.long },
+      { title: "Wheel: lag of a notch, p95", unit: "ms", native: (rt) => rt.scroll?.latency_p95_ms },
+      { title: "Wheel: CPU", unit: "ms", native: (rt) => rt.scroll?.cpu_ms },
+      { title: "Wheel: pixels per notch", about: "How far one notch moves the list; not a score.", noBest: true, web: (w) => w.wheel?.px_per_notch },
+    ]);
+
+    sec("html", "A heavy HTML message",
+      "Steps 6 and 7: the first search result, the quarterly newsletter, opens with its remote images blocked; then Load images. The rendering page shows what each entry drew.", [
+      { title: "Open the newsletter: lag", unit: "ms", about: "From the Return key to the first changed frame.", ...step("open heavy HTML", "lag_ms") },
+      { title: "Open the newsletter: settle", unit: "ms", about: "To the last changed frame before 500 ms of stillness.", ...step("open heavy HTML", "settle_ms") },
+      { title: "Load images: settle", unit: "ms", about: "The remote images come from corpus/serve-remote.py on the same machine.", ...step("load images", "settle_ms") },
+    ]);
+
+    sec("attachment", "A large attachment",
+      "Steps 9 and 10: the site survey, with three JPEGs and an 8 MB PDF, opens; then the first picture's preview opens and closes.", [
+      { title: "Open the survey: lag", unit: "ms", ...step("open large attachment", "lag_ms") },
+      { title: "Open the survey: settle", unit: "ms", ...step("open large attachment", "settle_ms") },
+      { title: "Image preview: settle", unit: "ms", ...step("image preview", "settle_ms") },
+    ]);
+
+    sec("search", "Search, key by key",
+      "Steps 5 and 9 type into the search field, one key each 80 ms. Each key's lag, pooled over the runs: p50 / p95, with the longest under it.", [
+      { title: "“quarterly report”: every key's lag", unit: "ms", ...step("search", "every_input_lag_ms") },
+      { title: "“site survey”: every key's lag", unit: "ms", ...step("search attachment", "every_input_lag_ms") },
+      { title: "“quarterly report”: first key's lag", unit: "ms", about: "Where the per-key lags are not recorded, the step's own lag, from its first key.", ...step("search", "lag_ms") },
+      { title: "“quarterly report”: settle", unit: "ms", ...step("search", "settle_ms") },
+    ]);
+
+    sec("memory", "Memory",
+      "Native: the app's cgroup. Web: the whole browser's process tree, PSS summed from smaps_rollup.", [
+      { title: "Peak memory", unit: "MiB", native: (rt) => rt.session?.peak_memory_mib },
+      { title: "PSS after start", unit: "MiB", native: (rt) => rt.session?.pss_after_start_mib },
+      { title: "PSS after the session", unit: "MiB", about: "Web: the browser's whole process tree.", native: (rt) => rt.session?.pss_after_session_mib, web: (w) => w.pss_after_session_mib_browser_tree },
+      { title: "Anonymous PSS after start", unit: "MiB", about: "PSS without the shared libraries' file pages.", native: (rt) => rt.session?.anon_pss_after_start_mib },
+      { title: "Anonymous PSS after the session", unit: "MiB", native: (rt) => rt.session?.anon_pss_after_session_mib },
+      { title: "RSS after the session", unit: "MiB", native: (rt) => rt.session?.rss_after_session_mib },
+    ]);
+
+    sec("idle", "Idle and CPU",
+      "Step 19: ten seconds of nothing. SPEC asks for 0 % CPU over its last 8 s.", [
+      { title: "Idle CPU", unit: "%", about: "Web: the whole browser's process tree.", native: (rt) => rt.session?.idle_cpu_percent, web: (w) => w.idle_cpu_percent_browser_tree },
+      { title: "Idle wakeups", unit: "per s", native: (rt) => rt.session?.idle_wakeups_per_s },
+      { title: "Frames in the last 10 s idle", native: (rt) => rt.session?.frames_in_final_idle_10s },
+      { title: "CPU over the whole session", unit: "ms", native: (rt) => rt.session?.session_cpu_ms },
+      { title: "Threads", noBest: true, native: (rt) => rt.session?.threads },
+    ]);
+
+    sec("web", "Web only",
+      "What a browser shows that a native run does not.", [
+      { title: "Requests", about: "Responses other than the mail store's.", web: (w) => w.requests },
+      { title: "Mail store transfer", unit: "KiB", about: "The mbox files, flags.json and remote images: the same store for every entry.", noBest: true, web: (w) => w.store_transfer_kib },
+      { title: "List rows in the accessibility tree", about: "Rows, options, list items and tree items in the page's accessibility snapshot (Playwright's ARIA snapshot): what a screen reader can reach of the list. More is better.", lower: false, web: (w) => w.a11y_rows },
+      { title: "Page errors", about: "Uncaught exceptions and console errors, summed over every run.", web: (w) => w.page_errors },
+      { title: "Scripts the sandbox blocked", about: "Scripts a sandboxed message frame refused, the hostile message's among them: the sanitiser working, not an error.", noBest: true, web: (w) => w.sandbox_blocked_scripts },
+    ]);
+
+    // Every step of harness/session.json, in its order.
+    const session = await fetch("data/session.json").then((x) => x.json()).catch(() => []);
+    const what = (s) => s.type != null ? `types “${s.type}”, one key each 80 ms` : s.key ? `key ${s.key}${s.repeat ? ` × ${s.repeat}, one each ${s.every} ms` : ""}` : s.click ? `click at ${s.click.join(", ")} of the window` : `wait ${s.wait} ms`;
+    const steps = section("steps", "Every step of the session",
+      "Each named step of harness/session.json, in order. The cell is the step's lag, from its input to the first changed frame; the settle, to the last changed frame before 500 ms of stillness, is the second table.");
+    let anyStep = false;
+    for (const s of session.filter((s) => s.name && s.name !== "settle" && s.name !== "idle")) {
+      const lag = metricTable(data, { title: `${s.name}: lag`, ...step(s.name, "lag_ms") });
+      const settle = metricTable(data, { title: `${s.name}: settle`, ...step(s.name, "settle_ms") });
+      if (!lag && !settle) continue;
+      anyStep = true;
+      const d = el("details", {}, el("summary", {}, el("strong", { text: s.name }), el("span", { class: "muted", text: ` · ${what(s)}` })));
+      if (lag) d.append(el("h4", { text: "Lag, ms" }), lag);
+      if (settle) d.append(el("h4", { text: "Settle, ms" }), settle);
+      steps.append(d);
     }
-    for (const s of sups) {
-      const sid = `${id}${s.tag}`;
-      main.append(el("h3", { id: sid, text: `Native, ${p.label}: ${s.added.join(", ")} beside the anchors of their own run (${s.tag})` }));
-      main.append(el("p", { text: `${s.compare_within[0].toUpperCase()}${s.compare_within.slice(1)}. Anchors: ${Object.keys(s.anchors || {}).join(", ")}.` }));
-      put(loadedMark(s.load, `The ${s.tag} run`));
-      put(notes(s.meta));
-      const cols = { ...(s.anchors || {}) };
-      for (const a of s.added) if (p.runtimes?.[a]) cols[a] = p.runtimes[a];
-      main.append(resultTable(cols, names));
-      const shown = { ...(s.anchors_list_shown || {}) };
-      for (const a of s.added) if (p.list_shown?.runtimes?.[a]) shown[a] = p.list_shown.runtimes[a];
-      if (Object.keys(shown).length) {
-        main.append(el("h4", { text: `List shown (${s.tag})` }));
-        main.append(resultTable(shown, names));
-      }
+    if (!anyStep) { steps.remove(); toc.pop(); }
+
+    const failed = failures(r, data);
+    if (failed.length) {
+      const s = section("failed", "Runs that did not count", "A run that did not end Ok is left out of the numbers above and listed here with its reason.");
+      s.append(el("div", { class: "scroll" }, el("table", { class: "facts" },
+        el("thead", {}, el("tr", {}, ["Entry", "Where", "Why"].map((h) => el("th", { scope: "col", text: h })))),
+        el("tbody", {}, failed.map((f) => el("tr", {},
+          el("th", { scope: "row" }, f.id ? el("a", { href: `${f.id}.html`, text: f.entry }) : f.entry),
+          el("td", { text: f.where }), el("td", { class: "why", text: f.why })))))));
     }
+    // Runs under a name no entry of ENTRIES-3.json has.
+    const known = byResults(data);
+    const strays = new Set([...native.flatMap((p) => Object.keys(p.runtimes)), ...Object.keys(r.web || {})].filter((k) => !known[k]));
+    if (strays.size) body.append(el("p", { class: "about", text: `Shown under their run names, with no entry page: ${[...strays].join(", ")} (measured, but not in ENTRIES-3.json).` }));
   }
-  for (const [b, label] of Object.entries(r.web_renderers || {})) {
-    const rt = {};
-    for (const [e, v] of Object.entries(r.web || {})) if (v[b]) rt[e] = v[b];
-    if (!Object.keys(rt).length) continue;
-    const id = `web-${b}`;
-    const version = Object.values(rt).find((v) => v.version)?.version;
-    nav.append(el("a", { href: `#${id}`, text: `Web, ${b}` }));
-    main.append(el("h2", { id, text: `Web, ${b}${version ? " " + version : ""}` }), el("p", { text: label }));
-    main.append(resultTable(rt, names));
-  }
+
+  // Code measures: from each entry's code-measures.json, so they show without RESULTS.json too.
+  const code = section("code", "Code measures",
+    "The hand-written source of each app, counted by harness/code-measures.py so that neither comments nor dense or loose formatting move a number. Generated code, the corpus, lock files and vendored libraries are not counted; each entry's code.json lists what is.");
+  code.append(el("dl", { class: "defs" },
+    el("dt", { text: "Tokens" }), el("dd", { text: "Lexer tokens (Pygments' lexer for the language); comments and whitespace not counted, a string literal is one token." }),
+    el("dt", { text: "Characters" }), el("dd", { text: "Characters after the language's standard formatter (rustfmt, clang-format, qmlformat, dart format, prettier…), run on a copy with the comments stripped." }),
+    el("dt", { text: "Gzip" }), el("dd", { text: "Bytes of those formatted copies, concatenated in file order, after gzip -9." }),
+    el("dt", { text: "Files" }), el("dd", { text: "How many files are counted." })));
+  const seen = {};
+  const counted = data.entries.filter((e) => e.code?.tokens != null);
+  counted.forEach((e) => (seen[e.code.dir] = seen[e.code.dir] || e));
+  const rows = [...counted].sort((a, b) => a.code.tokens - b.code.tokens);
+  const top = Object.fromEntries(["tokens", "chars", "gzip", "files"].map((k) => [k, Math.max(...rows.map((e) => e.code[k] || 0))]));
+  const best = Object.fromEntries(["tokens", "chars", "gzip", "files"].map((k) => [k, Math.min(...rows.map((e) => e.code[k] ?? Infinity))]));
+  code.append(el("div", { class: "scroll" }, el("table", { class: "metric" },
+    el("thead", {}, el("tr", {}, ["Entry", "Tokens", "Characters", "Gzip, bytes", "Files"].map((h) => el("th", { scope: "col", text: h })))),
+    el("tbody", {}, rows.map((e) => el("tr", {},
+      el("th", { scope: "row" }, el("a", { href: `${e.id}.html`, text: e.name }),
+        seen[e.code.dir] !== e ? el("span", { class: "sub", text: `the same code as ${seen[e.code.dir].name}` }) : null),
+      ["tokens", "chars", "gzip", "files"].map((k) => el("td", { class: "num" + (e.code[k] === best[k] ? " best" : "") },
+        el("span", { class: "v", text: num(e.code[k]) }),
+        el("span", { class: "bar", "aria-hidden": "true" }, el("span", { style: `width:${Math.max(1, (e.code[k] / top[k]) * 100).toFixed(1)}%` }))))))))));
+  const without = data.entries.filter((e) => e.code?.tokens == null);
+  if (without.length) code.append(el("p", { class: "about", text: `No code measures: ${without.map((e) => e.name).join(", ")}.` }));
+
+  $("#toc").append(...toc.map(([id, t]) => el("a", { href: `#${id}`, text: t })));
+  $("#foot").append(r ? el("span", {}, "The numbers: ", el("a", { href: "data/RESULTS.json", text: "RESULTS.json" }),
+    ", written by harness/aggregate3.py. Spread is (max − min) / median over the runs: how far apart they landed, not a confidence interval.") : "");
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  site.keepWords(document.body);
 })();
 </script>
 </body>
