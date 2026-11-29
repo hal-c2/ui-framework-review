@@ -1,0 +1,9 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/platform.rs",
+    "mail/src/lib.rs",
+    "assets/mail.css"
+  ],
+  "note": "The whole app, for web, desktop and native alike: the UI (src/main.rs), what differs between renderers (src/platform.rs), the mail core (mail/src/lib.rs: store, threads, search, sanitising, drafts) and the stylesheet, which Leptos, Yew and Sycamore share and do not count. Not counted: the Fluent catalogues locales/*.ftl (strings, no lexer), mail/tests, dist.sh, Dioxus.toml, Cargo files and the locks. The icons are corpus/icons, read at build time."
+}

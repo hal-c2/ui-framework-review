@@ -1,37 +1,103 @@
-# Inbox in Dioxus
+# Mail in Dioxus (web)
 
-- **Framework**: Dioxus 0.7.10 (web renderer, CSR), Rust 2024 → wasm32. Licence MIT OR Apache-2.0. `dx` CLI 0.7.x. i18n: dioxus-i18n 0.6.0 (Fluent).
-- **Build**: `dx build --release --platform web`
-- **Run**: `node harness/web/server.mjs dioxus/dist <port>`; session: `node harness/web/session.mjs --url http://127.0.0.1:<port>/ --browser chromium|firefox --repeat 1 --out <file>`
-- **Dist**: `dioxus/dist/` (copy of `dioxus/target/dx/inbox/release/web/public`). wasm 796 816 B; gzipped code only (wasm+js+css+html) 339 611 B; **gzip transfer with data/avatars 963 773 B (~1.01 MB measured by the session)**.
-- **Build times** (through capped, on a loaded shared machine, queue waits included): clean 215 s (cache of deps warm); incremental 11.3 s client build, 59 s wall including the queue.
-- **LOC (tokei)**: Rust 872 (2 files: main.rs, model.rs), CSS 147, FTL/other 119; total 1138 code lines.
-- **Time to write**: about 34 min from the `.start` marker to the passing sessions, plus planning before the marker; the later Leptos port is not counted.
-- **Idle**: Chromium 0.5 % CPU, PSS 193 MB; Firefox 0.75 %, PSS 415 MB.
+One codebase, three entries: this one (`dioxus`, the browser), `dioxus-desktop` (wry over
+WebKitGTK) and `dioxus-native` (Blitz) build the same `src/` with a different Cargo feature.
+`mail/` (crate `mail-core`) is the mail model that the Leptos, Yew and Sycamore entries reuse too, and
+`assets/mail.css` is **one shared stylesheet, dioxus/assets/mail.css**, used unchanged by
+Dioxus, Leptos, Yew and Sycamore (they emit the same DOM and class names).
+
+## Versions, licences
+
+- Dioxus 0.7.10 and `dx` 0.7.10 (MIT OR Apache-2.0), web renderer, CSR, Rust 1.98.1, edition 2024 → wasm32.
+- dioxus-i18n 0.6.0 (MIT, Fluent); mail-parser 1.0.2 and mail-builder 2.0.1 (Apache-2.0 OR MIT);
+  ammonia 4.2.5 (MIT OR Apache-2.0); html5ever 0.40 (text extraction for snippets and search).
+- The entry is MIT.
+
+## Build and run
+
+```sh
+# from dioxus/; the profile is [profile.release]: opt-level "z", lto, codegen-units 1, panic abort, strip
+CAPPED_MIN_FREE_G=90 $S/bin/capped mise exec -- bash -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ \
+  env CARGO_TARGET_DIR=$S/fix-targets/review-3/dioxus dx build --platform web --release
+CARGO_TARGET_DIR=$S/fix-targets/review-3/dioxus ./dist.sh   # copies the page, js and wasm to builds/dioxus with ./ paths
+node harness/web/server.mjs builds/dioxus <port> --store <store dir>
+```
+
+`builds/dioxus`: 1.9 MB (wasm 1 871 923 B, js 51 924 B, index.html); the stylesheet and icons are compiled in.
+The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` and `store/flags.json` beside itself.
+
+## Session (Chromium 158, large store, one run: `$S/tmp/r3-L4.ZWVW/sessions/dioxus.session.json`)
+
+- First paint 208 ms, input ready 1 237 ms, 776 212 B transferred in 3 requests (the store is 75.5 MB more).
+- Idle 0 % CPU, PSS 364 810 KiB. Wheel p95 33.4 ms, 100 px a notch, no long frames.
+- Every step has lag and settle except `settle` and the four `focus …` steps (focus moves).
+  Search "quarterly report" 24 ms; open heavy HTML 468 ms; open large attachment 707 ms; 2000 rows down settles in 8 479 ms.
+- Errors: only "Blocked script execution in 'about:srcdoc'", i.e. the sandbox stops the hostile message's script.
 
 ## Means
-- Virtualisation: hand-written windowed list (ROW_H 64, overscan 4, a sizer div, rows placed with `translateY`, keyed `for`). No maintained Dioxus virtual-list crate was fit for variable scroll containers, so the windowing is ~60 lines.
-- Search/debounce: signal plus a 150 ms debounce (DECISION, inside SPEC §3's allowance) via `gloo-timers` future cancelled on the next keystroke.
-- i18n: dioxus-i18n 0.6.0, `.ftl` files in `locales/` (en, ja), plural selectors in Fluent. Fluent wraps interpolated values in U+2068/2069; a local `t!` wrapper macro strips them so text and counts read clean.
-- Chart: SVG `<rect>`/`<text>` built from signals, bars animated with CSS transitions.
-- Dialog: native `<dialog>`, opened with `showModal()` through `eval`/web-sys; Escape and backdrop come for free.
-- Animations: CSS only: transform transitions, keyframes for insert, `@starting-style`, ghost row for remove.
-- Theme: CSS custom properties keyed on `data-theme` on `:root` (light, dark, system).
-- Reduced motion: `data-motion` on `:root` plus `@media (prefers-reduced-motion)`; the setting reduces movement, it does not snap everything.
-- Accessibility: Chromium aria snapshot (59 rows) shows searchbox, combobox, navigation, listbox with option rows (`aria-selected`, posinset/setsize), region, tablist/tab, headings, buttons.
 
-## Hard / easy
-- Easy: signals and rsx are terse, keyed lists work, hot-path updates are cheap; `public/` dir copies fixture data to the dist root.
-- Hard: Dioxus rejects static string keys ("Key must not be a static string", fixed by interpolation); `Dioxus.toml` schema errors (`missing field dev`, removed `[web.resource]`); Fluent bidi isolates in output; the `dx` bundle emits hashed asset names, so the dist has to be copied from the `public/` dir.
+- **MIME**: mail-parser 1.0.2 through `mail-core`: the web build splits the mboxrd files (`Store::add_mbox`),
+  desktop and native read the `.eml` files (`Store::load_dir`). A message is parsed in full only when opened
+  (`mail::open`); attachments are its parts, decoded by mail-parser.
+- **HTML**: `mail::sanitise` runs ammonia, then `mail::srcdoc` wraps the result in a page with a CSP
+  (`default-src 'none'; img-src data:` — plus `http: https:` after Load images; `style-src 'unsafe-inline'`),
+  `<base target=_blank>` and a white sheet. It shows in `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc=…>`:
+  no `allow-scripts`, no `allow-same-origin`.
+  - Renders: layout tables (cellpadding/cellspacing/border/width/align/valign/bgcolor kept), inline CSS (`style`
+    kept), `<style>` blocks (content kept, sandboxed with the page), background colours, `<font>`/`<center>`,
+    `cid:` images (rewritten to data URLs from the message's parts), RTL (`dir` kept; the list's rows are `dir=auto`),
+    links (open a new tab, `rel=noopener noreferrer`).
+  - Can't render: web fonts (`<link>` is removed and the CSP has no `font-src`; text falls back to Noto Sans),
+    external stylesheets, scripts and event handlers, forms, iframes/objects/embeds; CSS `url()` backgrounds stay
+    blocked until Load images.
+  - Remote images: blocked (a placeholder box) until Load images; then the web build rewrites them to
+    `store/remote/<name>` (`Remote::StoreProxy`); desktop and native load them directly from the corpus's
+    remote server (`Remote::Direct`).
+- **Sanitiser**: ammonia 4.2.5, the allow-list in `mail::sanitise` (tags and attributes above; `title`, `iframe`,
+  `noscript`, `template`, `object` dropped with their content; ammonia's default URL schemes plus `cid`, which
+  is then rewritten to a data URL; `rel=noopener noreferrer` on links).
+- **i18n**: dioxus-i18n (Fluent) with `locales/en-US.ftl` and `ja-JP.ftl`; a `t!` wrapper strips Fluent's
+  U+2068/U+2069 isolates. Dates and numbers come from `mail-core` per language (`row_date`, `long_date`, `number`).
+- **Virtualisation**: hand-written windowed list: 72 px rows, 4 rows of overscan, a sizer div, rows keyed by thread.
+- **Search**: an inverted index (word → message, field mask), built after the list shows, 40 messages between
+  frames (`index_some`); a search first finishes whatever is left. The field follows typing after a 150 ms
+  debounce; Down applies a pending search at once and moves to its first result. `mail/tests/search.rs` passes 28/28 cases on the small store and on
+  the large store (`MAIL_LARGE`), from the `.eml` files and from the mbox copies.
+- **Icons**: `corpus/icons/*.svg`, `include_str!`ed and inlined.
+- **Drafts**: mail-builder writes the RFC 5322 message; the web build keeps it in memory, desktop and native
+  write `$MAIL_DRAFTS_DIR/draft-<n>.eml`.
 
-## Workarounds
-- `t!` wrapper stripping U+2068/2069. Interpolated key `ins-{open}` for the Insights panel so it remounts. Minimal Dioxus.toml.
+## What was hard
+
+- The mail model is the work: threading, a search that answers 28 pinned cases on both stores, and a sanitiser
+  that keeps newsletter layout while dropping scripts. Dioxus itself was quick.
+- Loading the 73 MB Inbox fast in wasm: parsing all of it and building the index in one go took seconds, so
+  the index is built between frames after the list shows.
+- In the desktop renderer, a controlled `value` patched back after `oninput` arrives after the keys typed
+  in the meantime and eats them. The fields are uncontrolled (`initial_value`), and Escape clears search by
+  remounting the field under a new key.
+- Focus goes through `onmounted` handles (`set_focus`), never `document::eval`, which does nothing in the native
+  renderer (round 2's Blitz entry lost its dialog, theme and focus to that).
+
+## Missing from SPEC
+
+- Nothing in the web build that the session or the screenshots show.
+- `builds/dioxus` was built from the source at 440fc63, before the change to uncontrolled fields, which was
+  made for the desktop renderer. The session and the screenshots ran on that build. The rebuild did not run:
+  capped exited 75 (82 GB free, under the 90 GB floor).
 
 ## DECISIONs
-- Hand-written windowing instead of a crate. 150 ms search debounce. Fluent `t!` wrapper. Reduced motion reduces movement only. Open count: see unmet.
 
-## Unmet / discrepancies
-- SPEC §9 "221 open issues" is unreachable: the fixture yields **133** matches for the search (187 across all statuses; body and assignee change nothing), same as the Solid app's notes. Every named session step has a `lag_ms` except 'focus search', 'focus title', 'focus description', which change nothing. Chromium and Firefox `errors` are empty.
-
-## Source reading
-Framework and crate sources (dioxus-i18n, the Fluent bundle behaviour, dx's asset handling) were read under `~/.cargo/registry/src/` to debug; docs.rs pages returned 404.
+- DECISION: one codebase for web, desktop and native; the renderer is the Cargo feature `dx` or cargo picks.
+- DECISION: mail-core and mail.css are shared with Leptos, Yew and Sycamore; Dioxus's code.json counts them, the others' don't.
+- DECISION: search waits 150 ms after the last key.
+- DECISION: hand-written windowing (no maintained Dioxus 0.7 virtual list).
+- DECISION: the UI starts in English (SPEC names no default).
+- DECISION: screenshots are taken on the small store (the hostile message is what plan.json's search finds there).
+- DECISION: excerpts.json paths are relative to the entry.
+- DECISION: code.json was measured with a copy of `harness/code-measures.py` that keeps `Comment.Preproc` tokens.
+  Pygments lexes Rust macro metavariables (`$($a:tt)*`) as Comment.Preproc, so the harness strips them and
+  rustfmt rejects the result. The result is 26 008 tokens, 110 748 chars, 28 716 gzip bytes over 4 files.
+  The UI files alone (main.rs, platform.rs) are 12 369 tokens, 53 351 chars and 13 329 gzip bytes.
+- DECISION: builds/dioxus stays at the 440fc63 build, because capped refused the rebuild (exit 75) and the
+  lane does not retry.
