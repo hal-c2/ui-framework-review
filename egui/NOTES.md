@@ -87,7 +87,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/egui/release/mail-egu
 - Text colour and background colour per span, from inline CSS and `<font color>` (html2text's `css` feature). `<style>` blocks never reach it: ammonia removes them first.
 - `cid:` images, through egui's `bytes://` loader, at their declared size and capped to the sheet's width.
 - Remote images after Load images, through egui_extras' http loader. Before that, each one is an empty box of its declared size with its alt text.
-- RTL: a line whose first strong character is RTL is placed right to left by hand (`rtl_groups`, `rtl_paragraph`).
+- RTL: a line whose first strong character is RTL is placed right to left by hand (`rtl_groups`, `rtl_paragraph`). In plain text a paragraph's direction is its first strong character; a blank line or a change of quote depth starts a new one, so a quote right under an English "wrote:" line takes its own direction.
 
 **What does not render**
 - Tables: raw mode gives each cell its own line, in document order, so a two-column layout reads as one column.
