@@ -1,0 +1,308 @@
+{
+  "list": [
+    {
+      "step": "read the store: MAIL_STORE's folders of .eml files and flags.json",
+      "file": "slint/src/store.rs",
+      "lines": [
+        382,
+        401
+      ]
+    },
+    {
+      "step": "split an mbox and undo mboxrd quoting",
+      "file": "slint/src/store.rs",
+      "lines": [
+        338,
+        372
+      ]
+    },
+    {
+      "step": "parse each message with mail-parser into a summary, on every core",
+      "file": "slint/src/store.rs",
+      "lines": [
+        290,
+        330
+      ]
+    },
+    {
+      "step": "load the flags and group messages into threads",
+      "file": "slint/src/store.rs",
+      "lines": [
+        416,
+        468
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "slint/src/store.rs",
+      "lines": [
+        500,
+        527
+      ]
+    },
+    {
+      "step": "the rows as a Slint model that reads the state on demand",
+      "file": "slint/src/app.rs",
+      "lines": [
+        60,
+        77
+      ]
+    },
+    {
+      "step": "a row's drawn fields",
+      "file": "slint/src/app.rs",
+      "lines": [
+        208,
+        239
+      ]
+    },
+    {
+      "step": "ListView virtualises the 72 px rows",
+      "file": "slint/ui/main.slint",
+      "lines": [
+        329,
+        346
+      ]
+    },
+    {
+      "step": "re-run the query and tell the model to reset",
+      "file": "slint/src/app.rs",
+      "lines": [
+        389,
+        410
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "every edit searches, with no debounce",
+      "file": "slint/ui/main.slint",
+      "lines": [
+        186,
+        187
+      ]
+    },
+    {
+      "step": "store the query and refresh",
+      "file": "slint/src/app.rs",
+      "lines": [
+        944,
+        948
+      ]
+    },
+    {
+      "step": "rank the folder's conversations (SPEC §3)",
+      "file": "slint/src/store.rs",
+      "lines": [
+        529,
+        586
+      ]
+    },
+    {
+      "step": "word prefixes and CJK substrings",
+      "file": "slint/src/store.rs",
+      "lines": [
+        100,
+        124
+      ]
+    },
+    {
+      "step": "the match ranges in a subject or sender",
+      "file": "slint/src/store.rs",
+      "lines": [
+        126,
+        149
+      ]
+    },
+    {
+      "step": "marked text: bold accent runs in StyledText",
+      "file": "slint/src/app.rs",
+      "lines": [
+        185,
+        206
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "sanitise with ammonia, widened by mail's presentational attributes",
+      "file": "slint/src/html.rs",
+      "lines": [
+        60,
+        71
+      ]
+    },
+    {
+      "step": "walk the clean DOM (scraper) into blocks",
+      "file": "slint/src/html.rs",
+      "lines": [
+        110,
+        129
+      ]
+    },
+    {
+      "step": "elements: emphasis, links, headings, breaks, rules, images, blocks",
+      "file": "slint/src/html.rs",
+      "lines": [
+        153,
+        215
+      ]
+    },
+    {
+      "step": "inline CSS and presentational attributes",
+      "file": "slint/src/html.rs",
+      "lines": [
+        273,
+        310
+      ]
+    },
+    {
+      "step": "a block's runs as StyledText markdown",
+      "file": "slint/src/html.rs",
+      "lines": [
+        404,
+        456
+      ]
+    },
+    {
+      "step": "blocks become UI rows: cid: images, remote images after Load images",
+      "file": "slint/src/app.rs",
+      "lines": [
+        505,
+        559
+      ]
+    },
+    {
+      "step": "fetch remote images on Load images",
+      "file": "slint/src/app.rs",
+      "lines": [
+        672,
+        703
+      ]
+    },
+    {
+      "step": "draw a block: text, image or rule, with quote bars",
+      "file": "slint/ui/parts.slint",
+      "lines": [
+        350,
+        407
+      ]
+    },
+    {
+      "step": "only http(s) and mailto links open",
+      "file": "slint/src/app.rs",
+      "lines": [
+        1000,
+        1005
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "the attachment and inline parts mail-parser finds",
+      "file": "slint/src/store.rs",
+      "lines": [
+        198,
+        265
+      ]
+    },
+    {
+      "step": "cards: icon, kind and size",
+      "file": "slint/src/app.rs",
+      "lines": [
+        333,
+        363
+      ]
+    },
+    {
+      "step": "thumbnails decode off the UI thread",
+      "file": "slint/src/app.rs",
+      "lines": [
+        877,
+        912
+      ]
+    },
+    {
+      "step": "the card strip",
+      "file": "slint/ui/main.slint",
+      "lines": [
+        581,
+        599
+      ]
+    },
+    {
+      "step": "preview, open and save",
+      "file": "slint/src/app.rs",
+      "lines": [
+        977,
+        999
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "split and check the address lists",
+      "file": "slint/src/app.rs",
+      "lines": [
+        243,
+        277
+      ]
+    },
+    {
+      "step": "the four rules (SPEC §5)",
+      "file": "slint/src/app.rs",
+      "lines": [
+        279,
+        295
+      ]
+    },
+    {
+      "step": "a pure callback re-validates on every keystroke",
+      "file": "slint/ui/main.slint",
+      "lines": [
+        92,
+        95
+      ]
+    },
+    {
+      "step": "Rust answers the validate callback",
+      "file": "slint/src/app.rs",
+      "lines": [
+        1006,
+        1006
+      ]
+    },
+    {
+      "step": "the messages under each field",
+      "file": "slint/ui/main.slint",
+      "lines": [
+        637,
+        640
+      ]
+    },
+    {
+      "step": "Save draft is enabled only when the form is valid",
+      "file": "slint/ui/main.slint",
+      "lines": [
+        716,
+        728
+      ]
+    },
+    {
+      "step": "the draft as RFC 5322, written by mail-builder",
+      "file": "slint/src/app.rs",
+      "lines": [
+        301,
+        320
+      ]
+    },
+    {
+      "step": "save: the draft goes to MAIL_DRAFTS_DIR and into Drafts",
+      "file": "slint/src/app.rs",
+      "lines": [
+        845,
+        853
+      ]
+    }
+  ]
+}

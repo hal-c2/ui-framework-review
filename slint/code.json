@@ -1,0 +1,15 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/native.rs",
+    "src/lib.rs",
+    "src/app.rs",
+    "src/store.rs",
+    "src/html.rs",
+    "ui/app.slint",
+    "ui/main.slint",
+    "ui/parts.slint",
+    "ui/theme.slint"
+  ],
+  "note": "The native build. Shared with slint-wasm: lib.rs, app.rs, store.rs, html.rs and ui/{main,parts,theme}.slint. Not counted: build.rs (it only compiles the .slint), the lang/*.po catalogues (tools/po.py writes them), tests/, tools/, Cargo files and the lock, and the web-only src/web.rs, ui/web.slint and index.html."
+}
