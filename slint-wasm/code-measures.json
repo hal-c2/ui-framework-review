@@ -1,13 +1,13 @@
 {
- "tokens": 30678,
- "chars": 137826,
- "gzip": 31506,
+ "tokens": 30871,
+ "chars": 138623,
+ "gzip": 31743,
  "files": 10,
  "per_file": [
   {
    "file": "../slint/src/web.rs",
-   "tokens": 645,
-   "chars": 2786
+   "tokens": 838,
+   "chars": 3583
   },
   {
    "file": "../slint/src/lib.rs",

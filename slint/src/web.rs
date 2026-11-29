@@ -67,6 +67,21 @@ pub fn main() {
         // names and falls back to no other (fonts/README.md).
         ui.global::<crate::Fonts>().set_family("Mail Sans".into());
         ui.show().expect("the window shows");
+        // A canvas window opens at the root's preferred size, 1280 × 800, and nothing outside it
+        // resizes it. The page is this window's frame, so the window takes the page's size and
+        // follows it, as the desktop window follows the one the user drags.
+        let weak = ui.as_weak();
+        let fit = move || {
+            let (Some(page), Some(ui)) = (web_sys::window(), weak.upgrade()) else { return };
+            let px = |v: Result<wasm_bindgen::JsValue, _>| v.ok().and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            ui.window().set_size(slint::LogicalSize::new(px(page.inner_width()), px(page.inner_height())));
+        };
+        fit();
+        let on_resize = wasm_bindgen::closure::Closure::<dyn Fn()>::new(fit);
+        if let Some(page) = web_sys::window() {
+            let _ = page.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+        }
+        on_resize.forget();
         // The window lives as long as the page.
         std::mem::forget(ui);
     })
