@@ -11,7 +11,7 @@
   "html": [
     {"step": "Sanitise (ammonia), cid: parts as data: URLs, fit to 516 px", "file": "qt-bridge/src/mail.rs", "lines": [246, 259]},
     {"step": "The sanitiser: an explicit tag and attribute list, remote images blocked", "file": "cxx-qt/mailstore/src/sanitize.rs", "lines": [91, 112]},
-    {"step": "A fresh rich Text per HTML", "file": "qt-bridge/qml/MessageView.qml", "lines": [205, 222]}
+    {"step": "A fresh rich Text per HTML", "file": "qt-bridge/qml/MessageView.qml", "lines": [217, 234]}
   ],
   "attachments": [
     {"step": "The open message's attachments as JSON values", "file": "qt-bridge/src/mail.rs", "lines": [207, 221]},

@@ -1,7 +1,7 @@
 {
- "tokens": 23727,
- "chars": 116565,
- "gzip": 27517,
+ "tokens": 23935,
+ "chars": 118022,
+ "gzip": 27670,
  "files": 31,
  "per_file": [
   {
@@ -66,8 +66,8 @@
   },
   {
    "file": "../qt/qml/Composer.qml",
-   "tokens": 695,
-   "chars": 4837
+   "tokens": 742,
+   "chars": 5159
   },
   {
    "file": "../qt/qml/ConversationList.qml",
@@ -101,8 +101,8 @@
   },
   {
    "file": "../qt/qml/Main.qml",
-   "tokens": 310,
-   "chars": 2410
+   "tokens": 370,
+   "chars": 2873
   },
   {
    "file": "../qt/qml/Marked.qml",
@@ -116,8 +116,8 @@
   },
   {
    "file": "../qt/qml/MessageView.qml",
-   "tokens": 779,
-   "chars": 6734
+   "tokens": 872,
+   "chars": 7282
   },
   {
    "file": "../qt/qml/PlainText.qml",
@@ -127,12 +127,12 @@
   {
    "file": "../qt/qml/SettingsDialog.qml",
    "tokens": 446,
-   "chars": 4059
+   "chars": 4075
   },
   {
    "file": "../qt/qml/SideBar.qml",
-   "tokens": 392,
-   "chars": 3299
+   "tokens": 396,
+   "chars": 3355
   },
   {
    "file": "../qt/qml/Theme.qml",
@@ -141,8 +141,8 @@
   },
   {
    "file": "../qt/qml/TopBar.qml",
-   "tokens": 168,
-   "chars": 1324
+   "tokens": 172,
+   "chars": 1376
   },
   {
    "file": "src/wasm.cpp",
