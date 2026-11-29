@@ -1,7 +1,7 @@
 {
- "tokens": 23671,
- "chars": 116327,
- "gzip": 27447,
+ "tokens": 23727,
+ "chars": 116565,
+ "gzip": 27517,
  "files": 31,
  "per_file": [
   {
@@ -31,8 +31,8 @@
   },
   {
    "file": "../qt/src/sanitize.cpp",
-   "tokens": 1347,
-   "chars": 5455
+   "tokens": 1403,
+   "chars": 5693
   },
   {
    "file": "../qt/src/sanitize.h",

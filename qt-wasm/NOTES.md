@@ -1,9 +1,10 @@
 # Mail in Qt Quick for WebAssembly: implementation notes
 
 **Status, 2026-11-29: built, run and checked.** `builds/qt-wasm/` is this build of the mail app,
-8.6 MB (8 619 423 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the
+8.6 MB (8 619 799 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the
 large store, and the §9 session goes through to the end. Search agreement in the page (`check.sh`)
 agrees 28/28 on both sets. The qt entry's fixes for Escape and for 6.11 (below) are in this build.
+The 21:14 rebuild takes the qt entry's sanitiser fix (3e4f431); `check.sh` was run again after it.
 
 ## What it is
 
@@ -38,8 +39,8 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
     characters `chars.py` collected. Those are the characters in the store and the Japanese
     catalogue, plus the ones `QLocale` writes into Japanese dates (年, 月, 日 and the rest).
 - It ends with `du -sh` to check the 25 MB limit.
-- Code (`PRETTIER=<prettier> harness/code-measures.py qt-wasm --print`): 23671 tokens, 116327
-  chars, 27447 gzip bytes, 31 files.
+- Code (`PRETTIER=<prettier> harness/code-measures.py qt-wasm --print`): 23727 tokens, 116565
+  chars, 27517 gzip bytes, 31 files.
 
 ## How it differs from the desktop entry
 
