@@ -1,173 +1,206 @@
-//! The issue list. Windowed by hand: a spacer as tall as every row, and only the rows around
-//! `scrollTop` mounted, absolutely positioned. (Yew's ecosystem has no maintained virtual-list
-//! crate for 0.23; this is the usual "compute the window from scrollTop" component.)
-use crate::i18n::I18n;
-use crate::model::*;
-use crate::state::*;
-use std::rc::Rc;
-use web_sys::HtmlElement;
+//! The conversation list: its header and the virtualised rows.
+
+use crate::state::{Action, ROW_H, St, use_refs, use_st};
+use crate::{compose, icon, icons, message};
+use mail_core::{self as mail, Row};
 use yew::prelude::*;
 
-pub const ROW: usize = 64;
-const OVERSCAN: usize = 20;
+const OVERSCAN: usize = 4;
 
-/// Keys that move the selection, in the list and in the search field (SPEC §3).
-/// `in_text` leaves Home/End to the text field.
-pub fn nav_move(e: &KeyboardEvent, in_text: bool) -> Option<Move> {
-    match e.key().as_str() {
-        "ArrowDown" => Some(Move::By(1)),
-        "ArrowUp" => Some(Move::By(-1)),
-        "PageDown" => Some(Move::By(10)),
-        "PageUp" => Some(Move::By(-10)),
-        "Home" if !in_text => Some(Move::Home),
-        "End" if !in_text => Some(Move::End),
-        "Enter" => Some(Move::Open),
-        _ => None,
-    }
-}
-
-#[derive(Properties, PartialEq)]
-pub struct RowProps {
-    pub issue: Rc<Issue>,
-    pub pos: usize,
-    pub y: usize,
-    pub total: usize,
-    pub selected: bool,
-    pub class: &'static str,
-    pub dispatch: UseReducerDispatcher<State>,
-}
-
-#[function_component(Row)]
-pub fn row(p: &RowProps) -> Html {
-    let t = use_context::<I18n>().expect("i18n context");
-    let i = &p.issue;
-    let ago = match ago(i.updated_ts) {
-        Ago::Days(n) => t.n("ago-days", n, &n.to_string()),
-        Ago::Hours(n) => t.n("ago-hours", n, &n.to_string()),
-        Ago::JustNow => t.t("ago-now"),
-    };
-    let onclick = {
-        let d = p.dispatch.clone();
-        let id = i.id;
-        Callback::from(move |_| d.dispatch(Action::Select(id)))
+#[function_component]
+pub fn ListHead() -> Html {
+    let st = use_st();
+    let n = st.rows.len();
+    let count = crate::i18n::targs(
+        st.lang,
+        "count",
+        &[("n", n.into()), ("num", mail::number(n).into())],
+    );
+    let order = if st.query.trim().is_empty() {
+        "order-newest"
+    } else {
+        "order-relevance"
     };
     html! {
-        <div class={classes!("row", p.class)} role="option" id={format!("row-{}", i.id)}
-             aria-selected={p.selected.to_string()} aria-posinset={(p.pos + 1).to_string()} aria-setsize={p.total.to_string()}
-             aria-label={i.title.clone()} style={format!("transform: translateY({}px)", p.y)} {onclick}>
-            <img class="avatar" src={format!("data/{}", i.avatar)} alt="" width="32" height="32" />
-            <div class="row-main">
-                <div class="row-title">{ &i.title }</div>
-                <div class="row-meta">{ format!("{} · {} · {}", i.key, i.author, ago) }</div>
-            </div>
-            <div class="row-side">
-                <div class="row-marks">
-                    <span class={format!("pmark p{}", i.priority)} title={t.t(&format!("priority-{}", i.priority))}></span>
-                    if i.starred { <span class="star" aria-hidden="true">{ "★" }</span> }
-                    <span>{ format!("💬 {}", i.comments) }</span>
-                </div>
-                <div class="chips">
-                    { for i.tags.iter().take(3).map(|g| html! { <span class="chip" key={g.clone()}>{ g }</span> }) }
-                </div>
-            </div>
+        <div class="list-head">
+            <span>{ count }</span>
+            <span>{ st.t(order) }</span>
         </div>
     }
 }
 
-#[derive(Properties, PartialEq)]
-pub struct ListProps {
-    pub issues: Rc<Vec<Rc<Issue>>>,
-    pub view: Rc<Vec<usize>>,
-    pub selected_pos: Option<usize>,
-    pub entering: Option<u32>,
-    pub ghost: Option<Ghost>,
-    pub reduced: bool,
-    pub dispatch: UseReducerDispatcher<State>,
-}
-
-#[function_component(List)]
-pub fn list(p: &ListProps) -> Html {
-    let t = use_context::<I18n>().expect("i18n context");
-    let node = use_node_ref();
-    let first = use_state(|| 0usize);
-    let height = use_state(|| 712usize);
-
-    let onscroll = {
-        let (first, height) = (first.clone(), height.clone());
-        Callback::from(move |e: Event| {
-            if let Some(el) = e.target_dyn_into::<HtmlElement>() {
-                let f = el.scroll_top().max(0) as usize / ROW;
-                if f != *first {
-                    first.set(f);
-                }
-                let h = el.client_height() as usize;
-                if h != *height {
-                    height.set(h);
-                }
-            }
-        })
-    };
-    let onkeydown = {
-        let d = p.dispatch.clone();
-        Callback::from(move |e: KeyboardEvent| {
-            if let Some(m) = nav_move(&e, false) {
-                e.prevent_default();
-                d.dispatch(Action::Move(m));
-            }
-        })
-    };
-
-    // Keep the selected row in view after any move.
+/// The virtualised list: a sizer of the full height, and only the rows in view (plus 4 above and
+/// below) placed in it with `translateY`, keyed by conversation. Yew has no list virtualisation
+/// of its own and no maintained crate for 0.23, so the window is computed here.
+#[function_component]
+pub fn List() -> Html {
+    let st = use_st();
+    let refs = use_refs();
     {
-        let node = node.clone();
-        use_effect_with(p.selected_pos, move |pos| {
-            if let (Some(pos), Some(el)) = (*pos, node.cast::<HtmlElement>()) {
-                let top = (pos * ROW) as i32;
-                let (st, h) = (el.scroll_top(), el.client_height());
-                if top < st {
-                    el.set_scroll_top(top);
-                } else if top + ROW as i32 > st + h {
-                    el.set_scroll_top(top + ROW as i32 - h);
-                }
+        let el = refs.list.clone();
+        use_effect_with(st.scroll_req, move |&(_, y)| {
+            if let Some(el) = el.cast::<web_sys::Element>() {
+                el.set_scroll_top(y as i32);
             }
         });
     }
-
-    let len = p.view.len();
-    // Reduced motion: the rows below a removed one wait for the fade, then the gap closes at once.
-    let hold_gap = p.reduced && p.ghost.is_some();
-    let ghost_at = p.ghost.as_ref().map(|g| g.index);
-    let first_row = (*first).min(len.saturating_sub(1));
-    let lo = first_row.saturating_sub(OVERSCAN);
-    let hi = (first_row + *height / ROW + 2 + OVERSCAN).min(len);
-    let total_h = (len + usize::from(hold_gap)) * ROW;
-    let slide = !p.reduced && (p.ghost.is_some() || p.entering.is_some());
-
-    let rows = (lo..hi).map(|pos| {
-        let issue = p.issues[p.view[pos]].clone();
-        let y = (pos + usize::from(hold_gap && ghost_at.is_some_and(|g| pos >= g))) * ROW;
-        let class = if p.entering == Some(issue.id) { "entering" } else { "" };
-        html! {
-            <Row key={issue.id} issue={issue.clone()} {pos} {y} total={len} selected={p.selected_pos == Some(pos)}
-                 {class} dispatch={p.dispatch.clone()} />
-        }
-    });
-    let ghost = p.ghost.as_ref().map(|g| {
-        html! {
-            <Row key={g.issue.id} issue={g.issue.clone()} pos={g.index} y={g.index * ROW} total={len} selected={false}
-                 class="leaving" dispatch={p.dispatch.clone()} />
-        }
-    });
-
-    let active = p.selected_pos.map(|pos| format!("row-{}", p.issues[p.view[pos]].id));
+    let rows = st.rows.clone();
+    let n = rows.len();
+    let first = ((st.scroll / ROW_H) as usize)
+        .saturating_sub(OVERSCAN)
+        .min(n);
+    let last = (((st.scroll + st.list_h) / ROW_H).ceil() as usize + OVERSCAN).min(n);
+    let leaving = st
+        .leaving
+        .and_then(|t| rows.iter().position(|r| r.thread == t));
+    let slide = !st.reduce;
+    let active = st
+        .sel
+        .filter(|t| rows.iter().any(|r| r.thread == *t))
+        .map(|t| format!("row-{t}"));
+    let q = mail::words(&st.query);
+    let onscroll = {
+        let st = st.clone();
+        Callback::from(move |e: Event| {
+            let el = e.target_unchecked_into::<web_sys::Element>();
+            st.go(Action::Scrolled(
+                el.scroll_top() as f64,
+                el.client_height() as f64,
+            ));
+        })
+    };
+    let onkeydown = {
+        let st = st.clone();
+        Callback::from(move |e: KeyboardEvent| list_key(&st, e))
+    };
     html! {
-        <div class={classes!("list", slide.then_some("slide"))} ref={node} role="listbox" tabindex="0"
-             aria-label={t.t("app-title")} aria-activedescendant={active} {onscroll} {onkeydown}>
-            <div class="list-spacer" style={format!("height: {total_h}px")}>
-                { for rows }
-                { ghost }
+        <div class={if leaving.is_some() { "list archiving" } else { "list" }} role="listbox" tabindex="0"
+            aria-label={st.t("list")} aria-activedescendant={active} ref={refs.list.clone()} {onscroll} {onkeydown}>
+            if let Some(Err(e)) = &st.loaded {
+                <div class="empty-list">{ e.clone() }</div>
+            } else if st.loaded.is_some() && n == 0 {
+                <div class="empty-list">{ st.t("empty") }</div>
+            }
+            <div class="sizer" style={format!("height: {}px", n as f64 * ROW_H)}>
+                { for (first..last).map(|k| {
+                    let y = if slide && leaving.is_some_and(|l| k > l) { (k - 1) as f64 } else { k as f64 } * ROW_H;
+                    row_view(&st, rows[k], k, y, n, &q, leaving == Some(k))
+                }) }
             </div>
-            if len == 0 && p.ghost.is_none() { <div class="empty">{ t.t("empty") }</div> }
         </div>
+    }
+}
+
+fn row_view(
+    st: &St,
+    row: Row,
+    pos: usize,
+    y: f64,
+    size: usize,
+    q: &[String],
+    leaving: bool,
+) -> Html {
+    let store = st.store.borrow();
+    let m = &store.msgs[row.newest as usize];
+    let from = m.from.display().to_string();
+    let subject = mail::clean_subject(&m.subject).to_string();
+    let selected = st.sel == Some(row.thread);
+    let mut name = format!("{from}, {subject}");
+    if row.unread {
+        name += &format!(", {}", st.t("unread"));
+    }
+    if row.starred {
+        name += &format!(", {}", st.t("starred"));
+    }
+    let class = classes!(
+        "row",
+        row.unread.then_some("unread"),
+        selected.then_some("selected"),
+        leaving.then_some("leaving")
+    );
+    let thread = row.thread;
+    let onclick = {
+        let st = st.clone();
+        Callback::from(move |_| st.go(Action::Click(thread)))
+    };
+    html! {
+        <div key={thread} id={format!("row-{thread}")} {class} role="option"
+            aria-selected={if selected { "true" } else { "false" }} aria-posinset={(pos + 1).to_string()}
+            aria-setsize={size.to_string()} aria-label={name} style={format!("transform: translateY({y}px)")} {onclick}>
+            <div class="avatar" style={format!("background: {}", mail::avatar_color(&m.from))} aria-hidden="true">
+                { mail::initials(&m.from) }
+            </div>
+            <div class="lines">
+                <div class="line">
+                    <span class="grow from" dir="auto">{ marked(&from, q) }</span>
+                    if row.count > 1 { <span class="fix count">{ format!("({})", row.count) }</span> }
+                    <span class="fill" />
+                    <span class="fix date">{ mail::row_date(m.date, st.lang) }</span>
+                </div>
+                <div class="line">
+                    <span class="grow subject" dir="auto">{ marked(&subject, q) }</span>
+                    <span class="fill" />
+                    if row.attachment { <span class="fix">{ icon(icons::CLIP) }</span> }
+                    if row.starred { <span class="fix star">{ icon(icons::STAR_ON) }</span> }
+                </div>
+                <span class="snippet" dir="auto">{ m.snippet.clone() }</span>
+            </div>
+        </div>
+    }
+}
+
+/// The text with the parts the query matched in `<mark>`.
+fn marked(text: &str, q: &[String]) -> Html {
+    mail::runs(text, &mail::marks(text, q))
+        .into_iter()
+        .map(|(text, hit)| {
+            if hit {
+                html! { <mark>{ text }</mark> }
+            } else {
+                html! { <span>{ text }</span> }
+            }
+        })
+        .collect()
+}
+
+fn list_key(st: &St, e: KeyboardEvent) {
+    let n = st.rows.len();
+    if n == 0 {
+        return;
+    }
+    let cur = st.index_of(st.sel);
+    let step = |d: isize| match cur {
+        Some(c) => (c as isize + d).clamp(0, n as isize - 1) as usize,
+        None => 0,
+    };
+    let to = match e.key().as_str() {
+        "ArrowDown" => Some(step(1)),
+        "ArrowUp" => Some(step(-1)),
+        "PageDown" => Some(step(10)),
+        "PageUp" => Some(step(-10)),
+        "Home" => Some(0),
+        "End" => Some(n - 1),
+        "Enter" => {
+            e.prevent_default();
+            if let Some(t) = st.sel {
+                st.go(Action::Open(t));
+            }
+            None
+        }
+        c if !e.ctrl_key() && !e.meta_key() && !e.alt_key() => {
+            match c {
+                "u" => st.go(Action::ToggleRead),
+                "s" => st.go(Action::ToggleStar),
+                "e" => message::archive(st),
+                "r" => compose::reply(st),
+                _ => {}
+            }
+            None
+        }
+        _ => None,
+    };
+    if let Some(k) = to {
+        e.prevent_default();
+        st.go(Action::Select(k));
     }
 }

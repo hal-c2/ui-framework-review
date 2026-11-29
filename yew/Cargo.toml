@@ -1,26 +1,26 @@
 [package]
-name = "inbox-yew"
+name = "mail-yew"
 version = "0.1.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+edition = "2024"
+license = "MIT"
 
 [dependencies]
+mail-core = { path = "../dioxus/mail" }
 yew = { version = "0.23", features = ["csr"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-web-sys = { version = "0.3", features = [
-  "Window", "Document", "Element", "HtmlElement", "HtmlInputElement", "HtmlSelectElement",
-  "HtmlTextAreaElement", "HtmlDialogElement", "MediaQueryList", "CssStyleDeclaration", "DomTokenList",
-  "KeyboardEvent", "Event", "EventTarget", "Node",
-] }
-gloo-net = { version = "0.8", default-features = false, features = ["http", "json"] }
-gloo-timers = "0.3"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+gloo-net = { version = "0.8", default-features = false, features = ["http"] }
+gloo-timers = { version = "0.3", features = ["futures"] }
 fluent-bundle = "0.16"
-unic-langid = "0.9"
+web-sys = { version = "0.3", features = [
+  "Window", "Document", "Element", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement",
+  "HtmlAnchorElement", "MediaQueryList", "Blob", "BlobPropertyBag", "Url", "KeyboardEvent",
+  "InputEvent", "Event",
+] }
 
+# Round 2's size-first settings. No strip: wasm-bindgen warns on stripped input.
 [profile.release]
 opt-level = "s"
 lto = true

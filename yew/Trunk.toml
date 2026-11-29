@@ -1,0 +1,3 @@
+[build]
+dist = "../builds/yew"
+public_url = "./"
