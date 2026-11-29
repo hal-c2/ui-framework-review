@@ -1,8 +1,8 @@
 # Sourced by the native harness scripts. Everything is relative to this repository, or named by
 # an environment variable:
 #
-#   LJOS_UI   a checkout of https://github.com/hal-c2/ljos-ui (the measurements used commit
-#             33a6bf858). Its scripts/cua-sandbox.sh starts the headless sway the apps run in.
+#   LJOS_UI   a checkout of https://github.com/hal-c2/ljos-ui (round 3 measured commit
+#             cf0ded7e7; round 2, 33a6bf858). Its scripts/cua-sandbox.sh starts the headless sway the apps run in.
 #   LJOS      the `ljos` binary built from that checkout (`mise run build --release` there);
 #             default: `ljos` on PATH. `ljos bench` drives every app, Ljós or not.
 #   LJOS_CUA_HOME   the sandbox's state directory; default harness/native/cua (git-ignored)
