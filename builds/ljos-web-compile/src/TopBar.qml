@@ -1,15 +1,13 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/inbox.ts" as Inbox
 
-// The bar across the top: the app's name, the search, the sort, a new
-// issue and the theme. Each control sits where the layout pins it.
+// The bar across the top: the app's name, the search and the theme.
 Rectangle {
     id: bar
-    // Down in the search moves on to the list.
+    // Down in the search moves on to the list's first row.
     signal down()
-    required property Store inbox
+    required property Store store
     fill: Theme.surface
 
     Text {
@@ -18,7 +16,7 @@ Rectangle {
         width: 188
         height: 56
         verticalAlignment: Text.AlignVCenter
-        text: t`Inbox`
+        text: t`Mail`
         color: Theme.text
         font.size: 17
         font.weight: Font.DemiBold
@@ -32,9 +30,10 @@ Rectangle {
         y: 12
         width: 400
         height: 32
-        placeholderText: t`Search issues`
-        Accessible.name: t`Search issues`
-        onTextChanged: bar.inbox.query = search.text
+        leftPadding: 32
+        placeholderText: t`Search mail`
+        Accessible.name: t`Search mail`
+        onTextChanged: bar.store.query = search.text
         Keys.onPressed: (event: KeyEvent) => {
             if (event.key === Key.Escape) {
                 search.text = ""
@@ -46,31 +45,10 @@ Rectangle {
         }
     }
 
-    ComboBox {
-        id: sort
-        objectName: "sort"
-        x: 672
-        y: 12
-        width: 120
-        height: 32
-        Accessible.name: t`Sort`
-        model: bar.inbox.sortNames()
-        onActivated: (index: number) => {
-            bar.inbox.sort = Inbox.sorts[index]
-        }
-    }
-
-    Button {
-        objectName: "new"
-        x: 818
-        y: 12
-        width: 140
-        height: 32
-        primary: true
-        iconName: "plus"
-        text: t`New issue`
-        enabled: bar.inbox.ready
-        onClicked: bar.inbox.create()
+    Glyph {
+        x: 246
+        y: 20
+        name: "search"
     }
 
     ToolButton {
@@ -79,8 +57,13 @@ Rectangle {
         y: 12
         width: 32
         height: 32
-        iconName: bar.inbox.dark ? "sun" : "moon"
-        Accessible.name: bar.inbox.dark ? t`Light` : t`Dark`
-        onClicked: bar.inbox.look = bar.inbox.dark ? "light" : "dark"
+        Accessible.name: bar.store.dark ? t`Light` : t`Dark`
+        onClicked: bar.store.look = bar.store.dark ? "light" : "dark"
+
+        Glyph {
+            anchors.centerIn: parent
+            name: bar.store.dark ? "sun" : "moon"
+            color: Theme.text
+        }
     }
 }

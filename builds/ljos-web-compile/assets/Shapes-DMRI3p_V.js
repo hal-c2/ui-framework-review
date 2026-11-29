@@ -1,1 +1,0 @@
-import{w as e}from"./object-BJehY-jD.js";import{n as t,r as n,t as r}from"./gradients-Dk-t3uaE.js";import{n as i,t as a}from"./Shape-C8l6V5ol.js";var o=e(`QtQuick.Shapes`,`ShapeGradient`);export{r as ConicalGradient,t as LinearGradient,n as RadialGradient,a as Shape,o as ShapeGradient,i as ShapePath};

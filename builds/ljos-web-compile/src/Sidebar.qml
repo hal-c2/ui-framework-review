@@ -1,102 +1,60 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
+import "logic/mail.ts" as Mail
 
-// The filters: four views and one row per label, one active at a time,
-// and the settings at the foot.
+// The folders, each with its unread count (Drafts: its total), and the
+// Settings button at the foot.
 Rectangle {
     id: side
-    required property Store inbox
+    required property Store store
     signal openSettings()
     fill: Theme.surface
 
-    NavRow {
-        x: 8
-        y: 16
-        width: 204
-        height: 40
-        iconName: "inbox"
-        label: t`Inbox`
-        active: side.inbox.filter === "inbox"
-        onPicked: side.inbox.filter = "inbox"
+    function focusSettings(): void {
+        settingsButton.forceActiveFocus()
     }
 
-    NavRow {
-        x: 8
-        y: 56
-        width: 204
-        height: 40
-        iconName: "pin"
-        label: t`Assigned to me`
-        active: side.inbox.filter === "assigned"
-        onPicked: side.inbox.filter = "assigned"
-    }
-
-    NavRow {
-        x: 8
-        y: 96
-        width: 204
-        height: 40
-        iconName: "star"
-        label: t`Starred`
-        active: side.inbox.filter === "starred"
-        onPicked: side.inbox.filter = "starred"
-    }
-
-    NavRow {
-        x: 8
-        y: 136
-        width: 204
-        height: 40
-        iconName: "circle-check"
-        label: t`Closed`
-        active: side.inbox.filter === "closed"
-        onPicked: side.inbox.filter = "closed"
-    }
-
-    Text {
-        elide: Text.ElideRight
-        x: 20
-        y: 184
-        width: 180
-        height: 24
-        verticalAlignment: Text.AlignVCenter
-        text: t`Labels`
-        color: Theme.textMuted
-        font.size: 12
-        font.weight: Font.DemiBold
-    }
-
-    ListView {
-        id: labels
-        x: 8
-        y: 210
-        width: 204
-        height: 476
-        clip: true
-        model: side.inbox.tags
-        Accessible.role: Accessible.List
-        Accessible.name: t`Labels`
-        delegate: NavRow {
+    Repeater {
+        model: Mail.folders
+        delegate: FolderRow {
             required property string modelData
-            width: 204
-            height: 28
-            iconName: "bookmark"
-            label: modelData
-            active: side.inbox.filter === "tag:" + modelData
-            onPicked: side.inbox.filter = "tag:" + modelData
+            required property int index
+            x: 8
+            y: 16 + 40 * index
+            width: side.width - 16
+            height: 40
+            iconName: modelData.toLowerCase()
+            label: side.folderName(modelData)
+            count: side.store.count(modelData, side.store.rev)
+            active: side.store.folder === modelData
+            onPicked: side.store.setFolder(modelData)
         }
     }
 
-    Button {
+    function folderName(name: string): string {
+        if (name === "Inbox") {
+            return t`Inbox`
+        }
+        if (name === "Sent") {
+            return t`Sent`
+        }
+        if (name === "Archive") {
+            return t`Archive`
+        }
+        return t`Drafts`
+    }
+
+    // Drawn as a folder row is, so its icon and words line up with theirs.
+    FolderRow {
+        id: settingsButton
         objectName: "settings"
         x: 8
-        y: 692
-        width: 204
-        height: 32
-        subtle: true
+        y: 688
+        width: side.width - 16
+        height: 40
         iconName: "settings"
-        text: t`Settings`
-        onClicked: side.openSettings()
+        label: t`Settings`
+        onPicked: side.openSettings()
     }
 }

@@ -1,1 +1,0 @@
-export{t as picture}from"./picture-CUcVs0Co.js";

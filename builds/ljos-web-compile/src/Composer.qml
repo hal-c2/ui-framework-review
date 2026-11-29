@@ -1,0 +1,162 @@
+import Ljos.Ui
+import Ljos.Core
+import Ljos.Controls
+import "logic/compose.ts" as Compose
+
+// The reply composer (SPEC §5), in the message pane's place: Cc, To,
+// Subject and the message, checked as they are typed, each error under its
+// field, and Save draft disabled while any check fails.
+//
+// DECISION: the layout places To at y 112–148 and nothing for Cc, so Cc
+// sits above To (window y 66–102), in the band the toolbar has while a
+// message is shown.
+Item {
+    id: composer
+    required property Store store
+    property bool shown: false
+
+    readonly property Compose.Draft draft: ({
+        to: to.text,
+        cc: cc.text,
+        subject: subject.text,
+        body: body.text,
+        inReplyTo: composer.store.draft.inReplyTo,
+        references: composer.store.draft.references,
+    })
+    readonly property Compose.Problems problems: Compose.problems(composer.draft)
+
+    // Opening slides 24 px up and fades in, 180 ms; with reduced motion it
+    // only fades, in the same time (SPEC §7).
+    opacity: composer.shown ? 1 : 0
+    visible: composer.opacity > 0
+    property real slide: composer.shown || composer.store.reduced ? 0 : 24
+
+    Behavior on opacity {
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+    Behavior on slide {
+        enabled: !composer.store.reduced
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+
+    onShownChanged: {
+        if (composer.shown) {
+            const d = composer.store.draft
+            to.text = d.to
+            cc.text = d.cc
+            subject.text = d.subject
+            body.text = d.body
+            body.cursorPosition = 0
+            body.forceActiveFocus()
+        }
+    }
+
+    function message(field: string, list: string): string {
+        if (field === "required") {
+            return t`Add a recipient`
+        }
+        if (field === "address") {
+            const entry = Compose.firstBad(list)
+            return t`Not an email address: ${entry}`
+        }
+        return ""
+    }
+
+    Keys.onPressed: (event: KeyEvent) => {
+        if (event.key === Key.Escape) {
+            composer.store.discard()
+            event.accepted = true
+        }
+    }
+
+    Rectangle {
+        x: 0
+        y: composer.slide
+        width: composer.width
+        height: composer.height
+        fill: Theme.canvas
+        Accessible.role: Accessible.Form
+        Accessible.name: composer.draft.subject
+
+        Field {
+            id: cc
+            objectName: "cc"
+            x: 20
+            y: 10
+            width: 540
+            label: t`Cc`
+            error: composer.message(composer.problems.cc, cc.text)
+        }
+
+        Field {
+            id: to
+            objectName: "to"
+            x: 20
+            y: 56
+            width: 540
+            label: t`To`
+            error: composer.message(composer.problems.to, to.text)
+        }
+
+        Field {
+            id: subject
+            objectName: "subject"
+            x: 20
+            y: 120
+            width: 540
+            label: t`Subject`
+            error: composer.problems.subject !== "" ? t`At most 200 characters` : ""
+        }
+
+        ScrollView {
+            x: 20
+            y: 172
+            width: 540
+            height: 508
+
+            TextArea {
+                id: body
+                objectName: "body"
+                wrapMode: TextEdit.Wrap
+                placeholderText: t`Message`
+                font.size: 14
+                Accessible.name: t`Message`
+                Accessible.description: bodyError.text
+            }
+        }
+
+        Text {
+            id: bodyError
+            x: 22
+            y: 686
+            width: 300
+            visible: composer.problems.body !== ""
+            text: plural(Compose.MAX_BODY, { other: "At most # characters" })
+            color: Theme.errorForeground
+            font.size: 12
+            elide: Text.ElideRight
+        }
+
+        Button {
+            objectName: "discard"
+            x: 346
+            y: 696
+            width: 88
+            height: 32
+            text: t`Discard`
+            onClicked: composer.store.discard()
+        }
+
+        Button {
+            objectName: "saveDraft"
+            x: 440
+            y: 696
+            width: 112
+            height: 32
+            primary: true
+            text: t`Save draft`
+            enabled: Compose.ok(composer.problems)
+            onClicked: composer.store.saveDraft(composer.draft)
+        }
+    }
+}

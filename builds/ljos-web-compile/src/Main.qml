@@ -1,14 +1,13 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import Ljos.Models
-import "logic/inbox.ts" as Inbox
 
-// A team's issue inbox: ten thousand reports, a list that is filtered,
-// sorted and searched as you type, a detail pane with a form that refuses
-// bad input, a chart, a settings dialog, two themes and two languages.
-// The layout is pinned in logical pixels (bench/inbox/README.md), so one
-// script clicks the same control in every toolkit it is written in.
+// A mail reader over a directory of .eml files (SPEC.md): folders, a
+// virtualised list of conversations searched as you type, the message as
+// its author's HTML or as plain text, attachments, a reply composer that
+// checks what is typed, settings, two themes and two languages. The
+// layout is pinned in logical pixels (SPEC §2), so one script clicks the
+// same control in every toolkit it is written in.
 Rectangle {
     id: root
     width: 1280
@@ -20,65 +19,60 @@ Rectangle {
         objectName: "store"
     }
 
-    JsonListModel {
-        id: source
-        source: "data/issues.json"
-        onStatusChanged: {
-            if (source.status === JsonListModel.Ready) {
-                root.load(0, [])
-            }
-        }
-    }
-
-    // Ten thousand rows take longer to read than one turn of script may
-    // run, so they are read a thousand at a time, a turn each; the list
-    // appears whole once the last is read.
-    function load(from: number, out: Inbox.Issue[]): void {
-        const to = Math.min(source.count, from + 1000)
-        for (let i = from; i < to; i += 1) {
-            out.push(Inbox.decode(source.get(i)))
-        }
-        if (to < source.count) {
-            later(() => root.load(to, out))
-        } else {
-            store.loaded(out)
-        }
-    }
-
     TopBar {
         id: top
         x: 0
         y: 0
         width: root.width
         height: 56
-        inbox: store
-        onDown: list.focusList()
+        store: store
+        onDown: list.focusFirst()
     }
 
     Sidebar {
+        id: side
         x: 0
         y: 56
         width: 220
         height: root.height - 56
-        inbox: store
+        store: store
         onOpenSettings: settings.open()
     }
 
-    IssueList {
+    MessageList {
         id: list
         x: 220
         y: 56
         width: 480
         height: root.height - 56
-        inbox: store
+        store: store
     }
 
-    Detail {
+    Reader {
+        id: reader
         x: 700
         y: 56
         width: root.width - 700
         height: root.height - 56
-        inbox: store
+        store: store
+        // Composing cross-fades the pane with the composer, 180 ms.
+        opacity: store.composing ? 0 : 1
+        visible: reader.opacity > 0
+        onBack: list.focusList()
+
+        Behavior on opacity {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+    }
+
+    Composer {
+        id: composer
+        x: 700
+        y: 56
+        width: root.width - 700
+        height: root.height - 56
+        store: store
+        shown: store.composing
     }
 
     Rectangle {
@@ -105,8 +99,17 @@ Rectangle {
         fill: Theme.border
     }
 
+    Preview {
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
+        store: store
+    }
+
     SettingsDialog {
         id: settings
-        inbox: store
+        store: store
+        onClosed: side.focusSettings()
     }
 }

@@ -1,1 +1,0 @@
-import{y as e}from"./solid-CRoHUv34.js";import{p as t}from"./object-BJehY-jD.js";import{n}from"./ShaderEffect-Cp__l6jS.js";var r={properties:{offset:void 0}};function i(a){let o=a.$self??t();return e(n,{$self:o,$given:a,$is:i,visible:!1,smooth:!0,$declare:r,get children(){return a.children}})}Object.setPrototypeOf(i,n);export{i as t};

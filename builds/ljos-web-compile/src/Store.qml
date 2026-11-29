@@ -1,148 +1,384 @@
 import Ljos.Ui
 import Ljos.Core
-import Ljos.Controls
 import Ljos.Design
-import "logic/inbox.ts" as Inbox
+import "source"
+import "logic/mail.ts" as Mail
+import "logic/view.ts" as View
+import "logic/compose.ts" as Compose
+import "logic/check.ts" as Check
 
-// What the inbox holds and what it is showing, and the changes the views
-// ask for. The views are handed this object and read it; none of them
-// keeps a copy of the records.
-Object {
+// What the mail store holds and what the window is showing, and the
+// changes the views ask for. The messages live in one `Mail.Box`, changed
+// in place; `rev` goes up with each change, and every binding that reads
+// the box passes `rev` along, so it runs again then and only then.
+Item {
     id: store
 
-    // Every record, as loaded and as edited since; edits live in memory.
-    property list<Inbox.Issue> all: []
-    property Inbox.Sort sort: "updated"
-    property Inbox.Filter filter: "inbox"
+    property Mail.Box box: Mail.box()
+    property int rev: 0
+    property bool ready: false
+    property int loaded: 0
+    // How many there are, and the count the list shows while they load:
+    // moved on at most every 100 ms, so the window says the store is
+    // loading without drawing once a message.
+    property int total: 0
+    property int progress: 0
+    property double progressAt: 0
+
+    property string folder: "Inbox"
     property string query: ""
-    property int selectedId: -1
-    // 0 Conversation, 1 Edit, 2 Insights.
-    property int tab: 0
+    // The conversation the list has selected, and the one the pane shows.
+    property string selectedId: ""
+    property string openId: ""
+    // The open conversation's messages, oldest first, as the pane draws them.
+    property list<View.Shown> thread: []
+    // The earlier messages a click has expanded, by file.
+    property list<string> expanded: []
+    property bool plain: false
+    // Remote images loaded for the open message: url → data: URL.
+    property View.Images images: View.noImages()
+    property int imagesLoading: 0
+    property bool composing: false
+    property Compose.Draft draft: Compose.empty
+    property int drafted: 0
+    // The image card the preview shows, if one is open.
+    property View.Card preview: View.noCard
+    property bool previewing: false
+    // `r` in the list on a conversation not yet open: reply once it is.
+    property bool replyWhenOpen: false
+    property string note: ""
+
     // "light", "dark" or "system".
     property string look: "system"
-    // Starts as the system's setting; the settings dialog changes it.
     property bool reduced: Motion.reduced
-
     readonly property bool dark: store.look === "dark"
         || (store.look === "system" && App.hints.colorScheme === ColorScheme.Dark)
-    // The order is worked out when the records or the sort change; a key
-    // typed in the search only filters it.
-    readonly property list<Inbox.Issue> ordered: Inbox.sorted(store.all, store.sort)
-    readonly property Inbox.Shown shown: Inbox.shown(store.ordered, store.filter, store.query)
-    readonly property list<Inbox.Issue> matches: store.shown.issues
-    readonly property list<Inbox.Key> rows: store.shown.keys
-    readonly property int selectedIndex: Inbox.indexOf(store.rows, store.selectedId)
-    readonly property Inbox.Issue selected: store.selectedId <= 0 ? Inbox.none : Inbox.pick(store.all, store.selectedId)
-    // Gathered a turn after the records arrive (`loaded`), and the labels
-    // again after a save, which may add one: the first turn with ten
-    // thousand records in it has the list to make and no time to spare.
-    property list<string> tags: []
-    property list<string> people: []
-    // Whether the records are in. A record made before would be replaced
-    // by the loaded ones and have an id one of them has.
-    property bool ready: false
+    // The search highlight: light yellow, dark amber.
+    readonly property string highlight: store.dark ? "#6b4f00" : "#fff0a0"
+    readonly property string lang: App.language
+
+    // Where the store is (`--store DIR`), where drafts and saved
+    // attachments would go: Ljós has no environment API (gap G1), so the
+    // harness passes MAIL_STORE and the others after `--`.
+    readonly property string storeDir: store.arg("--store")
+    readonly property string draftsDir: store.arg("--drafts")
+    readonly property string saveDir: store.arg("--save")
+    // Where Load images asks: the web entries serve the store's remote
+    // images beside the page (`store/remote/…`), natively they come from
+    // serve-remote as the mail names them.
+    readonly property string remoteBase: source.remoteBase
+
+    readonly property list<Mail.Key> rows: store.ready && store.rev >= 0 ? Mail.search(store.box, Mail.folderOf(store.folder), store.query) : []
+    readonly property int selectedIndex: store.indexOf(store.selectedId, store.rows)
+    readonly property View.Shown shown: store.thread.length > 0 ? (store.thread[store.thread.length - 1] ?? View.none) : View.none
+    readonly property bool searching: Mail.words(store.query).length > 0
+    readonly property bool hasOpen: store.openId !== "" && store.thread.length > 0
+    readonly property Mail.Row openRow: store.rowOf(store.openId, store.rev)
+
+    signal opened()
 
     onDarkChanged: Colors.dark = store.dark
-    Component.onCompleted: Colors.dark = store.dark
-
-    // The choices' names, made in a function: a list of translated texts
-    // written into a binding keeps the language it was first read in, and
-    // one a function returns follows the language (an engine bug, written
-    // up in bench/inbox/README.md).
-    function sortNames(): list<string> {
-        return [t`Updated`, t`Created`, t`Priority`, t`Title`]
+    Component.onCompleted: {
+        Colors.dark = store.dark
+        source.store = store.storeDir
+        source.start()
     }
 
-    function priorityNames(): list<string> {
-        return [t`Urgent`, t`High`, t`Normal`, t`Low`]
+    function arg(name: string): string {
+        const a = App.arguments
+        const i = a.indexOf(name)
+        return i >= 0 && i + 1 < a.length ? (a[i + 1] ?? "") : ""
     }
 
-    function assignees(): list<string> {
-        return [t`Nobody`].concat(store.people)
+    function has(name: string): boolean {
+        return App.arguments.indexOf(name) >= 0
     }
 
-    function issue(key: Inbox.Key): Inbox.Issue {
-        return Inbox.at(store.shown, key, store.all)
+    Source {
+        id: source
+        onMessage: (folder: string, file: string, raw: string, flags: list<string>) => {
+            Mail.add(store.box, Mail.folderOf(folder), file, raw, flags, false)
+            store.loaded += 1
+            const now = Date.now()
+            if (now - store.progressAt >= 100) {
+                store.progressAt = now
+                store.progress = store.loaded
+            }
+        }
+        onCounted: (total: number) => {
+            store.total = total
+        }
+        onFinished: {
+            store.ready = true
+            store.rev += 1
+            if (store.has("--search-check")) {
+                store.check(0)
+            }
+        }
+        onFailed: (why: string) => {
+            store.note = why
+            console.warn(why)
+        }
     }
 
-    function select(id: number): void {
-        store.selectedId = id
+    // Every case of corpus/search-cases.json, one a turn: a large store's
+    // case can take longer than one turn of script may (gap G8).
+    function check(i: number): void {
+        if (i >= Check.count) {
+            App.quit()
+            return
+        }
+        Check.run(store.box, i)
+        later(() => store.check(i + 1))
+    }
+
+    function indexOf(id: string, rows: list<Mail.Key>): number {
+        if (id === "") {
+            return -1
+        }
+        for (let i = 0; i < rows.length; i += 1) {
+            if ((rows[i]?.id ?? "") === id) {
+                return i
+            }
+        }
+        return -1
+    }
+
+    // A row's fields; `rev` is passed so a binding that shows them runs
+    // again when the box changes.
+    function rowOf(id: string, rev: number): Mail.Row {
+        return Mail.row(store.box, Mail.folderOf(store.folder), id)
+    }
+
+    function count(folder: string, rev: number): number {
+        return store.ready ? Mail.unread(store.box, Mail.folderOf(folder)) : 0
+    }
+
+    function setFolder(name: string): void {
+        if (name === store.folder) {
+            return
+        }
+        store.folder = name
+        store.selectedId = ""
+        store.close()
+    }
+
+    function close(): void {
+        store.openId = ""
+        store.thread = []
+        store.composing = false
+        store.previewing = false
     }
 
     function selectAt(i: number): void {
-        if (store.rows.length > 0) {
-            store.selectedId = store.rows[Inbox.clamp(i, store.rows.length)]?.id ?? -1
-        }
-    }
-
-    function loaded(rows: readonly Inbox.Issue[]): void {
-        store.all = rows
-        store.ready = true
-        later(() => {
-            store.tags = Inbox.tagsOf(rows)
-        })
-        later(() => {
-            store.people = Inbox.peopleOf(rows)
-        })
-    }
-
-    function save(title: string, tags: string, priority: number, assignee: string, body: string): void {
-        store.all = Inbox.saved(store.all, store.selectedId, title, tags, priority, assignee, body)
-        store.tags = Inbox.tagsOf(store.all)
-        store.tab = 0
-    }
-
-    // A record the change takes out of the list shown (closed in the
-    // inbox, reopened in Closed) gives the selection to its neighbour.
-    function toggleStatus(): void {
-        const id = store.selectedId
-        const next = Inbox.after(store.rows, id)
-        const status = store.selected.status === "open" ? "closed" : "open"
-        store.all = Inbox.withStatus(store.all, id, status)
-        if (Inbox.indexOf(store.rows, id) < 0) {
-            store.selectedId = next
-        }
-    }
-
-    // Urgent, high, normal, low.
-    function priorityColor(p: number): color {
-        return p === 0 ? Theme.destructive
-            : p === 1 ? Theme.warningForeground
-            : p === 2 ? Theme.accent
-            : Theme.iconMuted
-    }
-
-    function ago(ms: number): string {
-        const { unit, n } = Inbox.ago(ms)
-        return unit === "now" ? t`just now`
-            : unit === "hours" ? plural(n, { one: "# hour ago", other: "# hours ago" })
-            : plural(n, { one: "# day ago", other: "# days ago" })
-    }
-
-    function day(ms: number): string {
-        const { year, month, day } = Inbox.dayOf(ms)
-        return t`${month}/${day}/${year}`
-    }
-
-    // A count as the language writes it (grouped: 10,000). The locale's
-    // own number formatting is not typed for scripts yet, and a plural's
-    // `#` is formatted, so a form with only `other` is the number.
-    function count(n: number): string {
-        return plural(n, { other: "#" })
-    }
-
-    function week(ms: number): string {
-        const { month, day } = Inbox.dayOf(ms)
-        return t`${month}/${day}`
-    }
-
-    function create(): void {
-        if (!store.ready) {
+        const n = store.rows.length
+        if (n === 0) {
             return
         }
-        const id = Inbox.nextId(store.all)
-        store.all = Inbox.created(store.all, t`Untitled issue`)
+        const k = Math.max(0, Math.min(n - 1, i))
+        store.selectedId = store.rows[k]?.id ?? ""
+    }
+
+    // Shows a conversation: its messages read again from the store (only
+    // what the list needs is kept in memory), marked read, the newest
+    // expanded. Each message is read and parsed in a turn of its own.
+    function open(id: string): void {
+        if (id === "") {
+            return
+        }
         store.selectedId = id
-        store.tab = 1
+        store.openId = id
+        store.composing = false
+        store.previewing = false
+        store.plain = false
+        store.expanded = []
+        store.images = View.noImages()
+        Mail.markRead(store.box, Mail.folderOf(store.folder), id, true)
+        store.rev += 1
+        const indices = Mail.thread(store.box, id)
+        const got = View.shownByIndex()
+        const done = (): void => {
+            if (store.openId !== id || got.size < indices.length) {
+                return
+            }
+            const out: View.Shown[] = []
+            for (let k = 0; k < indices.length; k += 1) {
+                out.push(got.get(k) ?? View.none)
+            }
+            store.thread = out
+            store.opened()
+            if (store.replyWhenOpen) {
+                store.replyWhenOpen = false
+                store.reply()
+            }
+        }
+        for (let k = 0; k < indices.length; k += 1) {
+            const m = Mail.at(store.box, indices[k] ?? 0)
+            if (m.raw !== "") {
+                got.set(k, View.show(m.file, m.raw))
+                done()
+            } else {
+                source.read(m.file, (raw: string) => {
+                    got.set(k, View.show(m.file, raw))
+                    done()
+                })
+            }
+        }
+    }
+
+    function toggleExpanded(file: string): void {
+        const i = store.expanded.indexOf(file)
+        store.expanded = i >= 0 ? store.expanded.filter((f: string): boolean => f !== file) : store.expanded.concat([file])
+    }
+
+    function toggleRead(id: string): void {
+        const r = store.rowOf(id, store.rev)
+        Mail.markRead(store.box, Mail.folderOf(store.folder), id, r.unread)
+        store.rev += 1
+    }
+
+    function markUnread(id: string): void {
+        Mail.markRead(store.box, Mail.folderOf(store.folder), id, false)
+        store.rev += 1
+    }
+
+    function toggleStar(id: string): void {
+        Mail.star(store.box, Mail.folderOf(store.folder), id)
+        store.rev += 1
+    }
+
+    // Moves the conversation's Inbox messages to Archive (in this run's
+    // memory: Ljós cannot write the store's flags, gap G3); the list's
+    // row leaves with its animation and the next row is opened.
+    function archive(id: string): void {
+        if (id === "" || store.folder !== "Inbox") {
+            return
+        }
+        const at = store.indexOf(id, store.rows)
+        Mail.archive(store.box, id)
+        store.rev += 1
+        const next = store.rows[Math.min(at, store.rows.length - 1)]?.id ?? ""
+        if (next !== "" && at >= 0) {
+            store.open(next)
+        } else {
+            store.selectedId = ""
+            store.close()
+        }
+    }
+
+    function reply(): void {
+        if (!store.hasOpen) {
+            return
+        }
+        const s = store.shown
+        const date = View.quoteDate(s.date, store.lang)
+        const name = s.name !== "" ? s.name : s.addr
+        store.draft = Compose.reply(s, t`On ${date}, ${name} wrote:`)
+        store.previewing = false
+        store.composing = true
+    }
+
+    // Save draft: the RFC 5322 text joins Drafts, whose count goes up. It
+    // is not written to MAIL_DRAFTS_DIR: Ljós's dialect has no way to write
+    // a file and the compat XMLHttpRequest's PUT to file: is not built (gap
+    // G3), so it lives in this run's memory.
+    function saveDraft(d: Compose.Draft): void {
+        store.drafted += 1
+        const raw = Compose.message(d, store.drafted)
+        Mail.add(store.box, "Drafts", `Drafts/${Compose.fileName(store.drafted)}`, raw, ["seen"], true)
+        store.rev += 1
+        store.composing = false
+        if (store.draftsDir === "") {
+            console.log("draft kept in memory: no --drafts directory")
+            return
+        }
+        const path = `${store.draftsDir}/${Compose.fileName(store.drafted)}`
+        source.write(path, raw, (status: number) => {
+            if (status !== 0 && status !== 200 && status !== 201) {
+                store.note = `draft not written (${status}): kept in memory`
+                console.warn(`${path}: ${store.note}`)
+            }
+        })
+    }
+
+    // Save: the decoded bytes, to MAIL_SAVE_DIR under the part's name. The
+    // write is tried the stock way and, Ljós having none that works yet
+    // (gap G3), says so.
+    function saveAttachment(c: View.Card): void {
+        const s = store.shown
+        const finish = (raw: string): void => {
+            const bytes = View.attachmentBytes(raw, c.part)
+            const dir = store.saveDir !== "" ? store.saveDir : store.draftsDir
+            const path = `${dir}/${c.name}`
+            source.write(path, bytes, (status: number) => {
+                store.note = status === 0 || status === 200 || status === 201 ? `saved ${c.name}` : `${c.name} not saved (${status})`
+                console.log(`${path}: ${store.note}`)
+            })
+        }
+        const m = Mail.byFile(store.box, s.file)
+        if (m.raw !== "") {
+            finish(m.raw)
+        } else {
+            source.read(s.file, finish)
+        }
+    }
+
+    // Open: the system's handler for the part, which needs it as a file
+    // (never used in the bench).
+    function openAttachment(c: View.Card): void {
+        store.saveAttachment(c)
+        if (store.saveDir !== "") {
+            App.openUrlExternally("file://" + `${store.saveDir}/${c.name}`)
+        }
+    }
+
+    function discard(): void {
+        store.composing = false
+    }
+
+    // Load images: each blocked image of the open message, fetched and made
+    // a data: URL, since the rich text reads no network address (gap G6).
+    // The document is laid out again once, when the last one is in.
+    function loadImages(): void {
+        const s = store.shown
+        const file = s.file
+        const wanted = s.remote.filter((r: View.Remote): boolean => !store.images.map.has(r.url))
+        if (wanted.length === 0) {
+            return
+        }
+        store.imagesLoading = wanted.length
+        const got = View.textByKey()
+        const finish = (): void => {
+            store.imagesLoading -= 1
+            if (store.imagesLoading > 0 || store.shown.file !== file) {
+                return
+            }
+            let images = store.images
+            for (const r of wanted) {
+                const data = got.get(r.url) ?? ""
+                if (data !== "") {
+                    images = View.withImage(images, r.url, data)
+                }
+            }
+            store.images = images
+        }
+        for (const r of wanted) {
+            const url = store.remoteBase !== "" ? store.remoteBase + r.url.slice(r.url.lastIndexOf("/") + 1) : r.url
+            const run = async (): Promise<void> => {
+                try {
+                    const reply = await fetch(url)
+                    if (reply.ok) {
+                        const given = reply.headers.get("content-type")
+                        const type = given !== null ? given : "image/png"
+                        const bytes = new Uint8Array(await reply.arrayBuffer())
+                        got.set(r.url, View.dataUrl(type, bytes))
+                    }
+                } catch (error) {
+                    console.warn(`image ${url}: failed`)
+                }
+                finish()
+            }
+            run()
+        }
     }
 }
