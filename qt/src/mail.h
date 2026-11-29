@@ -1,0 +1,143 @@
+#pragma once
+#include "store.h"
+
+#include <QAbstractListModel>
+#include <QQmlEngine>
+#include <QVariant>
+
+// The open folder's conversations, one row each (SPEC §2 "The list row", §3).
+class ConversationModel : public QAbstractListModel {
+    Q_OBJECT
+    QML_ANONYMOUS
+public:
+    enum Role {
+        SenderRole = Qt::UserRole + 1,
+        SubjectRole,
+        DateRole,
+        CountRole,
+        UnreadRole,
+        StarredRole,
+        AttachmentRole,
+        SnippetRole,
+        InitialsRole,
+        HueRole,
+        SubjectMarksRole,
+        SenderMarksRole,
+    };
+    explicit ConversationModel(const mail::Store *store, QObject *parent = nullptr);
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    void reset(QList<mail::Row> rows, QStringList queryWords);
+    void remove(int row);
+    void changed(int row);
+    void changedAll();
+    void setJapanese(bool japanese);
+    const mail::Row &row(int i) const { return m_rows[i]; }
+    int find(const QByteArray &conversation) const;
+
+private:
+    const mail::Store *m_store;
+    QList<mail::Row> m_rows;
+    QStringList m_query;
+    bool m_japanese = false;
+};
+
+// Everything the QML reads and does: the store, the selection, the open conversation.
+class Mail : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+    Q_PROPERTY(int folder READ folder WRITE setFolder NOTIFY folderChanged)
+    Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
+    Q_PROPERTY(bool searching READ searching NOTIFY queryChanged)
+    Q_PROPERTY(ConversationModel *conversations READ conversations CONSTANT)
+    Q_PROPERTY(int count READ count NOTIFY rowsChanged)
+    Q_PROPERTY(QVariantList badges READ badges NOTIFY countsChanged)
+    Q_PROPERTY(int selected READ selected NOTIFY selectedChanged)
+    Q_PROPERTY(bool hasOpen READ hasOpen NOTIFY openChanged)
+    Q_PROPERTY(QVariantMap message READ message NOTIFY openChanged)
+    Q_PROPERTY(QVariantList earlier READ earlier NOTIFY openChanged)
+    Q_PROPERTY(bool openStarred READ openStarred NOTIFY flagsChanged)
+    Q_PROPERTY(bool canArchive READ canArchive NOTIFY flagsChanged)
+    Q_PROPERTY(QString html READ html NOTIFY htmlChanged)
+    Q_PROPERTY(int blocked READ blocked NOTIFY htmlChanged)
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+
+public:
+    explicit Mail(QObject *parent = nullptr);
+    static Mail *create(QQmlEngine *engine, QJSEngine *);
+    // Opens the store before QML loads; the engine retranslates on a language change.
+    static bool start(QQmlEngine *engine, const QString &store, QString *error);
+    static mail::Store &store();
+
+    int folder() const { return m_folder; }
+    void setFolder(int folder);
+    QString query() const { return m_query; }
+    void setQuery(const QString &query);
+    bool searching() const { return !m_queryWords.isEmpty(); }
+    ConversationModel *conversations() { return &m_model; }
+    int count() const { return m_model.rowCount(); }
+    QVariantList badges() const;
+    int selected() const;
+    bool hasOpen() const { return !m_open.isEmpty(); }
+    QVariantMap message() const { return m_message; }
+    QVariantList earlier() const { return m_earlier; }
+    bool openStarred() const;
+    bool canArchive() const;
+    QString html() const { return m_html; }
+    int blocked() const { return m_blocked; }
+    QString language() const { return m_language; }
+    void setLanguage(const QString &language);
+
+    Q_INVOKABLE void select(int row);
+    Q_INVOKABLE void open(int row);
+    Q_INVOKABLE void toggleStar();
+    Q_INVOKABLE void toggleRead();
+    Q_INVOKABLE void archive();
+    Q_INVOKABLE void loadImages();
+    // The body text as paragraphs: {text (styled, links made links), level (quote depth)}.
+    Q_INVOKABLE QVariantList plainBlocks(int message) const;
+    Q_INVOKABLE QVariantMap replyFields() const;
+    // {kind: 0 none, 1 required, 2 invalid; entry}
+    Q_INVOKABLE QVariantMap toError(const QString &to) const;
+    Q_INVOKABLE bool saveDraft(const QString &to, const QString &cc, const QString &subject, const QString &body);
+    Q_INVOKABLE QString saveAttachment(int k);
+    Q_INVOKABLE void openAttachment(int k);
+    Q_INVOKABLE void openLink(const QString &url);
+
+signals:
+    void folderChanged();
+    void queryChanged();
+    void rowsChanged();
+    void countsChanged();
+    void selectedChanged();
+    void openChanged();
+    void flagsChanged();
+    void htmlChanged();
+    void languageChanged();
+
+private:
+    void requery();
+    void refreshOpen();
+    void updateHtml();
+    int newestHere(const QByteArray &conversation) const;
+    QString headerDate(qint64 secs) const;
+
+    QQmlEngine *m_engine = nullptr;
+    ConversationModel m_model;
+    int m_folder = mail::Inbox;
+    QString m_query;
+    QStringList m_queryWords;
+    QByteArray m_selected, m_open;
+    int m_openMessage = -1;
+    mail::Body m_body;
+    QVariantMap m_message;
+    QVariantList m_earlier;
+    bool m_loadRemote = false;
+    QString m_html;
+    int m_blocked = 0;
+    QString m_language = QStringLiteral("en");
+};
