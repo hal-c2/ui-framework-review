@@ -2,8 +2,12 @@
 #include "store.h"
 
 #include <QAbstractListModel>
+#include <QHash>
+#include <QSet>
 #include <QQmlEngine>
 #include <QVariant>
+
+class QNetworkAccessManager;
 
 // The open folder's conversations, one row each (SPEC §2 "The list row", §3).
 class ConversationModel : public QAbstractListModel {
@@ -123,6 +127,7 @@ private:
     void requery();
     void refreshOpen();
     void updateHtml();
+    QString remoteImage(const QString &url);
     int newestHere(const QByteArray &conversation) const;
     QString headerDate(qint64 secs) const;
 
@@ -137,6 +142,14 @@ private:
     QVariantMap m_message;
     QVariantList m_earlier;
     bool m_loadRemote = false;
+    // Remote images the app fetched (by URL), and those the shown HTML still waits for.
+    struct Remote {
+        int id = 0;
+        bool done = false, ok = false;
+    };
+    QHash<QString, Remote> m_remote;
+    QSet<QString> m_waiting;
+    QNetworkAccessManager *m_net = nullptr;
     QString m_html;
     int m_blocked = 0;
     QString m_language = QStringLiteral("en");

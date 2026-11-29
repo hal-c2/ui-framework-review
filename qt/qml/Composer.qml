@@ -22,7 +22,7 @@ FocusScope {
 
     // Characters are code points; UTF-16 length is an upper bound, so most text skips the count.
     function characters(s, max) {
-        return s.length <= max ? s.length : [...s].length
+        return s.length <= max ? s.length : Array.from(s).length
     }
     function fill() {
         const f = Mail.replyFields()

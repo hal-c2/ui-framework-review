@@ -17,7 +17,13 @@ struct Sanitized {
 // A mail laid out wider than `fitWidth` (a 600 px newsletter in a 516 px body) has its fixed
 // table widths, margins, paddings and image sizes scaled down evenly until it fits.
 //   cidUrl: the image:// URL of a cid: part, or an empty string when the message has none.
+// A web build loads remote images through its own server, as a mail service's image proxy does
+// (SPEC §1): an image URL that starts with `from` is fetched from `to` + the rest instead.
+void setImageProxy(const QString &from, const QString &to);
+//   remoteUrl (with loadRemote): the URL to show for a remote image, given its (proxied) URL;
+//   an empty string leaves the empty box. Without it the remote URL itself is kept.
+
 Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QString(const QString &cid)> &cidUrl,
-                   qreal fitWidth = 0);
+                   qreal fitWidth = 0, const std::function<QString(const QString &url)> &remoteUrl = {});
 
 } // namespace mail

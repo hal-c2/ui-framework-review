@@ -32,7 +32,9 @@ struct Addr {
 struct Message {
     int folder = Inbox;
     QString file; // "Inbox/00042.eml", the key in flags.json
-    QString path;
+    QString path; // the .eml file, or empty for a message read from an mbox
+    int box = -1; // the mbox it came from (web: SPEC §1), with its span there
+    qint64 offset = 0, length = 0;
     QByteArray mid, root;
     QList<QByteArray> references;
     QString subject;
@@ -100,10 +102,13 @@ public:
 
 private:
     void add(Parsed &&p);
+    bool readMboxes(const QString &dir);
+    QByteArray raw(int i) const; // the message with LF line ends
     std::shared_ptr<KMime::Message> parsed(int i) const;
     int intern(const QString &w);
 
     std::vector<Message> m_msgs;
+    QByteArray m_mbox[FolderCount]; // the folders' mbox files, when the store is read that way
     QHash<QByteArray, QList<int>> m_threads;
     QHash<QString, int> m_ids;
     QStringList m_dict;

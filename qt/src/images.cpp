@@ -2,10 +2,21 @@
 #include "store.h"
 
 #include <QFile>
+#include <QHash>
+#include <QMutex>
 #include <QPainter>
 #include <QSvgRenderer>
 
 namespace mail {
+
+// The provider may be asked from Qt Quick's image thread.
+static QMutex remoteLock;
+static QHash<int, QImage> remoteImages;
+
+void setRemoteImage(int n, const QImage &image) {
+    const QMutexLocker lock(&remoteLock);
+    remoteImages.insert(n, image);
+}
 
 Images::Images(const Store *store) : QQuickImageProvider(QQuickImageProvider::Image), m_store(store) {}
 
@@ -27,6 +38,9 @@ QImage Images::requestImage(const QString &id, QSize *size, const QSize &request
         QPainter painter(&image);
         painter.setPen(QColor(0xc8, 0xc8, 0xc8));
         painter.drawRect(0, 0, box.width() - 1, box.height() - 1);
+    } else if (p.size() == 2 && p[0] == QLatin1String("remote")) {
+        const QMutexLocker lock(&remoteLock);
+        image = fit(remoteImages.value(p[1].toInt()), requested);
     } else if (p.size() == 3 && p[0] == QLatin1String("icon")) {
         QFile f(QStringLiteral(":/icons/%1.svg").arg(p[1]));
         if (f.open(QIODevice::ReadOnly)) {

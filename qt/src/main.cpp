@@ -5,10 +5,17 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 
+#ifdef Q_OS_WASM
+#include "wasm.h" // qt-wasm/src: the page's store, fonts and downloads
+#endif
+
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("inbox"));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
+#ifdef Q_OS_WASM
+    wasm::setUp();
+#endif
     // SPEC §1: the store is named by MAIL_STORE, never by an argument.
     const QString dir = qEnvironmentVariable("MAIL_STORE");
     if (dir.isEmpty()) {

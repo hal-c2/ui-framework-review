@@ -66,8 +66,15 @@ static void scaleImages(QTextDocument &doc, qreal f) {
     }
 }
 
+static QString proxyFrom, proxyTo;
+
+void setImageProxy(const QString &from, const QString &to) {
+    proxyFrom = from;
+    proxyTo = to;
+}
+
 Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QString(const QString &)> &cidUrl,
-                   qreal fitWidth) {
+                   qreal fitWidth, const std::function<QString(const QString &)> &remoteUrl) {
     Sanitized out;
     QTextDocument doc;
     doc.setHtml(html);
@@ -89,6 +96,9 @@ Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QSt
                 } else if (scheme == QLatin1String("http") || scheme == QLatin1String("https")) {
                     if (loadRemote) {
                         name = image.name();
+                        if (!proxyFrom.isEmpty() && name.startsWith(proxyFrom)) name = proxyTo + name.sliced(proxyFrom.size());
+                        if (remoteUrl) name = remoteUrl(name);
+                        if (name.isEmpty()) name = blank(image);
                     } else {
                         name = blank(image);
                         ++out.blocked;
@@ -107,6 +117,9 @@ Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QSt
                 if (scheme != QLatin1String("http") && scheme != QLatin1String("https") && scheme != QLatin1String("mailto")) {
                     format.setAnchor(false);
                     format.setAnchorHref({});
+                    // Qt's reader drew it blue and underlined; a dead link must not look like one.
+                    format.clearForeground();
+                    format.setFontUnderline(false);
                     changed = true;
                 }
             }
