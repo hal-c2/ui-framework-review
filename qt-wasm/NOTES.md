@@ -1,25 +1,24 @@
 # Mail in Qt Quick for WebAssembly: implementation notes
 
-**Status, 2026-11-29: written, not built.** Every build here goes through
-`$S/bin/capped`. With the data drive at 83 GB free, under its 90 GB floor,
-capped refused (exit 75) and nothing was retried. KCodecs 6.31.0 is cross-built
-(`$S/sdk/kf-wasm/install/lib/libKF6Codecs.a`). KMime and the app are not.
-`builds/qt-wasm/` still holds the second round's build of the old app; it is
-replaced when `build.sh` runs.
+**Status, 2026-11-29: built and run.** `builds/qt-wasm/` is this build of the mail app, 8.6 MB
+(8 618 363 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the large
+store, and the §9 session goes through to the end. One part is not done. Search agreement in the
+page (`check.sh`) is written, but capped refused to build its target (exit 75: 74 GB free, under
+the 90 GB floor). It was not retried.
 
 ## What it is
 
-- The qt entry (`../qt`), built with Qt for WebAssembly. Its QML and C++ are
-  unchanged except for the `Q_OS_WASM` branches in `qt/src/main.cpp`,
-  `mail.cpp` and `store.cpp`.
+- The qt entry (`../qt`), built with Qt for WebAssembly. Its QML and C++ are unchanged except for
+  the `Q_OS_WASM` branches in `qt/src/main.cpp`, `mail.cpp` and `store.cpp`.
 - What only a page needs is in `src/wasm.cpp` (67 lines) and `index.html`.
-- Qt **6.11.2** `wasm_singlethread` kit (`$S/qt-6.11.2/6.11.2/wasm_singlethread`)
-  with its matching emsdk **4.0.7** (`$S/sdk/emsdk`). The system Qt 6.12 ships
-  no wasm kit.
-- MIME: **KMime 6.31.0** and **KCodecs 6.31.0**, the same as the desktop entry,
-  as static libraries (`kf.sh`).
-- Licence: Qt under the LGPL-3.0, as in the qt entry. KMime and KCodecs are
-  LGPL-2.0-or-later.
+- Qt **6.11.2** `wasm_singlethread` kit (`$S/qt-6.11.2/6.11.2/wasm_singlethread`) with its
+  matching emsdk **4.0.7** (`$S/sdk/emsdk`). The system Qt 6.12 ships no wasm kit.
+- MIME: **KMime 6.31.0** and **KCodecs 6.31.0**, the same as the desktop entry, as static
+  libraries (`kf.sh`).
+- HTML: Qt's rich text (`Text.RichText`), through the qt entry's sanitiser, as on the desktop.
+  The qt entry's notes list what it cannot render: the newsletter's `<body>` background and its
+  rounded button.
+- Licence: Qt under the LGPL-3.0, as in the qt entry. KMime and KCodecs are LGPL-2.0-or-later.
 
 ## Build and run
 
@@ -29,68 +28,129 @@ S=$S qt-wasm/build.sh     # the app into builds/qt-wasm/ (cmake --build runs thr
 node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
 ```
 
+- The build is single-threaded, so it needs no `--isolate` (the session below ran with it, as
+  every canvas entry's does). Measure it with `session.mjs --canvas`: the page is one canvas,
+  with no DOM to query.
 - `build.sh` writes the following:
-  - `inbox.js` and `qtloader.js`;
-  - `inbox.wasm.gz` (gzip -9);
+  - `inbox.js` (260 KB) and `qtloader.js`;
+  - `inbox.wasm.gz` (7.7 MB, gzip -9; the raw wasm is 22.5 MB);
   - `index.html`;
-  - `fonts/`, cut from the system Noto fonts by `fonts.mjs` and `emoji.py` to the characters `chars.py` collected from the store and the Japanese catalogue.
+  - `fonts/` (600 KB), cut from the system Noto fonts by `fonts.mjs` and `emoji.py` to the
+    characters `chars.py` collected. Those are the characters in the store and the Japanese
+    catalogue, plus the ones `QLocale` writes into Japanese dates (年, 月, 日 and the rest).
 - It ends with `du -sh` to check the 25 MB limit.
-- Code (`PRETTIER=<prettier> harness/code-measures.py qt-wasm --print`): 23482 tokens, 115220 chars,
-  27190 gzip bytes, 31 files.
-- Session: `session.mjs --canvas`. The page is one canvas, so there is no DOM
-  to query.
+- Code (`PRETTIER=<prettier> harness/code-measures.py qt-wasm --print`): 23482 tokens, 115220
+  chars, 27190 gzip bytes, 31 files.
 
 ## How it differs from the desktop entry
 
-- **Store.** `index.html` fetches `store/<Folder>.mbox` and
-  `store/flags.json` (SPEC §1). It writes them into Emscripten's in-memory
-  file system before `main` runs. `Store::readMboxes` reads each mbox once and
-  deletes the file, so only one copy stays in the heap. Bodies are spans into
-  that buffer, parsed when a message opens.
-- **Parsing.** Single-threaded. The kit has no threads, so
-  `QtConcurrent::blockingMapped` runs on the calling thread.
-- **Images.** "Load images" goes through the same QNAM path as on the
-  desktop. `http://localhost:8737/remote/` is rewritten to `store/remote/`
-  next to the page (`mail::setImageProxy`), the way a mail service's image
-  proxy works.
-- **Files.** "Save" is a Blob download through an `<a download>`. "Open" is
-  `window.open` of a Blob URL. Both object URLs are revoked after 60 s.
-- **Fonts.** A canvas cannot use the browser's fonts, so the build ships
-  Noto subsets:
+- **Store.** `index.html` fetches `store/<Folder>.mbox` and `store/flags.json` (SPEC §1). It
+  writes them into Emscripten's in-memory file system before `main` runs. `Store::readMboxes`
+  reads each mbox once and deletes the file, so only one copy stays in the heap. Bodies are spans
+  into that buffer, parsed when a message opens.
+- **Parsing.** Single-threaded. The kit has no threads, so `QtConcurrent::blockingMapped` runs
+  on the calling thread.
+- **Images.** "Load images" goes through the same QNAM path as on the desktop.
+  `http://localhost:8737/remote/` is rewritten to `store/remote/` next to the page
+  (`mail::setImageProxy`), the way a mail service's image proxy works.
+- **Files.** "Save" is a Blob download through an `<a download>`. "Open" is `window.open` of a
+  Blob URL. Both object URLs are revoked after 60 s.
+- **Fonts.** A canvas cannot use the browser's fonts, so the build ships Noto subsets:
   - Noto Sans regular and bold;
   - Noto Sans Arabic;
   - face 0 of Noto Sans CJK;
   - a CBDT subset of Noto Color Emoji, because the npm subsetter drops colour bitmaps.
-- **Memory.** `QT_WASM_INITIAL_MEMORY` is 320 MB and the maximum is 2 GB. The
-  large store's mbox files are 110 MB.
-- **`inbox.wasm.gz`.** The raw wasm is over the per-build limit. `index.html`
-  wraps `fetch` so the loader's request for `inbox.wasm` is answered from
-  `inbox.wasm.gz`, inflated with `DecompressionStream`.
+- **Memory.** `QT_WASM_INITIAL_MEMORY` is 320 MB and the maximum is 2 GB. The large store's mbox
+  files are 110 MB.
+- **`inbox.wasm.gz`.** The raw wasm is over the per-build limit. `index.html` wraps `fetch` so
+  the loader's request for `inbox.wasm` is answered from `inbox.wasm.gz`, inflated with
+  `DecompressionStream`.
+- **Qt 6.11, not 6.12.** The qt entry is written against the desktop's 6.12. The 6.11 kit logs
+  four things and loses what they drive:
+  - `Marked.qml:18-19` calls `positionToRectangle` on a `Text`, and 6.11's `Text` has none. So
+    there are **no search highlights**.
+  - `Theme.qml:11` reads `Application.styleHints.accessibility.motionPreference`, which 6.11
+    lacks (`Cannot read property 'ReducedMotion' of undefined`). So the system's reduced-motion
+    setting is not read; the setting in the app still works.
+  - `ImagePreview.qml` and `SettingsDialog.qml` attach `Accessible` to a `Popup`/`Dialog`, which
+    6.11 refuses. Their role and name are lost.
 
-## Not yet checked (needs the build)
+## Checked
 
-- size;
-- search 28/28 (the same `store.cpp`/`text.cpp` as the desktop's 28/28);
-- §9 session;
-- screenshots;
-- how long the single-threaded start takes on the large store.
+- **Start.** On the large store (2000+ messages, 110 MB of mbox) in headless Chromium:
+  - about 3.7 s to the inbox in a plain page load;
+  - in the session's own measure (SwiftShader, screencast running), first paint at 5.5 s and the
+    first answer to input at 5.7 s.
+
+  Most of it is downloading the store and parsing it with KMime on one thread.
+- **Pictures**, light and dark, by `harness/shots/web.mjs` on the small store, all looked at:
+  inbox, newsletter, newsletter with images, survey, hostile, composer error and settings-ja.
+  - Remote images load after the click. The survey shows Plain, the attachment strip and three
+    JPEG thumbnails.
+  - The hostile mail shows two paragraphs, one live link and "Claim your prize" as text.
+  - The composer shows "Add a recipient" in red, with Save draft disabled.
+  - The HTML body sits on a white sheet in dark, as on the desktop.
+  - In the first build, the Japanese dates read "11 16日" because the font subset had no 月. That
+    is fixed in this build (see `chars.py`).
+- **Session** (`session-large.json`): `server.mjs builds/qt-wasm 8833 --store corpus-large
+  --isolate`, then `session.mjs --browser chromium --canvas --repeat 1`, one run. Idle CPU is
+  0.25 % and PSS 333 MiB. Every step with input settles. In detail:
+  - **2000 rows down.** Settles 34 s after the first key. The 200 PageDowns are sent over 6.6 s,
+    with 173 long frames, so the list falls about 27 s behind.
+  - **Open heavy HTML / load images.** Lag 5.8 s and 5.7 s: Qt's rich-text layout of the
+    newsletter, on one thread.
+  - **Search.** "quarterly report" settles 3.3 s after the first key, about 2 s after the last.
+  - **Preview closed: nothing happens.** Escape does not close the image preview. Per Qt's docs,
+    `Popup.CloseOnEscape` needs the popup to have active focus, and `ImagePreview.qml` does not
+    take it. The steps after it were walked again with pictures (`steps.mjs`, outside the repo),
+    which showed the following:
+    - "reply" lands outside the popup and only closes it, so the composer never opens;
+    - "to cleared", "to typed", "focus body" and "body typed" change nothing (no lag in the
+      report);
+    - "save draft" clicks the attachment strip.
+
+    The steps from "theme" to "archive" run as written.
+- **Search agreement.** Not run; capped refused the build. `check.sh` builds the qt entry's
+  `searchcheck` for this kit and runs it in a page (`check/index.html`) the way the app runs:
+  the store is fetched into MEMFS, then `main(cases, set, "/store")`. `check/searchcheck.mjs`
+  reads the result line. The code under test, `store.cpp` and `text.cpp`, is the desktop's,
+  which agrees 28/28 on both sets.
+
+  ```
+  S=$S LARGE=$S/review3/corpus-large PLAYWRIGHT=<playwright module> qt-wasm/check.sh [small] [large]
+  ```
+
+## What was hard
+
+- KMime's configure check for `strcasestr` fails to link under Emscripten, although its libc has
+  it. KMime's static fallback then clashes with `string.h`. `kf.sh` passes `-DHAVE_STRCASESTR=1`.
+- Fonts: everything the canvas draws must be in a shipped subset, including what `QLocale`
+  writes, which no file in the store holds.
 
 ## DECISIONs
 
-- DECISION: KMime and KCodecs are cross-built with `KF_IGNORE_PLATFORM_CHECK=ON`,
-  because KF lists no Emscripten platform. They are static, with no tests, QCH or
-  Python bindings.
-- DECISION: the Qt 6.11.2 kit, not 6.12: it is the wasm kit on this machine, and
-  its emsdk is pinned to it.
-- DECISION: the mbox files go into MEMFS and are deleted after reading; messages
-  are lazy spans into the one buffer.
-- DECISION: parsing runs on one thread: the single-threaded kit avoids
-  SharedArrayBuffer and the cross-origin isolation it needs.
-- DECISION: remote images come through a rewrite to `store/remote/` (SPEC §1),
-  fetched by the app's QNAM as on the desktop.
-- DECISION: Save is a Blob download and Open is `window.open`; the page has no
-  file system of its own.
-- DECISION: fonts are Noto subsets of what the store and the catalogue show,
-  plus a CBDT emoji subset written by `emoji.py`.
-- DECISION: 320 MB initial memory, 2 GB maximum.
-- DECISION: the build was not retried after capped's exit 75, as the brief says.
+- DECISION: KMime and KCodecs are cross-built with `KF_IGNORE_PLATFORM_CHECK=ON`, because KF lists
+  no Emscripten platform. They are static, with no tests, QCH or Python bindings.
+- DECISION: `-DHAVE_STRCASESTR=1` for KMime: Emscripten's libc declares and has it.
+- DECISION: the Qt 6.11.2 kit, not 6.12: it is the wasm kit on this machine, and its emsdk is
+  pinned to it. The four 6.11 gaps above are left as they are: their fixes are in `qt/`, which
+  this entry builds unchanged.
+- DECISION: the mbox files go into MEMFS and are deleted after reading; messages are lazy spans
+  into the one buffer.
+- DECISION: parsing runs on one thread: the single-threaded kit avoids SharedArrayBuffer and the
+  cross-origin isolation it needs.
+- DECISION: remote images come through a rewrite to `store/remote/` (SPEC §1), fetched by the
+  app's QNAM as on the desktop.
+- DECISION: Save is a Blob download and Open is `window.open`; the page has no file system of its
+  own.
+- DECISION: fonts are Noto subsets of what the store, the catalogue and Japanese dates show, plus
+  a CBDT emoji subset written by `emoji.py`.
+- DECISION: 320 MB initial memory, 2 GB maximum, for the app and for `searchcheck`.
+- DECISION: search agreement runs the desktop's `searchcheck` built for this kit, in a page,
+  rather than a second checker.
+- DECISION: after capped's exit 75 on the `searchcheck` build, nothing was retried, as the brief
+  says.
+- DECISION: the session report is kept here as `session-large.json`. The pictures stay out of
+  the repository, because the site takes its own.
+- DECISION: `check.sh` and `check/` are not counted in `code.json`: they test the entry, they are
+  not the entry.
