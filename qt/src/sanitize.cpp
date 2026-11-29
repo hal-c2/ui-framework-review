@@ -1,0 +1,137 @@
+#include "sanitize.h"
+
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextFragment>
+#include <QTextTable>
+#include <QUrl>
+
+#include <tuple>
+
+namespace mail {
+
+static QString blank(const QTextImageFormat &f) {
+    // An empty box of the declared size (SPEC §4); 1 × 1 when the mail declares none.
+    return QStringLiteral("image://mail/blank/%1x%2").arg(qMax(1, qRound(f.width()))).arg(qMax(1, qRound(f.height())));
+}
+
+static QTextLength scaled(const QTextLength &l, qreal f) {
+    return l.type() == QTextLength::FixedLength ? QTextLength(QTextLength::FixedLength, l.rawValue() * f) : l;
+}
+
+static void scaleFrames(QTextFrame *frame, qreal f) {
+    for (QTextFrame *child : frame->childFrames()) {
+        if (auto *table = qobject_cast<QTextTable *>(child)) {
+            QTextTableFormat t = table->format();
+            t.setWidth(scaled(t.width(), f));
+            t.setLeftMargin(t.leftMargin() * f);
+            t.setRightMargin(t.rightMargin() * f);
+            t.setCellPadding(t.cellPadding() * f);
+            QList<QTextLength> columns = t.columnWidthConstraints();
+            for (QTextLength &c : columns) c = scaled(c, f);
+            t.setColumnWidthConstraints(columns);
+            table->setFormat(t);
+            for (int r = 0; r < table->rows(); ++r)
+                for (int c = 0; c < table->columns(); ++c) {
+                    QTextTableCell cell = table->cellAt(r, c);
+                    if (cell.row() != r || cell.column() != c) continue; // spanned
+                    QTextTableCellFormat cf = cell.format().toTableCellFormat();
+                    cf.setLeftPadding(cf.leftPadding() * f);
+                    cf.setRightPadding(cf.rightPadding() * f);
+                    cell.setFormat(cf);
+                }
+        }
+        scaleFrames(child, f);
+    }
+}
+
+// Scales every image's declared size by `f`, collected first like the filter's edits.
+static void scaleImages(QTextDocument &doc, qreal f) {
+    QList<std::tuple<int, int, QTextImageFormat>> edits;
+    for (QTextBlock b = doc.begin(); b != doc.end(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment frag = it.fragment();
+            if (!frag.charFormat().isImageFormat()) continue;
+            QTextImageFormat image = frag.charFormat().toImageFormat();
+            if (image.width() > 0) image.setWidth(image.width() * f);
+            if (image.height() > 0) image.setHeight(image.height() * f);
+            edits.append({frag.position(), frag.length(), image});
+        }
+    QTextCursor cursor(&doc);
+    for (const auto &[position, length, format] : std::as_const(edits)) {
+        cursor.setPosition(position);
+        cursor.setPosition(position + length, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(format);
+    }
+}
+
+Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QString(const QString &)> &cidUrl,
+                   qreal fitWidth) {
+    Sanitized out;
+    QTextDocument doc;
+    doc.setHtml(html);
+    // Collected first: changing a format merges fragments under a live iterator.
+    QList<std::tuple<int, int, QTextCharFormat>> edits;
+    for (QTextBlock b = doc.begin(); b != doc.end(); b = b.next()) {
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment frag = it.fragment();
+            QTextCharFormat format = frag.charFormat();
+            bool changed = false;
+            if (format.isImageFormat()) {
+                QTextImageFormat image = format.toImageFormat();
+                const QUrl url(image.name());
+                const QString scheme = url.scheme().toLower();
+                QString name;
+                if (scheme == QLatin1String("cid")) {
+                    name = cidUrl(url.path());
+                    if (name.isEmpty()) name = blank(image);
+                } else if (scheme == QLatin1String("http") || scheme == QLatin1String("https")) {
+                    if (loadRemote) {
+                        name = image.name();
+                    } else {
+                        name = blank(image);
+                        ++out.blocked;
+                    }
+                } else {
+                    name = blank(image); // data:, file: and relative URLs read nothing
+                }
+                if (name != image.name()) {
+                    image.setName(name);
+                    format = image;
+                    changed = true;
+                }
+            }
+            if (format.isAnchor()) {
+                const QString scheme = QUrl(format.anchorHref()).scheme().toLower();
+                if (scheme != QLatin1String("http") && scheme != QLatin1String("https") && scheme != QLatin1String("mailto")) {
+                    format.setAnchor(false);
+                    format.setAnchorHref({});
+                    changed = true;
+                }
+            }
+            if (changed) edits.append({frag.position(), frag.length(), format});
+        }
+    }
+    QTextCursor cursor(&doc);
+    for (const auto &[position, length, format] : std::as_const(edits)) {
+        cursor.setPosition(position);
+        cursor.setPosition(position + length, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(format);
+    }
+    if (fitWidth > 0) {
+        // Margins the scaling cannot reach (the document's own, text) keep a little over;
+        // three rounds bring every corpus mail within the width.
+        doc.setDocumentMargin(0);
+        doc.setTextWidth(fitWidth);
+        for (int round = 0; round < 3 && doc.idealWidth() > fitWidth + 0.5; ++round) {
+            const qreal f = fitWidth / doc.idealWidth();
+            scaleFrames(doc.rootFrame(), f);
+            scaleImages(doc, f);
+        }
+    }
+    out.html = doc.toHtml();
+    return out;
+}
+
+} // namespace mail

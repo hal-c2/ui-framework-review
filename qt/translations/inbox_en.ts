@@ -1,386 +1,291 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<TS version="2.1" language="en_US">
-  <context>
-    <name>Conversation</name>
+<?xml version='1.0' encoding='utf-8'?>
+<TS version="2.1" language="en_US" sourcelanguage="en">
+<context>
+    <name>AttachmentStrip</name>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Conversation.qml" line="37" />
-      <source>Reopen</source>
-      <translation>Reopen</translation>
+        <location filename="../qml/AttachmentStrip.qml" line="27" />
+        <source>Attachments</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Conversation.qml" line="37" />
-      <source>Close issue</source>
-      <translation>Close issue</translation>
+        <location filename="../qml/AttachmentStrip.qml" line="104" />
+        <source>Open</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Conversation.qml" line="72" />
-      <source>Closed</source>
-      <translation>Closed</translation>
+        <location filename="../qml/AttachmentStrip.qml" line="114" />
+        <source>Save</source>
+        <translation type="unfinished" />
+    </message>
+</context>
+<context>
+    <name>Composer</name>
+    <message>
+        <location filename="../qml/Composer.qml" line="15" />
+        <source>Add a recipient</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Conversation.qml" line="72" />
-      <source>Open</source>
-      <translation>Open</translation>
+        <location filename="../qml/Composer.qml" line="16" />
+        <source>Not an email address: %1</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Conversation.qml" line="76" />
-      <source>Nobody</source>
-      <translation>Nobody</translation>
-    </message>
-  </context>
-  <context>
-    <name>DetailPane</name>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/DetailPane.qml" line="17" />
-      <source>Conversation</source>
-      <translation>Conversation</translation>
+        <location filename="../qml/Composer.qml" line="18" />
+        <location filename="../qml/Composer.qml" line="20" />
+        <source>At most %L1 characters</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/DetailPane.qml" line="17" />
-      <source>Edit</source>
-      <translation>Edit</translation>
+        <location filename="../qml/Composer.qml" line="32" />
+        <source>On %1, %2 wrote:</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/DetailPane.qml" line="17" />
-      <source>Insights</source>
-      <translation>Insights</translation>
+        <location filename="../qml/Composer.qml" line="96" />
+        <source>Cc</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/DetailPane.qml" line="39" />
-      <source>Select an issue</source>
-      <translation>Select an issue</translation>
-    </message>
-  </context>
-  <context>
-    <name>EditForm</name>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="10" />
-      <source>Title is required</source>
-      <translation>Title is required</translation>
+        <location filename="../qml/Composer.qml" line="101" />
+        <source>To</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="11" />
-      <source>At most 120 characters</source>
-      <translation>At most 120 characters</translation>
+        <location filename="../qml/Composer.qml" line="108" />
+        <source>Subject</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="13" />
-      <source>Tags are lowercase words</source>
-      <translation>Tags are lowercase words</translation>
+        <location filename="../qml/Composer.qml" line="123" />
+        <location filename="../qml/Composer.qml" line="124" />
+        <source>Message</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="14" />
-      <source>At most 6 tags</source>
-      <translation>At most 6 tags</translation>
+        <location filename="../qml/Composer.qml" line="141" />
+        <source>Discard</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="15" />
-      <source>At most 10 000 characters</source>
-      <translation>At most 10 000 characters</translation>
+        <location filename="../qml/Composer.qml" line="150" />
+        <source>Save draft</source>
+        <translation type="unfinished" />
     </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="33" />
-      <source>Title</source>
-      <translation>Title</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="35" />
-      <source>Tags</source>
-      <translation>Tags</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="47" />
-      <source>Description</source>
-      <translation>Description</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="57" />
-      <source>Urgent</source>
-      <translation>Urgent</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="57" />
-      <source>High</source>
-      <translation>High</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="57" />
-      <source>Normal</source>
-      <translation>Normal</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="57" />
-      <source>Low</source>
-      <translation>Low</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="58" />
-      <source>Priority</source>
-      <translation>Priority</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="64" />
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="69" />
-      <source>Nobody</source>
-      <translation>Nobody</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="72" />
-      <source>Assignee</source>
-      <translation>Assignee</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="76" />
-      <source>Cancel</source>
-      <translation>Cancel</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/EditForm.qml" line="82" />
-      <source>Save</source>
-      <translation>Save</translation>
-    </message>
-  </context>
-  <context>
-    <name>Fmt</name>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="13" />
-      <source>1 issue</source>
-      <translation>1 issue</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="13" />
-      <source>%1 issues</source>
-      <translation>%1 issues</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="22" />
-      <source>just now</source>
-      <translation>just now</translation>
-    </message>
+</context>
+<context>
+    <name>ConversationList</name>
     <message numerus="yes">
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="23" />
-      <source>%n hour(s) ago</source>
-      <translation>
-        <numerusform>%n hour ago</numerusform>
-        <numerusform>%n hours ago</numerusform>
-      </translation>
-    </message>
-    <message numerus="yes">
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="24" />
-      <source>%n day(s) ago</source>
-      <translation>
-        <numerusform>%n day ago</numerusform>
-        <numerusform>%n days ago</numerusform>
-      </translation>
+        <location filename="../qml/ConversationList.qml" line="19" />
+        <source>%Ln conversation(s)</source>
+        <translation><numerusform>%Ln conversation</numerusform><numerusform>%Ln conversations</numerusform></translation>
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="27" />
-      <source>%1/%2</source>
-      <translation>%1/%2</translation>
+        <location filename="../qml/ConversationList.qml" line="28" />
+        <source>Best match</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="30" />
-      <source>Urgent</source>
-      <translation>Urgent</translation>
+        <location filename="../qml/ConversationList.qml" line="28" />
+        <source>Newest first</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="30" />
-      <source>High</source>
-      <translation>High</translation>
+        <location filename="../qml/ConversationList.qml" line="46" />
+        <source>Conversations</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="30" />
-      <source>Normal</source>
-      <translation>Normal</translation>
+        <location filename="../qml/ConversationList.qml" line="99" />
+        <source>No conversations match</source>
+        <translation type="unfinished" />
     </message>
+</context>
+<context>
+    <name>ConversationRow</name>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Fmt.qml" line="30" />
-      <source>Low</source>
-      <translation>Low</translation>
+        <location filename="../qml/ConversationRow.qml" line="26" />
+        <source>Unread</source>
+        <translation type="unfinished" />
     </message>
-  </context>
-  <context>
-    <name>Insights</name>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Insights.qml" line="15" />
-      <source>Created per week</source>
-      <translation>Created per week</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Insights.qml" line="44" />
-      <source>Open</source>
-      <translation>Open</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Insights.qml" line="45" />
-      <source>Closed</source>
-      <translation>Closed</translation>
-    </message>
-  </context>
-  <context>
-    <name>ListPane</name>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/ListPane.qml" line="16" />
-      <source>Updated</source>
-      <translation>Updated</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/ListPane.qml" line="16" />
-      <source>Created</source>
-      <translation>Created</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/ListPane.qml" line="16" />
-      <source>Priority</source>
-      <translation>Priority</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/ListPane.qml" line="16" />
-      <source>Title</source>
-      <translation>Title</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/ListPane.qml" line="34" />
-      <source>Issues</source>
-      <translation>Issues</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/ListPane.qml" line="82" />
-      <source>No issues match</source>
-      <translation>No issues match</translation>
-    </message>
-  </context>
-  <context>
+</context>
+<context>
     <name>Main</name>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/Main.qml" line="9" />
-      <source>Inbox</source>
-      <translation>Inbox</translation>
+        <location filename="../qml/Main.qml" line="14" />
+        <source>Mail</source>
+        <translation type="unfinished" />
     </message>
-  </context>
-  <context>
+</context>
+<context>
+    <name>MessageHeader</name>
+    <message>
+        <location filename="../qml/MessageHeader.qml" line="21" />
+        <source>+ %L1 more</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageHeader.qml" line="62" />
+        <source>To</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageHeader.qml" line="71" />
+        <source>Cc</source>
+        <translation type="unfinished" />
+    </message>
+</context>
+<context>
+    <name>MessageView</name>
+    <message>
+        <location filename="../qml/MessageView.qml" line="39" />
+        <source>Reply</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="45" />
+        <source>Archive</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="59" />
+        <source>Unstar</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="59" />
+        <source>Star</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="71" />
+        <source>Mark unread</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="80" />
+        <source>HTML</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="88" />
+        <source>Plain</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="102" />
+        <source>Select a conversation</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="133" />
+        <source>Remote images are blocked</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/MessageView.qml" line="143" />
+        <source>Load images</source>
+        <translation type="unfinished" />
+    </message>
+</context>
+<context>
     <name>SettingsDialog</name>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="12" />
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="30" />
-      <source>Settings</source>
-      <translation>Settings</translation>
+        <location filename="../qml/SettingsDialog.qml" line="17" />
+        <source>Settings</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="33" />
-      <source>Language</source>
-      <translation>Language</translation>
+        <location filename="../qml/SettingsDialog.qml" line="67" />
+        <source>Language</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="40" />
-      <source>Theme</source>
-      <translation>Theme</translation>
+        <location filename="../qml/SettingsDialog.qml" line="88" />
+        <source>Theme</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="42" />
-      <source>Light</source>
-      <translation>Light</translation>
+        <location filename="../qml/SettingsDialog.qml" line="91" />
+        <source>Light</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="44" />
-      <source>Dark</source>
-      <translation>Dark</translation>
+        <location filename="../qml/SettingsDialog.qml" line="91" />
+        <source>Dark</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="46" />
-      <source>System</source>
-      <translation>System</translation>
+        <location filename="../qml/SettingsDialog.qml" line="91" />
+        <source>System</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="49" />
-      <source>Reduce motion</source>
-      <translation>Reduce motion</translation>
+        <location filename="../qml/SettingsDialog.qml" line="109" />
+        <source>Reduce motion</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SettingsDialog.qml" line="52" />
-      <source>Close</source>
-      <translation>Close</translation>
+        <location filename="../qml/SettingsDialog.qml" line="122" />
+        <source>Close</source>
+        <translation type="unfinished" />
     </message>
-  </context>
-  <context>
+</context>
+<context>
     <name>SideBar</name>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="35" />
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="45" />
-      <source>Inbox</source>
-      <translation>Inbox</translation>
+        <location filename="../qml/SideBar.qml" line="20" />
+        <source>Mail</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="46" />
-      <source>Assigned to me</source>
-      <translation>Assigned to me</translation>
+        <location filename="../qml/SideBar.qml" line="38" />
+        <source>Inbox</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="47" />
-      <source>Starred</source>
-      <translation>Starred</translation>
+        <location filename="../qml/SideBar.qml" line="39" />
+        <source>Sent</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="48" />
-      <source>Closed</source>
-      <translation>Closed</translation>
+        <location filename="../qml/SideBar.qml" line="40" />
+        <source>Archive</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="53" />
-      <source>Labels</source>
-      <translation>Labels</translation>
+        <location filename="../qml/SideBar.qml" line="41" />
+        <source>Drafts</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="76" />
-      <location filename="../../../tmp/qt-lupdate/qml/SideBar.qml" line="77" />
-      <source>Settings</source>
-      <translation>Settings</translation>
+        <location filename="../qml/SideBar.qml" line="44" />
+        <source>Folders</source>
+        <translation type="unfinished" />
     </message>
-  </context>
-  <context>
+    <message>
+        <location filename="../qml/SideBar.qml" line="94" />
+        <source>Settings</source>
+        <translation type="unfinished" />
+    </message>
+</context>
+<context>
     <name>TopBar</name>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="14" />
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="16" />
-      <source>Search issues</source>
-      <translation>Search issues</translation>
+        <location filename="../qml/TopBar.qml" line="19" />
+        <location filename="../qml/TopBar.qml" line="22" />
+        <source>Search mail</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="29" />
-      <source>Updated</source>
-      <translation>Updated</translation>
+        <location filename="../qml/TopBar.qml" line="50" />
+        <source>Light</source>
+        <translation type="unfinished" />
     </message>
     <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="29" />
-      <source>Created</source>
-      <translation>Created</translation>
+        <location filename="../qml/TopBar.qml" line="50" />
+        <source>Dark</source>
+        <translation type="unfinished" />
     </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="29" />
-      <source>Priority</source>
-      <translation>Priority</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="29" />
-      <source>Title</source>
-      <translation>Title</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="32" />
-      <source>Sort</source>
-      <translation>Sort</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="38" />
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="41" />
-      <source>New issue</source>
-      <translation>New issue</translation>
-    </message>
-    <message>
-      <location filename="../../../tmp/qt-lupdate/qml/TopBar.qml" line="54" />
-      <source>Theme</source>
-      <translation>Theme</translation>
-    </message>
-  </context>
+</context>
 </TS>
