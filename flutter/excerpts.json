@@ -263,19 +263,19 @@
       ]
     },
     {
-      "step": "one card: thumbnail or icon, name, type and size, Open and Save",
+      "step": "one card: thumbnail or icon, name, short type and size, Open and Save",
       "file": "flutter/lib/app/attachments.dart",
       "lines": [
         65,
-        134
+        149
       ]
     },
     {
       "step": "image cards open the preview",
       "file": "flutter/lib/app/attachments.dart",
       "lines": [
-        202,
-        240
+        217,
+        255
       ]
     },
     {

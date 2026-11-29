@@ -62,6 +62,21 @@ IconData _icon(Attachment a) => switch ((a.type.top.name, a.type.sub.name)) {
   _ => Icons.insert_drive_file_outlined,
 };
 
+/// The type as a short label (`JPEG`, `PDF`, `ICS`), so that the type and the size fit the card's
+/// 88 px line whole: only the name may elide (SPEC §4). The full media type is in the semantics label.
+String typeLabel(Attachment a) {
+  final sub = a.type.text.split('/').last.split(';').first.trim().toUpperCase();
+  final dot = a.name.lastIndexOf('.');
+  final ext = dot < 0 ? '' : a.name.substring(dot + 1).toUpperCase();
+  return switch (sub) {
+    'PLAIN' => 'TXT',
+    'CALENDAR' => 'ICS',
+    _ when sub.length <= 4 => sub,
+    _ when ext.isNotEmpty && ext.length <= 4 => ext,
+    _ => 'FILE',
+  };
+}
+
 class _Card extends StatelessWidget {
   const _Card({required this.attachment, required this.locale});
   final Attachment attachment;
@@ -73,7 +88,7 @@ class _Card extends StatelessWidget {
     final s = Strings.of(context);
     final a = attachment;
     final bytes = a.bytes;
-    final kind = '${a.type.text} · ${size(bytes.length, locale)}';
+    final kind = '${typeLabel(a)} · ${size(bytes.length, locale)}';
     final preview = a.isImage
         ? ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -108,7 +123,7 @@ class _Card extends StatelessWidget {
                   children: [
                     name,
                     const SizedBox(height: 2),
-                    Text(kind, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle(size: 11, color: p.muted, height: 1.2)),
+                    Text(kind, maxLines: 1, softWrap: false, style: textStyle(size: 11, color: p.muted, height: 1.2)),
                     if (!a.isImage)
                       Row(
                         children: [
@@ -126,7 +141,7 @@ class _Card extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: '${a.name}, $kind',
+      label: '${a.name}, ${a.type.text}, ${size(bytes.length, locale)}',
       button: a.isImage,
       child: card,
     );

@@ -15,7 +15,7 @@ drawn by CanvasKit. `code.json` names what this build compiles.
   `--no-web-resources-cdn` serves CanvasKit from the build instead of gstatic; `web/flutter_bootstrap.js` sets
   `fontFallbackBaseUrl` to `font-fallback/` (a path the server 404s), so no glyph is asked of Google's font CDN,
   and the app loads its own Noto subsets from `fonts/` before the first frame.
-- **Dist** (`../builds/flutter-web-canvaskit/`, 19 393 109 bytes): the build with `<base href="./">` (set in
+- **Dist** (`../builds/flutter-web-canvaskit/`, 19 393 463 bytes): the build with `<base href="./">` (set in
   `web/index.html`), without the debug symbols (`*.symbols`), source maps, `.last_build_id` and the renderers
   this build does not load (`canvaskit/wimp*`, `canvaskit/webparagraph`, `canvaskit/skwasm*`), as
   `builds/README.md` describes. CanvasKit and its Chromium variant stay.
@@ -36,6 +36,10 @@ images fetched over the run).
   to typed 49 / 3266, focus body 64 / 298, body typed 43 / 3076, save draft 118 / 268, theme 168 / 218,
   japanese 14 / 164, archive 81 / 298.
 - No load errors; no request went to a CDN.
+- Re-check after the attachment card change (same command, machine at load 90–110 from other work, so the
+  times are not comparable with the run above): first contentful paint 3748 ms, first answering frame 15721 ms,
+  15 requests, 3.99 MB; idle PSS 730 MiB (747783 KiB); 26 of 28 steps settle; search 143 / 2777, search
+  attachment 167 / 2317, open heavy HTML 486 / 802, image preview 405 / 521.
 
 ## Unmet / discrepancies
 
@@ -48,7 +52,6 @@ images fetched over the run).
 - The HTML body is a sandboxed iframe of the pane's width; wide fixed-width HTML scrolls inside it rather than
   scaling down.
 - The HTML sheet stays white in dark mode, as natively.
-- An attachment's kind is elided when its name is long.
 
 ## DECISIONs
 

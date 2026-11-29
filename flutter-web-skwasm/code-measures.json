@@ -1,7 +1,7 @@
 {
- "tokens": 21367,
- "chars": 113505,
- "gzip": 26275,
+ "tokens": 21505,
+ "chars": 113962,
+ "gzip": 26447,
  "files": 21,
  "per_file": [
   {
@@ -11,8 +11,8 @@
   },
   {
    "file": "../flutter/lib/app/attachments.dart",
-   "tokens": 1644,
-   "chars": 9325
+   "tokens": 1782,
+   "chars": 9782
   },
   {
    "file": "../flutter/lib/app/composer.dart",

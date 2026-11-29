@@ -9,7 +9,7 @@ compiles (the same files as the CanvasKit entry).
 
 - **Build** (from `flutter/`, `PATH=$S/sdk/flutter/bin:$PATH PUB_CACHE=$S/sdk/pub-cache`):
   `CAPPED_MIN_FREE_G=90 $S/bin/capped flutter build web --release --wasm --no-web-resources-cdn --output <out>`.
-- **Dist** (`../builds/flutter-web-skwasm/`, 13 519 366 bytes): only the files that differ from the CanvasKit build, as
+- **Dist** (`../builds/flutter-web-skwasm/`, 13 519 850 bytes): only the files that differ from the CanvasKit build, as
   `builds/README.md` describes: `main.dart.wasm`, `main.dart.mjs`, `flutter_bootstrap.js`,
   `canvaskit/skwasm.{js,wasm}`, `canvaskit/skwasm_heavy.{js,wasm}`, the tree-shaken
   `assets/fonts/MaterialIcons-Regular.otf`, `coi-sw.js` and `index.html`. The site lays it over
@@ -34,6 +34,10 @@ store (75.5 MB over the run).
   33 / 2816, focus body 49 / 316, body typed 36 / 3103, save draft 107 / 207, theme 17 / 250, japanese 6 / 189,
   archive 73 / 256.
 - No load errors; no request went to a CDN.
+- Re-check after the attachment card change (same command, machine at load 90–110 from other work): first
+  contentful paint 647 ms, first answering frame 855 ms, 18 requests, 3.80 MB; idle CPU 3.31 %, PSS 532 MiB
+  (544668 KiB); 27 of 28 steps settle; search 487 / 2070, search attachment 129 / 1612, open heavy HTML
+  183 / 333, image preview 122 / 539.
 
 ## Unmet / discrepancies
 
@@ -46,7 +50,6 @@ store (75.5 MB over the run).
 - The HTML body is a sandboxed iframe of the pane's width; wide fixed-width HTML scrolls inside it rather than
   scaling down.
 - The HTML sheet stays white in dark mode, as natively.
-- An attachment's kind is elided when its name is long.
 
 ## DECISIONs
 

@@ -1,7 +1,7 @@
 {
- "tokens": 21007,
- "chars": 112250,
- "gzip": 25621,
+ "tokens": 21145,
+ "chars": 112707,
+ "gzip": 25793,
  "files": 20,
  "per_file": [
   {
@@ -11,8 +11,8 @@
   },
   {
    "file": "lib/app/attachments.dart",
-   "tokens": 1644,
-   "chars": 9325
+   "tokens": 1782,
+   "chars": 9782
   },
   {
    "file": "lib/app/composer.dart",

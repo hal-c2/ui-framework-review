@@ -44,6 +44,8 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
 - Steps with lag and settle: 2 PageDown ×200 (lag 316, settle 6758 ms, 57 frames > 50 ms), 4, 5 search
   (lag 42, settle 1262), 9, 10, 13, 14 (settle 1368), 17, 18, 20, 21, 22, 24, 25 (settle 704), 30, 31, 32, 34.
   Steps 1, 7, 8, 11, 12, 16, 23, 33 and 26–29 report no lag; see Unmet.
+- Re-check after the attachment card change (`harness/native/run.sh ljos,flutter smoke`, load 89): first frame
+  1431 ms, first answering frame 2162 ms, peak 353 MiB (cgroup), settled PSS 268 MiB, idle CPU 0.02 %.
 - Search agreement (`flutter test`, `test/search_test.dart`, `test/mbox_test.dart`): small eml 28/28, small mbox
   28/28, large eml 28/28, large mbox 28/28.
 
@@ -71,7 +73,9 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
   `store/remote/<name>` (SPEC §1's proxy) and hands the frame `data:` URIs, since a sandboxed frame without
   allow-same-origin can't reach the page's origin in an isolated (skwasm) page.
 - **Attachments**: a horizontal strip of 160 × 72 cards; images show a 48 px preview (`Image.memory` with
-  `cacheWidth`) and open the preview overlay; others offer Open and Save. Natively Save writes to
+  `cacheWidth`) and open the preview overlay; others offer Open and Save. A card reads name (middle-elided only
+  when it does not fit), short type (JPEG, PDF, ICS…) and size, so the type and size never clip (SPEC §4); the
+  full MIME type is in the card's semantics label. Natively Save writes to
   `MAIL_SAVE_DIR`, Open writes a temporary copy and opens it with url_launcher (the desktop's handler); on the
   web Save is a download and Open a blob URL in a new tab.
 - **Virtualisation**: `ListView.builder` with an `itemExtentBuilder` (72 px rows; the archived row shrinks to 0
@@ -114,6 +118,9 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
 - DECISION: natively the bodies are parsed in up to 16 isolates (`Isolate.run`), then indexed on the UI isolate
   8 ms at a time; on the web there are no isolates and the bodies are parsed in the same slices.
 - DECISION: `dart analyze` ran outside capped: it writes no build output.
+- DECISION: an attachment card names its type by a short label from the MIME type (`typeLabel`: JPEG, PNG, PDF,
+  ICS, ZIP, else the subtype upper-cased) rather than the MIME type itself: `image/jpeg · 50.3 KB` does not fit
+  a 160 px card beside a long name, and SPEC's rule is that nothing is cut off. The full MIME type is spoken.
 
 ## Unmet / discrepancies
 
@@ -128,7 +135,6 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
   (the smoke run) 7, 8, 11, 12, 16, 23 and 33 settled. Step 1 (open row 0) answers in no run: the click lands
   while the bodies are still being indexed for search.
 - The HTML sheet stays white in dark mode (DECISION above).
-- An attachment's kind is elided when its name is long.
 
 ## Source reading
 
