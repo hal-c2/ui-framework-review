@@ -1,5 +1,9 @@
 # Issue inbox in gpui
 
+> **Round 3 status: not started.** This is still round 2's issue tracker, not the SPEC.md mail app. The round-3 port (gpui-kit 0.11.0, gpui-component 0.11.0 with TextView html, run as an X11 client through `harness/native/x11.sh`) was not written: capped refused every build on 2026-11-29 (exit 75, the data drive at 82–84 G, under its 90 G floor), and Iced came first in the lane. The Wayland panic under the bench's virtual keyboard was **not re-checked**, since that needs a build.
+>
+> DECISION: keep round 2's gpui entry intact rather than delete it with nothing to replace it.
+
 ## Facts
 - Framework: **gpui** as published on crates.io through **gpui-kit 0.11.0** (pins `gpui-pre 0.3.14`, Zed's gpui republished; the crates.io `gpui` name itself is stale). Widgets: **gpui-component 0.11.0** (re-exported as `gpui_kit::component`), `gpui-base 0.11.0`, assets `gpui_kit::assets`. Licence: Apache-2.0 (gpui-kit, gpui-component, gpui). Rust-side extras: rust-i18n 4.2, serde, serde_json, anyhow, unicode-normalization.
 - Toolchain: rustup's cargo (stable, edition 2024). No missing system package: Vulkan, Wayland and X11 libs were all present, nothing recorded as a drawback.
