@@ -3,29 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inbox</title>
+<title>Mail</title>
+<!-- egui-web: the same crate as the native entry, built by trunk (see NOTES.md). -->
 
-<script>
-// Added for the site (no rebuild): the app asks for its avatars at <origin>/data/avatars/, the
-// server's root. Under a sub-path such as /ui-framework-review/run/egui-web/ they are next to the
-// page instead, so those requests are sent there.
-(() => {
-  const root = location.origin + "/data/avatars/";
-  const here = new URL("data/avatars/", location.href).href;
-  if (root === here) return;
-  const fetch0 = window.fetch.bind(window);
-  window.fetch = (input, init) => {
-    const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
-    if (!url.startsWith(root)) return fetch0(input, init);
-    const moved = here + url.slice(root.length);
-    return fetch0(input instanceof Request ? new Request(moved, input) : moved, init);
-  };
-})();
-</script>
 <script type="module">
-import init, * as bindings from './inbox-egui-web-d4266a3c6fe1e4c6.js';
+import init, * as bindings from './mail-egui-800efad000e3df01.js';
 
-const wasm = await init({ module_or_path: './inbox-egui-web-93edbd53b0a031ee_bg.wasm' });
+const wasm = await init({ module_or_path: './mail-egui-dc44723f42d50da4_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -35,11 +19,11 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
 
-
 <style>
-html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
-canvas { display: block; width: 100%; height: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #f8f9fb; }
+@media (prefers-color-scheme: dark) { html, body { background: #181a1e; } }
+canvas { display: block; width: 100%; height: 100%; outline: none; }
 </style>
-<link rel="modulepreload" href="./inbox-egui-web-d4266a3c6fe1e4c6.js" crossorigin="anonymous" integrity="sha384-Vn0h0ltSYmaA3p7nwiidsbHWv+7UtuPquDSX8X/OkpNUYmobtG3UnZyMlN6iPWfQ"><link rel="preload" href="./inbox-egui-web-93edbd53b0a031ee_bg.wasm" crossorigin="anonymous" integrity="sha384-5g9FIdHIE97b95j9gdvjb/uh4bnqOPA1anjxRfve2BZ7ObwvKXexa/42rUaWrDcC" as="fetch" type="application/wasm"></head>
-<body><canvas id="inbox"></canvas></body>
+<link rel="modulepreload" href="./mail-egui-800efad000e3df01.js" crossorigin="anonymous" integrity="sha384-r77BQQZbTfGsGLrxnqpmLn2Z/lcoTS3SfBv/+uts9NNc6Vw4dL4/yNb+7V1ZgI52"><link rel="preload" href="./mail-egui-dc44723f42d50da4_bg.wasm" crossorigin="anonymous" integrity="sha384-KuBzWKZa5g0s3Lo5V6+M0QC27TmEf6UmGSRvZtSZXW4mdqLx4X4wZGkarHShk4X2" as="fetch" type="application/wasm"></head>
+<body><canvas id="mail"></canvas></body>
 </html>
