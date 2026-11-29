@@ -68,8 +68,8 @@
       "step": "ListView virtualises the 72 px rows",
       "file": "slint/ui/main.slint",
       "lines": [
-        327,
-        344
+        336,
+        353
       ]
     },
     {
@@ -86,8 +86,8 @@
       "step": "every edit searches, with no debounce",
       "file": "slint/ui/main.slint",
       "lines": [
-        184,
-        185
+        193,
+        194
       ]
     },
     {
@@ -242,8 +242,8 @@
       "step": "the card strip",
       "file": "slint/ui/main.slint",
       "lines": [
-        581,
-        599
+        590,
+        608
       ]
     },
     {
@@ -276,8 +276,8 @@
       "step": "a pure callback re-validates on every keystroke",
       "file": "slint/ui/main.slint",
       "lines": [
-        91,
-        94
+        95,
+        98
       ]
     },
     {
@@ -292,16 +292,16 @@
       "step": "the messages under each field",
       "file": "slint/ui/main.slint",
       "lines": [
-        637,
-        640
+        646,
+        649
       ]
     },
     {
       "step": "Save draft is enabled only when the form is valid",
       "file": "slint/ui/main.slint",
       "lines": [
-        716,
-        728
+        725,
+        737
       ]
     },
     {

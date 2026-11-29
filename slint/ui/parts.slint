@@ -289,7 +289,7 @@ export component MailRow inherits Rectangle {
         }
         // Line 1: sender, (count), date at the right.
         date := Text {
-            x: 464px - self.width;
+            x: root.width - 16px - self.width;
             y: 10px;
             height: 20px;
             text: root.data.date;
@@ -342,7 +342,7 @@ export component MailRow inherits Rectangle {
         subject := Text {
             x: 60px;
             y: 30px;
-            width: 404px - body.marks-width;
+            width: root.width - 76px - body.marks-width;
             height: 20px;
             text: root.data.subject;
             color: Theme.text;
@@ -351,14 +351,14 @@ export component MailRow inherits Rectangle {
             overflow: elide;
         }
         if root.data.attachment: Icon {
-            x: 464px - (root.data.starred ? 36px : 16px);
+            x: root.width - (root.data.starred ? 52px : 32px);
             y: 32px;
             source: @image-url("../../corpus/icons/paperclip.svg");
             accessible-role: image;
             accessible-label: @tr("Has attachments");
         }
         if root.data.starred: Icon {
-            x: 448px;
+            x: root.width - 32px;
             y: 32px;
             source: @image-url("../../corpus/icons/star-filled.svg");
             tint: Theme.star;
@@ -369,7 +369,7 @@ export component MailRow inherits Rectangle {
         Text {
             x: 60px;
             y: 50px;
-            width: 404px;
+            width: root.width - 76px;
             height: 16px;
             text: root.data.snippet;
             color: Theme.muted;
