@@ -1,8 +1,7 @@
-// The web window: a canvas sees no system fonts, so the CJK and Arabic faces the mail and the
-// catalogue need are embedded (subsets, fonts/README.md); app.rs names the family (Fonts).
-import "../fonts/NotoSansJP-mail.ttf";
-import "../fonts/NotoSansJP-Bold-mail.ttf";
-import "../fonts/NotoSansArabic-mail.ttf";
-import "../fonts/NotoSansArabic-Bold-mail.ttf";
+// The web window: a canvas sees no system fonts, so one face holding every script the mail and
+// the catalogue use (Latin, kana, kanji, Arabic, emoji) is embedded, a merged subset
+// (fonts/README.md); web.rs names the family (Fonts).
+import "../fonts/MailSans-Regular.ttf";
+import "../fonts/MailSans-Bold.ttf";
 
 export { MailWindow as AppWindow, Theme, Motion, Fmt, Fonts, RowData, Mark, Block, Earlier, Card, Errors } from "main.slint";

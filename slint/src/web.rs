@@ -62,8 +62,10 @@ pub fn main() {
         let flags = String::from_utf8(fetch("store/flags.json".into()).await).unwrap_or_default();
         let store = Store::from_mboxes(mboxes, if flags.is_empty() { "{}" } else { &flags });
         let ui = app::start(store, Platform { drafts_dir: None, save, open, open_link, remote_url });
-        // The embedded subset (ui/web.slint) is the default face: the web has no other.
-        ui.global::<crate::Fonts>().set_family("Noto Sans CJK JP".into());
+        // The embedded face (ui/web.slint) is the only one the web has. It holds Latin, kana,
+        // kanji, Arabic and emoji in one font because Slint draws a Text in the one family it
+        // names and falls back to no other (fonts/README.md).
+        ui.global::<crate::Fonts>().set_family("Mail Sans".into());
         ui.show().expect("the window shows");
         // The window lives as long as the page.
         std::mem::forget(ui);
