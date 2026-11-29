@@ -128,7 +128,7 @@ def fmt(text, key, path):
     if key == "ljos-fmt":
         return run([tool("LJOS", "ljos"), "fmt", "-"])
     if key == "slint":
-        return run([tool("SLINT_LSP", "slint-lsp"), "format", "-"])
+        return run([tool("SLINT_LSP", "slint-lsp"), "format", "/dev/stdin"])  # slint-lsp 1.19 formats paths only; "-" prints nothing
     raise ValueError(key)
 
 
