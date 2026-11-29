@@ -70,8 +70,23 @@ tracker; it was replaced on 2026-11-29 (git history keeps it).
   (port 8737, the store's `remote/` directory), so "Load images" loads real
   bytes off-screen; it is the only network use allowed.
 - Edits (read, star, archive, drafts) live in memory, except that saving a
-  draft writes a real `.eml` into `Drafts/` (native) or into the in-memory
-  Drafts folder (web).
+  draft writes a real `.eml` (native) or adds it to the in-memory Drafts
+  folder (web).
+- **Where an entry finds the store**, the same for every entry so one
+  harness starts them all:
+  - Native: the environment variable `MAIL_STORE` (the store directory;
+    no command-line argument). A saved draft is written to
+    `$MAIL_DRAFTS_DIR` (default `$MAIL_STORE/Drafts`), so a run never
+    changes the measured store; saved attachments go to `$MAIL_SAVE_DIR`
+    (default the current directory). Remote images are fetched from the
+    URLs in the mail (`http://localhost:8737/remote/…`).
+  - Web: `store/` next to the page: `store/<Folder>.mbox`,
+    `store/flags.json`, and `store/remote/<name>` for remote images
+    (`harness/web/server.mjs --store <dir>` serves it; the site copies it).
+    A web entry loads a remote image by rewriting
+    `http://localhost:8737/remote/<name>` to `store/remote/<name>`, as a
+    mail service's image proxy does (DECISION: an https page cannot reach
+    a localhost server; the click and the fetch are still measured).
 
 ## 2. Window and layout
 
