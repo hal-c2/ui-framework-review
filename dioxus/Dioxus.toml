@@ -1,5 +1,5 @@
 [application]
-name = "inbox"
+name = "mail-dioxus"
 
 [web.app]
-title = "Inbox"
+title = "Mail"

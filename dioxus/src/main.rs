@@ -1,31 +1,67 @@
-mod model;
+//! The mail reader (SPEC.md) in Dioxus: one codebase for the web, desktop (WebView) and native
+//! (Blitz) renderers. The mail itself (MIME, threads, search, sanitising, formats) is the
+//! framework-free `mail-core` crate in `mail/`.
 
+mod platform;
+
+use dioxus::html::geometry::PixelsVector2D;
 use dioxus::prelude::*;
 use dioxus_i18n::{prelude::*, t as fluent};
-use gloo_timers::future::TimeoutFuture;
-use model::*;
-use std::sync::Arc;
+use mail_core::{self as mail, Lang, Opened, Row, Store, ToError};
+use platform::ObjUrl;
+use std::collections::HashMap;
+use std::rc::Rc;
 use unic_langid::langid;
-use wasm_bindgen::JsCast;
 
-/// Fluent wraps every interpolated value in Unicode bidi isolates (U+2068/2069);
-/// dioxus-i18n builds its bundle without a way to switch that off, so the text
-/// is cleaned here to read the same as the SPEC's strings.
+/// Fluent wraps every interpolated value in Unicode bidi isolates (U+2068/2069) and
+/// dioxus-i18n gives no way to switch that off, so the text is cleaned to read as SPEC writes it.
 macro_rules! t {
     ($($a:tt)*) => {
         fluent!($($a)*).replace(['\u{2068}', '\u{2069}'], "")
     };
 }
 
-const MAIN_CSS: Asset = asset!("/assets/main.css");
-const OVERSCAN: usize = 4;
-
-#[derive(Clone, Copy, PartialEq)]
-enum Tab {
-    Conversation,
-    Edit,
-    Insights,
+/// `Signal::set` takes `&mut self`; the state bundle is `Copy`, so a copy is set.
+macro_rules! set {
+    ($sig:expr, $v:expr) => {{
+        let mut s = $sig;
+        s.set($v)
+    }};
 }
+
+const ROW_H: f64 = 72.0;
+const OVERSCAN: usize = 4;
+const DEBOUNCE_MS: u32 = 150;
+
+const I_INBOX: &str = include_str!("../../corpus/icons/inbox.svg");
+const I_SENT: &str = include_str!("../../corpus/icons/sent.svg");
+const I_ARCHIVE: &str = include_str!("../../corpus/icons/archive.svg");
+const I_DRAFTS: &str = include_str!("../../corpus/icons/drafts.svg");
+const I_SETTINGS: &str = include_str!("../../corpus/icons/settings.svg");
+const I_SEARCH: &str = include_str!("../../corpus/icons/search.svg");
+const I_MOON: &str = include_str!("../../corpus/icons/moon.svg");
+const I_SUN: &str = include_str!("../../corpus/icons/sun.svg");
+const I_REPLY: &str = include_str!("../../corpus/icons/reply.svg");
+const I_STAR: &str = include_str!("../../corpus/icons/star.svg");
+const I_STAR_ON: &str = include_str!("../../corpus/icons/star-filled.svg");
+const I_MAIL: &str = include_str!("../../corpus/icons/mail.svg");
+const I_CLIP: &str = include_str!("../../corpus/icons/paperclip.svg");
+
+fn file_icon(name: &str) -> &'static str {
+    match name {
+        "file-image" => include_str!("../../corpus/icons/file-image.svg"),
+        "file-pdf" => include_str!("../../corpus/icons/file-pdf.svg"),
+        "file-calendar" => include_str!("../../corpus/icons/file-calendar.svg"),
+        "file-table" => include_str!("../../corpus/icons/file-table.svg"),
+        "file-text" => include_str!("../../corpus/icons/file-text.svg"),
+        "file-zip" => include_str!("../../corpus/icons/file-zip.svg"),
+        _ => include_str!("../../corpus/icons/file.svg"),
+    }
+}
+
+/// The shared stylesheet, compiled in for every renderer: dx resolves `asset!` URLs from the site
+/// root, which breaks a build served from a sub-path, and desktop and native have no asset server.
+const STYLE: &str = include_str!("../assets/mail.css");
 
 #[derive(Clone, Copy, PartialEq)]
 enum Theme {
@@ -34,39 +70,110 @@ enum Theme {
     System,
 }
 
-/// Application state: one bundle of signals, shared through context.
+#[derive(Clone, Copy, PartialEq)]
+enum Phase {
+    Closed,
+    Open,
+    Closing,
+}
+
+#[derive(Clone, PartialEq)]
+struct Draft {
+    orig: u32,
+    to: String,
+    subject: String,
+    body: String,
+}
+
+#[derive(Clone, PartialEq)]
+struct Preview {
+    url: Rc<ObjUrl>,
+    name: String,
+}
+
+/// The app's state: one bundle of signals, shared through context.
 #[derive(Clone, Copy)]
 struct St {
-    issues: Signal<Vec<Arc<Issue>>>,
-    filter: Signal<Filter>,
-    sort: Signal<Sort>,
+    store: Signal<Store>,
+    loaded: Signal<Option<Result<(), String>>>,
+    folder: Signal<u8>,
+    typed: Signal<String>,
     query: Signal<String>,
-    cursor: Signal<Option<u32>>,
+    typing: CopyValue<u64>,
+    rows: Memo<Vec<Row>>,
+    sel: Signal<Option<u32>>,
     open: Signal<Option<u32>>,
-    tab: Signal<Tab>,
-    from: Signal<i32>,
-    ja: Signal<bool>,
+    expanded: Signal<Vec<u32>>,
+    plain: Signal<bool>,
+    images: Signal<bool>,
+    scroll: Signal<f64>,
+    list_h: Signal<f64>,
+    leaving: Signal<Option<u32>>,
+    lang: Signal<Lang>,
     theme: Signal<Theme>,
     reduce: Signal<bool>,
-    scroll: Signal<f64>,
-    view: Memo<Vec<u32>>,
-    entering: Signal<Option<u32>>,
-    ghost: Signal<Option<(Arc<Issue>, usize)>>,
+    settings: Signal<Phase>,
+    compose: Signal<Option<Draft>>,
+    composing: Signal<Phase>,
+    preview: Signal<Option<Preview>>,
+    previewing: Signal<Phase>,
+    drafts: Signal<usize>,
+    cache: CopyValue<HashMap<u32, Rc<Opened>>>,
+    list_el: Signal<Option<Rc<MountedData>>>,
+    settings_el: Signal<Option<Rc<MountedData>>>,
 }
 
-fn doc() -> web_sys::Document {
-    web_sys::window().unwrap().document().unwrap()
+impl St {
+    /// A message parsed for showing, once: the list needs only what the store indexed.
+    fn opened(self, id: u32) -> Rc<Opened> {
+        if let Some(o) = self.cache.peek().get(&id) {
+            return o.clone();
+        }
+        let raw = self.store.peek().msgs[id as usize].raw.clone();
+        let o = Rc::new(mail::open(&raw).unwrap_or_else(|| empty_opened()));
+        let mut cache = self.cache;
+        cache.write().insert(id, o.clone());
+        o
+    }
+
+    fn dark(self) -> bool {
+        match *self.theme.peek() {
+            Theme::Dark => true,
+            Theme::Light => false,
+            Theme::System => platform::system_dark(),
+        }
+    }
 }
 
-fn by_id(id: &str) -> Option<web_sys::HtmlElement> {
-    doc().get_element_by_id(id).and_then(|e| e.dyn_into().ok())
-}
-
-fn media(q: &str) -> bool {
-    web_sys::window().unwrap().match_media(q).ok().flatten().map(|m| m.matches()).unwrap_or(false)
+fn empty_opened() -> Opened {
+    Opened {
+        subject: String::new(),
+        from: mail::Person { name: String::new(), addr: String::new() },
+        to: Vec::new(),
+        cc: Vec::new(),
+        date: 0,
+        text: String::new(),
+        html: None,
+        attachments: Vec::new(),
+        inline: HashMap::new(),
+    }
 }
 
 fn main() {
+    #[cfg(feature = "desktop")]
+    {
+        use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
+        // DECISION: undecorated, as in round 2: GTK draws its own title bar on Wayland, which
+        // would put the page 30 px lower than every other entry's.
+        let window = WindowBuilder::new()
+            .with_title("Mail")
+            .with_inner_size(LogicalSize::new(1280.0, 800.0))
+            .with_decorations(false);
+        dioxus::LaunchBuilder::desktop()
+            .with_cfg(Config::new().with_window(window).with_menu(None).with_disable_context_menu(true))
+            .launch(App);
+    }
+    #[cfg(not(feature = "desktop"))]
     dioxus::launch(App);
 }
 
@@ -77,583 +184,1073 @@ fn App() -> Element {
             .with_locale((langid!("en-US"), include_str!("../locales/en-US.ftl")))
             .with_locale((langid!("ja-JP"), include_str!("../locales/ja-JP.ftl")))
     });
-    let mut issues = use_signal(Vec::<Arc<Issue>>::new);
-    let filter = use_signal(|| Filter::Inbox);
-    let sort = use_signal(|| Sort::Updated);
+    let store = use_signal(Store::default);
+    let folder = use_signal(|| mail::INBOX);
     let query = use_signal(String::new);
-    let st = St {
-        issues,
-        filter,
-        sort,
+    let rows = use_memo(move || {
+        let q = query.read();
+        let s = store.read();
+        if q.trim().is_empty() { s.rows(folder()) } else { s.search(folder(), &q) }
+    });
+    let st = use_context_provider(|| St {
+        store,
+        loaded: Signal::new(None),
+        folder,
+        typed: Signal::new(String::new()),
         query,
-        cursor: use_signal(|| None),
-        open: use_signal(|| None),
-        tab: use_signal(|| Tab::Conversation),
-        from: use_signal(|| 24),
-        ja: use_signal(|| false),
-        theme: use_signal(|| Theme::System),
-        reduce: use_signal(|| media("(prefers-reduced-motion: reduce)")),
-        scroll: use_signal(|| 0.0),
-        view: use_memo(move || compute_view(&issues.read(), filter(), sort(), &query.read())),
-        entering: use_signal(|| None),
-        ghost: use_signal(|| None),
+        typing: CopyValue::new(0),
+        rows,
+        sel: Signal::new(None),
+        open: Signal::new(None),
+        expanded: Signal::new(Vec::new()),
+        plain: Signal::new(false),
+        images: Signal::new(false),
+        scroll: Signal::new(0.0),
+        list_h: Signal::new(712.0),
+        leaving: Signal::new(None),
+        lang: Signal::new(Lang::En),
+        theme: Signal::new(Theme::Light),
+        reduce: Signal::new(platform::system_reduce()),
+        settings: Signal::new(Phase::Closed),
+        compose: Signal::new(None),
+        composing: Signal::new(Phase::Closed),
+        preview: Signal::new(None),
+        previewing: Signal::new(Phase::Closed),
+        drafts: Signal::new(0),
+        cache: CopyValue::new(HashMap::new()),
+        list_el: Signal::new(None),
+        settings_el: Signal::new(None),
+    });
+    use_future(move || async move {
+        let r = platform::load().await.map(|s| set!(st.store, s));
+        let ok = r.is_ok();
+        set!(st.loaded, Some(r));
+        // The search index is built after the list shows, a few dozen messages between frames
+        // (a few milliseconds each in wasm); `peek` because the index changes nothing on screen.
+        while ok && st.store.peek().index_some(40) {
+            platform::sleep(0).await;
+        }
+    });
+    use_effect(move || {
+        i18n.set_language(match (st.lang)() {
+            Lang::En => langid!("en-US"),
+            Lang::Ja => langid!("ja-JP"),
+        })
+    });
+    let theme = match (st.theme)() {
+        Theme::Light => "light",
+        Theme::Dark => "dark",
+        Theme::System => "system",
     };
-    use_context_provider(|| st);
-    let labels = use_memo(move || all_tags(&issues.read()));
-    use_context_provider(|| labels);
-
-    // The data is a static file next to the page.
-    let loaded = use_resource(move || async move {
-        let text = gloo_net::http::Request::get("data/issues.json").send().await.ok()?.text().await.ok()?;
-        let parsed = parse_issues(&text).ok()?;
-        issues.set(parsed);
-        Some(())
-    });
-
-    // Theme and motion are attributes of the root element, which the CSS keys on.
-    use_effect(move || {
-        let root = doc().document_element().unwrap();
-        let theme = match (st.theme)() {
-            Theme::Light => "light",
-            Theme::Dark => "dark",
-            Theme::System => "system",
-        };
-        let _ = root.set_attribute("data-theme", theme);
-        let _ = root.set_attribute("data-motion", if (st.reduce)() { "reduce" } else { "full" });
-        let _ = root.set_attribute("lang", if (st.ja)() { "ja" } else { "en" });
-    });
-    use_effect(move || {
-        let ja = (st.ja)();
-        i18n.set_language(if ja { langid!("ja-JP") } else { langid!("en-US") });
-    });
-
-    let ready = loaded.read().is_some();
+    let motion = if (st.reduce)() { "reduce" } else { "full" };
+    let lang = if (st.lang)() == Lang::Ja { "ja" } else { "en" };
+    let modal = (st.settings)() != Phase::Closed || (st.preview).read().is_some();
     rsx! {
-        document::Stylesheet { href: MAIN_CSS }
-        document::Title { "Inbox" }
-        div { class: "app",
-            div { class: "brand", {t!("app-title")} }
-            TopBar {}
-            Sidebar {}
-            if ready {
-                ListPane {}
-                Detail {}
+        style { {STYLE} }
+        document::Title { {t!("app-title")} }
+        div {
+            class: "app",
+            "data-theme": theme,
+            "data-motion": motion,
+            lang,
+            onkeydown: move |e| app_key(st, e),
+            div { class: "main", "inert": modal.then_some("true"), "aria-hidden": modal.then_some("true"),
+                TopBar {}
+                Sidebar {}
+                ListHead {}
+                List {}
+                Pane {}
+                button {
+                    class: "settings-btn",
+                    onmounted: move |e| set!(st.settings_el, Some(e.data())),
+                    onclick: move |_| set!(st.settings, Phase::Open),
+                    Icon { svg: I_SETTINGS }
+                    {t!("settings")}
+                }
             }
-            SettingsDialog {}
+            if (st.settings)() != Phase::Closed { Settings {} }
+            if (st.preview).read().is_some() { PreviewOverlay {} }
         }
     }
 }
 
-fn effective_dark(st: St) -> bool {
-    match (st.theme)() {
-        Theme::Light => false,
-        Theme::Dark => true,
-        Theme::System => media("(prefers-color-scheme: dark)"),
+/// Escape closes the topmost overlay, else returns focus from the message to the list.
+fn app_key(st: St, e: KeyboardEvent) {
+    if e.key() != Key::Escape {
+        return;
+    }
+    if st.preview.peek().is_some() {
+        close_preview(st);
+    } else if *st.settings.peek() == Phase::Open {
+        close_settings(st);
+    } else if let Some(el) = st.list_el.peek().clone() {
+        spawn(async move {
+            let _ = el.set_focus(true).await;
+        });
     }
 }
+
+#[component]
+fn Icon(svg: &'static str) -> Element {
+    rsx! { span { class: "icon", "aria-hidden": "true", dangerous_inner_html: svg } }
+}
+
+// ---------------------------------------------------------------- top bar and search
 
 #[component]
 fn TopBar() -> Element {
     let st = use_context::<St>();
-    let mut query = st.query;
-    let mut sort = st.sort;
+    let dark = (st.theme)() == Theme::Dark || ((st.theme)() == Theme::System && platform::system_dark());
     rsx! {
-        div { class: "topbar",
-            input {
-                class: "search", r#type: "search", id: "search",
-                placeholder: t!("search-placeholder"), "aria-label": t!("search-placeholder"),
-                value: "{query}",
-                oninput: move |e| query.set(e.value()),
-                onkeydown: move |e| match e.key() {
-                    Key::Escape => query.set(String::new()),
-                    Key::ArrowDown => {
-                        e.prevent_default();
-                        step_cursor(st, 1, true);
-                        if let Some(el) = by_id("listbox") { let _ = el.focus(); }
-                    }
-                    _ => {}
-                },
-            }
-            select {
-                class: "sort", "aria-label": t!("sort-updated"),
-                value: "{sort().code()}",
-                onchange: move |e| sort.set(Sort::from_code(&e.value())),
-                for s in Sort::ALL {
-                    option { value: s.code(), selected: sort() == s, {t!(&format!("sort-{}", s.code()))} }
-                }
-            }
-            button { class: "newbtn", onclick: move |_| new_issue(st), "+ ", {t!("new")} }
-            button {
-                class: "theme", "aria-label": t!("toggle-theme"),
-                onclick: move |_| {
-                    let mut theme = st.theme;
-                    theme.set(if effective_dark(st) { Theme::Light } else { Theme::Dark });
-                },
-                if effective_dark(st) { "☀" } else { "☾" }
-            }
-        }
-    }
-}
-
-#[component]
-fn Sidebar() -> Element {
-    let st = use_context::<St>();
-    let labels = use_context::<Memo<Vec<&'static str>>>();
-    let mut filter = st.filter;
-    let nav = [
-        (Filter::Inbox, "nav-inbox"),
-        (Filter::Assigned, "nav-assigned"),
-        (Filter::Starred, "nav-starred"),
-        (Filter::Closed, "nav-closed"),
-    ];
-    rsx! {
-        nav { class: "side", "aria-label": t!("app-title"),
-            div { class: "nav",
-                for (f, key) in nav {
-                    button {
-                        key: "{key}", class: "navrow", "aria-current": "{filter() == f}",
-                        onclick: move |_| filter.set(f),
-                        {t!(key)}
-                    }
-                }
-            }
-            h2 { class: "labels-h", {t!("nav-labels")} }
-            div { class: "labels",
-                for tag in labels.read().iter().copied() {
-                    button {
-                        key: "{tag}", class: "navrow", "aria-current": "{filter() == Filter::Tag(tag)}",
-                        onclick: move |_| filter.set(Filter::Tag(tag)),
-                        "{tag}"
-                    }
+        div { class: "top",
+            label { class: "search",
+                Icon { svg: I_SEARCH }
+                input {
+                    r#type: "search",
+                    placeholder: t!("search-placeholder"),
+                    "aria-label": t!("search-placeholder"),
+                    value: (st.typed)(),
+                    oninput: move |e| {
+                        set!(st.typed, e.value());
+                        debounce(st);
+                    },
+                    onkeydown: move |e| search_key(st, e),
                 }
             }
             button {
-                class: "settingsbtn", id: "settingsbtn",
-                onclick: move |_| {
-                    if let Some(d) = by_id("settings").and_then(|e| e.dyn_into::<web_sys::HtmlDialogElement>().ok()) {
-                        let _ = d.show_modal();
-                    }
-                },
-                "⚙ ", {t!("settings")}
+                class: "theme-btn",
+                "aria-label": if dark { t!("to-light") } else { t!("to-dark") },
+                title: if dark { t!("to-light") } else { t!("to-dark") },
+                onclick: move |_| set!(st.theme, if st.dark() { Theme::Light } else { Theme::Dark }),
+                Icon { svg: if dark { I_SUN } else { I_MOON } }
             }
         }
     }
 }
 
-fn count_text(n: usize) -> String {
-    t!("count", n: n as i64, s: fmt_num(n as i64))
-}
-
-/// The list: only the rows near the viewport exist. Dioxus has no list
-/// virtualiser of its own, so this is the windowed list the community writes:
-/// a sizer of the full height, rows absolutely placed from `scrollTop`.
-#[component]
-fn ListPane() -> Element {
-    let st = use_context::<St>();
-    let view = st.view;
-    let issues = st.issues;
-    let mut scroll = st.scroll;
-    let total = view.read().len();
-    let top = scroll();
-    let first = ((top / ROW_H) as usize).saturating_sub(OVERSCAN);
-    let last = (((top + 760.0) / ROW_H) as usize + 1 + OVERSCAN).min(total);
-    let ids: Vec<(usize, u32)> = view.read()[first.min(total)..last].iter().copied().enumerate().map(|(k, id)| (first + k, id)).collect();
-    let cursor = (st.cursor)();
-    let ghost = st.ghost.read().clone();
-    rsx! {
-        div { class: "listpane",
-            div { class: "listhead", span { {count_text(total)} } span { {t!(&format!("sort-{}", (st.sort)().code()))} } }
-            div {
-                class: "listbox", id: "listbox", role: "listbox", tabindex: "0",
-                "aria-label": t!("app-title"),
-                onscroll: move |e| scroll.set(e.data().scroll_top()),
-                onkeydown: move |e| list_key(st, e),
-                if total == 0 {
-                    div { class: "empty", {t!("empty")} }
-                }
-                div { class: "sizer", style: "height: {total as f64 * ROW_H}px",
-                    for (k, id) in ids {
-                        Row { key: "{id}", issue: issues.read()[id as usize - 1].clone(), index: k, total, selected: cursor == Some(id) }
-                    }
-                    if let Some((issue, pos)) = ghost {
-                        div { class: "row ghost p{issue.raw.priority}", style: "transform: translateY({pos as f64 * ROW_H}px)", "aria-hidden": "true",
-                            span { class: "t", "{issue.raw.title}" }
-                        }
-                    }
-                }
+/// Results follow the field after 150 ms without a key (DECISION, inside SPEC §3's allowance).
+fn debounce(st: St) {
+    let mut typing = st.typing;
+    let n = *typing.peek() + 1;
+    typing.set(n);
+    spawn(async move {
+        platform::sleep(DEBOUNCE_MS).await;
+        if *st.typing.peek() == n {
+            let q = st.typed.peek().clone();
+            if *st.query.peek() != q {
+                set!(st.query, q);
+                scroll_to(st, 0.0);
             }
         }
-    }
+    });
 }
 
-fn rel_text(ts: i64) -> String {
-    match relative(ts) {
-        Rel::Now => t!("ago-now"),
-        Rel::Hours(n) => t!("ago-hours", n: n),
-        Rel::Days(n) => t!("ago-days", n: n),
-    }
-}
-
-#[derive(Props, Clone, PartialEq)]
-struct RowProps {
-    issue: Arc<Issue>,
-    index: usize,
-    total: usize,
-    selected: bool,
-}
-
-#[component]
-fn Row(props: RowProps) -> Element {
-    let st = use_context::<St>();
-    let i = &props.issue.raw;
-    let id = i.id;
-    let enter = (st.entering)() == Some(id);
-    let tags: Vec<String> = i.tags.iter().take(3).cloned().collect();
-    rsx! {
-        div {
-            class: if enter { "row enter p{i.priority}" } else { "row p{i.priority}" },
-            style: "transform: translateY({props.index as f64 * ROW_H}px)",
-            role: "option", "aria-selected": "{props.selected}",
-            "aria-posinset": "{props.index + 1}", "aria-setsize": "{props.total}",
-            "aria-label": "{i.title}",
-            onclick: move |_| {
-                let mut cursor = st.cursor;
-                cursor.set(Some(id));
-                open_issue(st, id);
-                if let Some(el) = by_id("listbox") { let _ = el.focus(); }
-            },
-            img { class: "av", src: "data/{i.avatar}", alt: "", loading: "lazy" }
-            span { class: "t", "{i.title}" }
-            div { class: "m",
-                span { "{i.key} · {i.author} · {rel_text(props.issue.updated_ts)}" }
-                for tag in tags { span { key: "{tag}", class: "chip", "{tag}" } }
-            }
-            if i.starred { span { class: "star", "aria-hidden": "true", "★" } }
-            span { class: "cnt", "{i.comments}" }
-        }
-    }
-}
-
-fn open_issue(st: St, id: u32) {
-    let mut open = st.open;
-    open.set(Some(id));
-}
-
-/// Moves the cursor `delta` rows (or to an end) and keeps it in view.
-fn step_cursor(st: St, delta: i64, from_search: bool) {
-    let view = st.view.read();
-    if view.is_empty() {
-        return;
-    }
-    let pos = (st.cursor)().and_then(|id| view.iter().position(|v| *v == id));
-    let next = match pos {
-        Some(p) => (p as i64 + delta).clamp(0, view.len() as i64 - 1) as usize,
-        None if from_search => 0,
-        None => if delta < 0 { view.len() - 1 } else { 0 },
-    };
-    set_cursor_pos(st, &view, next);
-}
-
-fn set_cursor_pos(st: St, view: &[u32], pos: usize) {
-    let mut cursor = st.cursor;
-    cursor.set(Some(view[pos]));
-    if let Some(el) = by_id("listbox") {
-        let top = el.scroll_top() as f64;
-        let h = el.client_height() as f64;
-        let y = pos as f64 * ROW_H;
-        let want = if y < top { Some(y) } else if y + ROW_H > top + h { Some(y + ROW_H - h) } else { None };
-        if let Some(w) = want {
-            el.set_scroll_top(w as i32);
-            let mut scroll = st.scroll;
-            scroll.set(w);
-        }
-    }
-}
-
-fn list_key(st: St, e: KeyboardEvent) {
-    let len = st.view.read().len() as i64;
+fn search_key(st: St, e: KeyboardEvent) {
     match e.key() {
-        Key::ArrowDown => { e.prevent_default(); step_cursor(st, 1, false) }
-        Key::ArrowUp => { e.prevent_default(); step_cursor(st, -1, false) }
-        Key::PageDown => { e.prevent_default(); step_cursor(st, 10, false) }
-        Key::PageUp => { e.prevent_default(); step_cursor(st, -10, false) }
-        Key::Home => { e.prevent_default(); step_cursor(st, -len, false) }
-        Key::End => { e.prevent_default(); step_cursor(st, len, false) }
-        Key::Enter => {
+        Key::Escape => {
             e.prevent_default();
-            if let Some(id) = (st.cursor)() { open_issue(st, id) }
+            e.stop_propagation();
+            let mut typing = st.typing;
+            let n = *typing.peek() + 1;
+            typing.set(n);
+            set!(st.typed, String::new());
+            set!(st.query, String::new());
+            keep_in_view(st);
+        }
+        Key::ArrowDown => {
+            e.prevent_default();
+            // A pending search applies first, so Down lands on its first result.
+            let q = st.typed.peek().clone();
+            if *st.query.peek() != q {
+                set!(st.query, q);
+            }
+            if !st.rows.read().is_empty() {
+                select(st, 0);
+            }
+            focus_list(st);
         }
         _ => {}
     }
 }
 
-fn set_tab(st: St, tab: Tab) {
-    let idx = |t: Tab| match t { Tab::Conversation => 0, Tab::Edit => 1, Tab::Insights => 2 };
-    let mut from = st.from;
-    from.set(if idx(tab) >= idx((st.tab)()) { 24 } else { -24 });
-    let mut t = st.tab;
-    t.set(tab);
-}
-
-fn flash<T: 'static + Clone>(mut sig: Signal<Option<T>>, ms: u32) {
-    spawn(async move {
-        TimeoutFuture::new(ms).await;
-        sig.set(None);
-    });
-}
-
-fn new_issue(st: St) {
-    let mut issues = st.issues;
-    let id = issues.read().len() as u32 + 1;
-    let raw = Raw {
-        id, key: format!("INB-{id}"), title: "Untitled issue".into(), author: ME.into(), assignee: String::new(),
-        avatar: "avatars/00.png".into(), status: "open".into(), priority: 2, tags: vec![], starred: false, comments: 0,
-        created: iso_now(), updated: iso_now(), body: String::new(),
-    };
-    // A new issue must be visible to be inserted: the view goes back to the inbox, unsearched.
-    let (mut filter, mut query) = (st.filter, st.query);
-    filter.set(Filter::Inbox);
-    query.set(String::new());
-    issues.write().push(Issue::new(raw));
-    let (mut cursor, mut entering) = (st.cursor, st.entering);
-    cursor.set(Some(id));
-    open_issue(st, id);
-    entering.set(Some(id));
-    flash(entering, 300);
-    set_tab(st, Tab::Edit);
-    if let Some(el) = by_id("listbox") { el.set_scroll_top(0); }
-    let mut scroll = st.scroll;
-    scroll.set(0.0);
-}
-
-/// Applies `change` to a record. A record that leaves the view is animated out
-/// and the cursor moves to its neighbour.
-fn change_issue(st: St, id: u32, change: impl FnOnce(&mut Raw)) {
-    let old = st.view.peek().clone();
-    let mut issues = st.issues;
-    let mut raw = issues.read()[id as usize - 1].raw.clone();
-    change(&mut raw);
-    let old_issue = issues.read()[id as usize - 1].clone();
-    issues.write()[id as usize - 1] = Issue::new(raw);
-    let new = compute_view(&issues.read(), (st.filter)(), (st.sort)(), &st.query.read());
-    if !new.contains(&id) {
-        if let Some(pos) = old.iter().position(|v| *v == id) {
-            let mut ghost = st.ghost;
-            ghost.set(Some((old_issue, pos)));
-            let mut g = st.ghost;
-            spawn(async move {
-                TimeoutFuture::new(220).await;
-                g.set(None);
-            });
-            let next = old.get(pos + 1).or(pos.checked_sub(1).and_then(|p| old.get(p))).copied();
-            let (mut cursor, mut open) = (st.cursor, st.open);
-            cursor.set(next);
-            open.set(next);
-        }
-    }
-}
+// ---------------------------------------------------------------- folders
 
 #[component]
-fn Detail() -> Element {
+fn Sidebar() -> Element {
     let st = use_context::<St>();
-    let tab = (st.tab)();
-    let open = (st.open)();
+    let store = st.store.read();
+    let names = [t!("folder-inbox"), t!("folder-sent"), t!("folder-archive"), t!("folder-drafts")];
+    let icons = [I_INBOX, I_SENT, I_ARCHIVE, I_DRAFTS];
     rsx! {
-        section { class: "detail", "aria-label": t!("tab-conversation"),
-            div { class: "tabs", role: "tablist",
-                for (tb, key) in [(Tab::Conversation, "tab-conversation"), (Tab::Edit, "tab-edit"), (Tab::Insights, "tab-insights")] {
-                    button { key: "{key}", class: "tab", role: "tab", "aria-selected": "{tab == tb}", onclick: move |_| set_tab(st, tb), {t!(key)} }
-                }
-            }
-            if tab == Tab::Insights {
-                div { key: "ins-{open.unwrap_or(0)}", class: "panel", style: "--from: {(st.from)()}px", Insights {} }
-            } else if let Some(id) = open {
-                if tab == Tab::Conversation {
-                    div { key: "conv-{id}", class: "panel", style: "--from: {(st.from)()}px", Conversation { id } }
-                } else {
-                    div { key: "edit-{id}", class: "panel", style: "--from: {(st.from)()}px", EditForm { id } }
-                }
-            } else {
-                div { class: "select-hint", {t!("select")} }
-            }
-        }
-    }
-}
-
-#[component]
-fn Conversation(id: u32) -> Element {
-    let st = use_context::<St>();
-    let issue = st.issues.read()[id as usize - 1].clone();
-    let i = &issue.raw;
-    let ja = (st.ja)();
-    let open = issue.open;
-    let paras: Vec<String> = i.body.split("\n\n").map(str::to_string).collect();
-    rsx! {
-        div { class: "conv fade",
-            h2 { "{i.title}" }
-            button {
-                class: "closebtn",
-                onclick: move |_| change_issue(st, id, |r| r.status = if r.status == "open" { "closed".into() } else { "open".into() }),
-                if open { {t!("action-close")} } else { {t!("action-reopen")} }
-            }
-            div { class: "who",
-                img { src: "data/{i.avatar}", alt: "" }
-                div {
-                    div { class: "n", "{i.author}" }
-                    div { class: "d", "{fmt_date(issue.created_ts, ja)} · {rel_text(issue.created_ts)}" }
-                }
-            }
-            div { class: "meta",
-                span { class: if open { "pill" } else { "pill closed" }, if open { {t!("status-open")} } else { {t!("status-closed")} } }
-                span { if i.assignee.is_empty() { {t!("nobody")} } else { "{i.assignee}" } }
-                for tag in i.tags.iter() { span { key: "{tag}", class: "chip", "{tag}" } }
-            }
-            div { class: "body",
-                for (n, p) in paras.into_iter().enumerate() { p { key: "{n}", "{p}" } }
-            }
-        }
-    }
-}
-
-fn err_text(e: FieldErr) -> String {
-    match e {
-        FieldErr::TitleRequired => t!("err-title-required"),
-        FieldErr::TitleLong => t!("err-title-long"),
-        FieldErr::Tags => t!("err-tags"),
-        FieldErr::TagsMany => t!("err-tags-many"),
-        FieldErr::BodyLong => t!("err-body-long"),
-    }
-}
-
-#[component]
-fn EditForm(id: u32) -> Element {
-    let st = use_context::<St>();
-    let issue = st.issues.read()[id as usize - 1].clone();
-    let mut title = use_signal(|| issue.raw.title.clone());
-    let mut tags = use_signal(|| issue.raw.tags.join(" "));
-    let mut body = use_signal(|| issue.raw.body.clone());
-    let mut prio = use_signal(|| issue.raw.priority);
-    let mut assignee = use_signal(|| issue.raw.assignee.clone());
-    let people = people(&st.issues.read());
-    let (te, ge, be) = (title_err(&title.read()), tags_err(&tags.read()), body_err(&body.read()));
-    let valid = te.is_none() && ge.is_none() && be.is_none();
-    let tlen = title.read().chars().count();
-    rsx! {
-        div { class: "form fade",
-            label { class: "l", r#for: "f-title", style: "top: 12px", {t!("field-title")} }
-            input { class: "f", id: "f-title", style: "top: 40px; height: 40px", value: "{title}",
-                "aria-invalid": "{te.is_some()}", "aria-describedby": "e-title",
-                oninput: move |e| title.set(e.value()) }
-            div { class: "err", id: "e-title", style: "top: 84px",
-                span { if let Some(e) = te { {err_text(e)} } else if tlen > 120 { {err_text(FieldErr::TitleLong)} } }
-                if tlen > 100 { span { class: "counter", "{tlen}/120" } }
-            }
-            label { class: "l", r#for: "f-tags", style: "top: 108px", {t!("field-tags")} }
-            input { class: "f", id: "f-tags", style: "top: 130px; height: 40px", value: "{tags}",
-                "aria-invalid": "{ge.is_some()}", "aria-describedby": "e-tags",
-                oninput: move |e| tags.set(e.value()) }
-            div { class: "err", id: "e-tags", style: "top: 174px", if let Some(e) = ge { {err_text(e)} } }
-            textarea { class: "f", id: "f-body", style: "top: 200px; height: 320px", value: "{body}",
-                "aria-label": t!("field-body"), placeholder: t!("field-body"),
-                "aria-invalid": "{be.is_some()}", "aria-describedby": "e-body",
-                oninput: move |e| body.set(e.value()) }
-            div { class: "err", id: "e-body", style: "top: 522px", if let Some(e) = be { {err_text(e)} } }
-            select { class: "f", style: "top: 544px; left: 20px", "aria-label": t!("field-priority"),
-                value: "{prio}", onchange: move |e| prio.set(e.value().parse().unwrap_or(2)),
-                for p in 0..4u8 { option { key: "{p}", value: "{p}", selected: prio() == p, {t!(&format!("priority-{p}"))} } }
-            }
-            select { class: "f", style: "top: 544px; left: 160px; width: 170px", "aria-label": t!("field-assignee"),
-                value: "{assignee}", onchange: move |e| assignee.set(e.value()),
-                option { value: "", selected: assignee.read().is_empty(), {t!("nobody")} }
-                for p in people { option { key: "{p}", value: "{p}", selected: *assignee.read() == p, "{p}" } }
-            }
-            button { class: "btn", style: "top: 544px; left: 340px", onclick: move |_| set_tab(st, Tab::Conversation), {t!("cancel")} }
-            button { class: "btn primary", style: "top: 544px; left: 446px", disabled: !valid,
-                onclick: move |_| {
-                    let (t, g, b, p, a) = (title.read().trim().to_string(), tags.read().clone(), body.read().clone(), prio(), assignee.read().clone());
-                    change_issue(st, id, move |r| {
-                        r.title = t; r.tags = g.split_whitespace().map(str::to_string).collect(); r.body = b;
-                        r.priority = p; r.assignee = a; r.updated = iso_now();
-                    });
-                    set_tab(st, Tab::Conversation);
-                    if let Some(el) = by_id("listbox") { el.set_scroll_top(0); }
-                    let mut scroll = st.scroll;
-                    scroll.set(0.0);
-                },
-                {t!("save")} }
-        }
-    }
-}
-
-#[component]
-fn Insights() -> Element {
-    let st = use_context::<St>();
-    let ja = (st.ja)();
-    let (counts_w, days) = weekly(&st.issues.read(), &st.view.read());
-    let c = counts(&st.issues.read(), &st.view.read());
-    let max = nice_max(*counts_w.iter().max().unwrap_or(&1));
-    let (x0, base, topy, slot) = (48.0, 262.0, 36.0, 40.0);
-    rsx! {
-        div { class: "insights fade",
-            h2 { {t!("chart-title")} }
-            svg { width: "540", height: "290", view_box: "0 0 540 290", role: "img", "aria-label": t!("chart-title"),
-                line { x1: "{x0}", x2: "538", y1: "{topy}", y2: "{topy}", stroke: "var(--line)" }
-                text { class: "ax", x: "{x0 - 6.0}", y: "{topy + 4.0}", "text-anchor": "end", "{fmt_num(max as i64)}" }
-                line { x1: "{x0}", x2: "538", y1: "{base}", y2: "{base}", stroke: "var(--muted)" }
-                for k in 0..12usize {
-                    {
-                        let v = counts_w[k];
-                        let h = (base - topy) * v as f64 / max as f64;
-                        let cx = x0 + slot * k as f64 + slot / 2.0 + 4.0;
-                        rsx! {
-                            g { key: "{k}",
-                                rect { class: "bar", x: "{cx - 14.0}", y: "{base - h}", width: "28", height: "{h}", rx: "3" }
-                                text { x: "{cx}", y: "{base - h - 6.0}", "text-anchor": "middle", "{fmt_num(v as i64)}" }
-                                text { class: "ax", x: "{cx}", y: "{base + 16.0}", "text-anchor": "middle", "{fmt_week(days[k], ja)}" }
+        nav { class: "side", "aria-label": t!("folders"),
+            div { class: "brand", {t!("app-title")} }
+            ul { class: "folders",
+                for (f, name) in names.into_iter().enumerate() {
+                    li { key: "{f}",
+                        button {
+                            class: if (st.folder)() == f as u8 { "folder active" } else { "folder" },
+                            "aria-current": ((st.folder)() == f as u8).then_some("true"),
+                            onclick: move |_| open_folder(st, f as u8),
+                            Icon { svg: icons[f] }
+                            span { class: "name", {name} }
+                            span { class: "n",
+                                {
+                                    let n = if f as u8 == mail::DRAFTS { store.total(f as u8) } else { store.unread(f as u8) };
+                                    if n > 0 { mail::number(n) } else { String::new() }
+                                }
                             }
                         }
                     }
                 }
             }
-            p { {t!("sum-status", open: fmt_num(c.open as i64), closed: fmt_num(c.closed as i64))} }
-            p { {t!("sum-priority", p0: fmt_num(c.priority[0] as i64), p1: fmt_num(c.priority[1] as i64), p2: fmt_num(c.priority[2] as i64), p3: fmt_num(c.priority[3] as i64))} }
+        }
+    }
+}
+
+fn open_folder(st: St, f: u8) {
+    if *st.folder.peek() == f {
+        return;
+    }
+    set!(st.folder, f);
+    set!(st.sel, None);
+    close_thread(st);
+    scroll_to(st, 0.0);
+}
+
+// ---------------------------------------------------------------- the list
+
+#[component]
+fn ListHead() -> Element {
+    let st = use_context::<St>();
+    let n = st.rows.read().len();
+    let searching = !st.query.read().trim().is_empty();
+    rsx! {
+        div { class: "list-head",
+            span { {t!("count", n: n, num: mail::number(n))} }
+            span { if searching { {t!("order-relevance")} } else { {t!("order-newest")} } }
+        }
+    }
+}
+
+/// The virtualised list: a sizer of the full height, and only the rows in view (plus 4 above and
+/// below) placed in it with `translateY`, keyed by conversation.
+#[component]
+fn List() -> Element {
+    let st = use_context::<St>();
+    let rows = st.rows.read();
+    let n = rows.len();
+    let top = (st.scroll)();
+    let h = (st.list_h)();
+    let first = ((top / ROW_H) as usize).saturating_sub(OVERSCAN).min(n);
+    let last = (((top + h) / ROW_H).ceil() as usize + OVERSCAN).min(n);
+    let leaving = (st.leaving)().and_then(|t| rows.iter().position(|r| r.thread == t));
+    let slide = !(st.reduce)();
+    let sel = (st.sel)();
+    let active = sel.filter(|t| rows.iter().any(|r| r.thread == *t)).map(|t| format!("row-{t}"));
+    let ready = matches!(*st.loaded.read(), Some(Ok(())));
+    rsx! {
+        div {
+            class: if leaving.is_some() { "list archiving" } else { "list" },
+            role: "listbox",
+            tabindex: "0",
+            "aria-label": t!("list"),
+            "aria-activedescendant": active,
+            onmounted: move |e| set!(st.list_el, Some(e.data())),
+            onscroll: move |e| {
+                let d = e.data();
+                set!(st.scroll, d.scroll_top());
+                let ch = d.client_height() as f64;
+                if ch > 0.0 && ch != *st.list_h.peek() {
+                    set!(st.list_h, ch);
+                }
+            },
+            onkeydown: move |e| list_key(st, e),
+            if let Some(Err(e)) = &*st.loaded.read() {
+                div { class: "empty-list", "{e}" }
+            } else if ready && n == 0 {
+                div { class: "empty-list", {t!("empty")} }
+            }
+            div { class: "sizer", style: "height: {n as f64 * ROW_H}px",
+                for k in first..last {
+                    RowView {
+                        key: "{rows[k].thread}",
+                        row: rows[k],
+                        pos: k,
+                        y: if slide && leaving.is_some_and(|l| k > l) { (k - 1) as f64 * ROW_H } else { k as f64 * ROW_H },
+                        size: n,
+                        selected: sel == Some(rows[k].thread),
+                        leaving: leaving == Some(k),
+                    }
+                }
+            }
         }
     }
 }
 
 #[component]
-fn SettingsDialog() -> Element {
+fn RowView(row: Row, pos: usize, y: f64, size: usize, selected: bool, leaving: bool) -> Element {
     let st = use_context::<St>();
-    let (mut ja, mut theme, mut reduce) = (st.ja, st.theme, st.reduce);
+    let store = st.store.read();
+    let m = &store.msgs[row.newest as usize];
+    let q = mail::words(&st.query.read());
+    let from = m.from.display().to_string();
+    let subject = mail::clean_subject(&m.subject).to_string();
+    let from_runs = mail::runs(&from, &mail::marks(&from, &q));
+    let subject_runs = mail::runs(&subject, &mail::marks(&subject, &q));
+    let date = mail::row_date(m.date, (st.lang)());
+    let mut name = format!("{from}, {subject}");
+    if row.unread {
+        name += &format!(", {}", t!("unread"));
+    }
+    if row.starred {
+        name += &format!(", {}", t!("starred"));
+    }
+    let mut class = String::from("row");
+    if row.unread {
+        class += " unread";
+    }
+    if selected {
+        class += " selected";
+    }
+    if leaving {
+        class += " leaving";
+    }
+    let thread = row.thread;
     rsx! {
-        dialog { id: "settings", "aria-labelledby": "settings-h",
-            h1 { id: "settings-h", {t!("settings")} }
-            div { class: "grp", style: "top: 64px",
-                div { class: "h", {t!("language")} }
-                div { class: "opts", role: "radiogroup", "aria-label": t!("language"),
-                    label { input { r#type: "radio", name: "lang", checked: !ja(), onchange: move |_| ja.set(false) } "English" }
-                    label { style: "margin-left: 0", input { r#type: "radio", name: "lang", checked: ja(), onchange: move |_| ja.set(true) } "日本語" }
+        div {
+            id: "row-{thread}",
+            class,
+            role: "option",
+            "aria-selected": if selected { "true" } else { "false" },
+            "aria-posinset": pos + 1,
+            "aria-setsize": size,
+            "aria-label": name,
+            style: "transform: translateY({y}px)",
+            onclick: move |_| {
+                set!(st.sel, Some(thread));
+                open_thread(st, thread);
+            },
+            div { class: "avatar", style: "background: {mail::avatar_color(&m.from)}", "aria-hidden": "true", {mail::initials(&m.from)} }
+            div { class: "lines",
+                div { class: "line",
+                    span { class: "grow from", dir: "auto", Marked { runs: from_runs } }
+                    if row.count > 1 { span { class: "fix count", "({row.count})" } }
+                    span { class: "fill" }
+                    span { class: "fix date", {date} }
+                }
+                div { class: "line",
+                    span { class: "grow subject", dir: "auto", Marked { runs: subject_runs } }
+                    span { class: "fill" }
+                    if row.attachment { span { class: "fix", Icon { svg: I_CLIP } } }
+                    if row.starred { span { class: "fix star", Icon { svg: I_STAR_ON } } }
+                }
+                span { class: "snippet", dir: "auto", "{m.snippet}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn Marked(runs: Vec<(String, bool)>) -> Element {
+    rsx! {
+        for (i, (text, hit)) in runs.into_iter().enumerate() {
+            if hit { mark { key: "{i}", "{text}" } } else { span { key: "{i}", "{text}" } }
+        }
+    }
+}
+
+fn index_of(st: St, thread: Option<u32>) -> Option<usize> {
+    let t = thread?;
+    st.rows.read().iter().position(|r| r.thread == t)
+}
+
+fn list_key(st: St, e: KeyboardEvent) {
+    let n = st.rows.read().len();
+    if n == 0 {
+        return;
+    }
+    let cur = index_of(st, *st.sel.peek());
+    let step = |d: isize| match cur {
+        Some(c) => (c as isize + d).clamp(0, n as isize - 1) as usize,
+        None => 0,
+    };
+    let to = match e.key() {
+        Key::ArrowDown => Some(step(1)),
+        Key::ArrowUp => Some(step(-1)),
+        Key::PageDown => Some(step(10)),
+        Key::PageUp => Some(step(-10)),
+        Key::Home => Some(0),
+        Key::End => Some(n - 1),
+        Key::Enter => {
+            e.prevent_default();
+            if let Some(t) = *st.sel.peek() {
+                open_thread(st, t);
+            }
+            None
+        }
+        Key::Character(c) if !e.modifiers().ctrl() && !e.modifiers().meta() && !e.modifiers().alt() => {
+            match c.as_str() {
+                "u" => toggle_read(st),
+                "s" => toggle_star(st),
+                "e" => archive(st),
+                "r" => start_reply(st),
+                _ => {}
+            }
+            None
+        }
+        _ => None,
+    };
+    if let Some(k) = to {
+        e.prevent_default();
+        select(st, k);
+    }
+}
+
+fn select(st: St, k: usize) {
+    let t = st.rows.read().get(k).map(|r| r.thread);
+    set!(st.sel, t);
+    keep_in_view(st);
+}
+
+/// Scrolls the list so the selected row shows, and no further.
+fn keep_in_view(st: St) {
+    let Some(k) = index_of(st, *st.sel.peek()) else { return };
+    let (top, h) = (*st.scroll.peek(), *st.list_h.peek());
+    let y = k as f64 * ROW_H;
+    if y < top {
+        scroll_to(st, y);
+    } else if y + ROW_H > top + h {
+        scroll_to(st, y + ROW_H - h);
+    }
+}
+
+fn scroll_to(st: St, y: f64) {
+    set!(st.scroll, y);
+    if let Some(el) = st.list_el.peek().clone() {
+        let _ = el.scroll(PixelsVector2D::new(0.0, y), ScrollBehavior::Instant);
+    }
+}
+
+fn focus_list(st: St) {
+    if let Some(el) = st.list_el.peek().clone() {
+        spawn(async move {
+            let _ = el.set_focus(true).await;
+        });
+    }
+}
+
+// ---------------------------------------------------------------- actions
+
+fn open_thread(st: St, t: u32) {
+    if *st.open.peek() != Some(t) {
+        set!(st.expanded, Vec::new());
+        set!(st.plain, false);
+        set!(st.images, false);
+        set!(st.compose, None);
+        set!(st.composing, Phase::Closed);
+    }
+    set!(st.open, Some(t));
+    let unread = {
+        let s = st.store.peek();
+        s.threads[t as usize].msgs.iter().any(|&m| !s.msgs[m as usize].seen)
+    };
+    if unread {
+        let mut store = st.store;
+        store.write().mark_read(t, true);
+    }
+}
+
+fn close_thread(st: St) {
+    set!(st.open, None);
+    set!(st.compose, None);
+    set!(st.composing, Phase::Closed);
+}
+
+fn current(st: St) -> Option<u32> {
+    (*st.open.peek()).or(*st.sel.peek())
+}
+
+fn toggle_read(st: St) {
+    let Some(t) = current(st) else { return };
+    let mut store = st.store;
+    let unread = {
+        let s = store.peek();
+        s.threads[t as usize].msgs.iter().any(|&m| !s.msgs[m as usize].seen)
+    };
+    store.write().mark_read(t, unread);
+}
+
+fn toggle_star(st: St) {
+    let Some(t) = current(st) else { return };
+    let f = *st.folder.peek();
+    let mut store = st.store;
+    store.write().toggle_star(t, f);
+}
+
+/// Archive fades the row out and closes its gap over 200 ms, then opens the next row.
+fn archive(st: St) {
+    let f = *st.folder.peek();
+    let Some(t) = current(st) else { return };
+    if f == mail::ARCHIVE || st.leaving.peek().is_some() {
+        return;
+    }
+    let Some(k) = index_of(st, Some(t)) else { return };
+    let next = {
+        let rows = st.rows.read();
+        rows.get(k + 1).or_else(|| k.checked_sub(1).and_then(|p| rows.get(p))).map(|r| r.thread)
+    };
+    set!(st.leaving, Some(t));
+    spawn(async move {
+        platform::sleep(200).await;
+        let mut store = st.store;
+        store.write().archive(t, f);
+        set!(st.leaving, None);
+        match next {
+            Some(n) => {
+                set!(st.sel, Some(n));
+                open_thread(st, n);
+                keep_in_view(st);
+            }
+            None => {
+                set!(st.sel, None);
+                close_thread(st);
+            }
+        }
+    });
+}
+
+fn newest(st: St, t: u32) -> u32 {
+    *st.store.peek().thread_msgs(t).last().unwrap_or(&0)
+}
+
+fn start_reply(st: St) {
+    let Some(t) = *st.open.peek() else { return };
+    if st.compose.peek().is_some() {
+        return;
+    }
+    let id = newest(st, t);
+    let o = st.opened(id);
+    let r = mail::reply(&o, *st.lang.peek(), |date, name| t!("compose-wrote", date: date, name: name));
+    set!(st.compose, Some(Draft { orig: id, to: r.to, subject: r.subject, body: r.body }));
+    set!(st.composing, Phase::Open);
+}
+
+fn end_compose(st: St) {
+    set!(st.composing, Phase::Closing);
+    spawn(async move {
+        platform::sleep(180).await;
+        if *st.composing.peek() == Phase::Closing {
+            set!(st.compose, None);
+            set!(st.composing, Phase::Closed);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- the message pane
+
+#[component]
+fn Pane() -> Element {
+    let st = use_context::<St>();
+    let open = (st.open)();
+    let composing = st.compose.read().is_some();
+    let starred = open.is_some_and(|t| {
+        let s = st.store.read();
+        let f = (st.folder)();
+        s.threads[t as usize].msgs.iter().any(|&m| s.msgs[m as usize].folder == f && s.msgs[m as usize].flagged)
+    });
+    let has_html = open.is_some_and(|t| st.opened(newest(st, t)).html.is_some());
+    let none = open.is_none();
+    let plain = (st.plain)();
+    rsx! {
+        section { class: "pane", "aria-label": t!("message"),
+            div { class: "toolbar", role: "toolbar",
+                button { class: "tool t-reply", disabled: none || composing, title: t!("action-reply"), "aria-label": t!("action-reply"),
+                    onclick: move |_| start_reply(st), Icon { svg: I_REPLY } }
+                button { class: "tool t-archive", disabled: none || (st.folder)() == mail::ARCHIVE, title: t!("action-archive"), "aria-label": t!("action-archive"),
+                    onclick: move |_| archive(st), Icon { svg: I_ARCHIVE } }
+                button { class: if starred { "tool t-star on" } else { "tool t-star" }, disabled: none,
+                    title: if starred { t!("action-unstar") } else { t!("action-star") },
+                    "aria-label": if starred { t!("action-unstar") } else { t!("action-star") },
+                    "aria-pressed": if starred { "true" } else { "false" },
+                    onclick: move |_| toggle_star(st), Icon { svg: if starred { I_STAR_ON } else { I_STAR } } }
+                button { class: "tool t-unread", disabled: none, title: t!("action-unread"), "aria-label": t!("action-unread"),
+                    onclick: move |_| {
+                        if let Some(t) = *st.open.peek() {
+                            let mut store = st.store;
+                            store.write().mark_read(t, false);
+                        }
+                    },
+                    Icon { svg: I_MAIL } }
+                div { class: "toggle", role: "group",
+                    button { disabled: none || !has_html, "aria-pressed": if !plain { "true" } else { "false" },
+                        onclick: move |_| set!(st.plain, false), {t!("view-html")} }
+                    button { disabled: none || !has_html, "aria-pressed": if plain { "true" } else { "false" },
+                        onclick: move |_| set!(st.plain, true), {t!("view-plain")} }
                 }
             }
-            div { class: "grp", style: "top: 136px",
-                div { class: "h", {t!("theme")} }
-                div { class: "opts", role: "radiogroup", "aria-label": t!("theme"),
-                    for (th, key) in [(Theme::Light, "light"), (Theme::Dark, "dark"), (Theme::System, "system")] {
-                        label { key: "{key}", input { r#type: "radio", name: "theme", checked: theme() == th, onchange: move |_| theme.set(th) } {t!(key)} }
+            if let Some(t) = open {
+                View { key: "{t}", thread: t }
+            } else {
+                div { class: "placeholder", {t!("select")} }
+            }
+            if composing {
+                Composer {}
+            }
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
+struct Doc {
+    id: u32,
+    srcdoc: Rc<str>,
+    remote: usize,
+    plain: Rc<str>,
+}
+
+#[component]
+fn View(thread: u32) -> Element {
+    let st = use_context::<St>();
+    let ids = use_memo(move || st.store.read().thread_msgs(thread));
+    let newest_id = use_memo(move || *ids.read().last().unwrap_or(&0));
+    // Every shown message's sanitised document, made again only when Load images is clicked.
+    let docs = use_memo(move || {
+        let images = (st.images)();
+        let mut shown: Vec<u32> = st.expanded.read().clone();
+        shown.push(newest_id());
+        shown
+            .into_iter()
+            .map(|id| {
+                let o = st.opened(id);
+                let (srcdoc, remote) = match &o.html {
+                    Some(_) => {
+                        let s = mail::sanitise(&o, images, platform::REMOTE);
+                        (shown_html(&s, images), s.remote)
+                    }
+                    None => (String::new(), 0),
+                };
+                Doc { id, srcdoc: srcdoc.into(), remote, plain: o.text.as_str().into() }
+            })
+            .collect::<Vec<_>>()
+    });
+    // Attachment previews as object URLs, made once per message and freed with the view.
+    let thumbs = use_memo(move || {
+        let o = st.opened(newest_id());
+        Rc::new(o.attachments.iter().map(|p| p.is_image().then(|| Rc::new(ObjUrl::new(&p.mime, &p.bytes)))).collect::<Vec<_>>())
+    });
+    let o = st.opened(newest_id());
+    let lang = (st.lang)();
+    let plain = (st.plain)();
+    let blocked = !(st.images)() && !plain && docs.read().iter().any(|d| d.remote > 0);
+    let strip = !o.attachments.is_empty();
+    let mut body_class = String::from("body");
+    if blocked {
+        body_class += " barred";
+    }
+    if strip {
+        body_class += " stripped";
+    }
+    let covered = (st.composing)() == Phase::Open;
+    let ids_now = ids.read().clone();
+    let newest = newest_id();
+    let docs_now = docs.read().clone();
+    let sender = if o.from.name.is_empty() { o.from.addr.clone() } else { format!("{} <{}>", o.from.name, o.from.addr) };
+    let subject = o.subject.clone();
+    let doc_of = move |id: u32| docs_now.iter().find(|d| d.id == id).cloned();
+    rsx! {
+        article {
+            class: "view",
+            "aria-label": subject.clone(),
+            "inert": covered.then_some("true"),
+            div { class: "header",
+                h1 { dir: "auto", title: subject.clone(), {subject.clone()} }
+                div { class: "hl",
+                    span { class: "who", dir: "auto", {sender} }
+                    span { class: "when", {mail::long_date(o.date, lang)} }
+                }
+                if !o.to.is_empty() {
+                    div { class: "hl", span { class: "k", {t!("header-to")} ":" } span { class: "who", dir: "auto", {names(&o.to)} } }
+                }
+                if !o.cc.is_empty() {
+                    div { class: "hl", span { class: "k", {t!("header-cc")} ":" } span { class: "who", dir: "auto", {names(&o.cc)} } }
+                }
+            }
+            if blocked {
+                div { class: "remote-bar", role: "status",
+                    {t!("remote-blocked")}
+                    button { onclick: move |_| set!(st.images, true), {t!("remote-load")} }
+                }
+            }
+            div { class: body_class, tabindex: "-1",
+                for id in ids_now.iter().copied().filter(|&id| id != newest) {
+                    Earlier { key: "{id}", id, doc: doc_of(id) }
+                }
+                div { class: "newest",
+                    if let Some(d) = doc_of(newest) { Body { doc: d, plain } }
+                }
+            }
+            if strip {
+                Strip { id: newest, thumbs: thumbs() }
+            }
+        }
+    }
+}
+
+/// The web and desktop renderers show HTML in a sandboxed frame; Blitz has none, so native shows
+/// the sanitised markup in its own DOM (see NOTES.md).
+#[cfg(not(feature = "native"))]
+fn shown_html(s: &mail::Sanitised, images: bool) -> String {
+    mail::srcdoc(s, images)
+}
+
+#[cfg(feature = "native")]
+fn shown_html(s: &mail::Sanitised, _images: bool) -> String {
+    s.html.clone()
+}
+
+/// "Names; past one line, + n more": three names fit the 540 px line, the rest are counted.
+fn names(list: &[mail::Person]) -> String {
+    let shown: Vec<&str> = list.iter().take(3).map(|p| p.display()).collect();
+    let mut s = shown.join(", ");
+    if list.len() > 3 {
+        s += &format!(" {}", t!("more", n: list.len() - 3));
+    }
+    s
+}
+
+#[component]
+fn Earlier(id: u32, doc: Option<Doc>) -> Element {
+    let st = use_context::<St>();
+    let store = st.store.read();
+    let m = &store.msgs[id as usize];
+    let open = doc.is_some();
+    rsx! {
+        button {
+            class: "earlier",
+            "aria-expanded": if open { "true" } else { "false" },
+            onclick: move |_| {
+                let mut ex = st.expanded;
+                let mut v = ex.peek().clone();
+                if let Some(i) = v.iter().position(|&x| x == id) { v.remove(i); } else { v.push(id); }
+                ex.set(v);
+            },
+            span { class: "who", dir: "auto", "{m.from.display()}" }
+            span { class: "when", {mail::row_date(m.date, (st.lang)())} }
+            span { class: "snip", dir: "auto", "{m.snippet}" }
+        }
+        if let Some(d) = doc {
+            div { class: "grown", Body { doc: d, plain: (st.plain)() } }
+        }
+    }
+}
+
+#[component]
+fn Body(doc: Doc, plain: bool) -> Element {
+    if doc.srcdoc.is_empty() || plain {
+        let paras = mail::plain_paras(&doc.plain);
+        return rsx! {
+            div { class: "plain",
+                for (i, p) in paras.into_iter().enumerate() {
+                    p {
+                        key: "{i}",
+                        dir: "auto",
+                        class: if p.depth > 0 { "q" } else { "" },
+                        style: if p.depth > 0 { format!("--d: {}", p.depth) } else { String::new() },
+                        for (j, (text, link)) in p.pieces.into_iter().enumerate() {
+                            if link {
+                                a { key: "{j}", href: "{text}", target: "_blank", rel: "noopener noreferrer", "{text}" }
+                            } else {
+                                span { key: "{j}", "{text}" }
+                            }
+                        }
                     }
                 }
             }
-            div { class: "grp", style: "top: 208px",
-                div { class: "h", {t!("motion")} }
-                div { class: "opts",
-                    label { style: "width: 200px", input { r#type: "checkbox", checked: reduce(), onchange: move |e| reduce.set(e.checked()) } {t!("reduce")} }
-                }
+        };
+    }
+    #[cfg(not(feature = "native"))]
+    return rsx! {
+        div { class: "sheet",
+            iframe {
+                title: "HTML",
+                srcdoc: "{doc.srcdoc}",
+                "sandbox": "allow-popups allow-popups-to-escape-sandbox",
+                "referrerpolicy": "no-referrer",
             }
-            button { class: "btn", style: "left: 370px; top: 312px",
-                onclick: move |_| {
-                    if let Some(d) = by_id("settings").and_then(|e| e.dyn_into::<web_sys::HtmlDialogElement>().ok()) { d.close(); }
-                },
-                {t!("close")} }
+        }
+    };
+    #[cfg(feature = "native")]
+    return rsx! { div { class: "sheet native", dangerous_inner_html: "{doc.srcdoc}" } };
+}
+
+// ---------------------------------------------------------------- attachments
+
+#[component]
+fn Strip(id: u32, thumbs: Rc<Vec<Option<Rc<ObjUrl>>>>) -> Element {
+    let st = use_context::<St>();
+    let o = st.opened(id);
+    rsx! {
+        div { class: "strip", role: "list", "aria-label": t!("attachments"),
+            for k in 0..o.attachments.len() {
+                Card { key: "{k}", id, k, thumb: thumbs.get(k).cloned().flatten() }
+            }
         }
     }
+}
+
+/// A file name elided in the middle, keeping its extension, only past what the card holds.
+fn middle(name: &str, max: usize) -> String {
+    let c: Vec<char> = name.chars().collect();
+    if c.len() <= max {
+        return name.to_string();
+    }
+    let tail = (max / 2).min(c.len());
+    let head = max - tail - 1;
+    format!("{}…{}", c[..head].iter().collect::<String>(), c[c.len() - tail..].iter().collect::<String>())
+}
+
+#[component]
+fn Card(id: u32, k: usize, thumb: Option<Rc<ObjUrl>>) -> Element {
+    let st = use_context::<St>();
+    let o = st.opened(id);
+    let p = &o.attachments[k];
+    let kind = p.mime.split('/').nth(1).unwrap_or("").to_uppercase();
+    let meta = format!("{kind} · {}", mail::size(p.bytes.len()));
+    let name = p.name.clone();
+    let label = format!("{name}, {meta}");
+    let o2 = o.clone();
+    let o3 = o.clone();
+    if let Some(url) = thumb {
+        let shown = name.clone();
+        let src = url.0.clone();
+        return rsx! {
+            button {
+                class: "card",
+                role: "listitem",
+                "aria-label": label,
+                onclick: move |_| {
+                    set!(st.preview, Some(Preview { url: url.clone(), name: shown.clone() }));
+                    set!(st.previewing, Phase::Open);
+                },
+                img { class: "thumb", src: "{src}", alt: "" }
+                span { class: "meta",
+                    span { class: "fname", {middle(&name, 14)} }
+                    span { class: "ftype", {meta} }
+                }
+            }
+        };
+    }
+    rsx! {
+        div { class: "card", role: "listitem", "aria-label": label,
+            span { class: "thumb", Icon { svg: file_icon(p.icon()) } }
+            span { class: "meta",
+                span { class: "fname", title: "{name}", {middle(&name, 14)} }
+                span { class: "ftype", {meta} }
+                span { class: "acts",
+                    button { onclick: move |_| { let p = &o2.attachments[k]; platform::open(&p.name, &p.mime, &p.bytes) }, {t!("attachment-open")} }
+                    button { onclick: move |_| { let p = &o3.attachments[k]; platform::save(&p.name, &p.mime, &p.bytes) }, {t!("attachment-save")} }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn PreviewOverlay() -> Element {
+    let st = use_context::<St>();
+    let Some(p) = st.preview.read().clone() else { return rsx! {} };
+    let closing = (st.previewing)() == Phase::Closing;
+    rsx! {
+        div {
+            class: if closing { "scrim closing" } else { "scrim" },
+            onclick: move |_| close_preview(st),
+            div {
+                class: "shot",
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-label": "{p.name}",
+                tabindex: "-1",
+                onmounted: move |e| {
+                    let el = e.data();
+                    spawn(async move {
+                        let _ = el.set_focus(true).await;
+                    });
+                },
+                img { src: "{p.url.0}", alt: "{p.name}" }
+            }
+        }
+    }
+}
+
+fn close_preview(st: St) {
+    if *st.previewing.peek() == Phase::Closing {
+        return;
+    }
+    set!(st.previewing, Phase::Closing);
+    spawn(async move {
+        platform::sleep(150).await;
+        set!(st.preview, None);
+        set!(st.previewing, Phase::Closed);
+    });
+}
+
+// ---------------------------------------------------------------- composer
+
+#[component]
+fn Composer() -> Element {
+    let st = use_context::<St>();
+    let Some(d) = st.compose.read().clone() else { return rsx! {} };
+    let mut to = use_signal(|| d.to.clone());
+    let mut cc = use_signal(String::new);
+    let mut subject = use_signal(|| d.subject.clone());
+    let mut body = use_signal(|| d.body.clone());
+    let to_err = mail::check_to(&to.read()).map(|e| match e {
+        ToError::Required => t!("err-to-required"),
+        ToError::Invalid(entry) => t!("err-to-invalid", entry: entry),
+    });
+    let cc_err = if cc.read().trim().is_empty() {
+        None
+    } else {
+        match mail::check_to(&cc.read()) {
+            Some(ToError::Invalid(entry)) => Some(t!("err-to-invalid", entry: entry)),
+            _ => None,
+        }
+    };
+    let subject_err = mail::subject_too_long(&subject.read()).then(|| t!("err-subject-long"));
+    let body_err = mail::body_too_long(&body.read()).then(|| t!("err-body-long"));
+    let bad = to_err.is_some() || cc_err.is_some() || subject_err.is_some() || body_err.is_some();
+    let closing = (st.composing)() == Phase::Closing;
+    let orig = d.orig;
+    rsx! {
+        form {
+            class: if closing { "composer closing" } else { "composer" },
+            "aria-label": t!("action-reply"),
+            onsubmit: move |e| e.prevent_default(),
+            div { class: if to_err.is_some() { "field f-to bad" } else { "field f-to" },
+                label { r#for: "c-to", {t!("compose-to")} }
+                input { id: "c-to", value: to(), "aria-invalid": if to_err.is_some() { "true" } else { "false" },
+                    "aria-describedby": "c-to-err", oninput: move |e| to.set(e.value()) }
+            }
+            div { id: "c-to-err", class: "err e-to", role: "alert", {to_err.clone().unwrap_or_default()} }
+            div { class: if subject_err.is_some() { "field f-subject bad" } else { "field f-subject" },
+                label { r#for: "c-subject", {t!("compose-subject")} }
+                input { id: "c-subject", dir: "auto", value: subject(), "aria-invalid": if subject_err.is_some() { "true" } else { "false" },
+                    "aria-describedby": "c-subject-err", oninput: move |e| subject.set(e.value()) }
+            }
+            div { id: "c-subject-err", class: "err e-subject", role: "alert", {subject_err.clone().unwrap_or_default()} }
+            textarea {
+                class: if body_err.is_some() { "f-body bad" } else { "f-body" },
+                dir: "auto",
+                "aria-label": t!("compose-body"),
+                "aria-invalid": if body_err.is_some() { "true" } else { "false" },
+                "aria-describedby": "c-body-err",
+                value: body(),
+                oninput: move |e| body.set(e.value()),
+            }
+            div { id: "c-body-err", class: "err e-body", role: "alert", {body_err.clone().unwrap_or_default()} }
+            div { class: if cc_err.is_some() { "field f-cc bad" } else { "field f-cc" },
+                label { r#for: "c-cc", {t!("compose-cc")} }
+                input { id: "c-cc", value: cc(), "aria-invalid": if cc_err.is_some() { "true" } else { "false" },
+                    title: cc_err.clone().unwrap_or_default(), oninput: move |e| cc.set(e.value()) }
+            }
+            button { class: "btn b-discard", r#type: "button", onclick: move |_| end_compose(st), {t!("discard")} }
+            button {
+                class: "btn b-save",
+                r#type: "button",
+                disabled: bad,
+                onclick: move |_| {
+                    let n = *st.drafts.peek() + 1;
+                    let m = st.store.peek().msgs[orig as usize].clone();
+                    let bytes = mail::draft(&m, n, &to.peek(), &cc.peek(), &subject.peek(), &body.peek());
+                    let file = platform::save_draft(n, &bytes);
+                    let mut store = st.store;
+                    store.write().add(mail::DRAFTS, file, bytes, &["seen".to_string()]);
+                    set!(st.drafts, n);
+                    end_compose(st);
+                },
+                {t!("save")}
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- settings
+
+#[component]
+fn Settings() -> Element {
+    let st = use_context::<St>();
+    let lang = (st.lang)();
+    let theme = (st.theme)();
+    let closing = (st.settings)() == Phase::Closing;
+    rsx! {
+        div { class: if closing { "scrim closing" } else { "scrim" },
+            div {
+                class: "dialog",
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-labelledby": "settings-title",
+                onclick: move |e| e.stop_propagation(),
+                h2 { id: "settings-title", {t!("settings")} }
+                div { class: "lbl l-lang", id: "lbl-lang", {t!("language")} }
+                div { role: "radiogroup", "aria-labelledby": "lbl-lang",
+                    label { class: "radio r-en",
+                        input { r#type: "radio", name: "lang", checked: lang == Lang::En,
+                            onmounted: move |e| {
+                                if *st.lang.peek() == Lang::En {
+                                    let el = e.data();
+                                    spawn(async move { let _ = el.set_focus(true).await; });
+                                }
+                            },
+                            onchange: move |_| set!(st.lang, Lang::En) }
+                        "English"
+                    }
+                    label { class: "radio r-ja", lang: "ja",
+                        input { r#type: "radio", name: "lang", checked: lang == Lang::Ja,
+                            onmounted: move |e| {
+                                if *st.lang.peek() == Lang::Ja {
+                                    let el = e.data();
+                                    spawn(async move { let _ = el.set_focus(true).await; });
+                                }
+                            },
+                            onchange: move |_| set!(st.lang, Lang::Ja) }
+                        "日本語"
+                    }
+                }
+                div { class: "lbl l-theme", id: "lbl-theme", {t!("theme")} }
+                div { role: "radiogroup", "aria-labelledby": "lbl-theme",
+                    label { class: "radio r-light",
+                        input { r#type: "radio", name: "theme", checked: theme == Theme::Light, onchange: move |_| set!(st.theme, Theme::Light) }
+                        {t!("light")}
+                    }
+                    label { class: "radio r-dark",
+                        input { r#type: "radio", name: "theme", checked: theme == Theme::Dark, onchange: move |_| set!(st.theme, Theme::Dark) }
+                        {t!("dark")}
+                    }
+                    label { class: "radio r-system",
+                        input { r#type: "radio", name: "theme", checked: theme == Theme::System, onchange: move |_| set!(st.theme, Theme::System) }
+                        {t!("system")}
+                    }
+                }
+                label { class: "check",
+                    input { r#type: "checkbox", checked: (st.reduce)(), onchange: move |e| set!(st.reduce, e.checked()) }
+                    {t!("reduce")}
+                }
+                button { class: "b-close", onclick: move |_| close_settings(st), {t!("close")} }
+            }
+        }
+    }
+}
+
+fn close_settings(st: St) {
+    if *st.settings.peek() != Phase::Open {
+        return;
+    }
+    set!(st.settings, Phase::Closing);
+    spawn(async move {
+        platform::sleep(150).await;
+        set!(st.settings, Phase::Closed);
+        if let Some(el) = st.settings_el.peek().clone() {
+            let _ = el.set_focus(true).await;
+        }
+    });
 }

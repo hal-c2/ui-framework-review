@@ -1,45 +1,48 @@
-app-title = Inbox
-nav-inbox = Inbox
-nav-assigned = Assigned to me
-nav-starred = Starred
-nav-closed = Closed
-nav-labels = Labels
-search-placeholder = Search issues
-sort-updated = Updated
-sort-created = Created
-sort-priority = Priority
-sort-title = Title
-new = New issue
+app-title = Mail
+folder-inbox = Inbox
+folder-sent = Sent
+folder-archive = Archive
+folder-drafts = Drafts
+folders = Folders
+search-placeholder = Search mail
 count = { $n ->
-    [one] { $s } issue
-   *[other] { $s } issues
+    [one] { $num } conversation
+   *[other] { $num } conversations
 }
-empty = No issues match
-select = Select an issue
-tab-conversation = Conversation
-tab-edit = Edit
-tab-insights = Insights
-status-open = Open
-status-closed = Closed
-action-close = Close issue
-action-reopen = Reopen
-field-title = Title
-field-tags = Tags
-field-priority = Priority
-field-assignee = Assignee
-field-body = Description
-priority-0 = Urgent
-priority-1 = High
-priority-2 = Normal
-priority-3 = Low
-nobody = Nobody
-save = Save
-cancel = Cancel
-err-title-required = Title is required
-err-title-long = At most 120 characters
-err-tags = Tags are lowercase words
-err-tags-many = At most 6 tags
-err-body-long = At most 10 000 characters
+list = Conversations
+order-newest = Newest first
+order-relevance = Best match
+empty = No conversations match
+select = Select a conversation
+unread = unread
+starred = starred
+action-reply = Reply
+action-archive = Archive
+action-star = Star
+action-unstar = Unstar
+action-unread = Mark unread
+view-html = HTML
+view-plain = Plain
+remote-blocked = Remote images are blocked
+remote-load = Load images
+header-to = To
+header-cc = Cc
+more = + { $n } more
+attachments = Attachments
+attachment-open = Open
+attachment-save = Save
+message = Message
+compose-to = To
+compose-cc = Cc
+compose-subject = Subject
+compose-body = Message
+compose-wrote = On { $date }, { $name } wrote:
+save = Save draft
+discard = Discard
+err-to-required = Add a recipient
+err-to-invalid = Not an email address: { $entry }
+err-subject-long = At most 200 characters
+err-body-long = At most 100,000 characters
 settings = Settings
 language = Language
 theme = Theme
@@ -47,18 +50,7 @@ light = Light
 dark = Dark
 system = System
 reduce = Reduce motion
-motion = Motion
 close = Close
-toggle-theme = Toggle theme
-chart-title = Created per week
-sum-status = Open: { $open } · Closed: { $closed }
-sum-priority = Urgent: { $p0 } · High: { $p1 } · Normal: { $p2 } · Low: { $p3 }
-ago-now = just now
-ago-hours = { $n ->
-    [one] { $n } hour ago
-   *[other] { $n } hours ago
-}
-ago-days = { $n ->
-    [one] { $n } day ago
-   *[other] { $n } days ago
-}
+to-dark = Switch to the dark theme
+to-light = Switch to the light theme
+preview = Preview
