@@ -4,7 +4,8 @@
 //! agree by construction and only the UI differs.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -263,14 +264,29 @@ pub fn html_text(html: &str) -> String {
         .join("\n")
 }
 
+/// The first 140 characters of the text's own lines (no quotes, no "On … wrote:"), with runs of
+/// white space as one space. It reads only as far as it needs: a long body costs no more.
 pub fn snippet(text: &str) -> String {
-    let keep: Vec<&str> = py_lines(text)
-        .filter(|l| {
-            let t = l.trim();
-            !l.trim_start().starts_with('>') && !(t.starts_with("On ") && t.ends_with(" wrote:"))
-        })
-        .collect();
-    keep.join(" ").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(140).collect()
+    let mut out = String::new();
+    let mut chars = 0;
+    let lines = py_lines(text).filter(|l| {
+        let t = l.trim();
+        !l.trim_start().starts_with('>') && !(t.starts_with("On ") && t.ends_with(" wrote:"))
+    });
+    'lines: for l in lines {
+        for w in l.split_whitespace() {
+            if chars > 0 {
+                out.push(' ');
+                chars += 1;
+            }
+            out.push_str(w);
+            chars += w.chars().count();
+            if chars >= 140 {
+                break 'lines;
+            }
+        }
+    }
+    out.chars().take(140).collect()
 }
 
 // ---------------------------------------------------------------- store
@@ -330,7 +346,10 @@ pub struct Store {
     by_root: HashMap<String, u32>,
     /// word → (message, field mask: subject 4, sender 2, body 1). The mask
     /// bits are the field weights, so a word's best field is its top bit.
-    index: BTreeMap<String, Vec<(u32, u8)>>,
+    /// Built after the list shows (see `index_some`); a search first finishes it.
+    index: RefCell<BTreeMap<String, Vec<(u32, u8)>>>,
+    /// Messages whose words are not in `index` yet, with their body text.
+    pending: RefCell<VecDeque<(u32, String)>>,
 }
 
 fn raw_header(m: &mail_parser::Message, name: &str) -> String {
@@ -401,19 +420,6 @@ impl Store {
         let text = body_text(&plain, &html);
         let attachments = m.parts().any(|p| !is_container(&p) && is_attachment(&p));
         let id = self.msgs.len() as u32;
-        let mut fields: HashMap<String, u8> = HashMap::new();
-        for w in words(&subject) {
-            *fields.entry(w).or_default() |= 4;
-        }
-        for w in words(&format!("{} {}", from.name, from.addr)) {
-            *fields.entry(w).or_default() |= 2;
-        }
-        for w in words(&text) {
-            *fields.entry(w).or_default() |= 1;
-        }
-        for (w, mask) in fields {
-            self.index.entry(w).or_default().push((id, mask));
-        }
         let t = *self.by_root.entry(root.clone()).or_insert_with(|| {
             self.threads.push(Thread { root: root.clone(), msgs: Vec::new() });
             self.threads.len() as u32 - 1
@@ -434,7 +440,35 @@ impl Store {
             seen: flags.iter().any(|f| f == "seen"),
             flagged: flags.iter().any(|f| f == "flagged"),
         });
+        self.pending.get_mut().push_back((id, text));
         Some(id)
+    }
+
+    /// Indexes up to `n` more messages' words; false once every message is in
+    /// the index. Building the index is most of the load's work (a third of a
+    /// second natively, seconds in wasm), so the entries show the list first and
+    /// call this between frames; a search finishes whatever is left.
+    pub fn index_some(&self, n: usize) -> bool {
+        let mut pending = self.pending.borrow_mut();
+        let mut index = self.index.borrow_mut();
+        for _ in 0..n {
+            let Some((id, text)) = pending.pop_front() else { break };
+            let m = &self.msgs[id as usize];
+            let mut fields: HashMap<String, u8> = HashMap::new();
+            for w in words(&m.subject) {
+                *fields.entry(w).or_default() |= 4;
+            }
+            for w in words(&format!("{} {}", m.from.name, m.from.addr)) {
+                *fields.entry(w).or_default() |= 2;
+            }
+            for w in words(&text) {
+                *fields.entry(w).or_default() |= 1;
+            }
+            for (w, mask) in fields {
+                index.entry(w).or_default().push((id, mask));
+            }
+        }
+        !pending.is_empty()
     }
 
     /// A folder written as one mboxrd file (the web entries).
@@ -515,6 +549,8 @@ impl Store {
 
     /// The message → score map for a query, AND over its words.
     fn scores(&self, q: &[String]) -> HashMap<u32, u32> {
+        while self.index_some(usize::MAX) {}
+        let index = self.index.borrow();
         let mut acc: Option<HashMap<u32, u32>> = None;
         for (i, qw) in q.iter().enumerate() {
             let last = i + 1 == q.len();
@@ -525,13 +561,13 @@ impl Store {
                 }
             };
             if is_cjk(qw) {
-                self.index.iter().filter(|(w, _)| w.contains(qw.as_str())).for_each(|(_, p)| take(p));
+                index.iter().filter(|(w, _)| w.contains(qw.as_str())).for_each(|(_, p)| take(p));
             } else if last {
-                self.index
+                index
                     .range::<str, _>((std::ops::Bound::Included(qw.as_str()), std::ops::Bound::Unbounded))
                     .take_while(|(w, _)| w.starts_with(qw.as_str()))
                     .for_each(|(_, p)| take(p));
-            } else if let Some(p) = self.index.get(qw) {
+            } else if let Some(p) = index.get(qw) {
                 take(p);
             }
             let weight = |mask: u8| if mask & 4 != 0 { 4 } else if mask & 2 != 0 { 2 } else { 1 };
@@ -802,7 +838,7 @@ pub fn srcdoc(s: &Sanitised, loaded: bool) -> String {
         "<!doctype html><html><head><meta charset=\"utf-8\">\
 <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src {img}; style-src 'unsafe-inline'\">\
 <base target=\"_blank\">\
-<style>html{{background:#fff;color:#1a1a1a;color-scheme:light}}body{{margin:0;padding:16px;font:14px/1.45 'Noto Sans',sans-serif;overflow-wrap:anywhere}}img{{max-width:100%;height:auto}}</style>\
+<style>html{{background:#fff;color:#1a1a1a;color-scheme:light}}body{{margin:0;padding:16px;font:14px/1.45 'Noto Sans',sans-serif;overflow-wrap:anywhere}}</style>\
 </head><body>{}</body></html>",
         s.html
     )

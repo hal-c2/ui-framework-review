@@ -7,7 +7,8 @@ description = "The mail store, search, sanitising and drafts shared by the Rust 
 
 [dependencies]
 mail-parser = "1.0.2"
-mail-builder = "2.0.1"
+# No hostname lookup: it does not build for wasm, and drafts set their own Message-ID.
+mail-builder = { version = "2.0.1", default-features = false }
 ammonia = "4.2.5"
 html5ever = "0.40"
 crc32fast = "1.5"
