@@ -171,7 +171,7 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 571 tokens, 119 141 chars, 27 953 gzip bytes, 29 files.
+`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 880 tokens, 120 859 chars, 28 250 gzip bytes, 29 files.
 
 ## Gaps
 
@@ -181,13 +181,17 @@ Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is i
 
 - **DECISION:** selection and open are separate. Arrows move the selection. Enter or a click opens, as SPEC §3's keys say.
 - **DECISION:** own sanitiser (an allowlist), since Ljós has none (G14).
-- **DECISION:** in the composer, Cc sits above To, as SPEC §2's pinned coordinates place the fields. The session clicks To at its own y.
+- **DECISION:** in the composer, Cc sits above To, as SPEC §2's coordinates at 1280 × 800 place the fields. The session clicks To at its own y.
 - **DECISION:** the reader header grows with long To/Cc lines instead of clipping them.
 - **DECISION:** the HTML mail is drawn on its own light sheet in dark mode, as mail clients do. The sender's colours assume white.
 - **DECISION:** drafts and archive are kept in memory. The stock write is still tried, so the gap shows when it is fixed (G3).
 - **DECISION:** icons are corpus/icons' paths drawn with `Shape`/`PathSvg`, since the stock set lacks mail's glyphs (G16).
 - **DECISION:** a newsletter wider than the pane scrolls sideways rather than being squeezed. Rich text cannot reflow a fixed-width table (G15).
 - **DECISION:** Settings is drawn as a row in the folder column, at SPEC's coordinates.
+- **DECISION:** the app fills its window. The root binds to its parent's size (1280 × 800 when it has none, the size the window opens at), and the panes are anchored: the top bar spans the width, the folder column (220) and the list keep their widths, the message pane takes the rest, every pane runs to the bottom, and Settings stays at the bottom of the folder column. At 1280 × 800 every control is where it was, pixel for pixel.
+- **DECISION:** below 1280 wide the list gives way first, from 480 to 360; then the message pane shrinks. The layout stops shrinking at 924 × 480 (220 + 360 + 344) and is clipped at the right and bottom below that.
+- **DECISION:** under 560 px the message pane's Reply, Archive and Mark unread are icons only, each keeping its accessible name; the text column fills the pane less 20 px on each side.
+- **DECISION:** the Settings dialog is centred in the window, wherever the window's size.
 - **DECISION:** one app for all four entries. The web builds swap `source/` only.
 - **DECISION:** base64 is per platform (`source/base64.ts`): the engine's atob/btoa natively, plain TS on the web (G20).
 - **DECISION:** `ljos-aot` is documented, not built (see "How the QML is compiled").

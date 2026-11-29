@@ -8,7 +8,9 @@ import "logic/view.ts" as View
 // The message pane (SPEC §4): the toolbar, the header, the remote-images
 // bar, the body (its earlier messages as one-line rows, the newest as
 // its author's HTML on a white sheet or as plain text) and the strip of
-// attachments. Coordinates are the pane's: it sits at (700, 56).
+// attachments. Coordinates are the pane's: at 1280 × 800 it is x 700–1280,
+// y 56–800. It takes what the window leaves it; the column of text is the
+// pane's width less 20 at each side.
 Rectangle {
     id: pane
     required property Store store
@@ -22,6 +24,10 @@ Rectangle {
     // The header keeps y 44–140 unless a wrapped subject and a Cc line
     // need more; the body (and the bar) then start below it.
     readonly property int bodyTop: Math.max(140, header.y + header.height + 8)
+    readonly property int measure: pane.width - 40
+    // DECISION: a pane narrower than 560 draws Reply, Archive and Mark
+    // unread as their icons, as Star always is, so HTML | Plain still fits.
+    readonly property bool compact: pane.width < 560
 
     fill: Theme.canvas
     activeFocusOnTab: false
@@ -61,27 +67,29 @@ Rectangle {
         objectName: "reply"
         x: 12
         y: 6
-        width: 72
+        width: pane.compact ? 40 : 72
         glyph: "reply"
-        text: t`Reply`
+        text: pane.compact ? "" : t`Reply`
+        Accessible.name: t`Reply`
         enabled: pane.open
         onClicked: pane.store.reply()
     }
 
     ToolbarButton {
         objectName: "archive"
-        x: 88
+        x: pane.compact ? 56 : 88
         y: 6
-        width: 104
+        width: pane.compact ? 40 : 104
         glyph: "archive"
-        text: t`Archive`
+        text: pane.compact ? "" : t`Archive`
+        Accessible.name: t`Archive`
         enabled: pane.open && pane.store.folder === "Inbox"
         onClicked: pane.store.archive(pane.store.openId)
     }
 
     ToolbarButton {
         objectName: "star"
-        x: 196
+        x: pane.compact ? 100 : 196
         y: 6
         width: 40
         readonly property bool starred: pane.open && pane.store.openRow.starred
@@ -96,17 +104,18 @@ Rectangle {
 
     ToolbarButton {
         objectName: "unread"
-        x: 240
+        x: pane.compact ? 144 : 240
         y: 6
-        width: 120
+        width: pane.compact ? 40 : 120
         glyph: "mail"
-        text: t`Mark unread`
+        text: pane.compact ? "" : t`Mark unread`
+        Accessible.name: t`Mark unread`
         enabled: pane.open
         onClicked: pane.store.markUnread(pane.store.openId)
     }
 
     Rectangle {
-        x: 432
+        x: pane.width - 148
         y: 6
         width: 128
         height: 32
@@ -180,16 +189,16 @@ Rectangle {
         height: pane.height
         visible: pane.open
 
-        // The header, y 44–140, top-anchored.
+        // The header, y 44–140, top-anchored, as wide as the column.
         Column {
             id: header
             x: 20
             y: 52
-            width: 540
+            width: pane.measure
             spacing: 4
 
             Text {
-                width: 540
+                width: pane.measure
                 text: pane.shown.subject
                 color: Theme.text
                 font.size: 20
@@ -202,12 +211,12 @@ Rectangle {
             }
 
             Item {
-                width: 540
+                width: pane.measure
                 height: 20
 
                 Text {
                     id: when
-                    x: 540 - when.implicitWidth
+                    x: pane.measure - when.implicitWidth
                     y: 1
                     text: View.longDate(pane.shown.date, pane.store.lang)
                     color: Theme.textMuted
@@ -227,7 +236,7 @@ Rectangle {
             }
 
             Text {
-                width: 540
+                width: pane.measure
                 visible: pane.shown.to !== ""
                 text: {
                     const label = t`To`
@@ -242,7 +251,7 @@ Rectangle {
             }
 
             Text {
-                width: 540
+                width: pane.measure
                 visible: pane.shown.cc !== ""
                 text: {
                     const label = t`Cc`
@@ -269,7 +278,7 @@ Rectangle {
 
             Text {
                 x: 20
-                width: 400
+                width: pane.width - 180
                 height: 36
                 verticalAlignment: Text.AlignVCenter
                 text: t`Remote images are blocked`
@@ -280,7 +289,7 @@ Rectangle {
 
             Button {
                 objectName: "loadImages"
-                x: 500 - 56
+                x: pane.width - 136
                 y: 3
                 width: 112
                 height: 30
@@ -294,12 +303,12 @@ Rectangle {
             id: scroll
             x: 20
             y: pane.bodyTop + (pane.blocked ? 36 : 0) + 8
-            width: 552
-            height: (pane.hasCards ? 648 : pane.height) - scroll.y - 4
+            width: pane.width - 28
+            height: (pane.hasCards ? pane.height - 96 : pane.height) - scroll.y - 4
             clip: true
             // A newsletter laid out wider than the pane scrolls sideways on
             // its sheet, as mail programs show one, rather than being cut.
-            contentWidth: Math.max(540, sheet.width)
+            contentWidth: Math.max(pane.measure, sheet.width)
             contentHeight: Math.max(scroll.height, column.height + 16)
             interactive: scroll.contentHeight > scroll.height || scroll.contentWidth > scroll.width
             boundsBehavior: Flickable.StopAtBounds
@@ -308,17 +317,17 @@ Rectangle {
 
             Column {
                 id: column
-                width: 540
+                width: pane.measure
                 spacing: 12
 
                 Column {
-                    width: 540
+                    width: pane.measure
                     visible: pane.store.thread.length > 1
 
                     Repeater {
                         model: pane.earlier(pane.store.thread)
                         delegate: EarlierRow {
-                            width: 540
+                            width: pane.measure
                             store: pane.store
                         }
                     }
@@ -328,7 +337,7 @@ Rectangle {
                 // mode as most mail programs show it (SPEC §6).
                 Rectangle {
                     id: sheet
-                    width: pane.html ? Math.max(540, rich.contentWidth + 32) : 540
+                    width: pane.html ? Math.max(pane.measure, rich.contentWidth + 32) : pane.measure
                     clip: true
                     height: pane.html ? rich.height + 32 : 0
                     visible: pane.html
@@ -341,7 +350,7 @@ Rectangle {
                         id: rich
                         x: 16
                         y: 16
-                        width: 508
+                        width: pane.measure - 32
                         text: pane.html ? View.html(pane.shown, pane.store.images) : ""
                         format: Text.RichText
                         wrap: Text.Wrap
@@ -353,18 +362,18 @@ Rectangle {
                 }
 
                 PlainBody {
-                    width: 540
+                    width: pane.measure
                     visible: pane.open && !pane.html
                     paras: pane.open && !pane.html ? pane.shown.paras : []
                 }
             }
         }
 
-        // The attachment strip, y 648–744: cards 160 × 72 from x 12, 8 px
+        // The attachment strip, the pane's last 96 px: cards 160 × 72 from x 12, 8 px
         // apart, scrolling sideways when they do not fit.
         Rectangle {
             x: 0
-            y: 648
+            y: pane.height - 96
             width: pane.width
             height: 96
             visible: pane.hasCards

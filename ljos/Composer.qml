@@ -83,7 +83,7 @@ Item {
             objectName: "cc"
             x: 20
             y: 10
-            width: 540
+            width: composer.width - 40
             label: t`Cc`
             error: composer.message(composer.problems.cc, cc.text)
         }
@@ -93,7 +93,7 @@ Item {
             objectName: "to"
             x: 20
             y: 56
-            width: 540
+            width: composer.width - 40
             label: t`To`
             error: composer.message(composer.problems.to, to.text)
         }
@@ -103,7 +103,7 @@ Item {
             objectName: "subject"
             x: 20
             y: 120
-            width: 540
+            width: composer.width - 40
             label: t`Subject`
             error: composer.problems.subject !== "" ? t`At most 200 characters` : ""
         }
@@ -111,8 +111,8 @@ Item {
         ScrollView {
             x: 20
             y: 172
-            width: 540
-            height: 508
+            width: composer.width - 40
+            height: composer.height - 236
 
             TextArea {
                 id: body
@@ -128,8 +128,8 @@ Item {
         Text {
             id: bodyError
             x: 22
-            y: 686
-            width: 300
+            y: composer.height - 58
+            width: Math.min(300, composer.width - 266)
             visible: composer.problems.body !== ""
             text: plural(Compose.MAX_BODY, { other: "At most # characters" })
             color: Theme.errorForeground
@@ -139,8 +139,8 @@ Item {
 
         Button {
             objectName: "discard"
-            x: 346
-            y: 696
+            x: composer.width - 234
+            y: composer.height - 48
             width: 88
             height: 32
             text: t`Discard`
@@ -149,8 +149,8 @@ Item {
 
         Button {
             objectName: "saveDraft"
-            x: 440
-            y: 696
+            x: composer.width - 140
+            y: composer.height - 48
             width: 112
             height: 32
             primary: true

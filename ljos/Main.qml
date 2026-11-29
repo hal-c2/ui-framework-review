@@ -5,110 +5,125 @@ import Ljos.Controls
 // A mail reader over a directory of .eml files (SPEC.md): folders, a
 // virtualised list of conversations searched as you type, the message as
 // its author's HTML or as plain text, attachments, a reply composer that
-// checks what is typed, settings, two themes and two languages. The
-// layout is pinned in logical pixels (SPEC §2), so one script clicks the
-// same control in every toolkit it is written in.
+// checks what is typed, settings, two themes and two languages. It fills
+// whatever it is put in: the top bar spans it, the sidebar and the list
+// keep their widths and the message pane takes the rest. At 1280 × 800,
+// the size it asks for and the size every measured run is made at, each
+// control is where SPEC §2 places it, so one script clicks the same
+// control in every toolkit it is written in.
 Rectangle {
     id: root
-    width: 1280
-    height: 800
+    // A window gives the root its size; a page puts it in an item the
+    // page's size, its parent. With neither it is 1280 × 800.
+    width: root.parent !== null ? root.parent.width : 1280
+    height: root.parent !== null ? root.parent.height : 800
     fill: Theme.canvas
+    clip: true
 
     Store {
         id: store
         objectName: "store"
     }
 
-    TopBar {
-        id: top
-        x: 0
-        y: 0
-        width: root.width
-        height: 56
-        store: store
-        onDown: list.focusFirst()
-    }
+    // DECISION: below 924 × 480 the panes stop shrinking and what does not
+    // fit is cut at the right and the bottom: 220 for the folders, 360 for
+    // the list, 344 for the message pane with its toolbar drawn as icons.
+    // From 1280 wide the list keeps 480; below it the list gives up its
+    // width first, down to 360, and then the message pane does.
+    Item {
+        id: frame
+        width: Math.max(root.width, 924)
+        height: Math.max(root.height, 480)
 
-    Sidebar {
-        id: side
-        x: 0
-        y: 56
-        width: 220
-        height: root.height - 56
-        store: store
-        onOpenSettings: settings.open()
-    }
+        TopBar {
+            id: top
+            anchors.left: frame.left
+            anchors.right: frame.right
+            anchors.top: frame.top
+            height: 56
+            store: store
+            onDown: list.focusFirst()
+        }
 
-    MessageList {
-        id: list
-        x: 220
-        y: 56
-        width: 480
-        height: root.height - 56
-        store: store
-    }
+        Sidebar {
+            id: side
+            anchors.left: frame.left
+            anchors.top: top.bottom
+            anchors.bottom: frame.bottom
+            width: 220
+            store: store
+            onOpenSettings: settings.open()
+        }
 
-    Reader {
-        id: reader
-        x: 700
-        y: 56
-        width: root.width - 700
-        height: root.height - 56
-        store: store
-        // Composing cross-fades the pane with the composer, 180 ms.
-        opacity: store.composing ? 0 : 1
-        visible: reader.opacity > 0
-        onBack: list.focusList()
+        MessageList {
+            id: list
+            anchors.left: side.right
+            anchors.top: top.bottom
+            anchors.bottom: frame.bottom
+            width: Math.max(360, Math.min(480, frame.width - 800))
+            store: store
+        }
 
-        Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        Reader {
+            id: reader
+            anchors.left: list.right
+            anchors.right: frame.right
+            anchors.top: top.bottom
+            anchors.bottom: frame.bottom
+            store: store
+            // Composing cross-fades the pane with the composer, 180 ms.
+            opacity: store.composing ? 0 : 1
+            visible: reader.opacity > 0
+            onBack: list.focusList()
+
+            Behavior on opacity {
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+        }
+
+        Composer {
+            id: composer
+            anchors.fill: reader
+            store: store
+            shown: store.composing
+        }
+
+        Rectangle {
+            anchors.left: side.right
+            anchors.top: frame.top
+            anchors.bottom: frame.bottom
+            width: 1
+            fill: Theme.border
+        }
+
+        Rectangle {
+            anchors.left: list.right
+            anchors.top: top.bottom
+            anchors.bottom: frame.bottom
+            width: 1
+            fill: Theme.border
+        }
+
+        Rectangle {
+            anchors.left: frame.left
+            anchors.right: frame.right
+            anchors.top: top.bottom
+            height: 1
+            fill: Theme.border
         }
     }
 
-    Composer {
-        id: composer
-        x: 700
-        y: 56
-        width: root.width - 700
-        height: root.height - 56
-        store: store
-        shown: store.composing
-    }
-
-    Rectangle {
-        x: 220
-        y: 0
-        width: 1
-        height: root.height
-        fill: Theme.border
-    }
-
-    Rectangle {
-        x: 700
-        y: 56
-        width: 1
-        height: root.height - 56
-        fill: Theme.border
-    }
-
-    Rectangle {
-        x: 0
-        y: 56
-        width: root.width
-        height: 1
-        fill: Theme.border
-    }
-
     Preview {
-        x: 0
-        y: 0
-        width: root.width
-        height: root.height
+        anchors.fill: root
         store: store
     }
 
+    // In the middle of the window, at 1280 × 800 SPEC §2's x 400–880,
+    // y 220–580.
     SettingsDialog {
         id: settings
+        x: Math.round((root.width - settings.width) / 2)
+        y: Math.round((root.height - settings.height) / 2)
         store: store
         onClosed: side.focusSettings()
     }

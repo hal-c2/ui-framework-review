@@ -53,7 +53,7 @@ Rectangle {
 
     ToolButton {
         objectName: "theme"
-        x: 1226
+        x: bar.width - 54
         y: 12
         width: 32
         height: 32
