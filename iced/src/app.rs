@@ -845,11 +845,16 @@ pub fn view(bytes: &[u8]) -> View {
     let text = if body.flowed { mail::unflow(&body.text) } else { body.text.clone() };
     let mut plain = Vec::new();
     let mut rtl = None;
+    let mut last_depth = 0;
     for line in text.lines() {
         let (depth, rest) = mail::quote_depth(line);
-        if rest.trim().is_empty() {
+        // A blank line or a change of quote depth starts a paragraph: a quote begins right under
+        // its "wrote:" line, and the attribution's direction is not the quote's.
+        if rest.trim().is_empty() || depth != last_depth {
             rtl = None;
-        } else if rtl.is_none() {
+        }
+        last_depth = depth;
+        if rtl.is_none() && !rest.trim().is_empty() {
             // A paragraph's first strong character decides its direction.
             rtl = Some(mail::is_rtl(rest));
         }

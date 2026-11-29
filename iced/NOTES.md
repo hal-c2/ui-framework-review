@@ -1,6 +1,6 @@
 # Mail in Iced (native)
 
-> **Status: not built.** This source has never been compiled. The data drive had 82–84 G free, under capped's 90 G floor, so `capped` exited 75 and the build did not run (2026-11-29). There is no binary, no session, no search run and no pictures for this entry. Everything below describes the code as written, not measured behaviour.
+> **Status: built and run** (2026-11-29, rustc 1.98.1). The search tests pass on both stores, the scripted session runs to the end, and the pictures were taken in light and dark. Accessibility is the gap: Iced 0.14 exposes nothing to a screen reader.
 
 This one crate holds two entries:
 - `iced`: the native app. Its notes are this file.
@@ -10,12 +10,12 @@ What differs between them is `src/platform.rs` (behind `cfg(target_arch = "wasm3
 
 ## Versions and licences
 
-- Iced 0.14 (iced 0.14.0, iced_widget 0.14.2, iced_winit 0.14.1), MIT.
+- Iced 0.14 (iced 0.14.0, iced_widget 0.14.2, iced_winit 0.14.1), MIT, on wgpu 27.0.1, winit 0.30.13 and cosmic-text 0.15.0.
   - Native features: the defaults (wgpu, with iced's tiny-skia fallback when no adapter is found; Wayland and X11 through winit), plus `image-without-codecs`, `svg` and `advanced`.
   - Web features: `wgpu`, `webgl`, `crisp`, `web-colors`, `image-without-codecs`, `svg`, `advanced`.
 - The mail core is the egui entry's, copied: `mail.rs` is identical, and `rich.rs` differs in one comment.
-  - `mail-parser` 1.0, `mail-builder` 2.0 (no default features), `ammonia` 4, `html2text` 0.17 (`css`), `html5ever` 0.40, `image` 0.25 (PNG, JPEG), `ehttp` 0.7, `rust-i18n` 3, chrono, serde_json, crc32fast.
-- The crate is MIT. The release profile is opt-level 3, thin LTO, stripped.
+  - mail-parser 1.0.2, mail-builder 2.0.1 (no default features), ammonia 4.2.5, html2text 0.17.4 (`css`), html5ever 0.40.1, image 0.25.10 (PNG, JPEG), ehttp 0.7.3, rust-i18n 3.1.5, chrono, serde_json, crc32fast.
+- The crate is MIT. The release profile is opt-level 3, thin LTO, stripped. The binary is 25.2 MB.
 
 ## Build and run
 
@@ -26,10 +26,9 @@ CARGO_TARGET_DIR=$S/fix-targets/review-3/iced CAPPED_MIN_FREE_G=90 $S/bin/capped
 MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/iced/release/mail-iced
 ```
 
-- The one attempt is logged in the lane's `logs/iced-build.log`: "83G free … under the 90G floor; not starting the build", exit 75.
-- **Harness entry** (`harness/native/apps.json`): `{"bin": "{target:iced}/release/mail-iced"}`, native Wayland, app id `mail-iced`.
+- **Harness entry:** `iced/apps.json`, `{"command": ["{target:iced}/release/mail-iced"]}`, native Wayland, app id `mail-iced`. `{target:iced}` must resolve to the iced target itself: pass `TARGETS=$S/fix-targets/review-3`, or `CARGO_TARGET_DIR=$S/fix-targets/review-3/iced`. A run with `CARGO_TARGET_DIR=$S/fix-targets/review-3` looks for `review-3/release/mail-iced` and the app "exits" with no frame.
 - The environment variables are egui's: `MAIL_STORE`, `MAIL_DRAFTS_DIR`, `MAIL_SAVE_DIR`.
-- The search tests are in `mail.rs` (`cargo test --release`), the same as egui's, where they pass small 28/28 and large 28/28. They have not run in this crate.
+- **Search check:** `MAIL_STORE_LARGE=$S/review3/corpus-large cargo test --release` runs `mail::tests::search_cases_small` and `search_cases_large` (without the variable the large one skips). Both agree with SPEC's cases, 28 of 28 on each store, as do the two `rich` tests (hostile HTML, declared image sizes): 4 passed, 0 failed.
 
 ## MIME: mail-parser
 
@@ -45,13 +44,13 @@ The same as `../egui/NOTES.md`:
 - The part is sanitised with ammonia (`mail::sanitize`, as egui) and laid out as lines by html2text's rich renderer (`rich::lines`, as egui).
 - `view::html_line` draws each text line as one `rich_text` of `span`s on the white sheet. Images become `image` widgets.
 
-**What renders** (by the code)
+**What renders** (seen in the pictures)
 - Bold and semibold (real weights), italic, code, strike-through, text colour and span background colour.
-- Links, through `span.link` and `on_link_click`, opened with `xdg-open` (a new tab on the web). They are whatever schemes ammonia keeps: `javascript:` is already gone.
+- Links, through `span.link` and `on_link_click`, opened with `xdg-open`. They are whatever schemes ammonia keeps: `javascript:` is already gone (the hostile picture shows the link text and no script).
 - Headings h1–h6.
 - `cid:` images, decoded with the image crate, at their declared size and capped to the sheet.
-- Remote images after Load images, fetched with ehttp. Before that, each is an empty box of its declared size with its alt text.
-- RTL: a line whose first strong character is RTL is right-aligned. cosmic-text does bidi inside the line, so links in RTL lines stay clickable.
+- Remote images after Load images, fetched with ehttp (the newsletter-images picture).
+- RTL: a right-to-left line, and every line of a right-to-left plain-text paragraph, is a shrunk `rich_text` placed at the right edge of a full-width container (`view::to_end`). Not `align_x(Right)`: for a one-line paragraph Iced 0.14's `text::align` skips the relayout it gives right-to-left text, so cosmic-text right-aligns the line in the full width and Iced anchors it at the right again, which pushed Arabic lines past the sheet's edge. With the default alignment Iced lays a right-to-left line out at its own width and draws it at the left, so the container places it. A paragraph's direction is its first strong character; a blank line or a change of quote depth starts a new one. cosmic-text does bidi inside the line, so links in RTL lines stay clickable.
 
 **What does not render**
 - These are html2text's limits, as in egui:
@@ -59,7 +58,6 @@ The same as `../egui/NOTES.md`:
   - `<style>` blocks (ammonia removes them);
   - web fonts;
   - block backgrounds, widths, padding, borders and alignment.
-- On the web there are no italic or monospace faces: those spans use the regular subset.
 
 **Sanitiser:** ammonia, configured as in egui.
 
@@ -78,6 +76,8 @@ The same as `../egui/NOTES.md`:
   - Scaling the dialogs uses a small `Scaled` widget (`widgets.rs`) that applies a `Transformation`.
   - Reduce motion keeps the fades and drops the movement. Native defaults to off; the web reads `prefers-reduced-motion`.
 - **Focus:** Iced 0.14 has no focus chain for custom widgets, so `app.rs` keeps its own `Focus` model and draws rings.
+- **Composer:** one column, not pinned layers. A `Stack` hands a press to its top layer first and stops once that layer captures it, so a field under the body editor never heard the click that should unfocus it, and two carets blinked at once.
+- **Select all:** iced's fields select all only on Ctrl and a lowercase `a`; wtype (and Caps Lock) send `A`, so `app.rs` maps Ctrl+`A` to `select_all` on the focused fields.
 - **Accessibility:** none. Iced 0.14 has no AccessKit integration, so screen readers see nothing (round 2's check found no AT-SPI application).
 - **Idle:** nothing subscribes at rest. The 500 ms caret blink is iced's own and cannot be set.
 - **Theme:** Light, Dark or System, through `system::theme()` and `system::theme_changes()`.
@@ -86,22 +86,32 @@ The same as `../egui/NOTES.md`:
 
 - **No lazy list, no subtree opacity, no scale, no focus chain.** Each is written in the app (see above).
 - **No accessibility at all.**
-- **Not compiled.** The API was checked against the iced 0.14 registry source, but nothing has been built, so type errors are likely on a first build.
+- **Stacked layers and focus:** the first composer was a `Stack`, and clicking the body left the To field focused. The column fixed it.
 
 ## The session
 
-Not run: there is no binary.
+`harness/native/run.sh ljos,iced session`, round 0 of 1, large store, `TARGETS=$S/fix-targets/review-3`; report `smoke-iced4/session/round-0/report.md` in the lane's directory. The machine was shared and loaded (one-minute load 56 to 69), so times are high for both runtimes. The session ran on the build before the last RTL change, which moves only right-to-left lines.
+
+- First frame 4963 ms, first frame that answers input 5031 ms. The CPU time to the first frame was 1203 ms: most of the wait was the loaded machine and the large store's parse.
+- Peak cgroup memory while starting 1113 MiB, settled PSS 345 MiB, settled private PSS 228 MiB, PSS after driving 259 MiB.
+- Idle: 0.01 % of one core, 4.1 wakeups a second, no frames.
+- Driven: 42 % of one core; median input-to-frame 21.4 ms, p95 1090 ms. The median frame interval was 32.7 ms.
+- Every step ran. The 2000-rows PageDown step showed 187 frames (p50 32.6 ms, 11 over 50 ms).
+- The "to typed" step counted no changed frame. One off-screen check with the same clicks and keys (reply, click To, Ctrl+A, BackSpace, type the address) shows the address typed into the To field, so the field works; why that step drew nothing on the loaded run is not known.
+
+## Pictures
+
+In the lane's `shots/iced/` (not committed): inbox, newsletter, newsletter-images, survey, hostile, composer-error and settings-ja, each light and dark.
 
 ## What is missing from SPEC
 
-- Everything is unmeasured.
 - Accessibility (SPEC's roles and names) cannot be met in Iced 0.14.
 - Tables keep no layout, as in egui.
+- The caret blinks every 500 ms while a field is focused (iced's fixed blink), so an idle composer draws.
 
 ## DECISIONs
 
 - DECISION: one crate for `iced` and `iced-web`, with the egui entry's mail core copied in.
-- DECISION: commit the source unbuilt, rather than keep round 2's issue tracker, because capped refused the build (exit 75, disk floor). The lane ran it once, as the brief says.
 - DECISION: the app's own Focus model and focus rings, since Iced has no focus chain.
 - DECISION: fades through a background cover or palette alpha, and dialog scaling through the `Scaled` widget.
 - DECISION: elision by measuring Paragraphs.
@@ -113,3 +123,8 @@ Not run: there is no binary.
 - DECISION: an earlier message's expand height is measured through `sensor`.
 - DECISION: native text uses the system fonts.
 - DECISION: Save validates again before writing.
+- DECISION: the composer is one column, not a `Stack`, so a click elsewhere unfocuses a field (bb4c7d9).
+- DECISION: Ctrl+`A` (uppercase, as wtype sends it) selects all in the focused fields.
+- DECISION: the "to typed" step's missing frames were checked once off-screen and not rerun.
+- DECISION: RTL lines are Shrink text in a right-aligned container, not `align_x(Right)`, since Iced 0.14 skips the RTL relayout for one-line paragraphs.
+- DECISION: a change of quote depth starts a plain-text paragraph, so a quote under an English "wrote:" line takes its own direction (egui's `app.rs` still carries the old rule).

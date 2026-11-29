@@ -141,19 +141,19 @@
       ]
     },
     {
-      "step": "a line: one rich_text, right-aligned when RTL; images cid:, remote, or a blocked box",
+      "step": "a line: one rich_text, RTL lines shrunk and placed at the right (to_end); images cid:, remote, or a blocked box",
       "file": "iced/src/view.rs",
       "lines": [
         594,
-        636
+        635
       ]
     },
     {
       "step": "a span's style",
       "file": "iced/src/view.rs",
       "lines": [
-        888,
-        909
+        887,
+        908
       ]
     },
     {
@@ -178,24 +178,24 @@
       "step": "the card strip",
       "file": "iced/src/view.rs",
       "lines": [
-        638,
-        681
+        637,
+        680
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "iced/src/view.rs",
       "lines": [
-        980,
-        997
+        990,
+        1007
       ]
     },
     {
       "step": "the image preview layer",
       "file": "iced/src/view.rs",
       "lines": [
-        852,
-        867
+        851,
+        866
       ]
     },
     {
@@ -228,8 +228,8 @@
       "step": "the composer re-validates on every view and shows each field's message",
       "file": "iced/src/view.rs",
       "lines": [
-        683,
-        778
+        682,
+        777
       ]
     },
     {

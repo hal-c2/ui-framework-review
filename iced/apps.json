@@ -1,0 +1,6 @@
+{
+  "iced": {
+    "command": ["{target:iced}/release/mail-iced"],
+    "note": "Iced 0.14.0 (wgpu 27, tiny-skia fallback), mail-parser 1.0.2, html2text rich, ammonia; opt 3 thin LTO strip, native Wayland; store from MAIL_STORE"
+  }
+}

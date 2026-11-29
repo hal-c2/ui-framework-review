@@ -1,0 +1,49 @@
+{
+ "tokens": 35558,
+ "chars": 157645,
+ "gzip": 38437,
+ "files": 8,
+ "per_file": [
+  {
+   "file": "src/main.rs",
+   "tokens": 662,
+   "chars": 3650
+  },
+  {
+   "file": "src/app.rs",
+   "tokens": 7639,
+   "chars": 33448
+  },
+  {
+   "file": "src/mail.rs",
+   "tokens": 8863,
+   "chars": 37501
+  },
+  {
+   "file": "src/platform.rs",
+   "tokens": 1200,
+   "chars": 5903
+  },
+  {
+   "file": "src/rich.rs",
+   "tokens": 1596,
+   "chars": 7624
+  },
+  {
+   "file": "src/theme.rs",
+   "tokens": 630,
+   "chars": 2843
+  },
+  {
+   "file": "src/view.rs",
+   "tokens": 13871,
+   "chars": 61516
+  },
+  {
+   "file": "src/widgets.rs",
+   "tokens": 1097,
+   "chars": 5160
+  }
+ ],
+ "note": "One crate for iced and iced-web: every file is shared. platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"), both counted. mail.rs and rich.rs are copies of the egui entry's. Not counted: locales/app.yml, web/fonts/ (subsets made by egui/web/make-fonts.mjs), index.html (web only), Cargo files."
+}

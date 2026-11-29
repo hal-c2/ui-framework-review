@@ -601,9 +601,8 @@ impl App {
                 let t = rich_text(spans)
                     .size(size)
                     .line_height(LineHeight::Absolute(Pixels((size * 1.45).round())))
-                    .width(Fill)
-                    .align_x(if *rtl { atext::Alignment::Right } else { atext::Alignment::Default })
                     .on_link_click(Message::OpenUrl);
+                let t = to_end(t, *rtl);
                 if heading { column![t, gap(0.0, 4.0)].into() } else { t.into() }
             }
             Line::Image { src, w, h, alt } => {
@@ -912,6 +911,21 @@ fn is_url(w: &str) -> bool {
     w.starts_with("http://") || w.starts_with("https://") || w.starts_with("mailto:")
 }
 
+/// A line of a message at the full width, or, when `push` (a right-to-left line, or any line of
+/// a right-to-left message), shrunk to its text and placed at the right edge. Not
+/// `align_x(Right)`: for a one-line paragraph iced 0.14's `text::align` then skips the relayout
+/// it gives right-to-left text, so cosmic-text right-aligns the line in the full width and iced
+/// anchors it at the right again, which pushed Arabic lines past the edge. With the default
+/// alignment iced lays right-to-left text out at its own width, so a shrunk paragraph keeps
+/// cosmic-text's right-to-left line order and its wrapped lines end at the right.
+fn to_end<'a>(t: iced::widget::text::Rich<'a, String, Message>, push: bool) -> El<'a> {
+    if push {
+        container(t.width(Length::Shrink)).width(Fill).align_x(Horizontal::Right).into()
+    } else {
+        t.width(Fill).into()
+    }
+}
+
 /// Plain text: quote bars and indent per depth, quoted lines muted, URLs as links.
 fn plain<'a>(v: &'a View, p: &Pal) -> El<'a> {
     let p = *p;
@@ -945,12 +959,8 @@ fn plain<'a>(v: &'a View, p: &Pal) -> El<'a> {
             }
             rest = &rest[end..];
         }
-        let t = rich_text(spans)
-            .size(14)
-            .line_height(LineHeight::Absolute(Pixels(lh)))
-            .width(Fill)
-            .align_x(if *rtl { atext::Alignment::Right } else { atext::Alignment::Default })
-            .on_link_click(Message::OpenUrl);
+        let t = rich_text(spans).size(14).line_height(LineHeight::Absolute(Pixels(lh))).on_link_click(Message::OpenUrl);
+        let t = to_end(t, *rtl);
         let mut r = row![];
         for _ in 0..*depth {
             r = r.push(gap(3.0, 0.0)).push(bx(2, Fill, p.border)).push(gap(7.0, 0.0));
