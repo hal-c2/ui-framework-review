@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendering · UI framework review</title>
+<meta name="description" content="The same mail messages as every entry drew them, light and dark: a newsletter before and after its images load, a hostile message, and an attachment strip, each with what the entry could not render.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./">UI framework review</a>
+  <nav><a href="results.html">Results</a><a href="rendering.html" aria-current="page">Rendering</a><a id="repo" href="#">Source</a></nav>
+</header>
+<main>
+  <h1>The same messages, every entry</h1>
+  <p class="lede">Each entry shows HTML mail its framework's own stock way, so the same message looks
+    different in each. Here are the same four views from every entry, in the light theme and the dark,
+    on the small store at 1280 × 800. Each is captioned with how the entry shows HTML, and under it
+    what the entry's notes say it could not render.</p>
+  <nav class="toc" id="toc" aria-label="On this page"></nav>
+  <div id="body"></div>
+</main>
+<script src="site.js"></script>
+<script>
+(async () => {
+  const { el, $, load, list } = site;
+  const data = await load();
+  $("#repo").href = data.repo;
+  const views = [
+    ["newsletter", "The quarterly newsletter, remote images blocked", "“Quarterly report: November 2026”, the heaviest newsletter: table layout, inline CSS, a <style> block, 600 px wide, and remote images, blocked until Load images."],
+    ["newsletter-images", "The newsletter after Load images", "The same message once Load images has fetched its remote images (corpus/serve-remote.py, the only network a run uses)."],
+    ["hostile", "The hostile message", "HTML with <script>, onload=, <form>, <iframe> and javascript: links: the test of each entry's sanitiser."],
+    ["survey", "The site survey's attachment strip", "“Site survey photos and the full report”: three JPEGs, then an 8 MB PDF, in the attachment strip."],
+  ];
+  const body = $("#body");
+  for (const [shot, title, about] of views) {
+    const have = data.entries.filter((e) => (e.pictures || []).some(([n]) => n === shot));
+    const without = data.entries.filter((e) => !have.includes(e));
+    const s = el("section", { id: shot }, el("h2", { text: title }), el("p", { text: about }));
+    s.append(el("div", { class: "cards" }, have.map((e) => {
+      const themes = Object.fromEntries(e.pictures)[shot];
+      return el("article", { class: "card" },
+        el("h3", {}, el("a", { href: `${e.id}.html`, text: e.name })),
+        el("div", { class: "pair" }, themes.map((t) => {
+          const src = `screenshots/${e.id}/${shot}-${t}.png`;
+          return el("figure", {}, el("a", { href: src }, el("img", { src, width: 1280, height: 800, loading: "lazy", alt: `${e.name}: ${title.toLowerCase()}, ${t} theme` })),
+            el("figcaption", { text: t }));
+        })),
+        el("p", { class: "way" }, el("strong", { text: "HTML: " }), e.html?.way || ""),
+        e.html?.does_not?.length ? el("div", { class: "cannot" }, el("p", { text: "Could not render:" }), list(e.html.does_not)) : null);
+    })));
+    if (without.length) s.append(el("p", { class: "about", text: `No picture of this from: ${without.map((e) => e.name).join(", ")}.` }));
+    body.append(s);
+    $("#toc").append(el("a", { href: `#${shot}`, text: title }));
+  }
+  site.keepWords(document.body);
+})();
+</script>
+</body>
+</html>

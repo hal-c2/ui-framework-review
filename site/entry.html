@@ -3,105 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entry · UI Framework Review</title>
+<title>Entry · UI framework review</title>
+<meta name="description" content="One entry of the UI framework review: how it reads mail, how it shows HTML, how it is compiled, what it misses from the spec, its pictures and its numbers.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-entry="">
 <header class="top">
   <a class="home" href="./">UI framework review</a>
-  <nav><a href="./#native">Native</a><a href="./#web">Web</a><a href="results.html">Results</a></nav>
+  <nav><a href="results.html">Results</a><a href="rendering.html">Rendering</a><a id="repo" href="#">Source</a></nav>
 </header>
-<main id="main"><p class="muted">Loading…</p></main>
+<main id="main"></main>
 <script src="site.js"></script>
 <script>
 (async () => {
-  const { el, $, load, blob, tree, fmt, byId, shots, others, passes } = site;
+  const { el, $, load, blob, tree, byId, num, environments, reading, pictures, list } = site;
   const data = await load();
+  $("#repo").href = data.repo;
   const ids = byId(data);
   const e = ids[document.body.dataset.entry];
   const main = $("#main");
-  main.textContent = "";
   if (!e) { main.append(el("h1", { text: "No such entry" })); return; }
-  document.title = `${e.name} · UI Framework Review`;
-  main.append(el("h1", { text: e.name }),
-    el("p", {}, el("span", { class: "chip", text: e.kind === "web" ? "web" : "native" }), " ",
-      e.url ? el("a", { href: e.url, text: e.framework || e.name }) : null));
-  if (e.kind === "web") {
-    main.append(e.run === false
-      ? el("p", { class: "callout", text: e.run_note || "This build is not on this site." })
-      : el("p", { class: "callout" }, el("a", { class: "run", href: `run/${e.id}/`, text: "Run in your browser ▸" }),
-          e.run_note ? el("span", { class: "muted" }, " ", e.run_note) : null));
-  }
-  main.append(el("p", { text: e.summary || "" }));
-  const facts = [
-    ["Platform", e.platform], ["Strategy", e.strategy],
-    ["Status", e.status && e.status !== "ok" ? e.status : null],
-    ["Missing", e.missing?.length ? el("ul", { class: "missing" }, e.missing.map((m) => el("li", { text: m }))) : null],
-    ["Version", e.version], ["Language", e.language], ["Code", e.loc],
-    [e.kind === "web" ? "Bundle" : "Binary", e.binary],
-    ["Source", e.dir ? el("a", { href: tree(data, e.dir), text: e.dir + "/" }) : "not in the repository yet"],
-    ["Notes", e.dir ? el("a", { href: blob(data, e.dir + "/NOTES.md"), text: e.dir + "/NOTES.md" })
-      : e.notes ? el("a", { href: blob(data, e.notes), text: e.notes }) : null],
-    ["Measured", e.measured === false ? "not yet: this entry is not in the results" : null],
-  ];
-  const other = others(data, e);
-  if (other.length) facts.push(["Other builds",
-    other.map((o, i) => [i ? ", " : "", el("a", { href: `${o.id}.html`, text: o.name }), ` (${o.kind === "web" ? "web" : "native"})`])]);
-  main.append(el("dl", { class: "facts" }, facts.filter(([, v]) => v).map(([k, v]) => [el("dt", { text: k }), el("dd", {}, v)])));
-  main.append(el("h2", { text: "Screenshots" }),
-    el("p", { class: "muted", text: "1280×800, taken off-screen with the session's own clicks (SPEC §9)." }), shots(e));
+  const r = data.results;
 
-  // A few headline numbers; results.html has all of them.
-  const r = data.results || {};
-  const key = e.results || e.id;
-  const rows = [];
-  const loadedPasses = [];
-  // One group row per pass or browser, then its metrics; a group with no numbers is dropped.
-  let pending = null;
-  const group = (label) => { pending = el("tr", { class: "group" }, el("th", { colspan: 2, text: label })); };
-  const add = (label, stat, drop) => {
-    const f = fmt(stat);
-    if (!f && !drop) return;
-    if (pending) { rows.push(pending); pending = null; }
-    const d = drop ? el("span", { class: "dropped", title: drop.why || "" }, ` [${drop.n} dropped]`) : null;
-    rows.push(el("tr", {}, el("th", { scope: "row", text: label }), f
-      ? el("td", { class: "num" }, f.text, f.range ? el("span", { class: "range" }, ` (${f.range})`) : null, d)
-      : el("td", { class: "num muted" }, "–", d)));
-  };
-  if (e.kind === "web") {
-    for (const b of Object.keys(r.web_renderers || {})) {
-      const w = r.web?.[key]?.[b];
-      if (!w) continue;
-      group(b);
-      add("first contentful paint (ms)", w.fcp_ms);
-      add("first answering frame (ms)", w.first_answering_frame_ms);
-      add("startup transfer (KiB)", w.startup_transfer_kib);
-      add("idle CPU, browser (%)", w.idle_cpu_percent_browser_tree);
-      add("memory after session, browser PSS (MiB)", w.pss_after_session_mib_browser_tree);
-    }
-  } else {
-    for (const [, part] of passes(r)) {
-      const rt = part.runtimes?.[key];
-      const s = rt?.session;
-      if (!s) continue;
-      // An entry merged in from a supplement run carries that run's load, not the pass's.
-      const sup = (part.supplements || []).find((x) => x.added?.includes(key));
-      const ld = sup ? sup.load : part.load;
-      const label = part.label + (sup ? ` (${sup.tag} run)` : "") + (ld?.loaded ? ", loaded" : "");
-      if (ld?.loaded) loadedPasses.push(label);
-      group(label);
-      add("first answering frame (ms)", s.first_answering_frame_ms);
-      add("idle CPU (%)", s.idle_cpu_percent);
-      add("PSS after session (MiB)", s.pss_after_session_mib);
-      add("session CPU (ms)", s.session_cpu_ms, s.session_cpu_ms_dropped);
-      add("scroll frame p95 (ms)", rt.scroll?.frame_p95_ms);
+  main.append(el("h1", { text: e.name }),
+    el("p", { class: "kicker" }, el("span", { class: "chip", text: e.kind === "web" ? "web" : "native" }),
+      " ", e.language, e.status ? el("span", { class: "chip", text: e.status }) : null),
+    el("p", { class: "lede", text: e.summary }));
+
+  // Links, each once: the framework, the entry's source and notes, and its build here.
+  const links = [];
+  if (e.url) links.push(el("a", { href: e.url, text: `${e.framework} website` }));
+  links.push(el("a", { href: tree(data, e.dir), text: `Source: ${e.dir}/` }));
+  if (e.notes) links.push(el("a", { href: blob(data, e.notes), text: e.notes }));
+  if (e.run) links.push(el("a", { class: "run", href: `run/${e.id}/`, text: "Run it in this browser" }));
+  main.append(el("p", { class: "links" }, links.flatMap((a, i) => (i ? [" · ", a] : [a]))));
+  if (e.kind === "web" && !e.run && e.run_note) main.append(el("p", { class: "notice", text: e.run_note }));
+
+  const facts = [["Framework", e.framework], ["Version", e.version], ["Platform", e.platform], ["Approach", e.strategy]];
+  main.append(el("dl", { class: "facts" }, facts.filter(([, v]) => v).map(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])));
+  if (e.counterparts?.length) main.append(el("p", {}, "The same app elsewhere: ",
+    e.counterparts.filter((c) => ids[c]).flatMap((c, i) => [i ? ", " : "", el("a", { href: `${c}.html`, text: ids[c].name })])));
+
+  main.append(el("h2", { text: "Reading mail" }),
+    el("dl", { class: "facts" }, el("dt", { text: "MIME library" }), el("dd", { text: e.mime?.library || "" })),
+    e.mime?.note ? el("p", { text: e.mime.note }) : "");
+
+  main.append(el("h2", { text: "Showing HTML mail" }),
+    el("dl", { class: "facts" },
+      el("dt", { text: "How" }), el("dd", { text: e.html?.way || "" }),
+      el("dt", { text: "Sanitiser" }), el("dd", { text: e.html?.sanitiser || "" })));
+  if (e.html?.renders?.length || e.html?.does_not?.length) main.append(el("div", { class: "two" },
+    e.html.renders?.length ? el("div", {}, el("h3", { text: "Renders" }), list(e.html.renders)) : null,
+    e.html.does_not?.length ? el("div", {}, el("h3", { text: "Does not render" }), list(e.html.does_not)) : null));
+
+  main.append(el("h2", { text: "Compile mode" }), el("p", { text: e.compile_mode }));
+  if (e.missing?.length) main.append(el("h2", { text: "What is missing from SPEC" }), list(e.missing));
+
+  main.append(el("h2", { text: "Pictures" }));
+  const pics = pictures(data, e);
+  if (pics) {
+    main.append(el("p", { class: "about", text: "Each on the small store at 1280 × 800, in the light theme and the dark, driven through the session's own clicks and keys (harness/shots/plan.json)." }), pics);
+    const lacking = data.shots.filter(([n]) => !(e.pictures || []).some(([m, t]) => m === n && t.length === 2)).map(([, c]) => c);
+    if (lacking.length) main.append(el("p", { class: "about", text: `Not taken in both themes: ${lacking.join("; ")}.` }));
+  } else main.append(el("p", { class: "notice", text: "No pictures of this entry yet." }));
+
+  // Its numbers in every place it ran.
+  if (r) {
+    const key = e.results || e.id;
+    const { native, web } = environments(r);
+    const get = (o, ...p) => p.reduce((x, k) => (x == null ? x : x[k]), o);
+    const rows = e.kind === "web"
+      ? [["First answering frame", "ms", (w) => w.first_answering_frame_ms], ["First contentful paint", "ms", (w) => w.fcp_ms],
+         ["Open the newsletter: settle", "ms", (w) => get(w, "steps", "open heavy HTML", "settle_ms")],
+         ["Open the survey: settle", "ms", (w) => get(w, "steps", "open large attachment", "settle_ms")],
+         ["Wheel: frame interval p95", "ms", (w) => w.wheel?.p95_ms], ["PSS after the session, browser tree", "MiB", (w) => w.pss_after_session_mib_browser_tree],
+         ["Idle CPU, browser tree", "%", (w) => w.idle_cpu_percent_browser_tree], ["App transfer", "KiB", (w) => w.startup_transfer_kib]]
+      : [["First frame", "ms", (rt) => rt.session?.first_frame_ms], ["List shown and still", "ms", (rt, p) => p.shown[key]?.shown_ms],
+         ["First answering frame", "ms", (rt) => rt.session?.first_answering_frame_ms],
+         ["PageDown: frame interval p95", "ms", (rt) => get(rt, "session", "steps", "2000 rows down", "frame_p95_ms")],
+         ["Search: every key's lag, p50 / p95", "ms", (rt) => get(rt, "session", "steps", "search", "every_input_lag_ms")],
+         ["Open the newsletter: settle", "ms", (rt) => get(rt, "session", "steps", "open heavy HTML", "settle_ms")],
+         ["Open the survey: settle", "ms", (rt) => get(rt, "session", "steps", "open large attachment", "settle_ms")],
+         ["Peak memory", "MiB", (rt) => rt.session?.peak_memory_mib], ["Idle CPU", "%", (rt) => rt.session?.idle_cpu_percent]];
+    const envs = e.kind === "web" ? web.filter((b) => r.web?.[key]?.[b.key]) : native.filter((p) => p.runtimes[key]);
+    const src = (env) => (e.kind === "web" ? r.web[key][env.key] : env.runtimes[key]);
+    const cells = rows.map(([t, u, f]) => [t, u, envs.map((env) => reading(f(src(env), env)))]).filter(([, , c]) => c.some(Boolean));
+    const failed = e.kind === "web" ? envs.filter((b) => src(b).cannot).map((b) => `${b.label}: ${src(b).cannot}`)
+      : envs.flatMap((p) => (src(p).failed || []).map((w) => `${p.label}: ${w}`));
+    if (cells.length || failed.length) {
+      main.append(el("h2", { text: "Its numbers" }));
+      if (cells.length) main.append(el("p", { class: "about" }, "Medians, with the lowest and highest run under each. Every entry side by side is on ", el("a", { href: "results.html", text: "the results page" }), "."),
+        el("div", { class: "scroll" }, el("table", { class: "metric" },
+          el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Measure" }), envs.map((env) => el("th", { scope: "col", text: env.label })))),
+          el("tbody", {}, cells.map(([t, u, c]) => el("tr", {}, el("th", { scope: "row", text: `${t}, ${u}` }),
+            c.map((x) => (x ? el("td", { class: "num" }, el("span", { class: "v", text: x.text }), x.sub ? el("span", { class: "sub", text: x.sub }) : null) : el("td")))))))));
+      if (failed.length) main.append(el("h3", { text: "Runs that did not count" }), list(failed));
     }
   }
-  if (rows.length) main.append(...[el("h2", { text: "Headline numbers" }),
-    el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, rows))),
-    el("p", {}, "Median (min–max) over the runs. ", el("a", { href: "results.html", text: "All results" }), "."),
-    loadedPasses.length ? el("p", { class: "callout loaded" }, el("strong", { text: "Loaded. " }),
-      `Other work shared the machine during ${loadedPasses.join("; ")}: compare those numbers only within their own pass on the results page.`) : null].filter(Boolean));
+
+  if (e.code?.tokens != null) {
+    const shared = data.entries.filter((x) => x !== e && x.code?.dir === e.code.dir).map((x) => x.name);
+    main.append(el("h2", { text: "Code measures" }),
+      el("dl", { class: "facts" }, [["Tokens", e.code.tokens], ["Characters, formatted", e.code.chars], ["Gzip, bytes", e.code.gzip], ["Files", e.code.files]]
+        .filter(([, v]) => v != null).map(([k, v]) => [el("dt", { text: k }), el("dd", { class: "num", text: num(v) })])),
+      el("p", { class: "about", text: [e.code.note, shared.length ? `The same code is counted for ${shared.join(", ")}.` : ""].filter(Boolean).join(" ") }));
+  }
+  site.keepWords(document.body);
 })();
 </script>
 </body>

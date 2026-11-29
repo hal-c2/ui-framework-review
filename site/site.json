@@ -1,0 +1,7 @@
+{
+ "about": "What only the site needs, per entry id; bin/site.py lays it over ENTRIES-3.json. build_base: this build is only the files that differ from that one (builds/README.md). run false: builds/<entry> is not the round-3 mail app, so it is not served.",
+ "entries": {
+  "flutter-web-skwasm": {"build_base": "flutter-web-canvaskit"},
+  "qt-wasm": {"run": false, "run_note": "builds/qt-wasm is still the second round's issue tracker: the mail app's wasm build has not been made, so it is not served here."}
+ }
+}
