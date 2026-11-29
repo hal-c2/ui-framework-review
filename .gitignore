@@ -3,6 +3,7 @@ target/
 node_modules/
 build/
 build-clean/
+build-jit/
 dist/
 pkg/
 .dart_tool/
