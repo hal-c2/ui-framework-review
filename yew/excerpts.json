@@ -1,0 +1,324 @@
+{
+  "list": [
+    {
+      "step": "fetch the flags sidecar and every folder's mbox at once",
+      "file": "src/platform.rs",
+      "lines": [
+        23,
+        38
+      ]
+    },
+    {
+      "step": "split an mbox and add each message to the store (mail-parser)",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        475,
+        483
+      ]
+    },
+    {
+      "step": "parse one message: sender, date, snippet, thread",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        405,
+        445
+      ]
+    },
+    {
+      "step": "the list shows, then the search index is built 40 messages a frame",
+      "file": "src/main.rs",
+      "lines": [
+        60,
+        75
+      ]
+    },
+    {
+      "step": "one row per conversation in the open folder, newest first",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        511,
+        548
+      ]
+    },
+    {
+      "step": "rows recomputed when the folder, query or store changes",
+      "file": "src/state.rs",
+      "lines": [
+        149,
+        163
+      ]
+    },
+    {
+      "step": "the window of rows in view, plus 4 above and below",
+      "file": "src/list.rs",
+      "lines": [
+        35,
+        92
+      ]
+    },
+    {
+      "step": "a row",
+      "file": "src/list.rs",
+      "lines": [
+        94,
+        150
+      ]
+    },
+    {
+      "step": "keys: arrows, PageUp/PageDown by 10, Home/End, Enter opens",
+      "file": "src/list.rs",
+      "lines": [
+        166,
+        206
+      ]
+    },
+    {
+      "step": "move the selection and keep its row in view",
+      "file": "src/state.rs",
+      "lines": [
+        170,
+        186
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field: each key restarts a 150 ms debounce",
+      "file": "src/main.rs",
+      "lines": [
+        141,
+        155
+      ]
+    },
+    {
+      "step": "Down from the field selects the first result",
+      "file": "src/main.rs",
+      "lines": [
+        156,
+        171
+      ]
+    },
+    {
+      "step": "the debounce applies the query and goes to the top",
+      "file": "src/state.rs",
+      "lines": [
+        284,
+        308
+      ]
+    },
+    {
+      "step": "the query runs through Store::search",
+      "file": "src/state.rs",
+      "lines": [
+        149,
+        158
+      ]
+    },
+    {
+      "step": "query to words",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        60,
+        62
+      ]
+    },
+    {
+      "step": "score indexed messages, keep matching conversations, best first",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        587,
+        609
+      ]
+    },
+    {
+      "step": "where the query matched",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        83,
+        102
+      ]
+    },
+    {
+      "step": "marked text in a row",
+      "file": "src/list.rs",
+      "lines": [
+        152,
+        164
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "parse the opened message in full, once (mail-parser)",
+      "file": "src/state.rs",
+      "lines": [
+        117,
+        126
+      ]
+    },
+    {
+      "step": "open: HTML and text parts, cid parts, attachments",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        705,
+        737
+      ]
+    },
+    {
+      "step": "sanitise each shown message, again only when Load images flips",
+      "file": "src/message.rs",
+      "lines": [
+        98,
+        127
+      ]
+    },
+    {
+      "step": "ammonia: no scripts, handlers, forms or frames; cid: inlined; remote images held or proxied",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        782,
+        830
+      ]
+    },
+    {
+      "step": "the frame document with its CSP",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        835,
+        845
+      ]
+    },
+    {
+      "step": "the remote-image bar",
+      "file": "src/message.rs",
+      "lines": [
+        170,
+        175
+      ]
+    },
+    {
+      "step": "the sandboxed iframe, or the plain text with quote levels and links",
+      "file": "src/message.rs",
+      "lines": [
+        240,
+        264
+      ]
+    },
+    {
+      "step": "plain text to paragraphs, quote depth and links",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        856,
+        869
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "image parts as blob URLs, made once per message, revoked with the view",
+      "file": "src/message.rs",
+      "lines": [
+        128,
+        141
+      ]
+    },
+    {
+      "step": "a blob URL revoked when dropped",
+      "file": "src/platform.rs",
+      "lines": [
+        40,
+        60
+      ]
+    },
+    {
+      "step": "the strip",
+      "file": "src/message.rs",
+      "lines": [
+        182,
+        186
+      ]
+    },
+    {
+      "step": "a card: image opens the preview, other files Open/Save",
+      "file": "src/message.rs",
+      "lines": [
+        288,
+        335
+      ]
+    },
+    {
+      "step": "Open and Save",
+      "file": "src/platform.rs",
+      "lines": [
+        62,
+        85
+      ]
+    },
+    {
+      "step": "the image preview and its closing fade",
+      "file": "src/message.rs",
+      "lines": [
+        337,
+        372
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "reply: prefilled To, Re: subject, quoted body",
+      "file": "src/state.rs",
+      "lines": [
+        379,
+        401
+      ]
+    },
+    {
+      "step": "reply fields from the original",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        1001,
+        1014
+      ]
+    },
+    {
+      "step": "address rules",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        1036,
+        1045
+      ]
+    },
+    {
+      "step": "errors checked as you type; Save disabled while any shows",
+      "file": "src/compose.rs",
+      "lines": [
+        33,
+        58
+      ]
+    },
+    {
+      "step": "fields tied to their errors",
+      "file": "src/compose.rs",
+      "lines": [
+        89,
+        116
+      ]
+    },
+    {
+      "step": "save the draft into Drafts",
+      "file": "src/state.rs",
+      "lines": [
+        402,
+        424
+      ]
+    },
+    {
+      "step": "the draft's RFC 5322 bytes (mail-builder)",
+      "file": "../dioxus/mail/src/lib.rs",
+      "lines": [
+        1068,
+        1094
+      ]
+    }
+  ]
+}

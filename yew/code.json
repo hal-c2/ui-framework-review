@@ -1,0 +1,13 @@
+{
+  "files": [
+    "src/compose.rs",
+    "src/i18n.rs",
+    "src/list.rs",
+    "src/main.rs",
+    "src/message.rs",
+    "src/platform.rs",
+    "src/settings.rs",
+    "src/state.rs"
+  ],
+  "note": "The Yew app's own code. Not counted: index.html (trunk's build manifest: one stylesheet link and one rust link; no prettier was available to format it), Cargo.toml, Trunk.toml and the lock; mail-core (dioxus/mail), the stylesheet (dioxus/assets/mail.css) and the Fluent catalogues (dioxus/locales), which are shared with the Dioxus entry and counted there. The icons are corpus/icons, read at build time."
+}
