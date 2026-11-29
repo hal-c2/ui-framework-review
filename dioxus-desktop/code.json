@@ -1,0 +1,9 @@
+{
+  "files": [
+    "../dioxus/src/main.rs",
+    "../dioxus/src/platform.rs",
+    "../dioxus/mail/src/lib.rs",
+    "../dioxus/assets/mail.css"
+  ],
+  "note": "No source of its own: the dioxus entry's code built for the desktop (wry) renderer with a Cargo feature, so these are the same four files as dioxus/code.json and the measures are the same. Not counted, as there: locales/*.ftl, mail/tests, Cargo files and the locks."
+}
