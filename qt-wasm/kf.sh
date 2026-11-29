@@ -15,6 +15,9 @@ common=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH=$S/qt-6.11.2/6.11.2/g
 bash "$QTW/bin/qt-cmake" -S $S/sdk/kcodecs/src/kcodecs-6.31.0 -B $S/sdk/kf-wasm/build-kcodecs "${common[@]}"
 CAPPED_MIN_FREE_G=90 "$S/bin/capped" cmake --build $S/sdk/kf-wasm/build-kcodecs
 cmake --install $S/sdk/kf-wasm/build-kcodecs
-bash "$QTW/bin/qt-cmake" -S $S/sdk/kmime/src/kmime-6.31.0 -B $S/sdk/kf-wasm/build-kmime "${common[@]}" -DKF6Codecs_DIR=$PREFIX/lib/cmake/KF6Codecs
+# KMime's configure check for strcasestr fails to link under Emscripten although its libc has it
+# (string.h declares it), and KMime's static fallback then clashes with that declaration.
+bash "$QTW/bin/qt-cmake" -S $S/sdk/kmime/src/kmime-6.31.0 -B $S/sdk/kf-wasm/build-kmime "${common[@]}" -DKF6Codecs_DIR=$PREFIX/lib/cmake/KF6Codecs \
+  -DHAVE_STRCASESTR=1
 CAPPED_MIN_FREE_G=90 "$S/bin/capped" cmake --build $S/sdk/kf-wasm/build-kmime
 cmake --install $S/sdk/kf-wasm/build-kmime
