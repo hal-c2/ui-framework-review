@@ -1,0 +1,7 @@
+[
+  {"step": "list", "file": "qt-bridge/src/mail.rs", "lines": [102, 131]},
+  {"step": "search", "file": "qt-bridge/src/mail.rs", "lines": [181, 187]},
+  {"step": "html", "file": "qt-bridge/src/mail.rs", "lines": [246, 259]},
+  {"step": "attachments", "file": "qt-bridge/src/mail.rs", "lines": [207, 221]},
+  {"step": "validation", "file": "qt-bridge/src/mail.rs", "lines": [527, 533]}
+]
