@@ -1665,12 +1665,12 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "gpui/src/view.rs:728",
+      "where": "gpui/src/view.rs:747",
       "how": "first text/html shown; Plain toggle shows first text/plain (mail.rs open, body_text)"
      },
      "related_cid": {
       "verdict": "yes",
-      "where": "gpui/src/view.rs:751",
+      "where": "gpui/src/view.rs:770",
       "how": "parts with Content-ID kept in body.cid; cid: img src looked up there"
      },
      "charsets": {
@@ -1685,12 +1685,12 @@
      },
      "flowed": {
       "verdict": "yes",
-      "where": "gpui/src/app.rs:828",
+      "where": "gpui/src/app.rs:831",
       "how": "format=flowed flag; own unflow joins soft breaks, drops stuffed space"
      },
      "attachments": {
       "verdict": "yes",
-      "where": "gpui/src/view.rs:819",
+      "where": "gpui/src/view.rs:838",
       "how": "Disposition attachment parts; extension or MIME label, decoded size, icon from mime"
      },
      "rfc822": {
@@ -2385,7 +2385,7 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "leptos/src/main.rs:1002",
+      "where": "leptos/src/main.rs:1019",
       "how": "first text/html shown sanitised; Plain toggle shows first text/plain (mail-core bodies)"
      },
      "related_cid": {
@@ -2410,7 +2410,7 @@
      },
      "attachments": {
       "verdict": "yes",
-      "where": "leptos/src/main.rs:1081",
+      "where": "leptos/src/main.rs:1098",
       "how": "Content-Disposition attachment parts: subtype label, size of decoded bytes, icon from type"
      },
      "rfc822": {
@@ -2484,7 +2484,7 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "dioxus/src/main.rs:973",
+      "where": "dioxus/src/main.rs:986",
       "how": "bodies(): first text/html in sandboxed iframe; Plain toggle shows first text/plain"
      },
      "related_cid": {
@@ -2509,7 +2509,7 @@
      },
      "attachments": {
       "verdict": "yes",
-      "where": "dioxus/src/main.rs:1042",
+      "where": "dioxus/src/main.rs:1055",
       "how": "Disposition attachment parts; MIME subtype label, decoded size, icon from mime/extension"
      },
      "rfc822": {
@@ -2581,7 +2581,7 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "dioxus/src/main.rs:973",
+      "where": "dioxus/src/main.rs:986",
       "how": "bodies(): first text/html in sandboxed iframe; Plain toggle shows first text/plain"
      },
      "related_cid": {
@@ -2606,7 +2606,7 @@
      },
      "attachments": {
       "verdict": "yes",
-      "where": "dioxus/src/main.rs:1042",
+      "where": "dioxus/src/main.rs:1055",
       "how": "Disposition attachment parts; MIME subtype label, decoded size, icon from mime/extension"
      },
      "rfc822": {
@@ -2679,7 +2679,7 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "dioxus/src/main.rs:973",
+      "where": "dioxus/src/main.rs:986",
       "how": "bodies(): first text/html in sandboxed iframe; Plain toggle shows first text/plain"
      },
      "related_cid": {
@@ -2704,7 +2704,7 @@
      },
      "attachments": {
       "verdict": "yes",
-      "where": "dioxus/src/main.rs:1042",
+      "where": "dioxus/src/main.rs:1055",
       "how": "Disposition attachment parts; MIME subtype label, decoded size, icon from mime/extension"
      },
      "rfc822": {
