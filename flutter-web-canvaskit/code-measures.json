@@ -1,7 +1,7 @@
 {
- "tokens": 21505,
- "chars": 113962,
- "gzip": 26447,
+ "tokens": 21670,
+ "chars": 115404,
+ "gzip": 26718,
  "files": 21,
  "per_file": [
   {
@@ -41,8 +41,8 @@
   },
   {
    "file": "../flutter/lib/app/message.dart",
-   "tokens": 3346,
-   "chars": 19060
+   "tokens": 3388,
+   "chars": 19183
   },
   {
    "file": "../flutter/lib/app/model.dart",
@@ -66,8 +66,8 @@
   },
   {
    "file": "../flutter/lib/app/shell.dart",
-   "tokens": 1814,
-   "chars": 12870
+   "tokens": 1937,
+   "chars": 14189
   },
   {
    "file": "../flutter/lib/app/theme.dart",

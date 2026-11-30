@@ -1,5 +1,9 @@
-// The window (SPEC §2): the regions placed at their pinned logical pixels in one Stack, and the Tab
-// order search, theme, folders, list, toolbar, message, attachments (§3).
+// The window (SPEC §2): the regions placed in one Stack, and the Tab order search, theme, folders,
+// list, toolbar, message, attachments (§3). The window fills whatever size it is given: the sidebar
+// keeps 220, the list keeps 480 and gives way first, to 360, below 1280 wide, and the message pane
+// takes the rest; at 1280 × 800 every region sits at its pinned logical pixels.
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +15,12 @@ import 'message.dart';
 import 'model.dart';
 import 'settings.dart';
 import 'theme.dart';
+
+/// The smallest window the layout is drawn for; a smaller one clips it.
+const minWindow = Size(924, 480);
+
+/// The list's width in a window [width] wide.
+double listWidth(double width) => (width - 800).clamp(360.0, 480.0);
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -68,175 +78,187 @@ class _ShellState extends State<Shell> {
         ? Composer(key: ValueKey('composer ${model.open!.id}'), original: model.open!.newest)
         : MessagePane(key: const ValueKey('message'), focusNode: _paneFocus, listFocus: _listFocus);
 
+    final window = MediaQuery.sizeOf(context);
+    final w = math.max(window.width, minWindow.width), h = math.max(window.height, minWindow.height);
+    final lw = listWidth(w), paneX = 220 + lw;
+
     return Scaffold(
       backgroundColor: p.background,
       body: FocusTraversalGroup(
         policy: OrderedTraversalPolicy(),
-        child: Stack(
-          children: [
-            // The sidebar, full height.
-            Positioned(
-              left: 0,
-              top: 0,
-              width: 220,
-              bottom: 0,
-              child: ColoredBox(color: p.sidebar, child: const SizedBox.expand()),
-            ),
-            Positioned(
-              left: 20,
-              top: 0,
-              width: 180,
-              height: 56,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(s.appTitle, style: textStyle(size: 18, weight: FontWeight.w700, color: p.text)),
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: w,
+          maxWidth: w,
+          minHeight: h,
+          maxHeight: h,
+          child: Stack(
+            children: [
+              // The sidebar, full height.
+              Positioned(
+                left: 0,
+                top: 0,
+                width: 220,
+                bottom: 0,
+                child: ColoredBox(color: p.sidebar, child: const SizedBox.expand()),
               ),
-            ),
-            Positioned(left: 219, top: 0, width: 1, bottom: 0, child: ColoredBox(color: p.border)),
-            Positioned(left: 220, right: 0, top: 55, height: 1, child: ColoredBox(color: p.border)),
-            Positioned(left: 699, top: 56, width: 1, bottom: 0, child: ColoredBox(color: p.border)),
-            // Search, x 236–636, y 12–44.
-            Positioned(
-              left: 236,
-              top: 12,
-              width: 400,
-              height: 32,
-              child: ordered(
-                1,
-                Focus(
-                  onKeyEvent: _searchKey,
-                  skipTraversal: true,
-                  child: TextField(
-                    controller: _search,
-                    focusNode: _searchFocus,
-                    onChanged: model.search,
-                    style: textStyle(size: 14, color: p.text, height: 1.2),
-                    decoration: InputDecoration(
-                      hintText: s.searchPlaceholder,
-                      hintStyle: textStyle(size: 14, color: p.muted, height: 1.2),
-                      isDense: true,
-                      filled: true,
-                      fillColor: p.sidebar,
-                      prefixIcon: Icon(Icons.search, size: 16, color: p.muted),
-                      prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 32),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.border)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.border)),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.accent, width: 1.5)),
+              Positioned(
+                left: 20,
+                top: 0,
+                width: 180,
+                height: 56,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(s.appTitle, style: textStyle(size: 18, weight: FontWeight.w700, color: p.text)),
+                ),
+              ),
+              Positioned(left: 219, top: 0, width: 1, bottom: 0, child: ColoredBox(color: p.border)),
+              Positioned(left: 220, right: 0, top: 55, height: 1, child: ColoredBox(color: p.border)),
+              Positioned(left: paneX - 1, top: 56, width: 1, bottom: 0, child: ColoredBox(color: p.border)),
+              // Search, x 236–636, y 12–44.
+              Positioned(
+                left: 236,
+                top: 12,
+                width: 400,
+                height: 32,
+                child: ordered(
+                  1,
+                  Focus(
+                    onKeyEvent: _searchKey,
+                    skipTraversal: true,
+                    child: TextField(
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      onChanged: model.search,
+                      style: textStyle(size: 14, color: p.text, height: 1.2),
+                      decoration: InputDecoration(
+                        hintText: s.searchPlaceholder,
+                        hintStyle: textStyle(size: 14, color: p.muted, height: 1.2),
+                        isDense: true,
+                        filled: true,
+                        fillColor: p.sidebar,
+                        prefixIcon: Icon(Icons.search, size: 16, color: p.muted),
+                        prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 32),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.border)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.border)),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.accent, width: 1.5)),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            // The theme toggle, centre (1242, 28): a moon in light, a sun in dark.
-            Positioned(
-              left: 1242 - 20,
-              top: 28 - 20,
-              width: 40,
-              height: 40,
-              child: ordered(
-                2,
-                IconButton(
-                  onPressed: () => model.toggleTheme(theme.brightness),
-                  tooltip: dark ? s.themeToggleLight : s.themeToggleDark,
-                  iconSize: 16,
-                  icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: p.text),
+              // The theme toggle, centre 38 from the right edge, y 28: a moon in light, a sun in dark.
+              Positioned(
+                right: 38 - 20,
+                top: 28 - 20,
+                width: 40,
+                height: 40,
+                child: ordered(
+                  2,
+                  IconButton(
+                    onPressed: () => model.toggleTheme(theme.brightness),
+                    tooltip: dark ? s.themeToggleLight : s.themeToggleDark,
+                    iconSize: 16,
+                    icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: p.text),
+                  ),
                 ),
               ),
-            ),
-            // Folders, 40 px rows from y 72.
-            Positioned(
-              left: 0,
-              top: 72,
-              width: 219,
-              height: 160,
-              child: ordered(
-                3,
-                Column(
+              // Folders, 40 px rows from y 72.
+              Positioned(
+                left: 0,
+                top: 72,
+                width: 219,
+                height: 160,
+                child: ordered(
+                  3,
+                  Column(
+                    children: [
+                      for (final (f, icon, label) in [
+                        ('Inbox', Icons.inbox_outlined, s.inbox),
+                        ('Sent', Icons.send_outlined, s.sent),
+                        ('Archive', Icons.archive_outlined, s.archive),
+                        ('Drafts', Icons.edit_outlined, s.drafts),
+                      ])
+                        _Folder(
+                          icon: icon,
+                          label: label,
+                          active: model.folder == f,
+                          badge: f == 'Drafts' ? model.count(f) : model.unread(f),
+                          locale: locale,
+                          onTap: () => model.openFolder(f),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              // Settings, centre 110, 36 above the bottom edge.
+              Positioned(
+                left: 12,
+                bottom: 16,
+                width: 196,
+                height: 40,
+                child: ordered(
+                  8,
+                  TextButton.icon(
+                    focusNode: _settingsFocus,
+                    onPressed: () => showSettings(context, _settingsFocus),
+                    style: TextButton.styleFrom(foregroundColor: p.text, alignment: Alignment.center),
+                    icon: Icon(Icons.settings_outlined, size: 16, color: p.text),
+                    label: Text(s.settings, style: textStyle(size: 14, color: p.text)),
+                  ),
+                ),
+              ),
+              // List header, y 56–88.
+              Positioned(
+                left: 236,
+                width: lw - 32,
+                top: 56,
+                height: 32,
+                child: Row(
                   children: [
-                    for (final (f, icon, label) in [
-                      ('Inbox', Icons.inbox_outlined, s.inbox),
-                      ('Sent', Icons.send_outlined, s.sent),
-                      ('Archive', Icons.archive_outlined, s.archive),
-                      ('Drafts', Icons.edit_outlined, s.drafts),
-                    ])
-                      _Folder(
-                        icon: icon,
-                        label: label,
-                        active: model.folder == f,
-                        badge: f == 'Drafts' ? model.count(f) : model.unread(f),
-                        locale: locale,
-                        onTap: () => model.openFolder(f),
+                    Expanded(
+                      child: Text(
+                        s.count(model.rows.length, number(model.rows.length, locale)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle(size: 12, weight: FontWeight.w600, color: p.muted),
                       ),
+                    ),
+                    Text(model.searching ? s.orderRelevance : s.orderNewest, style: textStyle(size: 12, color: p.muted)),
                   ],
                 ),
               ),
-            ),
-            // Settings, centre (110, 764).
-            Positioned(
-              left: 12,
-              top: 744,
-              width: 196,
-              height: 40,
-              child: ordered(
-                8,
-                TextButton.icon(
-                  focusNode: _settingsFocus,
-                  onPressed: () => showSettings(context, _settingsFocus),
-                  style: TextButton.styleFrom(foregroundColor: p.text, alignment: Alignment.center),
-                  icon: Icon(Icons.settings_outlined, size: 16, color: p.text),
-                  label: Text(s.settings, style: textStyle(size: 14, color: p.text)),
-                ),
+              Positioned(left: 220, width: lw - 1, top: 88, height: 1, child: ColoredBox(color: p.border.withValues(alpha: 0.6))),
+              // The list, x 220–700 (220–580 in a narrow window) from y 88.
+              Positioned(
+                left: 220,
+                width: lw - 1,
+                top: 88,
+                bottom: 0,
+                child: ordered(4, ConversationList(focusNode: _listFocus)),
               ),
-            ),
-            // List header, y 56–88.
-            Positioned(
-              left: 236,
-              width: 448,
-              top: 56,
-              height: 32,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.count(model.rows.length, number(model.rows.length, locale)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyle(size: 12, weight: FontWeight.w600, color: p.muted),
-                    ),
+              // The pane, x 700 to the right edge from y 56: the toolbar while a message shows, the message or the
+              // composer.
+              Positioned(
+                left: paneX,
+                right: 0,
+                top: 56,
+                bottom: 0,
+                child: ordered(
+                  6,
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+                    transitionBuilder: (child, animation) => _slideUp(child, animation, reduced),
+                    child: pane,
                   ),
-                  Text(model.searching ? s.orderRelevance : s.orderNewest, style: textStyle(size: 12, color: p.muted)),
-                ],
-              ),
-            ),
-            Positioned(left: 220, width: 479, top: 88, height: 1, child: ColoredBox(color: p.border.withValues(alpha: 0.6))),
-            // The list, x 220–700 from y 88.
-            Positioned(
-              left: 220,
-              width: 479,
-              top: 88,
-              bottom: 0,
-              child: ordered(4, ConversationList(focusNode: _listFocus)),
-            ),
-            // The pane, x 700–1280 from y 56: the toolbar while a message shows, the message or the composer.
-            Positioned(
-              left: 700,
-              right: 0,
-              top: 56,
-              bottom: 0,
-              child: ordered(
-                6,
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-                  transitionBuilder: (child, animation) => _slideUp(child, animation, reduced),
-                  child: pane,
                 ),
               ),
-            ),
-            if (!composing)
-              Positioned(left: 700, right: 0, top: 56, height: 44, child: ordered(5, const Toolbar())),
-          ],
+              if (!composing)
+                Positioned(left: paneX, right: 0, top: 56, height: 44, child: ordered(5, const Toolbar())),
+            ],
+          ),
         ),
       ),
     );

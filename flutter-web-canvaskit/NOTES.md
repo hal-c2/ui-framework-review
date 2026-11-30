@@ -62,3 +62,4 @@ images fetched over the run).
 - DECISION: the fonts are subsets of the Noto files cut to the corpus and the UI's strings (`tool/fonts.mjs`),
   about 850 KB, rather than the whole families (over 20 MB with CJK).
 - DECISION: code.json counts Dart only: no prettier on the machine for the 8-line `flutter_bootstrap.js`.
+- DECISION: the page fills the browser window, as the desktop build fills its window (`../flutter/NOTES.md`).

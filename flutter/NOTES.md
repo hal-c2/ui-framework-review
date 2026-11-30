@@ -121,6 +121,14 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
 - DECISION: an attachment card names its type by a short label from the MIME type (`typeLabel`: JPEG, PNG, PDF,
   ICS, ZIP, else the subtype upper-cased) rather than the MIME type itself: `image/jpeg · 50.3 KB` does not fit
   a 160 px card beside a long name, and SPEC's rule is that nothing is cut off. The full MIME type is spoken.
+- DECISION: the window fills whatever size it is given (all three entries). The shell's Stack reads
+  `MediaQuery.sizeOf` and places each region against the window's edges: the sidebar keeps 220 with Settings 16
+  above its bottom, the list is `listWidth` = clamp(width − 800, 360, 480), and the message pane takes the rest.
+  Below 1140 wide (a pane under 560) the toolbar packs its icons 40 apart, clear of the HTML/Plain toggle. Under
+  924 × 480 the layout keeps that size inside an `OverflowBox` and the window clips it; natively the GTK runner
+  sets that as the window's minimum (`gtk_window_set_geometry_hints`). At 1280 × 800 every region is where it was
+  pinned. The edited lines keep the file's own formatting (it predates `dart format -l 120`, which would reflow
+  untouched lines too); the Stack is only indented one level deeper.
 
 ## Unmet / discrepancies
 

@@ -86,8 +86,8 @@
       "step": "the search field sends each change to the model",
       "file": "flutter/lib/app/shell.dart",
       "lines": [
-        109,
-        127
+        129,
+        147
       ]
     },
     {
@@ -184,8 +184,8 @@
       "step": "sanitise: allow-listed tags and attributes, safe links and CSS, cid: inlined, remote images held back",
       "file": "flutter/lib/app/message.dart",
       "lines": [
-        187,
-        198
+        191,
+        202
       ]
     },
     {
@@ -200,8 +200,8 @@
       "step": "the blocked-images bar and Load images",
       "file": "flutter/lib/app/message.dart",
       "lines": [
-        272,
-        313
+        276,
+        317
       ]
     },
     {
@@ -224,8 +224,8 @@
       "step": "the body: the iframe fills the pane below the earlier messages",
       "file": "flutter/lib/app/message.dart",
       "lines": [
-        228,
-        239
+        232,
+        243
       ]
     },
     {
@@ -258,8 +258,8 @@
       "step": "the strip appears under the body",
       "file": "flutter/lib/app/message.dart",
       "lines": [
-        315,
-        322
+        319,
+        326
       ]
     },
     {
