@@ -450,6 +450,111 @@
    "notes": "ljos-web/NOTES.md"
   },
   {
+   "id": "ljos-rust",
+   "name": "Ljós + Rust",
+   "framework": "Ljós",
+   "kind": "native",
+   "dir": "ljos-rust",
+   "results": "ljos-rust",
+   "url": "https://ljos.dev",
+   "counterparts": [
+    "ljos"
+   ],
+   "language": "Rust + Ljós QML dialect",
+   "version": "ljos-ui cf0ded7e7",
+   "platform": "native (Linux desktop)",
+   "strategy": "Ljós dialect QML for the view only, compiled ahead of time into the Rust program; the store, search, threading, MIME, sanitiser and composer rules are Rust native types and list models, drawn through egui.",
+   "status": "partial",
+   "mime": {
+    "library": "mail-parser 1.0.2 (mail-builder 2.0.1 writes drafts)",
+    "note": "The shared Rust mailstore crate (the CXX-Qt and Qt-bridge entries' crate, used unchanged) reads headers, encoded words, multipart, nested messages and charsets with mail-parser; the entry turns parts into cards and the plain text into paragraphs.",
+    "handled": [
+     "header fields, unfolded",
+     "encoded-word headers",
+     "the corpus's charsets",
+     "multipart, leaf parts in order",
+     "nested message/rfc822, walked into",
+     "a missing Content-Type, read as text/plain",
+     "attachments by Content-Disposition",
+     "Content-ID (cid:)"
+    ],
+    "not_handled": [
+     "format=flowed reflow (lines shown as sent)"
+    ],
+    "library_name": "mail-parser",
+    "library_version": "1.0.2",
+    "own_code": [
+     "cxx-qt/mailstore/src/lib.rs",
+     "ljos-rust/src/shown.rs",
+     "ljos-rust/src/format.rs"
+    ],
+    "features": {
+     "alternative": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:229",
+      "how": "first text/plain and text/html leaves; MessageView showHtml toggles to plain text"
+     },
+     "related_cid": {
+      "verdict": "yes",
+      "where": "ljos-rust/src/shown.rs:128",
+      "how": "cid: src resolved by Content-ID through part_by_cid to a data: URL while ammonia sanitises"
+     },
+     "charsets": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:174",
+      "how": "mail-parser text() decodes single-byte charsets incl. ISO-8859-1; no full_encoding (library source checked)"
+     },
+     "encoded_words": {
+      "verdict": "yes",
+      "where": "cxx-qt/mailstore/src/lib.rs:212",
+      "how": "mail-parser decodes RFC 2047 B/Q in subject, names, attachment names (library source checked)"
+     },
+     "flowed": {
+      "verdict": "no",
+      "where": "ljos-rust/src/format.rs:229",
+      "how": "plain lines joined with <br> per paragraph as sent; no reflow, DelSp ignored"
+     },
+     "attachments": {
+      "verdict": "yes",
+      "where": "ljos-rust/src/shown.rs:62",
+      "how": "disposition=attachment parts become a Records list model of cards: name, type, decoded size, icon; images carry a data: URL for the preview"
+     },
+     "rfc822": {
+      "verdict": "partly",
+      "where": "cxx-qt/mailstore/src/lib.rs:145",
+      "how": "walks into nested message; its attachments listed, its headers and body never shown"
+     }
+    }
+   },
+   "html": {
+    "way": "Ljós's stock rich text: Text { format: Text.RichText } on a white sheet in a scrolling Flickable",
+    "sanitiser": "ammonia 4.2.5 with an explicit tag and attribute list (shared mailstore crate)",
+    "renders": [
+     "paragraphs, headings, lists, blockquote, pre",
+     "tables with background colours",
+     "colour, background, text-decoration and font in style=\"\"",
+     "links (http, https, mailto) opened on click",
+     "cid: and loaded remote images as data: URLs"
+    ],
+    "does_not": [
+     "<style> blocks (dropped by the sanitiser)",
+     "padding, margin, border, border-radius, width and CSS text-align",
+     "web fonts",
+     "http images by itself (Load images swaps in data: URLs fetched on a thread)"
+    ]
+   },
+   "compile_mode": "QML compiled ahead of time: build.rs packs qml/ against the native types' dump (ljostypes.json) and compiles its bindings and handlers to Rust (include_qml! / include_compiled!), so the binary links no QML parser. The Rust is compiled natively (opt 3, thin LTO).",
+   "summary": "The ljos entry's view rewritten so only the view is QML: every rule lives in Rust as native types of an Inbox module (Store, Records, Paragraphs and four singletons) and a keyed list model, over the same mailstore crate as the CXX-Qt entry. Threads load the store and fetch remote images and reach the UI only through UiHandle; MAIL_STORE, MAIL_DRAFTS_DIR and MAIL_SAVE_DIR come from the environment, and drafts and saves never overwrite a file.",
+   "missing": [
+    "<style> blocks are dropped by the sanitiser, so class-based styling is lost",
+    "The newsletter does not look like the newsletter: rich text ignores padding, borders and widths",
+    "Archive and read/star marks are kept in memory, as SPEC §1 allows",
+    "Accessibility was not walked over AT-SPI",
+    "No measurements yet; the next round measures all entries together"
+   ],
+   "notes": "ljos-rust/NOTES.md"
+  },
+  {
    "id": "qtquick",
    "name": "Qt Quick",
    "framework": "Qt Quick",

@@ -1,0 +1,244 @@
+{
+  "list": [
+    {
+      "step": "start: the store loads on a thread of its own; the counts and the store come back through UiHandle",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        292,
+        336
+      ]
+    },
+    {
+      "step": "the loaded store arrives on the UI thread",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        610,
+        625
+      ]
+    },
+    {
+      "step": "the shared store reads every .eml (mail-parser) and threads it",
+      "file": "cxx-qt/mailstore/src/lib.rs",
+      "lines": [
+        348,
+        363
+      ]
+    },
+    {
+      "step": "one row's roles, made once per change of the list",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        668,
+        691
+      ]
+    },
+    {
+      "step": "the list's rows for the folder and the query",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        694,
+        719
+      ]
+    },
+    {
+      "step": "the native list model: roles on demand, rows keyed by conversation",
+      "file": "ljos-rust/src/model.rs",
+      "lines": [
+        59,
+        91
+      ]
+    },
+    {
+      "step": "tell the view only the rows that came, went or changed",
+      "file": "ljos-rust/src/model.rs",
+      "lines": [
+        170,
+        220
+      ]
+    },
+    {
+      "step": "the list: Ljós's ListView over the Store, the keyboard in QML calling the Store",
+      "file": "ljos-rust/qml/MessageList.qml",
+      "lines": [
+        56,
+        142
+      ]
+    },
+    {
+      "step": "one row: unread bar, avatar, sender (count), date, subject, snippet",
+      "file": "ljos-rust/qml/MessageRow.qml",
+      "lines": [
+        9,
+        149
+      ]
+    }
+  ],
+  "search": [
+    {
+      "step": "the search field writes the query to the Store",
+      "file": "ljos-rust/qml/TopBar.qml",
+      "lines": [
+        26,
+        46
+      ]
+    },
+    {
+      "step": "a change of query refreshes the rows",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        645,
+        652
+      ]
+    },
+    {
+      "step": "the shared store's word index answers the query",
+      "file": "cxx-qt/mailstore/src/lib.rs",
+      "lines": [
+        348,
+        363
+      ]
+    },
+    {
+      "step": "the matched words marked in a row's subject and sender",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        668,
+        691
+      ]
+    }
+  ],
+  "html": [
+    {
+      "step": "open a conversation: header, cards, earlier messages, oldest first",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        782,
+        825
+      ]
+    },
+    {
+      "step": "the newest message's HTML, sanitised",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        829,
+        840
+      ]
+    },
+    {
+      "step": "cid: images from the message's parts, loaded remote images as data: URLs",
+      "file": "ljos-rust/src/shown.rs",
+      "lines": [
+        121,
+        136
+      ]
+    },
+    {
+      "step": "the sanitiser: an explicit tag and attribute list, remote images blocked",
+      "file": "cxx-qt/mailstore/src/sanitize.rs",
+      "lines": [
+        91,
+        112
+      ]
+    },
+    {
+      "step": "Load images: fetched on a thread, back through UiHandle",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        557,
+        592
+      ]
+    },
+    {
+      "step": "Ljós's stock rich text on a white sheet",
+      "file": "ljos-rust/qml/Reader.qml",
+      "lines": [
+        344,
+        356
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "step": "a card per attachment: name, type, size, icon, a data: URL for images",
+      "file": "ljos-rust/src/shown.rs",
+      "lines": [
+        62,
+        85
+      ]
+    },
+    {
+      "step": "Records: a list model the store fills and resets",
+      "file": "ljos-rust/src/records.rs",
+      "lines": [
+        113,
+        131
+      ]
+    },
+    {
+      "step": "the cards in a horizontal strip",
+      "file": "ljos-rust/qml/Reader.qml",
+      "lines": [
+        401,
+        408
+      ]
+    },
+    {
+      "step": "one card: thumbnail or icon, name, type and size",
+      "file": "ljos-rust/qml/AttachmentCard.qml",
+      "lines": [
+        10,
+        124
+      ]
+    },
+    {
+      "step": "Save: the decoded bytes as a new file in MAIL_SAVE_DIR, never over one",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        504,
+        546
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "step": "every entry of To must parse as an address",
+      "file": "cxx-qt/mailstore/src/compose.rs",
+      "lines": [
+        53,
+        62
+      ]
+    },
+    {
+      "step": "each field's problem, in Rust",
+      "file": "ljos-rust/src/singletons.rs",
+      "lines": [
+        102,
+        132
+      ]
+    },
+    {
+      "step": "the composer binds its checks to what is typed",
+      "file": "ljos-rust/qml/Composer.qml",
+      "lines": [
+        18,
+        24
+      ]
+    },
+    {
+      "step": "the message under each field",
+      "file": "ljos-rust/qml/Composer.qml",
+      "lines": [
+        51,
+        60
+      ]
+    },
+    {
+      "step": "Save draft: refused drafts keep the composer open; a new file each time",
+      "file": "ljos-rust/src/store.rs",
+      "lines": [
+        472,
+        498
+      ]
+    }
+  ]
+}
