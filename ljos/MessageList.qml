@@ -78,12 +78,13 @@ Rectangle {
         }
 
         // The list's keys (SPEC §6): one arm a key, the letters only on a
-        // selected conversation. A key no arm takes goes on to the window.
+        // selected conversation the list shows (a search may hide it). A key
+        // no arm takes goes on to the window.
         Keys.onPressed: (event: KeyEvent) => {
             const s = pane.store
             const i = s.selectedIndex
             const id = s.selectedId
-            const chosen = id !== ""
+            const chosen = i >= 0
             let handled = true
             match (event) {
                 when { key: Key.Down }: s.selectAt(i + 1);
@@ -92,7 +93,7 @@ Rectangle {
                 when { key: Key.PageUp }: s.selectAt(i < 0 ? 0 : i - 10);
                 when { key: Key.Home }: s.selectAt(0);
                 when { key: Key.End }: s.selectAt(s.rows.length - 1);
-                when { key: Key.Return or Key.Enter }: s.open(id);
+                when { key: Key.Return or Key.Enter } and if (chosen): s.open(id);
                 when { text: "u" } and if (chosen): s.toggleRead(id);
                 when { text: "s" } and if (chosen): s.toggleStar(id);
                 when { text: "e" } and if (chosen): s.archive(id);
