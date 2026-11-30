@@ -53,23 +53,23 @@
       "file": "yew/src/list.rs",
       "lines": [
         35,
-        92
+        112
       ]
     },
     {
       "step": "a row",
       "file": "yew/src/list.rs",
       "lines": [
-        94,
-        150
+        114,
+        170
       ]
     },
     {
       "step": "keys: arrows, PageUp/PageDown by 10, Home/End, Enter opens",
       "file": "yew/src/list.rs",
       "lines": [
-        166,
-        206
+        186,
+        226
       ]
     },
     {
@@ -142,8 +142,8 @@
       "step": "marked text in a row",
       "file": "yew/src/list.rs",
       "lines": [
-        152,
-        164
+        172,
+        184
       ]
     }
   ],

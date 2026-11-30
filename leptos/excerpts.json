@@ -52,8 +52,8 @@
       "step": "the window of rows in view, plus 4 above and below",
       "file": "leptos/src/main.rs",
       "lines": [
-        433,
-        441
+        450,
+        458
       ]
     },
     {
@@ -61,31 +61,31 @@
       "file": "leptos/src/main.rs",
       "lines": [
         429,
-        479
+        496
       ]
     },
     {
       "step": "a row",
       "file": "leptos/src/main.rs",
       "lines": [
-        482,
-        558
+        499,
+        575
       ]
     },
     {
       "step": "keys: arrows, PageUp/PageDown by 10, Home/End, Enter, u s e r",
       "file": "leptos/src/main.rs",
       "lines": [
-        572,
-        612
+        589,
+        629
       ]
     },
     {
       "step": "move the selection and keep its row in view",
       "file": "leptos/src/main.rs",
       "lines": [
-        614,
-        637
+        631,
+        654
       ]
     }
   ],
@@ -158,16 +158,16 @@
       "step": "marked text in a row",
       "file": "leptos/src/main.rs",
       "lines": [
-        490,
-        493
+        507,
+        510
       ]
     },
     {
       "step": "<mark> runs",
       "file": "leptos/src/main.rs",
       "lines": [
-        561,
-        565
+        578,
+        582
       ]
     }
   ],
@@ -208,24 +208,24 @@
       "step": "each shown message's document, rebuilt when Load images is clicked",
       "file": "leptos/src/main.rs",
       "lines": [
-        858,
-        876
+        875,
+        893
       ]
     },
     {
       "step": "the remote-image bar",
       "file": "leptos/src/main.rs",
       "lines": [
-        937,
-        942
+        954,
+        959
       ]
     },
     {
       "step": "the sandboxed iframe, or the plain text",
       "file": "leptos/src/main.rs",
       "lines": [
-        1000,
-        1022
+        1017,
+        1039
       ]
     },
     {
@@ -240,8 +240,8 @@
       "step": "Plain in the view",
       "file": "leptos/src/main.rs",
       "lines": [
-        1024,
-        1047
+        1041,
+        1064
       ]
     }
   ],
@@ -258,8 +258,8 @@
       "step": "image previews as blob URLs, freed with the view",
       "file": "leptos/src/main.rs",
       "lines": [
-        888,
-        890
+        905,
+        907
       ]
     },
     {
@@ -274,16 +274,16 @@
       "step": "the strip",
       "file": "leptos/src/main.rs",
       "lines": [
-        1052,
-        1062
+        1069,
+        1079
       ]
     },
     {
       "step": "a card: image preview, or icon with Open and Save",
       "file": "leptos/src/main.rs",
       "lines": [
-        1076,
-        1129
+        1093,
+        1146
       ]
     },
     {
@@ -298,8 +298,8 @@
       "step": "the image preview dialog and its close",
       "file": "leptos/src/main.rs",
       "lines": [
-        1132,
-        1164
+        1149,
+        1181
       ]
     }
   ],
@@ -308,8 +308,8 @@
       "step": "reply: prefilled To, Re: subject, quoted body",
       "file": "leptos/src/main.rs",
       "lines": [
-        721,
-        734
+        738,
+        751
       ]
     },
     {
@@ -340,24 +340,24 @@
       "step": "errors checked as you type, in the current language",
       "file": "leptos/src/main.rs",
       "lines": [
-        1178,
-        1195
+        1195,
+        1212
       ]
     },
     {
       "step": "fields tied to their errors; Save disabled while any shows",
       "file": "leptos/src/main.rs",
       "lines": [
-        1213,
-        1267
+        1230,
+        1284
       ]
     },
     {
       "step": "save the draft as a real message in Drafts",
       "file": "leptos/src/main.rs",
       "lines": [
-        1199,
-        1211
+        1216,
+        1228
       ]
     },
     {

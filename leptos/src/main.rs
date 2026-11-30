@@ -429,6 +429,23 @@ fn ListHead() -> impl IntoView {
 fn List() -> impl IntoView {
     let st = st();
     let i18n = st.i18n;
+    // The list is as tall as the window lets it be: measured once it is in the page, and again
+    // whenever the window changes size, so a taller window shows more rows before any scroll.
+    let fit = move || {
+        if let Some(el) = st.list_el.get_untracked() {
+            let ch = el.client_height() as f64;
+            if ch > 0.0 && ch != st.list_h.get_untracked() {
+                st.list_h.set(ch);
+            }
+        }
+    };
+    Effect::new(move |_| {
+        if st.list_el.get().is_some() {
+            fit();
+        }
+    });
+    let resize = window_event_listener(leptos::ev::resize, move |_| fit());
+    on_cleanup(move || resize.remove());
     let n = Memo::new(move |_| st.rows.with(|r| r.len()));
     let shown = Memo::new(move |_| {
         let (top, h) = (st.scroll.get(), st.list_h.get());

@@ -1,7 +1,7 @@
 {
- "tokens": 13646,
- "chars": 57510,
- "gzip": 14889,
+ "tokens": 13831,
+ "chars": 58476,
+ "gzip": 15070,
  "files": 9,
  "per_file": [
   {
@@ -16,8 +16,8 @@
   },
   {
    "file": "src/list.rs",
-   "tokens": 1803,
-   "chars": 7006
+   "tokens": 1988,
+   "chars": 7972
   },
   {
    "file": "src/main.rs",

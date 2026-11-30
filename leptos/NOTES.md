@@ -95,6 +95,7 @@ the store, search, sanitising and drafts.
   to `fn tr` was refused by capped (exit 75: 89 GB free, under the 90 GB floor) and not retried. The lead rebuilt
   `builds/leptos` from this source (`fn tr`) once the drive was back over the floor; the two only differ in
   `t_string!(…).to_string()` versus `tr(t_string!(…))`.
+- DECISION: the window fills whatever size it is given: the shared stylesheet (`dioxus/assets/mail.css`) anchors each region to the window's edges: the sidebar keeps 220 px with Settings at its bottom, the list is `--lw` = clamp(360, 100vw − 800, 480) px, and the message pane takes the rest; below 1140 px wide the pane's tools pack to the left, clear of the HTML/Plain toggle, and the composer's Cc field gives way to Discard. The `.app` minimum is 924 × 480. At 1280 × 800 every box is where it was pinned. The virtualised list measures its height in an `Effect` once it is mounted and on `window_event_listener(ev::resize)`, so a taller window shows more rows before any scroll.
 
 ## Unmet / discrepancies
 

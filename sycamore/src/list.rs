@@ -43,6 +43,7 @@ pub fn List() -> View {
         let t = st.leaving.get()?;
         st.rows.with(|r| r.iter().position(|x| x.thread == t))
     });
+    follow_window(st);
     // The window moves only when the scroll crosses a row, not on every scroll event.
     let first = create_selector(move || ((st.scroll.get() / ROW_H) as usize).saturating_sub(OVERSCAN));
     let last = create_selector(move || ((st.scroll.get() + st.list_h.get()) / ROW_H).ceil() as usize + OVERSCAN);
@@ -96,6 +97,28 @@ pub fn List() -> View {
             }
         }
     }
+}
+
+/// The list is as tall as the window lets it be: measured once it is in the page, and again
+/// whenever the window changes size, so a taller window shows more rows before any scroll.
+fn follow_window(st: St) {
+    let fit = move || {
+        if let Some(el) = html_el(st.list_el) {
+            let ch = el.client_height() as f64;
+            if ch > 0.0 && ch != st.list_h.get_untracked() {
+                st.list_h.set(ch);
+            }
+        }
+    };
+    on_mount(move || {
+        fit();
+        let cb = wasm_bindgen::closure::Closure::<dyn Fn()>::new(fit);
+        let win = web_sys::window().expect("a window");
+        let _ = win.add_event_listener_with_callback("resize", cb.as_ref().unchecked_ref());
+        on_cleanup(move || {
+            let _ = win.remove_event_listener_with_callback("resize", cb.as_ref().unchecked_ref());
+        });
+    });
 }
 
 fn on_scroll(st: St) {

@@ -44,6 +44,26 @@ pub fn List() -> Html {
             }
         });
     }
+    // The list is as tall as the window lets it be: measured once it is in the page, and again
+    // whenever the window changes size, so a taller window shows more rows before any scroll.
+    {
+        let el = refs.list.clone();
+        let st = st.clone();
+        use_effect_with((), move |_| {
+            let fit = move || {
+                if let Some(el) = el.cast::<web_sys::Element>() {
+                    st.go(Action::Scrolled(el.scroll_top() as f64, el.client_height() as f64));
+                }
+            };
+            fit();
+            let cb = wasm_bindgen::closure::Closure::<dyn Fn()>::new(fit);
+            let win = web_sys::window().expect("a window");
+            let _ = win.add_event_listener_with_callback("resize", wasm_bindgen::JsCast::unchecked_ref(cb.as_ref()));
+            move || {
+                let _ = win.remove_event_listener_with_callback("resize", wasm_bindgen::JsCast::unchecked_ref(cb.as_ref()));
+            }
+        });
+    }
     let rows = st.rows.clone();
     let n = rows.len();
     let first = ((st.scroll / ROW_H) as usize)
