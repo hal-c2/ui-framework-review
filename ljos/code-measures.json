@@ -1,28 +1,28 @@
 {
- "tokens": 25892,
- "chars": 120936,
- "gzip": 28257,
+ "tokens": 26771,
+ "chars": 130704,
+ "gzip": 30387,
  "files": 29,
  "per_file": [
   {
    "file": "AttachmentCard.qml",
    "tokens": 457,
-   "chars": 2798
+   "chars": 2794
   },
   {
    "file": "Avatar.qml",
    "tokens": 71,
-   "chars": 509
+   "chars": 510
   },
   {
    "file": "Composer.qml",
-   "tokens": 629,
-   "chars": 4233
+   "tokens": 645,
+   "chars": 4298
   },
   {
    "file": "EarlierRow.qml",
-   "tokens": 456,
-   "chars": 2996
+   "tokens": 449,
+   "chars": 2973
   },
   {
    "file": "Field.qml",
@@ -31,8 +31,8 @@
   },
   {
    "file": "FolderRow.qml",
-   "tokens": 285,
-   "chars": 1762
+   "tokens": 278,
+   "chars": 1738
   },
   {
    "file": "Glyph.qml",
@@ -46,28 +46,28 @@
   },
   {
    "file": "MessageList.qml",
-   "tokens": 826,
-   "chars": 5269
+   "tokens": 761,
+   "chars": 4894
   },
   {
    "file": "MessageRow.qml",
    "tokens": 659,
-   "chars": 3596
+   "chars": 3598
   },
   {
    "file": "PlainBody.qml",
    "tokens": 183,
-   "chars": 1398
+   "chars": 1399
   },
   {
    "file": "Preview.qml",
-   "tokens": 223,
-   "chars": 1570
+   "tokens": 224,
+   "chars": 1574
   },
   {
    "file": "Reader.qml",
-   "tokens": 1688,
-   "chars": 11945
+   "tokens": 1689,
+   "chars": 11951
   },
   {
    "file": "SettingsDialog.qml",
@@ -77,12 +77,12 @@
   {
    "file": "Sidebar.qml",
    "tokens": 214,
-   "chars": 1384
+   "chars": 1385
   },
   {
    "file": "Store.qml",
-   "tokens": 2425,
-   "chars": 11259
+   "tokens": 2605,
+   "chars": 12254
   },
   {
    "file": "TextButton.qml",
@@ -96,13 +96,13 @@
   },
   {
    "file": "TopBar.qml",
-   "tokens": 231,
-   "chars": 1491
+   "tokens": 240,
+   "chars": 1554
   },
   {
-   "file": "logic/compose.ts",
-   "tokens": 1552,
-   "chars": 5703
+   "file": "logic/compose.lts",
+   "tokens": 1492,
+   "chars": 5919
   },
   {
    "file": "logic/flags.ts",
@@ -115,24 +115,29 @@
    "chars": 2685
   },
   {
-   "file": "logic/mail.ts",
-   "tokens": 6003,
-   "chars": 20292
+   "file": "logic/mail.lts",
+   "tokens": 5654,
+   "chars": 21393
   },
   {
-   "file": "logic/mime.ts",
-   "tokens": 3172,
-   "chars": 10859
+   "file": "logic/mime.lts",
+   "tokens": 3034,
+   "chars": 11750
   },
   {
-   "file": "logic/view.ts",
-   "tokens": 4221,
-   "chars": 16190
+   "file": "logic/saved.lts",
+   "tokens": 173,
+   "chars": 703
+  },
+  {
+   "file": "logic/view.lts",
+   "tokens": 3999,
+   "chars": 16490
   },
   {
    "file": "source/Source.qml",
-   "tokens": 663,
-   "chars": 3294
+   "tokens": 1002,
+   "chars": 4776
   },
   {
    "file": "source/base64.ts",
@@ -140,15 +145,10 @@
    "chars": 245
   },
   {
-   "file": "source/read.d.ts",
-   "tokens": 54,
-   "chars": 207
-  },
-  {
-   "file": "source/read.js",
-   "tokens": 140,
-   "chars": 468
+   "file": "source/files.lts",
+   "tokens": 1202,
+   "chars": 5038
   }
  ],
- "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, an XHR .pragma library script and its .d.ts, base64). Not counted: run.sh (3 lines turning MAIL_* into arguments, G1), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."
+ "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, typed fetch on file: URLs, base64). Not counted: run.sh (turning MAIL_* into arguments, G1, and the read and write grants), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."
 }

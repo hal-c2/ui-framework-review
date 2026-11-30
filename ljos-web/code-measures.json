@@ -1,28 +1,28 @@
 {
- "tokens": 26285,
- "chars": 121785,
- "gzip": 28461,
+ "tokens": 25724,
+ "chars": 125375,
+ "gzip": 29101,
  "files": 28,
  "per_file": [
   {
    "file": "../ljos/AttachmentCard.qml",
    "tokens": 457,
-   "chars": 2798
+   "chars": 2794
   },
   {
    "file": "../ljos/Avatar.qml",
    "tokens": 71,
-   "chars": 509
+   "chars": 510
   },
   {
    "file": "../ljos/Composer.qml",
-   "tokens": 629,
-   "chars": 4233
+   "tokens": 645,
+   "chars": 4298
   },
   {
    "file": "../ljos/EarlierRow.qml",
-   "tokens": 456,
-   "chars": 2996
+   "tokens": 449,
+   "chars": 2973
   },
   {
    "file": "../ljos/Field.qml",
@@ -31,8 +31,8 @@
   },
   {
    "file": "../ljos/FolderRow.qml",
-   "tokens": 285,
-   "chars": 1762
+   "tokens": 278,
+   "chars": 1738
   },
   {
    "file": "../ljos/Glyph.qml",
@@ -46,28 +46,28 @@
   },
   {
    "file": "../ljos/MessageList.qml",
-   "tokens": 826,
-   "chars": 5269
+   "tokens": 761,
+   "chars": 4894
   },
   {
    "file": "../ljos/MessageRow.qml",
    "tokens": 659,
-   "chars": 3596
+   "chars": 3598
   },
   {
    "file": "../ljos/PlainBody.qml",
    "tokens": 183,
-   "chars": 1398
+   "chars": 1399
   },
   {
    "file": "../ljos/Preview.qml",
-   "tokens": 223,
-   "chars": 1570
+   "tokens": 224,
+   "chars": 1574
   },
   {
    "file": "../ljos/Reader.qml",
-   "tokens": 1688,
-   "chars": 11945
+   "tokens": 1689,
+   "chars": 11951
   },
   {
    "file": "../ljos/SettingsDialog.qml",
@@ -77,12 +77,12 @@
   {
    "file": "../ljos/Sidebar.qml",
    "tokens": 214,
-   "chars": 1384
+   "chars": 1385
   },
   {
    "file": "../ljos/Store.qml",
-   "tokens": 2425,
-   "chars": 11259
+   "tokens": 2605,
+   "chars": 12254
   },
   {
    "file": "../ljos/TextButton.qml",
@@ -96,13 +96,13 @@
   },
   {
    "file": "../ljos/TopBar.qml",
-   "tokens": 231,
-   "chars": 1491
+   "tokens": 240,
+   "chars": 1554
   },
   {
-   "file": "../ljos/logic/compose.ts",
-   "tokens": 1552,
-   "chars": 5703
+   "file": "../ljos/logic/compose.lts",
+   "tokens": 1492,
+   "chars": 5919
   },
   {
    "file": "../ljos/logic/flags.ts",
@@ -115,24 +115,24 @@
    "chars": 2685
   },
   {
-   "file": "../ljos/logic/mail.ts",
-   "tokens": 6003,
-   "chars": 20292
+   "file": "../ljos/logic/mail.lts",
+   "tokens": 5654,
+   "chars": 21393
   },
   {
-   "file": "../ljos/logic/mime.ts",
-   "tokens": 3172,
-   "chars": 10859
+   "file": "../ljos/logic/mime.lts",
+   "tokens": 3034,
+   "chars": 11750
   },
   {
-   "file": "../ljos/logic/view.ts",
-   "tokens": 4221,
-   "chars": 16190
+   "file": "../ljos/logic/view.lts",
+   "tokens": 3999,
+   "chars": 16490
   },
   {
    "file": "source/Source.qml",
-   "tokens": 590,
-   "chars": 2676
+   "tokens": 670,
+   "chars": 3046
   },
   {
    "file": "source/base64.ts",
