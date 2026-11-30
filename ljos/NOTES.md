@@ -62,19 +62,19 @@ All paths are in `$S/review3/ljos-ui`.
 |---|---|---|
 | Environment | None in the dialect: `run.sh` passes the variables as arguments after `--`, read from `App.arguments` (`Store.qml` `arg()`) | G1 |
 | Directory listing | `FolderListModel` (Ljos.Core) over each store folder, one per folder (`source/Source.qml`) | G11 |
-| Reading files | `fetch` on `file:` URLs from typed TS (`source/files.ts`), in a `Task` (`source/Source.qml`); the run grants `--allow-read` | — |
-| MIME | own TS, `logic/mime.ts`: postal-mime cannot run (no TextDecoder/Blob, no bare npm imports) | G4 |
+| Reading files | `fetch` on `file:` URLs from typed TS (`source/files.lts`), in a `Task` (`source/Source.qml`); the run grants `--allow-read` | — |
+| MIME | own TS, `logic/mime.lts`: postal-mime cannot run (no TextDecoder/Blob, no bare npm imports) | G4 |
 | HTML | `Text { format: Text.RichText }`, Ljós's stock HTML subset, in a scrolling `Flickable` | G6, G13, G15 |
-| Sanitising | own allowlist in TS (`logic/view.ts`) over the tokens `Mail.scan` reads: there is no stock sanitiser | G14 |
+| Sanitising | own allowlist in TS (`logic/view.lts`) over the tokens `Mail.scan` reads: there is no stock sanitiser | G14 |
 | cid: and previews | decoded parts become `data:` URLs (`View.dataUrl`) in rich text and `Image` | G5 (atob/btoa) |
 | Remote images | `fetch()` and then a `data:` URL: rich text reads no http image | G6 |
-| Draft writing | `fetch` `HEAD` for a free name, then `PUT`, to `file:` (`source/files.ts`); the run grants `--allow-read` and `--allow-write`. Archive stays in memory | G25 |
+| Draft writing | `fetch` `HEAD` for a free name, then `PUT`, to `file:` (`source/files.lts`); the run grants `--allow-read` and `--allow-write`. Archive stays in memory | G25 |
 | List virtualisation | `ListView` with `key: "id"` (only rows in sight exist; keyed so search and archive animate only what changes) | — |
 | Japanese | `i18n/ja.po`, `App.language = "ja"`, `plural()`; the system font finds CJK glyphs | G17 |
 | Theme, motion | `Colors.dark`, `App.hints.colorScheme`, `Motion.reduced`; Dialog's own exit is replaced | G18 |
 | Long work | `later()` to split work into turns: one turn may run 100 ms | G8 |
 
-## MIME (`logic/mime.ts`, own code)
+## MIME (`logic/mime.lts`, own code)
 
 - **Handled:**
   - headers with folding;
@@ -114,7 +114,7 @@ Could not render:
 
 ## Sanitiser
 
-Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attributes over the tokenizer `Mail.scan` (the same one that reads the body text).
+Own, `sanitise` in `logic/view.lts` (G14): an allowlist of elements and attributes over the tokenizer `Mail.scan` (the same one that reads the body text).
 - **Dropped with their content:** `script`, `iframe`, `object`, `embed`, `svg`, `math`, form controls, media, `noscript`, `template` and `title`.
 - **Dropped, content kept:** `form`, `input`, `link`, `meta`, `base` and any unknown tag.
 - **Attributes:** only a list (style, align, width, bgcolor, colspan…) is kept. No `on*`, no `srcset`.
@@ -127,7 +127,7 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 ## Search
 
-- An index, not a scan. `Mail.add` notes each word of subject, sender and body in per-word buckets (`logic/mail.ts:326-425`). A query takes the candidates of each word (a prefix for the last word, CJK by substring) and scores them as `corpus/search.py` does (`mail.ts:490-585`). It sorts stably, so ties stay newest first.
+- An index, not a scan. `Mail.add` notes each word of subject, sender and body in per-word buckets (`logic/mail.lts:329-428`). A query takes the candidates of each word (a prefix for the last word, CJK by substring) and scores them as `corpus/search.py` does (`mail.ts:490-585`). It sorts stably, so ties stay newest first.
 - No debounce: the list is a binding on the query, and the index answers within a frame on the small store.
 - Marks come from `Mail.marks`.
 - **Result: small 28/28, large 28/28** (`check-search.py`).
@@ -172,6 +172,49 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 `QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 892 tokens, 120 936 chars, 28 257 gzip bytes, 29 files. These are round 3's tree (XHR and `read.js`); `code-measures.json` has not been rerun since `files.ts` replaced it.
 
+## Idioms (round 4 rewrite)
+
+Round 4 rewrote the app into Ljós's own idioms with the behaviour unchanged: TC39 `match`/`is` (Ljós's `.lts` modules and QML scripts), union types for every stringly kind, exhaustive matches with no `default` where the kinds are closed, guards, or-patterns and object patterns. The next round measures all entries together; the numbers in this file (session, scroll, code measures above) stay round 3's. `code-measures.json` was regenerated for the rewrite (`.lts` measured as written, see the last NOTE).
+
+- **NOTE:** files — `logic/{mail,mime,view,compose,saved}.ts` and `source/files.ts` → `.lts`, since `match`/`is` parse only in `.lts`; `tsconfig.json` (`extends ./.ljos/tsconfig.base.json`, which `ljos check` writes) added. `check.ts`, `flags.ts`, `icons.ts`, `base64.ts` keep `.ts`: nothing in them branches on a kind.
+- **NOTE:** `MessageList.qml` keys — an `if/else if` chain on `event.key`/`event.text` ending `else { return }` → one `match (event)` arm a key: `when { key: Key.Return or Key.Enter }`, `when { text: "u" } and if (chosen)`, `default: handled = false`.
+- **NOTE:** `MessageList.qml` `r` — the reply-or-open-then-reply branch inline in the handler → `Store.replyTo(id)`, so the arm is one call.
+- **NOTE:** `TopBar.qml` keys — `if (key === Escape) … else if (key === Down)` → `match (event) { when { key: Key.Escape }: …; when { key: Key.Down }: …; default: handled = false }`.
+- **NOTE:** `Composer.qml`, `Reader.qml`, `Preview.qml` — `event.key === Key.Escape` → `event is { key: Key.Escape }`.
+- **NOTE:** `FolderRow.qml`, `EarlierRow.qml`, `TextButton.qml`, `AttachmentCard.qml` — `key === Return || key === Enter || key === Space` → `event is { key: Key.Return or Key.Enter or Key.Space }`.
+- **NOTE:** `Sidebar.qml` — `modelData: string` and an `if` per folder with Drafts as the fall-through → `Mail.Folder` and an exhaustive `match` with no `default`.
+- **NOTE:** `Store.qml` `look` — `property string look` ("light", "dark" or "system" in a comment) → `View.Look`; `dark` is an exhaustive `match (store.look)` instead of `=== "dark" || (=== "system" && …)`.
+- **NOTE:** `Store.qml` notes — `store.note = …; console.log/warn(store.note)` pairs → `say(note)`/`warn(note)`.
+- **NOTE:** `Store.qml` results — `if (r.kind === "lost") { … r.why }` and `r.kind === "read" ? r.raw : ""` → `if (r is { kind: "lost", let why })` and `match (r) { when { kind: "read", let raw }: raw; when { kind: "lost" }: "" }`; the same for the draft (`kept`) and attachment (`saved`/`kept`, `read`/`lost`) answers.
+- **NOTE:** `Composer.qml` `message` — `field: string` with two `if`s → `Compose.AddressProblem` and an exhaustive `match`; the Not-an-address line stays its own function (`notAddress`) so its t`` id (and `ja.po`) is unchanged.
+- **NOTE:** `compose.lts` — the check's fields were `string` → `AddressProblem = "" | "required" | "address"`, `LengthProblem = "" | "long"`; `to` from a `let` and `if/else if` → `match (d.to.trim()) { when "": "required"; when if (!allValid(d.to)): "address"; default: "" }`.
+- **NOTE:** `view.lts` types — `icon: string` (kinds in a comment) → `Icon`; new `Look`.
+- **NOTE:** `view.lts` sanitiser — four `let`s and an `if` ladder per attribute → `match ({ key, element })` for whether an attribute is kept, the image's own attributes in a `Map`, and the source by scheme as `lower is /^https?:/` then `match (lower) { when /^cid:/ …; when /^data:image\// …; default: "" }`.
+- **NOTE:** `view.lts` `iconOf` — seven `if … return` → `match ({ type, name })` with or-patterns: `when { type: "application/pdf" } or { name: /\.pdf$/ }: "pdf"`.
+- **NOTE:** `view.lts` `rowDate` — `if (form === "today") … if (form === "year") … return` → exhaustive `match (Mail.dateForm(ms))`.
+- **NOTE:** `view.lts` `sizeText` — `if (n < 1024)` ladder with the decimal rule written twice → guard arms `when if (n < 1024 * 1024): scaled(n / 1024, "KB")` and one `scaled()`.
+- **NOTE:** `view.lts` `typeText` — nested ternary → `match (sub) { when "PLAIN": "TXT"; when "CALENDAR": "ICS"; when /^VND\./: "FILE"; default: sub }`.
+- **NOTE:** `mail.lts` `folderOf` — nested ternary → `match (name) { when "Sent" or "Archive" or "Drafts": name; default: "Inbox" }`.
+- **NOTE:** `mail.lts` `unescapeHtml` — `startsWith("#x") || startsWith("#X")` / `startsWith("#")` → regex arms `when /^#[xX]/`, `when /^#/`.
+- **NOTE:** `mail.lts` `body` — `p.type === … && plain === undefined` → `plain ??= p`.
+- **NOTE:** `mail.lts` `dateForm` — `string` and field-by-field compares → `DateForm = "today" | "year" | "older"` and `match (civil(ms)) { when { year: now.year, month: now.month, day: now.day }: "today"; when { year: now.year }: "year"; default: "older" }`.
+- **NOTE:** `mail.lts` `avatarColor` — six-way `h < 60 ? … : h < 120 ? …` ternary → `match (Math.floor(h / 60)) { when 0: …; … default: … }`.
+- **NOTE:** `mime.lts` — `encoding: string` ("" for 7bit/8bit) → `Encoding = "base64" | "quoted-printable" | "none"` from `encodingOf`; the body's decode is an exhaustive `match (p.encoding)`; charset and the encoded-word `b`/`B` are or-pattern matches.
+- **NOTE:** `saved.lts` `fileName` — `last === "" || last === "." || last === ".."` → `when "" or "." or "..": "attachment"`.
+- **NOTE:** `source/files.lts` `describe` — `switch (f.kind)` with a `return` per case → `const what = match (f) { when { kind: "status", let status }: …; … }` with no `default`, then one `return`.
+- **NOTE:** `../ljos-web/search-check.mjs` — Node cannot load `.lts`, so it compiles `logic/` and `source/` with ljos-web's `qmlc --emit js` into `app/.node/` and loads that (`QMLC` and `LJOS_WEB_DIR` in its environment); before, Node stripped the `.ts` types itself.
+- **NOTE:** `../ljos-web/build.sh` copies the app without `.ljos/` and `tsconfig.json` (DECISION below); `../ljos-web/compile/build.mjs` lists `.lts` with `.ts` (before, the in-page compile entry shipped 26 of the 31 sources).
+- **NOTE:** `harness/code-measures.py` measures `.lts` as written (no formatter parses `match` yet: prettier 3.10.1 refuses it, `ljos fmt` takes QML only). Tokens compare with the round-3 `.ts`; chars and gzip only roughly, since prettier no longer normalises those files.
+
+Gaps the rewrite found (in ljos-ui and ljos-web; not fixed here):
+
+- **NOTE:** `ljos check` — an object pattern with two `let` bindings (`when { kind: "status", let url, let status }`) makes an exhaustive `match` read as non-exhaustive (`ts-match-exhaustive`). `describe` binds one name an arm and reads `f.url` after the match.
+- **NOTE:** `ljos check` — an object literal as a `match` arm's value is not typed from the match's expected type, so `{ kind: "missing", url }` widens `kind` to `string` (`ts-assign-type`). `files.lts` `answered()` keeps its ternary.
+- **NOTE:** `plural()` with the count inlined, or a t`` whose placeholder is renamed, changes the message id, so `ja.po` would go stale; every such string kept its placeholder names.
+- **NOTE:** ljos-web's Vite build reads the app's `tsconfig.json`, whose `extends` target exists only once `ljos check` has run; and a copied `.ljos/` lands its `.d.lts.ts` files in the manifest. Both are left out of the web copy.
+- **NOTE:** the pinned `ljos` (`cf0ded7e7`, top of this file) has no `--allow-read`, which the app on main already needs (`files.lts`); round 4's runs used a later release build. The pin line is round 3's and stays as written.
+- **NOTE:** the headless web key drive does not move the selection, on origin/main as on this branch, so the keyboard comparison is the native one.
+
 ## Gaps
 
 Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is in ljos-ui and a repro: G1–G18 and G22–G25 for Ljós (G2 and G3 closed by `fetch` on `file:`), G19–G21 for ljos-web.
@@ -197,5 +240,7 @@ Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is i
 - **DECISION:** base64 is per platform (`source/base64.ts`): the engine's atob/btoa natively, plain TS on the web (G20).
 - **DECISION:** `ljos-aot` is documented, not built (see "How the QML is compiled").
 - **DECISION:** loading progress is shown in the list, refreshed at most every 100 ms. The list itself appears once the whole store is read: filling it as messages arrive would run the search over a growing box on every refresh.
+- **DECISION:** the web copy of the app leaves out `.ljos/` (generated by `ljos check`) and `tsconfig.json` (its `extends` names that generated file); Vite and the manifest read both.
+- **DECISION:** `.lts` is measured as written; no formatter parses `match` yet.
 - **DECISION:** code measures format the QML with `ljos fmt` (a wrapper given as `QMLFORMAT`). Qt's qmlformat cannot parse Ljós's dialect (typed parameters, t``, `import Ljos.*`).
 - **DECISION:** the attachment strip scrolls sideways when its cards are wider than the pane.
