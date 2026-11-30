@@ -22,7 +22,7 @@ cd $S/review3/ljos-ui && CARGO_TARGET_DIR=$S/fix-targets/review-3/ljos CAPPED_MI
 
 Run it with `MAIL_STORE=<store> [MAIL_DRAFTS_DIR=…] [MAIL_SAVE_DIR=…] LJOS=<ljos> ljos/run.sh [--size 1280x800] [--headless]`.
 
-`run.sh` is `ljos run --allow-read=$MAIL_STORE [--allow-write=$MAIL_DRAFTS_DIR] [--allow-write=$MAIL_SAVE_DIR] [opts] ljos/Main.qml -- --store $MAIL_STORE --drafts $MAIL_DRAFTS_DIR --save $MAIL_SAVE_DIR`. The harness's apps JSON entry is therefore:
+`run.sh` is `ljos run --allow-read=$MAIL_STORE [--allow-read --allow-write=$MAIL_DRAFTS_DIR] [--allow-read --allow-write=$MAIL_SAVE_DIR] [opts] ljos/Main.qml -- --store $MAIL_STORE --drafts $MAIL_DRAFTS_DIR --save $MAIL_SAVE_DIR`. The harness's apps JSON entry is therefore:
 
 ```
 "ljos": {"command": ["env", "LJOS={target:ljos}/release/ljos", "{repo}/ljos/run.sh", "--size", "1280x800"]}
@@ -68,7 +68,7 @@ All paths are in `$S/review3/ljos-ui`.
 | Sanitising | own allowlist in TS (`logic/view.ts`) over the tokens `Mail.scan` reads: there is no stock sanitiser | G14 |
 | cid: and previews | decoded parts become `data:` URLs (`View.dataUrl`) in rich text and `Image` | G5 (atob/btoa) |
 | Remote images | `fetch()` and then a `data:` URL: rich text reads no http image | G6 |
-| Draft writing | `fetch` `PUT` to `file:` (`source/files.ts`); the run grants `--allow-write`. Archive stays in memory | — |
+| Draft writing | `fetch` `HEAD` for a free name, then `PUT`, to `file:` (`source/files.ts`); the run grants `--allow-read` and `--allow-write`. Archive stays in memory | G25 |
 | List virtualisation | `ListView` with `key: "id"` (only rows in sight exist; keyed so search and archive animate only what changes) | — |
 | Japanese | `i18n/ja.po`, `App.language = "ja"`, `plural()`; the system font finds CJK glyphs | G17 |
 | Theme, motion | `Colors.dark`, `App.hints.colorScheme`, `Motion.reduced`; Dialog's own exit is replaced | G18 |
@@ -174,7 +174,7 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 ## Gaps
 
-Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is in ljos-ui and a repro: G1–G18 and G22–G24 for Ljós (G2 and G3 closed by `fetch` on `file:`), G19–G21 for ljos-web.
+Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is in ljos-ui and a repro: G1–G18 and G22–G25 for Ljós (G2 and G3 closed by `fetch` on `file:`), G19–G21 for ljos-web.
 
 ## DECISIONs
 
@@ -184,6 +184,7 @@ Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is i
 - **DECISION:** the reader header grows with long To/Cc lines instead of clipping them.
 - **DECISION:** the HTML mail is drawn on its own light sheet in dark mode, as mail clients do. The sender's colours assume white.
 - **DECISION:** archive is kept in memory; drafts and saved attachments are written with `fetch` `PUT`.
+- **DECISION:** a save never replaces a file: it takes the first free name (`notes.txt`, `notes-2.txt` …), found with `HEAD`, so the drafts and save directories are granted read as well as write. An attachment's name keeps only its last path part.
 - **DECISION:** a message that cannot be read is skipped with a warning; only a failed `flags.json` fails the load.
 - **DECISION:** icons are corpus/icons' paths drawn with `Shape`/`PathSvg`, since the stock set lacks mail's glyphs (G16).
 - **DECISION:** a newsletter wider than the pane scrolls sideways rather than being squeezed. Rich text cannot reflow a fixed-width table (G15).

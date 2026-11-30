@@ -110,29 +110,25 @@ Item {
     }
 
     // A message's text again, when it is opened.
-    function read(file: string, done: (raw: string) => void): void {
+    function read(file: string, done: (r: Saved.Reread) => void): void {
         Files.read(Files.url(`${source.store}/${file}`)).then((answer: Files.Read): void => {
-            if (answer.kind === "failed") {
-                console.warn(Files.describe(answer.failure))
-                done("")
-                return
-            }
-            done(answer.text)
+            done(answer.kind === "read" ? { kind: "read", raw: answer.text } : { kind: "lost", why: Files.describe(answer.failure) })
         })
     }
 
-    // A draft, as UTF-8, to a path the run lets the app write (--allow-write).
-    function writeText(path: string, text: string, done: (s: Saved.Saved) => void): void {
-        Files.write(Files.url(path), text).then((w: Files.Written): void => done(source.saved(w)))
+    // A draft, as UTF-8, as a new file `name` in `dir`, a directory the run
+    // lets the app write (--allow-write); `name` gets -2, -3 … if taken.
+    function createText(dir: string, name: string, text: string, done: (s: Saved.Saved) => void): void {
+        Files.create(dir, name, text).then((c: Files.Created): void => done(source.saved(c)))
     }
 
-    // A decoded attachment (char codes 0–255), as its bytes.
-    function writeBytes(path: string, bytes: string, done: (s: Saved.Saved) => void): void {
-        Files.write(Files.url(path), Files.bytes(bytes)).then((w: Files.Written): void => done(source.saved(w)))
+    // A decoded attachment (char codes 0–255), as its bytes, the same way.
+    function createBytes(dir: string, name: string, bytes: string, done: (s: Saved.Saved) => void): void {
+        Files.create(dir, name, Files.bytes(bytes)).then((c: Files.Created): void => done(source.saved(c)))
     }
 
-    function saved(w: Files.Written): Saved.Saved {
-        return w.kind === "written" ? Saved.saved : Saved.kept(Files.describe(w.failure))
+    function saved(c: Files.Created): Saved.Saved {
+        return c.kind === "created" ? Saved.saved(c.path, c.url) : Saved.kept(Files.describe(c.failure))
     }
 
     component Folder: FolderListModel {
