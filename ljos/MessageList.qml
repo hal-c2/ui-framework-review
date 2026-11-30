@@ -1,8 +1,8 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/mail.ts" as Mail
-import "logic/view.ts" as View
+import "logic/mail.lts" as Mail
+import "logic/view.lts" as View
 
 // The list: a header with the count and the order, then one 72 px row per
 // conversation. It is Ljós's ListView: only the rows in sight (and a few

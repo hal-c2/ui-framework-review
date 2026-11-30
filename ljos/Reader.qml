@@ -2,8 +2,8 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
 import Ljos.Layout
-import "logic/mail.ts" as Mail
-import "logic/view.ts" as View
+import "logic/mail.lts" as Mail
+import "logic/view.lts" as View
 
 // The message pane (SPEC §4): the toolbar, the header, the remote-images
 // bar, the body (its earlier messages as one-line rows, the newest as

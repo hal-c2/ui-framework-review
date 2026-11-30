@@ -10,9 +10,15 @@
 // parser, which Ljós's engine has neither of (NOTES.md, gap G4), so this is
 // an allowlist over the same tokens the body text is read from.
 
-import * as Mime from "./mime.ts"
-import * as Mail from "./mail.ts"
+import * as Mime from "./mime.lts"
+import * as Mail from "./mail.lts"
 import * as Base64 from "../source/base64.ts"
+
+// Which colours the window takes: its own light or dark, or the system's.
+export type Look = "light" | "dark" | "system"
+
+// The file icons a card can show.
+export type Icon = "image" | "pdf" | "calendar" | "table" | "text" | "zip" | "file"
 
 export interface Card {
     readonly name: string
@@ -21,8 +27,7 @@ export interface Card {
     readonly image: boolean
     // An image's data: URL, else "".
     readonly url: string
-    // Which of the file icons: "image", "pdf", "calendar", "table", "text", "zip" or "file".
-    readonly icon: string
+    readonly icon: Icon
     // Where the part is in the message, for Save.
     readonly part: number
 }
@@ -167,55 +172,50 @@ export function clean(html: string, cids: Map<string, string>): Cleaned {
             return
         }
         const kept: string[] = []
-        let src = ""
-        let width = 0
-        let height = 0
-        let alt = ""
+        // An image's own attributes, the last of each name winning.
+        const image = new Map<string, string>()
         ATTR.lastIndex = 0
         let m = ATTR.exec(tag.rest)
         while (m !== null) {
             const key = (m[1] ?? "").toLowerCase()
             const value = unquote(m[2] ?? "")
-            if (key === "href" && name === "a") {
-                if (safeHref(value)) {
-                    kept.push(attr("href", value))
-                }
-            } else if (key === "src" && name === "img") {
-                src = Mail.unescapeHtml(value).trim()
-            } else if (key === "style") {
-                if (!UNSAFE_CSS.test(Mail.unescapeHtml(value))) {
-                    kept.push(attr(key, value))
-                }
-            } else if (ATTRS.includes(key)) {
-                if (name === "img" && key === "width") {
-                    width = Number.parseInt(value, 10)
-                } else if (name === "img" && key === "height") {
-                    height = Number.parseInt(value, 10)
-                } else if (name === "img" && key === "alt") {
-                    alt = Mail.unescapeHtml(value)
-                }
+            const keeps = match ({ key, element: name }) {
+                when { key: "href", element: "a" }: safeHref(value);
+                when { key: "src", element: "img" }: false;
+                when { key: "style" }: !UNSAFE_CSS.test(Mail.unescapeHtml(value));
+                default: ATTRS.includes(key);
+            }
+            if (keeps) {
                 kept.push(attr(key, value))
+            }
+            if (name === "img") {
+                image.set(key, value)
             }
             m = ATTR.exec(tag.rest)
         }
         if (name === "img") {
+            const src = Mail.unescapeHtml(image.get("src") ?? "").trim()
             const lower = src.toLowerCase()
-            if (lower.startsWith("cid:")) {
-                const data = cids.get(src.slice(4)) ?? ""
-                if (data !== "") {
-                    out.push(`<img src="${data}"${kept.join("")}>`)
-                }
-            } else if (lower.startsWith("http:") || lower.startsWith("https:")) {
+            if (lower is /^https?:/) {
+                const width = Number.parseInt(image.get("width") ?? "", 10)
+                const height = Number.parseInt(image.get("height") ?? "", 10)
                 pieces.push(out.join(""))
                 out = []
                 remote.push({
                     url: src,
                     width: Number.isFinite(width) && width > 0 ? width : 100,
                     height: Number.isFinite(height) && height > 0 ? height : 100,
-                    alt,
+                    alt: Mail.unescapeHtml(image.get("alt") ?? ""),
                 })
-            } else if (lower.startsWith("data:image/")) {
-                out.push(`<img src="${src}"${kept.join("")}>`)
+                return
+            }
+            const shown = match (lower) {
+                when /^cid:/: cids.get(src.slice(4)) ?? "";
+                when /^data:image\//: src;
+                default: "";
+            }
+            if (shown !== "") {
+                out.push(`<img src="${shown}"${kept.join("")}>`)
             }
             return
         }
@@ -343,27 +343,17 @@ function fit(all: readonly string[]): string[] {
     return kept
 }
 
-function iconOf(type: string, name: string): string {
-    const lower = name.toLowerCase()
-    if (type.startsWith("image/")) {
-        return "image"
+// By the part's type first, then by its name's extension.
+function iconOf(type: string, name: string): Icon {
+    return match ({ type, name: name.toLowerCase() }) {
+        when { type: /^image\// }: "image";
+        when { type: "application/pdf" } or { name: /\.pdf$/ }: "pdf";
+        when { type: "text/calendar" } or { name: /\.ics$/ }: "calendar";
+        when { type: "text/csv" } or { name: /\.csv$/ }: "table";
+        when { type: /^text\// }: "text";
+        when { type: "application/zip" } or { name: /\.zip$/ }: "zip";
+        default: "file";
     }
-    if (type === "application/pdf" || lower.endsWith(".pdf")) {
-        return "pdf"
-    }
-    if (type === "text/calendar" || lower.endsWith(".ics")) {
-        return "calendar"
-    }
-    if (type === "text/csv" || lower.endsWith(".csv")) {
-        return "table"
-    }
-    if (type.startsWith("text/")) {
-        return "text"
-    }
-    if (type === "application/zip" || lower.endsWith(".zip")) {
-        return "zip"
-    }
-    return "file"
 }
 
 const SHOWN_IMAGES: readonly string[] = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"]
@@ -444,14 +434,11 @@ function isJa(lang: string): boolean {
 // `2025-03-01` before; in Japanese `11月26日`. UTC, as the corpus's NOW.
 export function rowDate(ms: number, lang: string): string {
     const d = Mail.civil(ms)
-    const form = Mail.dateForm(ms)
-    if (form === "today") {
-        return `${Mail.pad(d.hour)}:${Mail.pad(d.minute)}`
+    return match (Mail.dateForm(ms)) {
+        when "today": `${Mail.pad(d.hour)}:${Mail.pad(d.minute)}`;
+        when "year": isJa(lang) ? `${d.month}月${d.day}日` : `${MONTHS[d.month - 1] ?? ""} ${d.day}`;
+        when "older": `${d.year}-${Mail.pad(d.month)}-${Mail.pad(d.day)}`;
     }
-    if (form === "year") {
-        return isJa(lang) ? `${d.month}月${d.day}日` : `${MONTHS[d.month - 1] ?? ""} ${d.day}`
-    }
-    return `${d.year}-${Mail.pad(d.month)}-${Mail.pad(d.day)}`
 }
 
 // The header's date and time.
@@ -486,15 +473,16 @@ function grouped(n: number): string {
 
 // `1.2 MB`: English and Japanese write sizes alike.
 export function sizeText(n: number): string {
-    if (n < 1024) {
-        return `${n} B`
+    return match (n) {
+        when if (n < 1024): `${n} B`;
+        when if (n < 1024 * 1024): scaled(n / 1024, "KB");
+        default: scaled(n / (1024 * 1024), "MB");
     }
-    if (n < 1024 * 1024) {
-        const k = n / 1024
-        return k < 10 ? `${Math.round(k * 10) / 10} KB` : `${grouped(k)} KB`
-    }
-    const mb = n / (1024 * 1024)
-    return mb < 10 ? `${Math.round(mb * 10) / 10} MB` : `${grouped(mb)} MB`
+}
+
+// One decimal under ten, whole and grouped from ten.
+function scaled(x: number, unit: string): string {
+    return x < 10 ? `${Math.round(x * 10) / 10} ${unit}` : `${grouped(x)} ${unit}`
 }
 
 export function count(n: number): string {
@@ -504,7 +492,12 @@ export function count(n: number): string {
 // The type as a card writes it: `JPEG image`, `PDF`, or the subtype.
 export function typeText(c: Card): string {
     const sub = c.type.slice(c.type.indexOf("/") + 1).toUpperCase()
-    return sub === "PLAIN" ? "TXT" : sub === "CALENDAR" ? "ICS" : sub.startsWith("VND.") ? "FILE" : sub
+    return match (sub) {
+        when "PLAIN": "TXT";
+        when "CALENDAR": "ICS";
+        when /^VND\./: "FILE";
+        default: sub;
+    }
 }
 
 // A list line with its search matches on the highlight colour, as rich

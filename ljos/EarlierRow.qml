@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/view.ts" as View
+import "logic/view.lts" as View
 
 // An earlier message of the open conversation: one 36 px line (sender ·
 // date · snippet) that a click expands in place to its plain text, the

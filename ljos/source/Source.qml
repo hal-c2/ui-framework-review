@@ -1,9 +1,9 @@
 import Ljos.Ui
 import Ljos.Core
 import Qt.labs.folderlistmodel
-import "files.ts" as Files
+import "files.lts" as Files
 import "../logic/flags.ts" as Flags
-import "../logic/saved.ts" as Saved
+import "../logic/saved.lts" as Saved
 
 // Where the mail comes from, natively: the store directory's four folders
 // of .eml files and its flags.json. FolderListModel lists a folder; the

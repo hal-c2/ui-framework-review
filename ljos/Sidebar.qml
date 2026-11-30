@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/mail.ts" as Mail
+import "logic/mail.lts" as Mail
 
 // The folders, each with its unread count (Drafts: its total), and the
 // Settings button at the foot.

@@ -2,11 +2,11 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Design
 import "source"
-import "logic/mail.ts" as Mail
-import "logic/view.ts" as View
-import "logic/compose.ts" as Compose
+import "logic/mail.lts" as Mail
+import "logic/view.lts" as View
+import "logic/compose.lts" as Compose
 import "logic/check.ts" as Check
-import "logic/saved.ts" as Saved
+import "logic/saved.lts" as Saved
 
 // What the mail store holds and what the window is showing, and the
 // changes the views ask for. The messages live in one `Mail.Box`, changed
