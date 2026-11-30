@@ -12,7 +12,7 @@ No measurements yet; the next round measures all entries together.
 ## Versions and pin
 
 - **Ljós:** hal-c2/ljos-ui at `cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88` (2026-11-29), the commit round 3 measured. It is a git dependency of `ljos` (features `shell` only: no media, camera, collation or bundled fonts) and `ljos_i18n` (feature `po`), plus `ljos` with `build` for `build.rs`. MIT.
-- **Local patch for builds:** a git-ignored `.cargo/config.toml` patches `https://github.com/hal-c2/ljos-ui` to a local checkout of the same commit, so builds need no network. Without it cargo fetches the pinned rev.
+- **Lockfile:** `Cargo.lock` is resolved against the git dependencies as committed, and `cargo build --release --locked` builds from it. A git-ignored `.cargo/config.toml` patching `https://github.com/hal-c2/ljos-ui` to a local checkout of the same commit avoids the fetch, but it rewrites the lockfile's sources, so don't commit a lockfile made with one.
 - **Mail:** the shared `mailstore` crate in `../cxx-qt/mailstore` (the CXX-Qt and Qt-bridge entries' crate, used unchanged): mail-parser 1.0.2, mail-builder 2.0.1, ammonia 4.2.5.
 - **Rust:** rustc 1.98.1, edition 2024. Release profile: `opt-level = 3`, thin LTO, `codegen-units = 16`, `panic = "unwind"`, not stripped.
 - **Third-party code in the app:** none beyond those crates. The icons are corpus/icons' paths, inlined in `src/icons.rs`.
