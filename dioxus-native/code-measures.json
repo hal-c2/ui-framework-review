@@ -1,7 +1,7 @@
 {
- "tokens": 26244,
- "chars": 111587,
- "gzip": 28933,
+ "tokens": 26289,
+ "chars": 111746,
+ "gzip": 28959,
  "files": 4,
  "per_file": [
   {
@@ -21,8 +21,8 @@
   },
   {
    "file": "../dioxus/assets/mail.css",
-   "tokens": 4432,
-   "chars": 16839
+   "tokens": 4477,
+   "chars": 16998
   }
  ],
  "note": "No source of its own: the dioxus entry's code built for the native (Blitz) renderer with a Cargo feature, so these are the same four files as dioxus/code.json and the measures are the same. Not counted, as there: locales/*.ftl, mail/tests, Cargo files and the locks."

@@ -1,7 +1,7 @@
 {
- "tokens": 34992,
- "chars": 154313,
- "gzip": 38931,
+ "tokens": 35014,
+ "chars": 154360,
+ "gzip": 38955,
  "files": 7,
  "per_file": [
   {
@@ -36,8 +36,8 @@
   },
   {
    "file": "src/views.rs",
-   "tokens": 16579,
-   "chars": 73720
+   "tokens": 16601,
+   "chars": 73767
   }
  ],
  "note": "One crate for egui and egui-web: every file is shared. platform.rs and main.rs hold native and wasm halves behind cfg(target_arch = \"wasm32\"); both halves are counted here. Not counted: locales/app.yml (the en/ja strings), web/make-fonts.mjs and web/fonts/ (the web font subsets), index.html (web only), Cargo files and the lock. Tests sit inside mail.rs, rich.rs and views.rs and are counted."

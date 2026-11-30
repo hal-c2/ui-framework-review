@@ -897,6 +897,14 @@ button.card:hover {
 /* Cc keeps 300 and stops 26 short of Discard in a narrower reader. */
 .f-cc { bottom: 14px; width: min(300px, calc(100% - 280px)); }
 
+/* A reader narrower than 560 (a window under 1140) has no room for Cc beside the buttons: it takes its
+   own row above them, the full width, and the message ends above it. */
+@media (max-width: 1139.98px) {
+  .f-cc { bottom: 64px; width: var(--cw); }
+  .f-body { bottom: 114px; }
+  .e-body { bottom: 100px; }
+}
+
 .err {
   position: absolute;
   left: 20px;

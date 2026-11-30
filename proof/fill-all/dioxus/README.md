@@ -7,6 +7,8 @@ copies only `screenshots/<entry>/`. Taken off-screen in headless Chromium (Playw
 - `<shot>-1024x700-<light|dark>.png`, `<shot>-1920x1200-<light|dark>.png`: the first
   conversation open (`inbox`), the Settings dialog (`settings`) and the reply composer
   (`composer`, icon-only toolbar at 1024).
+- `composer-cc-1024x700-<light|dark>.png`: the composer with Cc shown at 1024: under
+  1140 Cc takes its own full-width row above Discard and Save, and the message ends above it.
 - `inbox-1280x800-before-light.png`, `inbox-1280x800-after-light.png`: the measured size,
   before and after the change.
 
@@ -20,15 +22,15 @@ levels on any channel (up to 8 counts as noise):
 |---|---|
 | `composer-error-dark` | NOISE max 2 |
 | `composer-error-light` | NOISE max 2 |
-| `hostile-dark` | NOISE max 2 |
-| `hostile-light` | NOISE max 1 |
+| `hostile-dark` | IDENTICAL |
+| `hostile-light` | IDENTICAL |
 | `inbox-dark` | IDENTICAL |
 | `inbox-light` | IDENTICAL |
 | `newsletter-dark` | IDENTICAL |
-| `newsletter-images-dark` | NOISE max 1 |
+| `newsletter-images-dark` | IDENTICAL |
 | `newsletter-images-light` | IDENTICAL |
 | `newsletter-light` | IDENTICAL |
 | `settings-ja-dark` | IDENTICAL |
 | `settings-ja-light` | IDENTICAL |
 | `survey-dark` | IDENTICAL |
-| `survey-light` | NOISE max 1 |
+| `survey-light` | IDENTICAL |

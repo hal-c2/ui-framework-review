@@ -1025,7 +1025,8 @@ fn earlier(ui: &mut Ui, s: &Store, o: &Opened, t: usize, ja: bool, reduce: bool,
     message_body(&mut c, v, o, p, acts);
     c.add_space(12.0);
     heights.push((t, c.min_rect().height()));
-    if full.is_none() {
+    // A resize reflows the body; draw again whenever the measured height is not the one this frame used.
+    if full.is_none_or(|h| (h - c.min_rect().height()).abs() > 0.5) {
         ui.ctx().request_repaint();
     }
     ui.allocate_exact_size(vec2(w, shown), Sense::hover());

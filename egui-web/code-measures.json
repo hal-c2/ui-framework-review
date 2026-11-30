@@ -1,7 +1,7 @@
 {
- "tokens": 35148,
- "chars": 155245,
- "gzip": 39373,
+ "tokens": 35170,
+ "chars": 155292,
+ "gzip": 39397,
  "files": 8,
  "per_file": [
   {
@@ -36,8 +36,8 @@
   },
   {
    "file": "../egui/src/views.rs",
-   "tokens": 16579,
-   "chars": 73720
+   "tokens": 16601,
+   "chars": 73767
   },
   {
    "file": "../egui/index.html",

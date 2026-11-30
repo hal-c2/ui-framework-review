@@ -7,6 +7,8 @@ copies only `screenshots/<entry>/`. Taken off-screen in a headless sway sandbox 
 - `<shot>-1024x700-<light|dark>.png`, `<shot>-1920x1200-<light|dark>.png`: the first
   conversation open (`inbox`), the Settings dialog (`settings`) and the reply composer
   (`composer`, icon-only toolbar at 1024).
+- `composer-cc-1024x700-<light|dark>.png`: the composer with Cc shown at 1024: under
+  1140 Cc takes its own full-width row above Discard and Save, and the message ends above it.
 - `inbox-1280x800-before-light.png`, `inbox-1280x800-after-light.png`: the measured size,
   before and after the change.
 

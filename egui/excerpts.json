@@ -144,24 +144,24 @@
       "step": "a span's style: bold family, colour, background, italic, code, strike, link",
       "file": "egui/src/views.rs",
       "lines": [
-        1056,
-        1079
+        1058,
+        1081
       ]
     },
     {
       "step": "draw a line: text, hand-placed RTL, cid: image, remote image or its blocked box",
       "file": "egui/src/views.rs",
       "lines": [
-        1093,
-        1154
+        1095,
+        1156
       ]
     },
     {
       "step": "the white sheet, or the plain text",
       "file": "egui/src/views.rs",
       "lines": [
-        1034,
-        1054
+        1036,
+        1056
       ]
     },
     {
@@ -194,16 +194,16 @@
       "step": "the card strip: thumbnail or file icon, middle-elided name, kind and size, Open and Save",
       "file": "egui/src/views.rs",
       "lines": [
-        1220,
-        1273
+        1222,
+        1274
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "egui/src/views.rs",
       "lines": [
-        1207,
-        1218
+        1209,
+        1220
       ]
     },
     {
