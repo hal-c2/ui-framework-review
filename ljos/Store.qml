@@ -49,11 +49,13 @@ Item {
     property bool replyWhenOpen: false
     property string note: ""
 
-    // "light", "dark" or "system".
-    property string look: "system"
+    property View.Look look: "system"
     property bool reduced: Motion.reduced
-    readonly property bool dark: store.look === "dark"
-        || (store.look === "system" && App.hints.colorScheme === ColorScheme.Dark)
+    readonly property bool dark: match (store.look) {
+        when "light": false;
+        when "dark": true;
+        when "system": App.hints.colorScheme === ColorScheme.Dark;
+    }
     // The search highlight: light yellow, dark amber.
     readonly property string highlight: store.dark ? "#6b4f00" : "#fff0a0"
     readonly property string lang: App.language
@@ -116,10 +118,7 @@ Item {
                 store.check(0)
             }
         }
-        onFailed: (why: string) => {
-            store.note = why
-            console.warn(why)
-        }
+        onFailed: (why: string) => store.warn(why)
     }
 
     // Every case of corpus/search-cases.json, one a turn: a large store's
@@ -162,6 +161,17 @@ Item {
         store.folder = name
         store.selectedId = ""
         store.close()
+    }
+
+    // What the store did, for the log: the last thing said is `note`.
+    function say(note: string): void {
+        store.note = note
+        console.log(note)
+    }
+
+    function warn(note: string): void {
+        store.note = note
+        console.warn(note)
     }
 
     function close(): void {
@@ -220,11 +230,14 @@ Item {
                 done()
             } else {
                 source.read(m.file, (r: Saved.Reread) => {
-                    if (r.kind === "lost") {
-                        store.note = `could not read the message (${r.why})`
-                        console.warn(store.note)
+                    if (r is { kind: "lost", let why }) {
+                        store.warn(`could not read the message (${why})`)
                     }
-                    got.set(k, View.show(m.file, r.kind === "read" ? r.raw : ""))
+                    const raw = match (r) {
+                        when { kind: "read", let raw }: raw;
+                        when { kind: "lost" }: "";
+                    }
+                    got.set(k, View.show(m.file, raw))
                     done()
                 })
             }
@@ -271,6 +284,17 @@ Item {
         }
     }
 
+    // `r` in the list: a reply to the conversation, opened first if the
+    // pane shows another.
+    function replyTo(id: string): void {
+        if (store.openId === id && store.hasOpen) {
+            store.reply()
+        } else {
+            store.replyWhenOpen = true
+            store.open(id)
+        }
+    }
+
     function reply(): void {
         if (!store.hasOpen) {
             return
@@ -293,16 +317,14 @@ Item {
         store.rev += 1
         store.composing = false
         if (store.draftsDir === "") {
-            store.note = "draft not written (no drafts directory): kept in memory"
-            console.log(store.note)
+            store.say("draft not written (no drafts directory): kept in memory")
             return
         }
         // A new file: the name is the same in every run (Mail.NOW), and a
         // save must not replace an earlier run's draft.
         source.createText(store.draftsDir, Compose.fileName(store.drafted), raw, (s: Saved.Saved) => {
-            if (s.kind === "kept") {
-                store.note = `draft not written (${s.why}): kept in memory`
-                console.warn(store.note)
+            if (s is { kind: "kept", let why }) {
+                store.warn(`draft not written (${why}): kept in memory`)
             }
         })
     }
@@ -317,10 +339,12 @@ Item {
             const bytes = View.attachmentBytes(raw, c.part)
             const dir = store.saveDir !== "" ? store.saveDir : store.draftsDir
             source.createBytes(dir, Saved.fileName(c.name), bytes, (w: Saved.Saved) => {
-                store.note = w.kind === "saved" ? `saved ${c.name}` : `${c.name} not saved (${w.why})`
-                console.log(store.note)
-                if (w.kind === "saved") {
-                    then(w.url)
+                store.say(match (w) {
+                    when { kind: "saved" }: `saved ${c.name}`;
+                    when { kind: "kept", let why }: `${c.name} not saved (${why})`;
+                })
+                if (w is { kind: "saved", let url }) {
+                    then(url)
                 }
             })
         }
@@ -329,12 +353,10 @@ Item {
             finish(m.raw)
         } else {
             source.read(shown.file, (r: Saved.Reread) => {
-                if (r.kind === "lost") {
-                    store.note = `${c.name} not saved (${r.why})`
-                    console.warn(store.note)
-                    return
+                match (r) {
+                    when { kind: "read", let raw }: finish(raw);
+                    when { kind: "lost", let why }: store.warn(`${c.name} not saved (${why})`);
                 }
-                finish(r.raw)
             })
         }
     }
