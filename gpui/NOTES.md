@@ -92,3 +92,4 @@ In the lane's `shots/gpui/` (not committed): inbox, newsletter, newsletter-image
 - DECISION: 18 px header lines, so SPEC's 96 px header holds From, To and Cc.
 - DECISION: a change of quote depth starts a plain-text paragraph, so a quote under an English "wrote:" line takes its own direction (egui's `app.rs` keeps the old rule).
 - DECISION: round 2's issue tracker removed with `git rm -r`.
+- DECISION: the window fills whatever size it is given. `render` reads `window.viewport_size()` each frame; the sidebar keeps 220 px with Settings anchored to its bottom, the list keeps 480 px and gives way to 360 below 1280 wide, and the message pane takes the rest, its virtual list taking the height with `flex_1`. Below 560 px the pane's toolbar keeps only icons. The window opens at 1280 × 800 with a 924 × 480 minimum (`window_min_size`), and at 1280 × 800 every value is the old pinned one.

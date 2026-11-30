@@ -21,8 +21,6 @@ use crate::theme::{Pal, alpha, pal, rgb, sheet, sheet_link, sheet_text};
 const SANS: &str = "Noto Sans";
 const MONO: &str = "Noto Sans Mono";
 const HEADING: [f32; 7] = [14.0, 24.0, 20.0, 17.0, 15.0, 14.0, 13.0];
-/// The list's height under its header: 800 − 57 − 31.
-const LIST_H: f32 = 712.0;
 
 fn cjk(s: &str) -> bool {
     s.chars().any(|c| matches!(c as u32, 0x3000..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF | 0xFF00..=0xFFEF))
@@ -154,6 +152,8 @@ impl Opened {
 impl Render for App {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.now = std::time::Instant::now();
+        let vs = window.viewport_size();
+        self.win = (f32::from(vs.width), f32::from(vs.height));
         self.sync_theme(window, cx);
         // Frames are asked for only while something moves (SPEC §8).
         if self.animating() {
@@ -184,7 +184,7 @@ impl Render for App {
             .child(self.top_bar(&p, cx))
             .child(div().absolute().left(px(221.0)).top(px(56.0)).right_0().h(px(1.0)).bg(p.border))
             .child(self.list(&p, cx))
-            .child(div().absolute().left(px(700.0)).top(px(57.0)).w(px(1.0)).bottom_0().bg(p.border))
+            .child(div().absolute().left(px(self.list_x())).top(px(57.0)).w(px(1.0)).bottom_0().bg(p.border))
             .child(self.detail(&p, window, cx))
             .children(self.dialog(&p, cx))
             .children(self.preview_layer(cx))
@@ -192,6 +192,22 @@ impl Render for App {
 }
 
 impl App {
+    /// The list's right edge. The sidebar keeps 220 and the message pane takes what is left;
+    /// the list keeps 480 and gives way first, to 360, when the window is narrower than 1280.
+    fn list_x(&self) -> f32 {
+        220.0 + (self.win.0 - 800.0).clamp(360.0, 480.0)
+    }
+
+    /// The message pane's content width: 540 at 1280 wide.
+    fn content_w(&self) -> f32 {
+        self.win.0 - self.list_x() - 40.0
+    }
+
+    /// Below 560 wide the message pane's toolbar keeps only its icons.
+    fn compact(&self) -> bool {
+        self.win.0 - self.list_x() < 560.0
+    }
+
     fn ring_on(&self, f: Focus) -> bool {
         self.app_focus == f
     }
@@ -262,7 +278,7 @@ impl App {
                 .aria_label(settings.clone())
                 .absolute()
                 .left(px(8.0))
-                .top(px(746.0))
+                .bottom(px(18.0))
                 .w(px(204.0))
                 .h(px(36.0))
                 .px(px(12.0))
@@ -316,7 +332,7 @@ impl App {
                     .role(Role::Button)
                     .aria_label(t!(if dark { "light" } else { "dark" }).to_string())
                     .absolute()
-                    .left(px(1226.0 - 221.0))
+                    .right(px(22.0))
                     .top(px(12.0))
                     .size(px(32.0))
                     .rounded(px(6.0))
@@ -349,12 +365,13 @@ impl App {
             Some(_) => {
                 let items = n + usize::from(ghost.is_some());
                 // Row heights change only while an archived row closes its gap.
+                let lw = px(self.list_x() - 221.0);
                 let sizes = match (&self.sizes, ghost) {
-                    (Some((k, s)), None) if *k == items => s.clone(),
+                    (Some((k, s)), None) if *k == items && s.first().is_none_or(|z| z.width == lw) => s.clone(),
                     _ => {
-                        let mut v = vec![size(px(479.0), px(ROW_H)); items];
+                        let mut v = vec![size(lw, px(ROW_H)); items];
                         if let Some((at, h, _)) = ghost {
-                            v[at] = size(px(479.0), px(h));
+                            v[at] = size(lw, px(h));
                         }
                         let v = Rc::new(v);
                         self.sizes = ghost.is_none().then(|| (items, v.clone()));
@@ -374,13 +391,13 @@ impl App {
             .absolute()
             .left(px(221.0))
             .top(px(57.0))
-            .w(px(479.0))
+            .w(px(self.list_x() - 221.0))
             .bottom_0()
             .flex()
             .flex_col()
             .child(header)
             .child(ring(
-                div().id("list").role(Role::List).aria_label(t!("list").to_string()).h(px(LIST_H)).w_full().overflow_hidden().child(body),
+                div().id("list").role(Role::List).aria_label(t!("list").to_string()).flex_1().min_h_0().w_full().overflow_hidden().child(body),
                 self.ring_on(Focus::List),
                 p,
             ))
@@ -481,12 +498,12 @@ impl App {
                     .text_color(white())
                     .child(mail::initials(&m.from)),
             )
-            .child(div().absolute().left(px(59.0)).top(px(6.0)).w(px(404.0)).flex().flex_col().child(line1).child(line2).child(line3))
+            .child(div().absolute().left(px(59.0)).top(px(6.0)).right(px(16.0)).flex().flex_col().child(line1).child(line2).child(line3))
             .into_any_element()
     }
 
     fn detail(&self, p: &Pal, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let pane = div().absolute().left(px(701.0)).top(px(57.0)).right_0().bottom_0().flex().flex_col().overflow_hidden();
+        let pane = div().absolute().left(px(self.list_x() + 1.0)).top(px(57.0)).right_0().bottom_0().flex().flex_col().overflow_hidden();
         // The composer slides in over the message; closing it brings the message back with a
         // fade (SPEC §7).
         let cp = self.comp_at.map_or(1.0, |a| self.t(a, COMPOSE_MS));
@@ -536,7 +553,7 @@ impl App {
                     ),
             );
         }
-        let mut body = div().w(px(540.0)).flex().flex_col();
+        let mut body = div().w(px(self.content_w())).flex().flex_col();
         for &t in &o.thread[..o.thread.len() - 1] {
             body = body.child(self.earlier(s, o, t, p, cx));
         }
@@ -558,6 +575,7 @@ impl App {
         let starred = self.starred();
         let plain = self.opened.as_ref().is_some_and(|o| o.plain);
         let mut bar = hrow().mt(px(7.0)).h(px(28.0)).flex_none().pl(px(11.0)).pr(px(20.0));
+        let compact = self.compact();
         let tools: [(f32, &str, Option<String>, String); 4] = [
             (80.0, "reply", Some(t!("action.reply").to_string()), t!("action.reply").to_string()),
             (88.0, "archive", Some(t!("action.archive").to_string()), t!("action.archive").to_string()),
@@ -565,6 +583,7 @@ impl App {
             (80.0, "mail", None, t!("action.unread").to_string()),
         ];
         for (k, (w, icon, text, aria)) in tools.into_iter().enumerate() {
+            let (w, text) = if compact { (40.0, None) } else { (w, text) };
             let enabled = self.tool_enabled(k);
             let col = if enabled { p.text } else { alpha(p.muted, 0.6) };
             let icol = if icon == "star-filled" && enabled { p.star } else { col };
@@ -619,7 +638,7 @@ impl App {
     }
 
     fn header(&self, m: &mail::Msg, p: &Pal, window: &Window) -> impl IntoElement {
-        let w = 540.0;
+        let w = self.content_w();
         let date = mail::long_date(m.date, self.ja);
         let from = if m.from.name.is_empty() { m.from.addr.clone() } else { format!("{} <{}>", m.from.name, m.from.addr) };
         let mut col = div()
@@ -690,7 +709,7 @@ impl App {
             .child(div().min_w_0().flex_1().truncate().text_size(px(12.0)).text_color(p.muted).child(m.snippet.clone()));
         let (Some(at), Some(v)) = (o.expanded.get(&t), o.views.get(&t)) else { return head.into_any_element() };
         let pr = self.t(*at, EXPAND_MS);
-        let content = div().w(px(540.0)).flex_none().flex().flex_col().child(div().h(px(8.0))).child(self.message_body(v, o, p, ("earlier-body", t))).child(div().h(px(12.0)));
+        let content = div().w(px(self.content_w())).flex_none().flex().flex_col().child(div().h(px(8.0))).child(self.message_body(v, o, p, ("earlier-body", t))).child(div().h(px(12.0)));
         let body = match o.heights.get(&t) {
             // Done: laid out at its own height.
             Some(_) if pr >= 1.0 => content.into_any_element(),
@@ -728,7 +747,7 @@ impl App {
         if o.plain || v.html.is_empty() {
             return plain(v, p, id.1);
         }
-        let max = 540.0 - 32.0 - 2.0;
+        let max = self.content_w() - 32.0 - 2.0;
         let mut col = div().w_full().p(px(16.0)).bg(sheet()).border_1().border_color(p.sheet_edge).rounded(px(4.0)).text_color(sheet_text()).flex().flex_col();
         for (k, line) in v.html.iter().enumerate() {
             col = col.child(match line {
@@ -861,10 +880,13 @@ impl App {
         let subj_err = check.as_ref().is_some_and(|k| !k.subject).then(|| t!("err.subject.long").to_string());
         let body_err = check.as_ref().is_some_and(|k| !k.body).then(|| t!("err.body.long").to_string());
         let valid = check.as_ref().is_some_and(|k| k.ok());
+        // The fields take the pane's content width, and the body takes the height the fields,
+        // their error lines and the buttons leave: 508 at 800 high.
+        let (cw, body_h) = (self.content_w(), self.win.1 - 292.0);
         let field = |name: String, input: Input, focused: bool, h: f32, err: bool| {
             div()
                 .relative()
-                .w(px(540.0))
+                .w(px(cw))
                 .h(px(h))
                 .flex_none()
                 .rounded(px(6.0))
@@ -911,8 +933,8 @@ impl App {
             .child(err_text(&subj_err, 16.0, 3.0))
             .child(
                 div()
-                    .w(px(540.0))
-                    .h(px(508.0))
+                    .w(px(cw))
+                    .h(px(body_h))
                     .flex_none()
                     .rounded(px(4.0))
                     .border_1()
@@ -925,7 +947,7 @@ impl App {
             .child(err_text(&body_err, 16.0, 8.0))
             .child(
                 hrow()
-                    .pl(px(1040.0 - 701.0 - 19.0))
+                    .pl(px(cw - 220.0))
                     .gap(px(6.0))
                     .child(button("discard", t!("discard").to_string(), false, true).on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.close_composer(window, cx);

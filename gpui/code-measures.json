@@ -1,18 +1,18 @@
 {
- "tokens": 33582,
- "chars": 149352,
- "gzip": 35425,
+ "tokens": 33835,
+ "chars": 150595,
+ "gzip": 35795,
  "files": 7,
  "per_file": [
   {
    "file": "src/main.rs",
-   "tokens": 514,
-   "chars": 2530
+   "tokens": 532,
+   "chars": 2591
   },
   {
    "file": "src/app.rs",
-   "tokens": 7829,
-   "chars": 33789
+   "tokens": 7847,
+   "chars": 33927
   },
   {
    "file": "src/mail.rs",
@@ -36,8 +36,8 @@
   },
   {
    "file": "src/view.rs",
-   "tokens": 13670,
-   "chars": 62968
+   "tokens": 13887,
+   "chars": 64012
   }
  ],
  "note": "mail.rs is the egui entry's, copied byte for byte; rich.rs differs from it in its header comment. Not counted: locales/app.yml, Cargo files. The corpus icons are included from ../corpus/icons."

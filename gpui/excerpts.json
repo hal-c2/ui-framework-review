@@ -4,8 +4,8 @@
       "step": "read the store on GPUI's background executor and hand it back",
       "file": "gpui/src/app.rs",
       "lines": [
-        209,
-        218
+        211,
+        220
       ]
     },
     {
@@ -52,24 +52,24 @@
       "step": "gpui-component's v_virtual_list with each row's height",
       "file": "gpui/src/view.rs",
       "lines": [
-        334,
-        387
+        350,
+        404
       ]
     },
     {
       "step": "the archived row's ghost",
       "file": "gpui/src/view.rs",
       "lines": [
-        389,
-        401
+        406,
+        418
       ]
     },
     {
       "step": "a row's drawn fields; GPUI's truncate ends lines with an ellipsis",
       "file": "gpui/src/view.rs",
       "lines": [
-        417,
-        486
+        434,
+        503
       ]
     }
   ],
@@ -78,16 +78,16 @@
       "step": "the search field's Change event",
       "file": "gpui/src/app.rs",
       "lines": [
-        186,
-        198
+        188,
+        200
       ]
     },
     {
       "step": "store the query and refresh",
       "file": "gpui/src/app.rs",
       "lines": [
-        281,
-        293
+        284,
+        296
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "marked text: StyledText with mark-background highlights",
       "file": "gpui/src/view.rs",
       "lines": [
-        60,
-        73
+        58,
+        71
       ]
     }
   ],
@@ -152,32 +152,32 @@
       "step": "a line's spans as one string with highlight runs",
       "file": "gpui/src/view.rs",
       "lines": [
-        96,
-        126
+        94,
+        124
       ]
     },
     {
       "step": "a line as StyledText, with mono runs and clickable links",
       "file": "gpui/src/view.rs",
       "lines": [
-        79,
-        94
+        77,
+        92
       ]
     },
     {
       "step": "the sheet: lines, RTL at the right, images cid:, remote, or a blocked box",
       "file": "gpui/src/view.rs",
       "lines": [
-        726,
-        784
+        745,
+        803
       ]
     },
     {
       "step": "fetch remote images on Load images",
       "file": "gpui/src/app.rs",
       "lines": [
-        604,
-        623
+        607,
+        626
       ]
     }
   ],
@@ -194,24 +194,24 @@
       "step": "the card strip, names elided in the middle",
       "file": "gpui/src/view.rs",
       "lines": [
-        786,
-        854
+        805,
+        873
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "gpui/src/view.rs",
       "lines": [
-        128,
-        145
+        126,
+        143
       ]
     },
     {
       "step": "the image preview layer",
       "file": "gpui/src/view.rs",
       "lines": [
-        1086,
-        1120
+        1108,
+        1142
       ]
     },
     {
@@ -244,24 +244,24 @@
       "step": "each field's message from the input states",
       "file": "gpui/src/app.rs",
       "lines": [
-        750,
-        765
+        753,
+        768
       ]
     },
     {
       "step": "the composer shows each field's message and enables Save",
       "file": "gpui/src/view.rs",
       "lines": [
-        856,
-        942
+        875,
+        964
       ]
     },
     {
       "step": "Save validates again, then writes the draft",
       "file": "gpui/src/app.rs",
       "lines": [
-        774,
-        802
+        777,
+        805
       ]
     },
     {
