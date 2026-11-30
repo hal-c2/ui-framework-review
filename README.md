@@ -29,11 +29,8 @@ could not render, its sanitiser, and what was hard. `ENTRIES-3.json` lists them 
 
 | kind | entries |
 |---|---|
-| native | `ljos`, `qt` (Qt Quick, measured twice: `qtquick` and `qtquick-jit`), `cxx-qt`, `qt-bridge`, `slint`, `egui`, `flutter`, `dioxus-desktop`, `dioxus-native` |
-| web | `ljos-web` (three entries: `ljos-web`, `ljos-web-wasm`, `ljos-web-compile`), `qt-wasm`, `slint-wasm`, `egui-web`, `flutter-web-canvaskit`, `flutter-web-skwasm`, `solid`, `declare`, `declare-canvas`, `leptos`, `dioxus`, `sycamore`, `yew` |
-
-`iced/`, `iced-web/` and `gpui/` are in the repository but not in `ENTRIES-3.json`, so the site
-does not list them.
+| native | `ljos`, `qt` (Qt Quick, measured twice: `qtquick` and `qtquick-jit`), `cxx-qt`, `qt-bridge`, `slint`, `egui`, `iced`, `gpui` (measured as `gpui-x11`), `flutter`, `dioxus-desktop`, `dioxus-native` |
+| web | `ljos-web` (three entries: `ljos-web`, `ljos-web-wasm`, `ljos-web-compile`), `qt-wasm`, `slint-wasm`, `egui-web`, `iced-web`, `flutter-web-canvaskit`, `flutter-web-skwasm`, `solid`, `declare`, `declare-canvas`, `leptos`, `dioxus`, `sycamore`, `yew` |
 
 ## How each part runs
 
