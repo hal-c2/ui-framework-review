@@ -25,7 +25,7 @@
  {"key": "Return"},
  {"shot": "hostile"},
  {"name": "reply", "click": [0.5875, 0.0975]},
- {"name": "focus to", "click": [0.7734, 0.1625]},
+ {"name": "focus to", "click": [0.7734, 0.17]},
  {"key": "Ctrl+A"},
  {"key": "BackSpace"},
  {"shot": "composer-error"},

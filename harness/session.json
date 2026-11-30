@@ -24,7 +24,7 @@
  {"wait": 500},
  {"name": "preview closed", "key": "Escape"},
  {"name": "reply", "click": [0.5875, 0.0975]},
- {"name": "focus to", "click": [0.7734, 0.1625]},
+ {"name": "focus to", "click": [0.7734, 0.17]},
  {"key": "Ctrl+A"},
  {"name": "to cleared", "key": "BackSpace"},
  {"name": "to typed", "type": "Nia Mensah <nia@example.org>"},

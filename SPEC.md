@@ -133,7 +133,7 @@ layout below, so the coordinates and fractions hold for every measured run.
 | Remote-images bar | x 700–1280, y 196–232, only while blocked images exist; Load images centre (1200, 214) | (0.9375, 0.2675) |
 | Message body | x 720–1260, from y 196 (232 under the bar) to 704 (800 with no attachments); scrolls | |
 | Attachment strip | x 700–1280, y 704–800; cards 160 × 72 from x 712, 8 px apart; card *k* centre (792 + 168 k, 752) | card 0 (0.6188, 0.9400) |
-| Composer: To field | x 720–1260, y 112–148; centre (990, 130); error line y 150–168 | (0.7734, 0.1625) |
+| Composer: To field | x 720–1260, y 112–148; centre (990, 130); error line y 150–168. The session clicks (990, 136): the composer rises 24 px as it opens (§7), and the click comes 80 ms after Reply, so a field still rising takes it as one at rest does | (0.7734, 0.1700) |
 | Composer: Subject field | x 720–1260, y 176–212; centre (990, 194) | (0.7734, 0.2425) |
 | Composer: body | x 720–1260, y 228–736; centre (990, 482) | (0.7734, 0.6025) |
 | Composer: Save draft | centre (1196, 768) | (0.9344, 0.9600) |
