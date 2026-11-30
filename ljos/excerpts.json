@@ -12,8 +12,8 @@
       "step": "read a file: fetch on a file: URL, a typed answer (read, missing, other status, refused, aborted)",
       "file": "ljos/source/files.ts",
       "lines": [
-        63,
-        73
+        64,
+        74
       ]
     },
     {
@@ -145,7 +145,7 @@
       "file": "ljos/Store.qml",
       "lines": [
         183,
-        228
+        232
       ]
     },
     {
@@ -184,8 +184,8 @@
       "step": "Load images: fetch each, make it a data: URL",
       "file": "ljos/Store.qml",
       "lines": [
-        338,
-        382
+        352,
+        396
       ]
     }
   ],
@@ -223,11 +223,11 @@
       ]
     },
     {
-      "step": "Save: the decoded bytes, written with fetch PUT to MAIL_SAVE_DIR",
+      "step": "Save: the decoded bytes, as a new file in MAIL_SAVE_DIR (HEAD for a free name, then PUT)",
       "file": "ljos/Store.qml",
       "lines": [
-        304,
-        326
+        310,
+        340
       ]
     }
   ],
@@ -265,11 +265,11 @@
       ]
     },
     {
-      "step": "Save draft: RFC 5322 text into Drafts, written with fetch PUT to MAIL_DRAFTS_DIR",
+      "step": "Save draft: RFC 5322 text into Drafts, a new file in MAIL_DRAFTS_DIR (HEAD for a free name, then PUT)",
       "file": "ljos/Store.qml",
       "lines": [
-        282,
-        302
+        286,
+        308
       ]
     },
     {

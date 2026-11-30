@@ -66,7 +66,8 @@ store, drafts, saved = (os.environ[k] for k in ("MAIL_STORE", "MAIL_DRAFTS_DIR",
 # reads and writes its files with fetch, which reaches what the run lets it, as ljos/run.sh starts it.
 mail = {"id": "mail", "file": main, "imports": [os.path.dirname(main)], "qt": False,
          "size": "1280x800",
-         "ljos_args": [f"--allow-read={store}", f"--allow-write={drafts}", f"--allow-write={saved}",
+         "ljos_args": [f"--allow-read={store}", f"--allow-read={drafts}", f"--allow-write={drafts}",
+                       f"--allow-read={saved}", f"--allow-write={saved}",
                        "--", "--store", store, "--drafts", drafts, "--save", saved],
          "session": json.load(open(os.path.join(repo, "harness", "session.json"))),
          "commands": {n: apps[n]["command"] for n in names if n != "ljos"}}

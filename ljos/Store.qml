@@ -219,8 +219,12 @@ Item {
                 got.set(k, View.show(m.file, m.raw))
                 done()
             } else {
-                source.read(m.file, (raw: string) => {
-                    got.set(k, View.show(m.file, raw))
+                source.read(m.file, (r: Saved.Reread) => {
+                    if (r.kind === "lost") {
+                        store.note = `could not read the message (${r.why})`
+                        console.warn(store.note)
+                    }
+                    got.set(k, View.show(m.file, r.kind === "read" ? r.raw : ""))
                     done()
                 })
             }
@@ -289,46 +293,56 @@ Item {
         store.rev += 1
         store.composing = false
         if (store.draftsDir === "") {
-            console.log("draft kept in memory: no --drafts directory")
+            store.note = "draft not written (no drafts directory): kept in memory"
+            console.log(store.note)
             return
         }
-        const path = `${store.draftsDir}/${Compose.fileName(store.drafted)}`
-        source.writeText(path, raw, (s: Saved.Saved) => {
+        // A new file: the name is the same in every run (Mail.NOW), and a
+        // save must not replace an earlier run's draft.
+        source.createText(store.draftsDir, Compose.fileName(store.drafted), raw, (s: Saved.Saved) => {
             if (s.kind === "kept") {
                 store.note = `draft not written (${s.why}): kept in memory`
-                console.warn(`${path}: ${store.note}`)
+                console.warn(store.note)
             }
         })
     }
 
-    // Save: the decoded bytes, to MAIL_SAVE_DIR under the part's name, and
-    // then `then` with the path written.
-    function saveAttachment(c: View.Card, then: (path: string) => void): void {
-        const s = store.shown
+    // Save: the decoded bytes, as a new file in MAIL_SAVE_DIR named after
+    // the part (its last path part only: the sender chose the name), and
+    // then `then` with the URL written. A message that cannot be read
+    // again writes nothing.
+    function saveAttachment(c: View.Card, then: (url: string) => void): void {
+        const shown = store.shown
         const finish = (raw: string): void => {
             const bytes = View.attachmentBytes(raw, c.part)
             const dir = store.saveDir !== "" ? store.saveDir : store.draftsDir
-            const path = `${dir}/${c.name}`
-            source.writeBytes(path, bytes, (w: Saved.Saved) => {
+            source.createBytes(dir, Saved.fileName(c.name), bytes, (w: Saved.Saved) => {
                 store.note = w.kind === "saved" ? `saved ${c.name}` : `${c.name} not saved (${w.why})`
-                console.log(`${path}: ${store.note}`)
+                console.log(store.note)
                 if (w.kind === "saved") {
-                    then(path)
+                    then(w.url)
                 }
             })
         }
-        const m = Mail.byFile(store.box, s.file)
+        const m = Mail.byFile(store.box, shown.file)
         if (m.raw !== "") {
             finish(m.raw)
         } else {
-            source.read(s.file, finish)
+            source.read(shown.file, (r: Saved.Reread) => {
+                if (r.kind === "lost") {
+                    store.note = `${c.name} not saved (${r.why})`
+                    console.warn(store.note)
+                    return
+                }
+                finish(r.raw)
+            })
         }
     }
 
     // Open: the system's handler for the part, once it is saved as a file
     // (never used in the bench).
     function openAttachment(c: View.Card): void {
-        store.saveAttachment(c, (path: string) => App.openUrlExternally("file://" + path))
+        store.saveAttachment(c, (url: string) => App.openUrlExternally(url))
     }
 
     function discard(): void {

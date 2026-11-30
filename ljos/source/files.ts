@@ -1,9 +1,10 @@
 // The store's files, read and written with `fetch` on file: URLs (Ljós's
 // DIALECT §4.19). The run lets the app reach them: `--allow-read` the
-// store, `--allow-write` the drafts and save directories (run.sh). Each
-// answer is a value, not a status to test by hand: a file that is not
-// there, another status, or a request the platform would not make (a
-// directory outside the grants, say), so a caller can say which.
+// store, `--allow-read` and `--allow-write` the drafts and save
+// directories (run.sh). Each answer is a value, not a status to test by
+// hand: a file that is not there, another status, or a request the
+// platform would not make (a directory outside the grants, say), so a
+// caller can say which.
 
 // Why a read or a write did not happen.
 export type Failure =
@@ -83,6 +84,36 @@ export async function write(url: string, body: string | Uint8Array): Promise<Wri
     } catch (error) {
         return { kind: "failed", failure: thrown(url, error, undefined) }
     }
+}
+
+export type Created = { kind: "created"; path: string; url: string } | { kind: "failed"; failure: Failure }
+
+// Writes `body` as a new file in the directory `dir`: `name`, or, when
+// that is taken, `name` with -2, -3 … before its extension, so a save
+// never replaces a file (a draft of an earlier run, an attachment saved
+// before).
+export async function create(dir: string, name: string, body: string | Uint8Array): Promise<Created> {
+    const dot = name.lastIndexOf(".")
+    const stem = dot > 0 ? name.slice(0, dot) : name
+    const ext = dot > 0 ? name.slice(dot) : ""
+    for (let n = 1; n <= 1000; n += 1) {
+        const path = `${dir}/${n === 1 ? name : `${stem}-${n}${ext}`}`
+        const at = url(path)
+        let status = 0
+        try {
+            status = (await fetch(at, { method: "HEAD" })).status
+        } catch (error) {
+            return { kind: "failed", failure: thrown(at, error, undefined) }
+        }
+        if (status === 404) {
+            const w = await write(at, body)
+            return w.kind === "written" ? { kind: "created", path: path, url: at } : w
+        }
+        if (status < 200 || status > 299) {
+            return { kind: "failed", failure: answered(at, status) }
+        }
+    }
+    return { kind: "failed", failure: { kind: "refused", url: url(`${dir}/${name}`), message: "every name up to -1000 is taken" } }
 }
 
 // A string of char codes 0–255 (what MIME decoding gives) as its bytes.
