@@ -1,6 +1,6 @@
 {
- "tokens": 25724,
- "chars": 125375,
+ "tokens": 25721,
+ "chars": 125325,
  "gzip": 29101,
  "files": 28,
  "per_file": [
@@ -46,8 +46,8 @@
   },
   {
    "file": "../ljos/MessageList.qml",
-   "tokens": 761,
-   "chars": 4894
+   "tokens": 766,
+   "chars": 4907
   },
   {
    "file": "../ljos/MessageRow.qml",
@@ -76,8 +76,8 @@
   },
   {
    "file": "../ljos/Sidebar.qml",
-   "tokens": 214,
-   "chars": 1385
+   "tokens": 213,
+   "chars": 1346
   },
   {
    "file": "../ljos/Store.qml",
@@ -86,8 +86,8 @@
   },
   {
    "file": "../ljos/TextButton.qml",
-   "tokens": 142,
-   "chars": 852
+   "tokens": 135,
+   "chars": 828
   },
   {
    "file": "../ljos/ToolbarButton.qml",

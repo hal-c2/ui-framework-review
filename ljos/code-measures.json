@@ -1,7 +1,7 @@
 {
- "tokens": 26771,
- "chars": 130704,
- "gzip": 30387,
+ "tokens": 26768,
+ "chars": 130654,
+ "gzip": 30388,
  "files": 29,
  "per_file": [
   {
@@ -46,8 +46,8 @@
   },
   {
    "file": "MessageList.qml",
-   "tokens": 761,
-   "chars": 4894
+   "tokens": 766,
+   "chars": 4907
   },
   {
    "file": "MessageRow.qml",
@@ -76,8 +76,8 @@
   },
   {
    "file": "Sidebar.qml",
-   "tokens": 214,
-   "chars": 1385
+   "tokens": 213,
+   "chars": 1346
   },
   {
    "file": "Store.qml",
@@ -86,8 +86,8 @@
   },
   {
    "file": "TextButton.qml",
-   "tokens": 142,
-   "chars": 852
+   "tokens": 135,
+   "chars": 828
   },
   {
    "file": "ToolbarButton.qml",
