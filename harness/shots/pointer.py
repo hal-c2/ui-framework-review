@@ -70,6 +70,18 @@ def main():
         word, x, y = line.split()
         request(sock, POINTER, 1, struct.pack("=IIIII", ms(), int(x), int(y), w, h))  # motion_absolute
         request(sock, POINTER, 4)  # frame
+        if word == "tap":
+            # As ljos bench clicks (crates/ljos_bench wayland.rs): 30 ms for the window to see the
+            # pointer arrive, the press, 40 ms, the release, and nothing after, so a session's
+            # pace can be kept (harness/shots/probe.py).
+            time.sleep(0.03)
+            request(sock, POINTER, 2, struct.pack("=III", ms(), BTN_LEFT, 1))
+            request(sock, POINTER, 4)
+            time.sleep(0.04)
+            request(sock, POINTER, 2, struct.pack("=III", ms(), BTN_LEFT, 0))
+            request(sock, POINTER, 4)
+            print("ok", flush=True)
+            continue
         if word == "click":
             time.sleep(0.15)
             request(sock, POINTER, 2, struct.pack("=III", ms(), BTN_LEFT, 1))
