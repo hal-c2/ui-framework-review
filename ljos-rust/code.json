@@ -1,0 +1,41 @@
+{
+  "files": [
+    "src/main.rs",
+    "src/lib.rs",
+    "src/store.rs",
+    "src/model.rs",
+    "src/shown.rs",
+    "src/records.rs",
+    "src/singletons.rs",
+    "src/format.rs",
+    "src/icons.rs",
+    "src/save.rs",
+    "../cxx-qt/mailstore/src/compose.rs",
+    "../cxx-qt/mailstore/src/lib.rs",
+    "../cxx-qt/mailstore/src/remote.rs",
+    "../cxx-qt/mailstore/src/sanitize.rs",
+    "../cxx-qt/mailstore/src/text.rs",
+    "qml/AttachmentCard.qml",
+    "qml/Avatar.qml",
+    "qml/Composer.qml",
+    "qml/EarlierRow.qml",
+    "qml/Field.qml",
+    "qml/FolderRow.qml",
+    "qml/Glyph.qml",
+    "qml/Main.qml",
+    "qml/MessageList.qml",
+    "qml/MessageRow.qml",
+    "qml/PlainBody.qml",
+    "qml/Preview.qml",
+    "qml/Reader.qml",
+    "qml/SettingsDialog.qml",
+    "qml/Sidebar.qml",
+    "qml/TextButton.qml",
+    "qml/ToolbarButton.qml",
+    "qml/TopBar.qml"
+  ],
+  "formatters": {
+    "qmlformat": "ljos-fmt"
+  },
+  "note": "The Rust store, list model, singletons, formatting and icon paths (as the ljos entry counts logic/icons.ts), the shared mailstore crate's source (it lives in cxx-qt/mailstore, as qt-bridge counts it; remote.rs too, which this entry calls to load images) and the QML (Ljós's dialect, the ljos entry's views with their logic moved to Rust). Not counted, as the ljos entry does not count check.ts or ja.po: src/check.rs (the search check), build.rs, the Cargo files and lock, tests/, ljostypes.json (generated) and i18n/ja.po."
+}

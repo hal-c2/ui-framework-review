@@ -1,0 +1,174 @@
+{
+ "tokens": 37253,
+ "chars": 188307,
+ "gzip": 47089,
+ "files": 33,
+ "per_file": [
+  {
+   "file": "src/main.rs",
+   "tokens": 292,
+   "chars": 1222
+  },
+  {
+   "file": "src/lib.rs",
+   "tokens": 585,
+   "chars": 3016
+  },
+  {
+   "file": "src/store.rs",
+   "tokens": 6873,
+   "chars": 30354
+  },
+  {
+   "file": "src/model.rs",
+   "tokens": 2029,
+   "chars": 9156
+  },
+  {
+   "file": "src/shown.rs",
+   "tokens": 1517,
+   "chars": 7031
+  },
+  {
+   "file": "src/records.rs",
+   "tokens": 1324,
+   "chars": 6010
+  },
+  {
+   "file": "src/singletons.rs",
+   "tokens": 1029,
+   "chars": 5429
+  },
+  {
+   "file": "src/format.rs",
+   "tokens": 3906,
+   "chars": 18205
+  },
+  {
+   "file": "src/icons.rs",
+   "tokens": 135,
+   "chars": 2997
+  },
+  {
+   "file": "src/save.rs",
+   "tokens": 436,
+   "chars": 1858
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/compose.rs",
+   "tokens": 975,
+   "chars": 4554
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/lib.rs",
+   "tokens": 5310,
+   "chars": 22765
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/remote.rs",
+   "tokens": 1670,
+   "chars": 7399
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/sanitize.rs",
+   "tokens": 1697,
+   "chars": 7668
+  },
+  {
+   "file": "../cxx-qt/mailstore/src/text.rs",
+   "tokens": 2391,
+   "chars": 11352
+  },
+  {
+   "file": "qml/AttachmentCard.qml",
+   "tokens": 478,
+   "chars": 2957
+  },
+  {
+   "file": "qml/Avatar.qml",
+   "tokens": 79,
+   "chars": 501
+  },
+  {
+   "file": "qml/Composer.qml",
+   "tokens": 662,
+   "chars": 4356
+  },
+  {
+   "file": "qml/EarlierRow.qml",
+   "tokens": 453,
+   "chars": 3066
+  },
+  {
+   "file": "qml/Field.qml",
+   "tokens": 134,
+   "chars": 1042
+  },
+  {
+   "file": "qml/FolderRow.qml",
+   "tokens": 285,
+   "chars": 1762
+  },
+  {
+   "file": "qml/Glyph.qml",
+   "tokens": 75,
+   "chars": 533
+  },
+  {
+   "file": "qml/Main.qml",
+   "tokens": 386,
+   "chars": 3010
+  },
+  {
+   "file": "qml/MessageList.qml",
+   "tokens": 808,
+   "chars": 5188
+  },
+  {
+   "file": "qml/MessageRow.qml",
+   "tokens": 564,
+   "chars": 3520
+  },
+  {
+   "file": "qml/PlainBody.qml",
+   "tokens": 173,
+   "chars": 1413
+  },
+  {
+   "file": "qml/Preview.qml",
+   "tokens": 219,
+   "chars": 1580
+  },
+  {
+   "file": "qml/Reader.qml",
+   "tokens": 1606,
+   "chars": 11766
+  },
+  {
+   "file": "qml/SettingsDialog.qml",
+   "tokens": 484,
+   "chars": 4317
+  },
+  {
+   "file": "qml/Sidebar.qml",
+   "tokens": 215,
+   "chars": 1374
+  },
+  {
+   "file": "qml/TextButton.qml",
+   "tokens": 142,
+   "chars": 852
+  },
+  {
+   "file": "qml/ToolbarButton.qml",
+   "tokens": 88,
+   "chars": 550
+  },
+  {
+   "file": "qml/TopBar.qml",
+   "tokens": 233,
+   "chars": 1504
+  }
+ ],
+ "note": "The Rust store, list model, singletons, formatting and icon paths (as the ljos entry counts logic/icons.ts), the shared mailstore crate's source (it lives in cxx-qt/mailstore, as qt-bridge counts it; remote.rs too, which this entry calls to load images) and the QML (Ljós's dialect, the ljos entry's views with their logic moved to Rust). Not counted, as the ljos entry does not count check.ts or ja.po: src/check.rs (the search check), build.rs, the Cargo files and lock, tests/, ljostypes.json (generated) and i18n/ja.po."
+}
