@@ -27,7 +27,9 @@ Formatters: rustfmt, clang-format, qmlformat, dart format ($DART or `dart`),
 prettier ($PRETTIER or `prettier`), slint-lsp format ($SLINT_LSP or
 `slint-lsp`), Declare's own canon formatter ($DECLARE_FORMAT, else
 declare/upstream/tools/format.mjs, the clone declare/build.sh pins). A language whose formatter is missing stops the run: a number
-taken without its formatter would not be comparable.
+taken without its formatter would not be comparable. The one exception is a language no formatter
+parses yet (`.lts`, TypeScript with TC39 pattern matching): its comments are stripped and its
+lines kept as written, so its tokens compare and its chars and gzip only roughly.
 """
 import argparse
 import gzip
@@ -51,6 +53,9 @@ LANGS = {
     # Pygments has no Slint or Declare lexer; both are C-family in their tokens (identifiers,
     # numbers, strings, punctuation, // and /* */ comments), which the TypeScript lexer splits alike.
     ".slint": ("typescript", "slint"), ".declare": ("typescript", "declare"),
+    # TypeScript with TC39 pattern matching (`match`, `is`) and `|>`: the same tokens, but no
+    # formatter parses it yet (prettier 3.10 stops at `match`), so it is measured as written.
+    ".lts": ("typescript", "as-written"),
 }
 
 
@@ -125,6 +130,8 @@ def fmt(text, key, path):
         if r.returncode:
             raise SystemExit(f"{path}: Declare's formatter failed:\n{r.stderr}")
         return r.stdout
+    if key == "as-written":
+        return text
     if key == "ljos-fmt":
         return run([tool("LJOS", "ljos"), "fmt", "-"])
     if key == "slint":
