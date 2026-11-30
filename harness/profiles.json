@@ -2,6 +2,7 @@
  "note": "Release settings as each build used them; not equalised, so they are listed. Opt level 3 unless said; no app sets its own global allocator except Ljós's counting wrapper around the system allocator.",
  "native": {
   "ljos": "cargo release: opt 3, thin LTO, codegen-units 16, panic unwind, not stripped; global allocator ljos_shell::CountingAlloc (counts, then the system allocator)",
+  "ljos-rust": "cargo release: opt 3, thin LTO, codegen-units 16, panic unwind, not stripped; the system allocator (the ljos facade does not export ljos_shell::CountingAlloc)",
   "qtquick": "CMake Release, no LTO, the system's Qt 6.12 shared libraries",
   "slint": "cargo release: opt 3, thin LTO, codegen-units 4, panic abort, stripped",
   "egui": "cargo release: opt 3, thin LTO, stripped",
