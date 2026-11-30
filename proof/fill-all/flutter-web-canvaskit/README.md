@@ -1,4 +1,4 @@
-# Flutter (CanvasKit) fills its window fills its window
+# Flutter (CanvasKit) fills its window
 
 Pictures for the change that lets the `flutter-web-canvaskit` mail app grow and shrink with its
 window, as the Ljós entry does (`proof/ljos-fill/`). Not published: `bin/site.py`

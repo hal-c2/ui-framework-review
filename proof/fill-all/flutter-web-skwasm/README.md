@@ -1,4 +1,4 @@
-# Flutter (skwasm) fills its window fills its window
+# Flutter (skwasm) fills its window
 
 Pictures for the change that lets the `flutter-web-skwasm` mail app grow and shrink with its
 window, as the Ljós entry does (`proof/ljos-fill/`). Not published: `bin/site.py`
