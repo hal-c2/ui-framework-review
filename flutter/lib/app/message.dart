@@ -1,5 +1,6 @@
 // The message pane (SPEC §2, §4): toolbar, header, remote-images bar, body, attachment strip. Its
-// regions are pinned; coordinates here are the window's less the pane's origin (700, 56).
+// regions are placed against the pane's edges; at 1280 × 800 they sit at their pinned pixels, which
+// here are the window's less the pane's origin (700, 56).
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ import 'list.dart' show direction;
 import 'model.dart';
 import 'theme.dart';
 
-const paneLeft = 700.0, paneTop = 56.0;
+const paneTop = 56.0;
 
 class Toolbar extends StatelessWidget {
   const Toolbar({super.key});
@@ -31,7 +32,7 @@ class Toolbar extends StatelessWidget {
     final newest = row?.newest;
     final hasHtml = newest != null && newest.body.html;
     Widget button(double centre, IconData icon, String label, VoidCallback action) => Positioned(
-      left: centre - paneLeft - 20,
+      left: centre - 20,
       top: 2,
       width: 40,
       height: 40,
@@ -43,13 +44,16 @@ class Toolbar extends StatelessWidget {
       ),
     );
     final starred = row?.starred ?? false;
+    // Centres from the pane's left edge (752, 840, 912 and 984 in the window). Below 1140 wide the pane is
+    // under 560, and they pack 40 apart, clear of the HTML/Plain toggle.
+    final at = MediaQuery.sizeOf(context).width < 1140 ? const [36.0, 76.0, 116.0, 156.0] : const [52.0, 140.0, 212.0, 284.0];
     return FocusTraversalGroup(
       child: Stack(
         children: [
-          button(752, Icons.reply, s.reply, model.reply),
-          button(840, Icons.archive_outlined, s.archive, model.archive),
-          button(912, starred ? Icons.star : Icons.star_border, starred ? s.unstar : s.star, model.toggleStar),
-          button(984, Icons.mark_email_unread_outlined, s.unread, model.toggleUnread),
+          button(at[0], Icons.reply, s.reply, model.reply),
+          button(at[1], Icons.archive_outlined, s.archive, model.archive),
+          button(at[2], starred ? Icons.star : Icons.star_border, starred ? s.unstar : s.star, model.toggleStar),
+          button(at[3], Icons.mark_email_unread_outlined, s.unread, model.toggleUnread),
           Positioned(
             right: 20,
             top: 6,

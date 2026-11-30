@@ -1,7 +1,7 @@
 {
- "tokens": 21145,
- "chars": 112707,
- "gzip": 25793,
+ "tokens": 21310,
+ "chars": 114149,
+ "gzip": 26068,
  "files": 20,
  "per_file": [
   {
@@ -41,8 +41,8 @@
   },
   {
    "file": "lib/app/message.dart",
-   "tokens": 3346,
-   "chars": 19060
+   "tokens": 3388,
+   "chars": 19183
   },
   {
    "file": "lib/app/model.dart",
@@ -66,8 +66,8 @@
   },
   {
    "file": "lib/app/shell.dart",
-   "tokens": 1814,
-   "chars": 12870
+   "tokens": 1937,
+   "chars": 14189
   },
   {
    "file": "lib/app/theme.dart",

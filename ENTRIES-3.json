@@ -1788,7 +1788,7 @@
      },
      "flowed": {
       "verdict": "no",
-      "where": "flutter/lib/app/message.dart:491",
+      "where": "flutter/lib/app/message.dart:495",
       "how": "plain text split on newlines as sent; enough_mail only reads the format parameter"
      },
      "attachments": {
@@ -1890,7 +1890,7 @@
      },
      "flowed": {
       "verdict": "no",
-      "where": "flutter/lib/app/message.dart:491",
+      "where": "flutter/lib/app/message.dart:495",
       "how": "plain text split on newlines as sent; enough_mail only reads the format parameter"
      },
      "attachments": {
@@ -1992,7 +1992,7 @@
      },
      "flowed": {
       "verdict": "no",
-      "where": "flutter/lib/app/message.dart:491",
+      "where": "flutter/lib/app/message.dart:495",
       "how": "plain text split on newlines as sent; enough_mail only reads the format parameter"
      },
      "attachments": {
