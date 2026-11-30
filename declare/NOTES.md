@@ -5,7 +5,7 @@
 - Declare v0.7.1 (MIT), pinned at commit `6b3607c9cc8bbf52e4bf047bc3bd8cba129fe8bf`. It is not vendored: `build.sh` clones it into `upstream/` (git-ignored) and runs `npm install` there.
 - Node 26.13.1. `esbuild` (from Declare's own `node_modules`) bundles the MIME worker and the page module.
 - Libraries: `postal-mime` 4.2.1 (MIT-0) parses MIME; `dompurify` 3.5.0 (MPL-2.0 or Apache-2.0) sanitises HTML.
-- Production build: `builds/declare/` is 1.5 MB in all, rebuilt with the filling window (from main `1b5d936` plus that change). `app.c741fbd1.js` is 1 209 740 B (305 956 gzipped), `mime-worker.js` 96 706 B (31 510), `mail-host.js` 671 B. declarec also copies the sibling `.ts` files into the build as source assets. It loads everything from `./` and fetches `store/<Folder>.mbox` and `store/flags.json`.
+- Production build: `builds/declare/` is 1.5 MB in all, rebuilt with the filling window (from main `1b5d936` plus that change). `app.10512da1.js` is 1 210 569 B (306 123 gzipped), `mime-worker.js` 96 706 B (31 510), `mail-host.js` 671 B. declarec also copies the sibling `.ts` files into the build as source assets. It loads everything from `./` and fetches `store/<Folder>.mbox` and `store/flags.json`.
 
 ## Build and run
 
@@ -47,7 +47,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 - **i18n:** a plain catalogue (en, ja) in `i18n.ts`; dates, numbers and sizes through `Intl`.
 - **Motion:** the library's Floating/Dialog springs; with reduced motion (the setting or `prefers-reduced-motion`) the dialog's scale is overridden so it only fades.
 - **Icons:** `corpus/icons`, copied in at build time, drawn through `Icon` subclasses or tinted `Image`s.
-- **Code measures** (`harness/code-measures.py declare --print`, TypeScript through prettier 3.10.1, `.declare` through Declare's own `tools/format.mjs`): 20 269 tokens, 77 845 formatted characters, 21 991 gzip bytes, 14 files (19 695 / 76 110 / 21 734 before the window filled).
+- **Code measures** (`harness/code-measures.py declare --print`, TypeScript through prettier 3.10.1, `.declare` through Declare's own `tools/format.mjs`): 20 355 tokens, 78 115 formatted characters, 22 061 gzip bytes, 14 files (19 695 / 76 110 / 21 734 before the window filled).
 
 ## The session (SPEC §9, large store)
 
@@ -81,6 +81,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 ## DECISIONs
 
 - DECISION: the App has no size line, so it fills its host, as Declare's guide says; `minWidth = 924, minHeight = 480` is its floor, below which the host pans. The panes are constraints on `app.width` and `app.height` (`listW`, `paneX`, `paneW` on the App): the sidebar keeps 220, the list keeps 480 and gives way to 360 first below 1280 wide, and the message pane takes the rest. At 1280 x 800 every value is the old pinned one, so the measured runs do not move.
+- DECISION: below 1140 wide (a message pane under 560, `app.compact`) Cc has no room beside To, so once shown it takes its own row above the buttons, the full width, and the message ends 52 higher (`app.ccRow`); wider, it keeps its place beside To. The measures were re-taken with prettier 3.6.2, which formats `loader.ts` and `mbox.ts` one character longer than 3.10.1; those two files keep their 3.10.1 numbers and only `mail.declare` (Declare's own formatter) moved, by 86 tokens and 270 characters, and gzip by that run's 70 bytes.
 - DECISION: under a 560 px message pane, Reply and Archive keep only their icons (their names stay as accessibility labels) and Star and Unread move up, so HTML | Plain keeps its place at the right.
 - DECISION: the Settings dialog is centred on a 360 px box (`y = app.height / 2 - 180`, 220 at 800 high); the image preview is 80 % of the window, as before.
 - DECISION: i18n is a plain catalogue in `i18n.ts`, not a library.

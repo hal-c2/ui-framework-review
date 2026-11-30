@@ -197,6 +197,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
     paneW: number = { app.width - app.paneX },
     // Under 560 the toolbar's Reply and Archive keep only their icons.
     compact: boolean = { app.paneW < 560 },
+    ccRow: boolean = { app.compact && app.ccShown },
 
     // ── appearance and language ───────────────────────────────────────────
 
@@ -606,14 +607,17 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         lTo: Text [ x = 20, y = 21, fontSize = 13, wrap = false, textColor = { provided("theme").textMuted },
             text = { tr(app.lang, "compose.to") } ],
         fTo: TextInput [ x = 76, y = 12, height = 36, spellcheck = false,
-            width = { app.paneW - (app.ccShown ? 328 : 140) },
+            width = { app.paneW - (app.ccShown ? (app.compact ? 96 : 328) : 140) },
             accessibilityLabel = { tr(app.lang, "compose.to") }, accessibilityHint = { app.errTo },
             value <-> app.cTo ],
         ccLink: Button [ x = { app.paneW - 60 }, y = 16, width = 40, height = 28, padH = 6, visible = { !app.ccShown },
             label = { tr(app.lang, "compose.cc") }, onClick() { app.ccShown = true; Focus.focus(app.composer.fCc) } ],
-        lCc: Text [ x = { app.paneW - 240 }, y = 21, fontSize = 13, wrap = false, visible = { app.ccShown },
+        // A pane under 560 (a window under 1140) has no room for Cc beside To: it takes its own
+        // row above the buttons, the full width, and the message ends above it.
+        lCc: Text [ x = { app.ccRow ? 20 : app.paneW - 240 }, y = { app.ccRow ? app.height - 185 : 21 }, fontSize = 13, wrap = false, visible = { app.ccShown },
             textColor = { provided("theme").textMuted }, text = { tr(app.lang, "compose.cc") } ],
-        fCc: TextInput [ x = { app.paneW - 208 }, y = 12, width = 188, height = 36, spellcheck = false, visible = { app.ccShown },
+        fCc: TextInput [ x = { app.ccRow ? 76 : app.paneW - 208 }, y = { app.ccRow ? app.height - 194 : 12 },
+            width = { app.ccRow ? app.paneW - 96 : 188 }, height = 36, spellcheck = false, visible = { app.ccShown },
             accessibilityLabel = { tr(app.lang, "compose.cc") }, accessibilityHint = { app.errCc },
             value <-> app.cCc ],
         eTo: Text [ x = 76, y = 50, width = { app.paneW - 96 }, height = 18, fontSize = 12, wrap = false, maxLines = 1,
@@ -627,10 +631,10 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         eSubject: Text [ x = 76, y = 113, width = { app.paneW - 96 }, height = 14, fontSize = 12, wrap = false,
             accessibilityRole = status,
             textColor = { provided("theme").error }, text = { app.errSubject } ],
-        fBody: TextInput [ x = 20, y = 128, width = { app.paneW - 40 }, height = { app.height - 292 }, multiline = true,
+        fBody: TextInput [ x = 20, y = 128, width = { app.paneW - 40 }, height = { app.height - 292 - (app.ccRow ? 52 : 0) }, multiline = true,
             accessibilityLabel = { tr(app.lang, "compose.body") }, accessibilityHint = { app.errBody },
             value <-> app.cBody ],
-        eBody: Text [ x = 20, y = { app.height - 162 }, width = 300, height = 16, fontSize = 12, wrap = false,
+        eBody: Text [ x = 20, y = { app.height - 162 - (app.ccRow ? 52 : 0) }, width = 300, height = 16, fontSize = 12, wrap = false,
             accessibilityRole = status,
             textColor = { provided("theme").error }, text = { app.errBody } ],
         discardBtn: Button [ x = { app.paneW - 238 }, y = { app.height - 148 }, width = 96, height = 32,
