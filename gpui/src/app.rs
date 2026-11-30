@@ -170,6 +170,8 @@ pub struct App {
     pub now: Instant,
     /// The list's row heights for the virtual list, kept while the row count stands still.
     pub sizes: Option<(usize, std::rc::Rc<Vec<Size<Pixels>>>)>,
+    /// The window's size at the last frame: every pane's geometry follows it.
+    pub win: (f32, f32),
     _subs: Vec<Subscription>,
 }
 
@@ -242,6 +244,7 @@ impl App {
             remote: HashMap::new(),
             now,
             sizes: None,
+            win: (1280.0, 800.0),
             _subs: subs,
         }
     }
