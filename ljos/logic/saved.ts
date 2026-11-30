@@ -16,10 +16,12 @@ export function kept(why: string): Saved {
 export type Reread = { kind: "read"; raw: string } | { kind: "lost"; why: string }
 
 // A name from a message (an attachment's filename), as one file in the
-// directory it is saved to: the sender chooses it, so only its last path
-// part is kept, and a name that is no file (empty, "." or "..") becomes
-// "attachment".
+// directory it is saved to: the sender chooses it, so control characters
+// are dropped (a URL parser drops tab and newline, so ".\t." would name
+// ".."), only its last path part is kept, and a name that is no file
+// (empty, "." or "..") becomes "attachment".
 export function fileName(name: string): string {
-    const last = name.slice(Math.max(name.lastIndexOf("/"), name.lastIndexOf("\\")) + 1)
+    const clean = name.replace(/[\u0000-\u001f\u007f]/g, "")
+    const last = clean.slice(Math.max(clean.lastIndexOf("/"), clean.lastIndexOf("\\")) + 1)
     return last === "" || last === "." || last === ".." ? "attachment" : last
 }
