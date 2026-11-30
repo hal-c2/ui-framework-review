@@ -441,6 +441,24 @@ def settle_cell(step, runs=None):
     return out + (" *" if get(step, "before_list_shown") else "")
 
 
+def remeasured_lines(recs, where):
+    """What supersede3.py put in: which entries a later run replaced, why, under what load, and what
+    the same load did to an unchanged entry run alongside; the replaced numbers stay in RESULTS.json."""
+    out = []
+    for r in recs or []:
+        s = (f"\n**Re-measured{' on ' + r['date'] if r.get('date') else ''}: {', '.join(r['entries'])}.** {r['reason']}"
+             f" Their earlier numbers are kept in RESULTS.json under `{where}.<entry>.superseded`.")
+        if (r.get("load") or {}).get("note"):
+            s += f" The new run was {r['load']['note']}."
+        for c, cs in (r.get("control") or {}).items():
+            for b, x in ([(None, cs)] if "lag_ratio_median" in cs else cs.items()):
+                s += (f" {c}{' (' + b + ')' if b else ''}, unchanged and run alongside as a control, had step lags of"
+                      f" {x['lag_ratio_median']:.2f}× its earlier ones (median over steps; {x['lag_ratio_min']:.2f}–"
+                      f"{x['lag_ratio_max']:.2f}×), so differences of that size are the machine, not the change.")
+        out.append(s)
+    return out
+
+
 def table(lines, title, cols, rows, getter):
     lines.append(f"\n### {title}\n")
     lines.append("| | " + " | ".join(cols) + " |")
@@ -458,6 +476,7 @@ for p, d in passes.items():
     lines.append(f"\n## Native, {d['label']}\n\nRenderer: {d['renderer']}. Environment, the same for every app: `{d['env']}`.")
     if (d.get("load") or {}).get("note"):
         lines.append(f"\n**{d['load']['note'][0].upper() + d['load']['note'][1:]}.**")
+    lines += remeasured_lines(d.get("remeasured"), f"native.{p}.runtimes")
     g = lambda n: nat[n]
     table(lines, f"Native, {d['label']}: start, memory, idle (median (min–max))", order, [
         ("runs (session)", lambda m: str(m["session"].get("runs", 0))),
@@ -524,6 +543,8 @@ for browser in WEB_RENDERERS:
     if (web_load_by_browser.get(browser) or {}).get("note"):
         note = web_load_by_browser[browser]["note"]
         lines.append(f"\n**{note[0].upper() + note[1:]}.**")
+    lines += remeasured_lines([r for r in results.get("web_remeasured") or [] if browser in r.get("browsers", {})],
+                              f"web.<entry>.{browser}")
     table(lines, f"Web, {browser}: start, memory, idle (median (min–max))", cols, [
         ("runs", lambda m: str(m["runs"])),
         ("first contentful paint, ms", lambda m: cell(m["fcp_ms"])),
