@@ -441,12 +441,11 @@ impl App {
         }
         // A newly opened message fades in (120 ms), as does the message after the composer.
         let fade = (1.0 - self.t(o.at, OPEN_MS)).max(1.0 - cp);
+        // The veil stays in the tree once faded (fully clear): swapping the stack for its content
+        // would make Iced rebuild the content's widget state, and a scroll made during the fade
+        // would be lost.
         let main: El<'_> = col.width(Fill).height(Fill).into();
-        if fade > 0.0 {
-            stack![main, container(space()).width(Fill).height(Fill).style(move |_| fill(alpha(p.bg, fade)))].into()
-        } else {
-            main
-        }
+        stack![main, container(space()).width(Fill).height(Fill).style(move |_| if fade > 0.0 { fill(alpha(p.bg, fade)) } else { container::Style::default() })].into()
     }
 
     fn toolbar(&self, p: &Pal) -> El<'_> {
@@ -768,12 +767,11 @@ impl App {
         ]
         .padding(Padding::ZERO.left(19.0))
         .width(579);
+        // The veil stays in the tree once faded (fully clear): swapping the stack for its content
+        // when the fade ends would make Iced rebuild the fields' widget state, and the field being
+        // typed in would lose focus (and the keys after it) 180 ms after Reply.
         let main: El<'_> = container(layers).width(Fill).height(Fill).clip(true).into();
-        if cp < 1.0 {
-            stack![main, container(space()).width(Fill).height(Fill).style(move |_| fill(alpha(p.bg, 1.0 - cp)))].into()
-        } else {
-            main
-        }
+        stack![main, container(space()).width(Fill).height(Fill).style(move |_| if cp < 1.0 { fill(alpha(p.bg, 1.0 - cp)) } else { container::Style::default() })].into()
     }
 
     fn dialog(&self, p: &Pal) -> Option<El<'_>> {

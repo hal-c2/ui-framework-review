@@ -745,7 +745,21 @@ export component MailWindow inherits Window {
         Rectangle {
             background: #000000c0;
         }
+        Image {
+            width: min(1024px, root.width - 256px);
+            height: min(640px, root.height - 160px);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            source: root.preview-img;
+            image-fit: contain;
+            transform-scale: root.preview-open || Motion.reduced ? 100% : 96%;
+            animate transform-scale { duration: 150ms; easing: ease-out; }
+        }
+        // Closed means closed to input (SPEC §4): the layer's input goes with `preview-open`, and
+        // the 150 ms fade out is only a picture, so a click meant for what lies under it (Reply,
+        // say) reaches that.
         preview-focus := FocusScope {
+            visible: root.preview-open;
             accessible-role: groupbox;
             accessible-label: @tr("Image preview");
             key-pressed(event) => {
@@ -757,16 +771,6 @@ export component MailWindow inherits Window {
             }
             TouchArea {
                 clicked => { root.close-preview(); }
-            }
-            Image {
-                width: min(1024px, root.width - 256px);
-                height: min(640px, root.height - 160px);
-                x: (root.width - self.width) / 2;
-                y: (root.height - self.height) / 2;
-                source: root.preview-img;
-                image-fit: contain;
-                transform-scale: root.preview-open || Motion.reduced ? 100% : 96%;
-                animate transform-scale { duration: 150ms; easing: ease-out; }
             }
         }
     }
@@ -780,7 +784,8 @@ export component MailWindow inherits Window {
             background: Theme.scrim;
         }
         TouchArea {
-            // swallows every click outside the dialog
+            // swallows every click outside the dialog, while it is open (not while it fades out)
+            enabled: root.settings-open;
             clicked => { }
         }
         dialog-focus := FocusScope {
