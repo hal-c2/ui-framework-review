@@ -256,7 +256,9 @@ fn App() -> Element {
     };
     let motion = if (st.reduce)() { "reduce" } else { "full" };
     let lang = if (st.lang)() == Lang::Ja { "ja" } else { "en" };
-    let modal = (st.settings)() != Phase::Closed || (st.preview).read().is_some();
+    // An overlay that is closing no longer holds the window: its fade out is only a picture, and the
+    // next click (Reply, 80 ms after Escape in the session) belongs to what is under it.
+    let modal = (st.settings)() == Phase::Open || ((st.preview).read().is_some() && (st.previewing)() != Phase::Closing);
     rsx! {
         style { {STYLE} }
         document::Title { {t!("app-title")} }
