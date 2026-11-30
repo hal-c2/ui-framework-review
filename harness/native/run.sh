@@ -62,12 +62,12 @@ if missing:
     sys.exit(f"run.sh: no command in apps.json for {', '.join(missing)}")
 main = os.path.join(repo, "ljos", "Main.qml")
 store, drafts, saved = (os.environ[k] for k in ("MAIL_STORE", "MAIL_DRAFTS_DIR", "MAIL_SAVE_DIR"))
-# Ljós's app takes the store as arguments, its dialect reading no environment (ljos/NOTES.md G1), as
-# ljos/run.sh hands them; its compat XMLHttpRequest reads file: URLs only with QML_XHR_ALLOW_FILE_READ=1
-# (G2), given to every runtime alike, as the driver environment is.
+# Ljós's app takes the store as arguments, its dialect reading no environment (ljos/NOTES.md G1), and
+# reads and writes its files with fetch, which reaches what the run lets it, as ljos/run.sh starts it.
 mail = {"id": "mail", "file": main, "imports": [os.path.dirname(main)], "qt": False,
-         "size": "1280x800", "env": {"QML_XHR_ALLOW_FILE_READ": "1"},
-         "ljos_args": ["--", "--store", store, "--drafts", drafts, "--save", saved],
+         "size": "1280x800",
+         "ljos_args": [f"--allow-read={store}", f"--allow-write={drafts}", f"--allow-write={saved}",
+                       "--", "--store", store, "--drafts", drafts, "--save", saved],
          "session": json.load(open(os.path.join(repo, "harness", "session.json"))),
          "commands": {n: apps[n]["command"] for n in names if n != "ljos"}}
 json.dump({"apps": [mail]}, open(manifest, "w"), indent=1)
