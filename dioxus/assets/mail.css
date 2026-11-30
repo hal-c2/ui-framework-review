@@ -975,6 +975,7 @@ button.card:hover {
 }
 
 .scrim.closing {
+  pointer-events: none;
   opacity: 0;
   transition: opacity 150ms ease;
   animation: none;
