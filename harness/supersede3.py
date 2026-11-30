@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Puts a re-measurement of some entries into RESULTS.json, keeping what it replaces.
+
+    supersede3.py <RESULTS.json> <new RESULTS.json> --entries a,b --reason "…" [--control c,d] [--web]
+
+The new RESULTS.json is aggregate3.py's output for a later run of a few entries (with the same
+session and passes), made in a directory of its own. For every pass (native) or browser (--web)
+the new run has, each entry in --entries takes the new run's numbers, and what it had before is
+kept under that entry's `superseded` with the reason and the date of the run it came from, so
+nothing measured goes out of sight. The pass (or the web section) gains a `remeasured` record:
+which entries, when, why, the load the new run saw, and, for each --control entry (one that did not
+change, run alongside), how its step lags in the new run compare with its own in the old one, so a
+reader can see what a different machine load alone did. A control entry's numbers are not replaced.
+
+aggregate3.py with FROM_RESULTS=<RESULTS.json> then draws results-tables.md from the result.
+"""
+import argparse
+import json
+import statistics
+
+ap = argparse.ArgumentParser()
+ap.add_argument("results")
+ap.add_argument("new")
+ap.add_argument("--entries", required=True)
+ap.add_argument("--reason", required=True)
+ap.add_argument("--control", default="")
+ap.add_argument("--web", action="store_true")
+ap.add_argument("--old-date", help="the date of the run being replaced, where its record does not say")
+ap.add_argument("--date", help="the date of the new run, where its record does not say")
+a = ap.parse_args()
+entries = [e for e in a.entries.split(",") if e]
+controls = [e for e in a.control.split(",") if e]
+old, new = json.load(open(a.results)), json.load(open(a.new))
+
+
+def med(s):
+    return (s or {}).get("median")
+
+
+def ratios(o_steps, n_steps):
+    """new / old median lag, step by step, where both runs timed the step."""
+    out = {}
+    for st, n in (n_steps or {}).items():
+        o = (o_steps or {}).get(st) or {}
+        lo, ln = med(o.get("lag_ms")), med((n or {}).get("lag_ms"))
+        if lo and ln:
+            out[st] = round(ln / lo, 2)
+    return out
+
+
+def control_summary(o_steps, n_steps):
+    r = ratios(o_steps, n_steps)
+    if not r:
+        return None
+    v = sorted(r.values())
+    return {"lag_ratio_by_step": r, "lag_ratio_median": statistics.median(v), "lag_ratio_min": v[0], "lag_ratio_max": v[-1]}
+
+
+def replace(slot_old, slot_new, e, date):
+    if e not in slot_new:
+        return False
+    before = slot_old.get(e)
+    after = dict(slot_new[e])
+    kept = list((before or {}).get("superseded") or [])
+    if before is not None:
+        prior = {k: v for k, v in before.items() if k != "superseded"}
+        kept.append({"reason": a.reason, "date": date, "numbers": prior})
+    after["superseded"] = kept
+    slot_old[e] = after
+    return True
+
+
+if a.web:
+    done = {}
+    for e in entries:
+        for b, m in (new["web"].get(e) or {}).items():
+            old["web"].setdefault(e, {})
+            if replace(old["web"][e], {b: m}, b, a.old_date):
+                done.setdefault(b, []).append(e)
+    rec = {"entries": entries, "reason": a.reason, "date": a.date, "browsers": done, "load": new.get("web_load"), "control": {}}
+    for c in controls:
+        for b, m in (new["web"].get(c) or {}).items():
+            s = control_summary(((old["web"].get(c) or {}).get(b) or {}).get("steps"), m.get("steps"))
+            if s:
+                rec["control"].setdefault(c, {})[b] = s
+    old.setdefault("web_remeasured", []).append(rec)
+else:
+    for p, d in new["native"].items():
+        if p not in old["native"]:
+            continue
+        o = old["native"][p]
+        old_date = (o.get("meta") or {}).get("date") or a.old_date
+        got = [e for e in entries if replace(o["runtimes"], d["runtimes"], e, old_date)]
+        if not got:
+            continue
+        if d.get("list_shown") and o.get("list_shown"):
+            for e in got:
+                replace(o["list_shown"]["runtimes"], d["list_shown"]["runtimes"], e, old_date)
+        rec = {"entries": got, "reason": a.reason, "date": (d.get("meta") or {}).get("date") or a.date,
+               "load": d.get("load"), "notes": (d.get("meta") or {}).get("notes", [])[:3], "control": {}}
+        for c in controls:
+            s = control_summary(((o["runtimes"].get(c) or {}).get("session") or {}).get("steps"),
+                                ((d["runtimes"].get(c) or {}).get("session") or {}).get("steps"))
+            if s:
+                rec["control"][c] = s
+        o.setdefault("remeasured", []).append(rec)
+
+json.dump(old, open(a.results, "w"), indent=1, ensure_ascii=False)
+print(f"supersede3: {', '.join(entries)} re-measured into {a.results}")
