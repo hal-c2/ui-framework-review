@@ -81,11 +81,11 @@ Ports were 8800, 8801 and 8802. All three ran every step to the end with no page
 
 ## Search
 
-The search check runs the app's own `source/mbox.ts`, `logic/flags.ts`, `logic/mail.ts` and `logic/check.ts` in Node (26, which strips the types):
+The search check runs the app's own `source/mbox.ts`, `logic/flags.ts`, `logic/mail.lts` and `logic/check.ts` in Node 26. Node strips TypeScript's types but has no `match` or `is`, so the script first compiles the modules to JavaScript with the build's qmlc, into `app/.node/` (round 4):
 
 ```
 LJOS_WEB_DIR=… QMLC=… ljos-web/build.sh app
-node ljos-web/search-check.mjs ljos-web/app <store> > log
+LJOS_WEB_DIR=… QMLC=… node ljos-web/search-check.mjs ljos-web/app <store> > log
 python3 ljos/check-search.py small|large log
 ```
 
@@ -99,7 +99,7 @@ DECISION: Ljós's stock rich text, as on native, not an `<iframe>`.
 - `Text { format: Text.RichText }` is ljos-web's `richtext.js`, which renders the sanitised HTML into the DOM itself.
 - So the newsletter looks much better than natively (shots `newsletter-*`): the browser applies the CSS that Ljós's native rich text ignores (G15).
 - An `<iframe>` is what ljos-web's WebEngineView stands in with. A mail app gets rich text by default.
-- The sanitiser is the app's own (`../ljos/logic/view.ts`, G14). The hostile message renders as inert text.
+- The sanitiser is the app's own (`../ljos/logic/view.lts`, G14). The hostile message renders as inert text.
 
 ## What differs from native
 

@@ -50,13 +50,13 @@ await build({
   build: { outDir: out, emptyOutDir: true, target: "es2022" },
 });
 
-// Every QML, TypeScript and catalogue file of the app, by its path in it.
+// Every QML, TypeScript (.ts and .lts) and catalogue file of the app, by its path in it.
 function walk(dir, prefix = "") {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name), `${prefix}${e.name}/`) : [`${prefix}${e.name}`],
   );
 }
-const files = walk(app).filter((p) => /\.(qml|ts|po)$/.test(p) || p.endsWith("qmldir")).sort();
+const files = walk(app).filter((p) => /\.(qml|l?ts|po)$/.test(p) || p.endsWith("qmldir")).sort();
 const src = join(out, "src");
 for (const p of files) {
   mkdirSync(dirname(join(src, p)), { recursive: true });
