@@ -4,8 +4,8 @@
       "step": "start the store: read every folder's messages, a few in flight at once",
       "file": "ljos-web/source/Source.qml",
       "lines": [
-        29,
-        60
+        30,
+        61
       ]
     },
     {
@@ -20,8 +20,8 @@
       "step": "hand each message to the box as it arrives",
       "file": "ljos/Store.qml",
       "lines": [
-        99,
-        121
+        100,
+        122
       ]
     },
     {
@@ -78,8 +78,8 @@
       "step": "the list's rows are a binding on folder and query",
       "file": "ljos/Store.qml",
       "lines": [
-        73,
-        73
+        74,
+        74
       ]
     },
     {
@@ -144,8 +144,8 @@
       "step": "open a conversation: read and parse each message",
       "file": "ljos/Store.qml",
       "lines": [
-        192,
-        236
+        193,
+        245
       ]
     },
     {
@@ -184,8 +184,8 @@
       "step": "Load images: fetch each, make it a data: URL",
       "file": "ljos/Store.qml",
       "lines": [
-        361,
-        405
+        374,
+        418
       ]
     }
   ],
@@ -226,8 +226,8 @@
       "step": "Save: the decoded bytes, written the stock way",
       "file": "ljos/Store.qml",
       "lines": [
-        327,
-        348
+        332,
+        362
       ]
     }
   ],
@@ -268,8 +268,8 @@
       "step": "Save draft: RFC 5322 text into Drafts",
       "file": "ljos/Store.qml",
       "lines": [
-        305,
-        325
+        310,
+        330
       ]
     },
     {
