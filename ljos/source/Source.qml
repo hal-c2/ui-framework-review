@@ -1,12 +1,14 @@
 import Ljos.Ui
 import Ljos.Core
 import Qt.labs.folderlistmodel
-import "read.js" as Read
+import "files.ts" as Files
 import "../logic/flags.ts" as Flags
+import "../logic/saved.ts" as Saved
 
 // Where the mail comes from, natively: the store directory's four folders
-// of .eml files and its flags.json. FolderListModel lists a folder; each
-// file is read by read.js. A few reads are in flight at once, and each
+// of .eml files and its flags.json. FolderListModel lists a folder; the
+// files are read with fetch (files.ts), which the run lets read the store
+// (run.sh's --allow-read). A few reads are in flight at once, and each
 // file is handed on as it arrives, so no turn of script holds more than
 // one message.
 Item {
@@ -23,11 +25,6 @@ Item {
     signal finished()
     signal failed(why: string)
 
-    property Flags.Table flags: Flags.empty()
-    property list<string> queue: []
-    property int next: 0
-    property int busy: 0
-    property bool flagsRead: false
     property bool begun: false
 
     readonly property string base: "file://" + source.store + "/"
@@ -36,21 +33,12 @@ Item {
         for (const m of [inbox, sent, archive, drafts]) {
             m.folder = source.base + m.name
         }
-        Read.read(source.base + "flags.json", (status: number, text: string) => {
-            if (status !== 200 && status !== 0) {
-                source.failed(`flags.json: ${status}`)
-                return
-            }
-            source.flags = Flags.parse(text)
-            source.flagsRead = true
-            source.begin()
-        })
     }
 
-    // Once flags.json and every folder's listing are in.
+    // Once every folder's listing is in.
     function begin(): void {
         const folders = [inbox, sent, archive, drafts]
-        if (source.begun || !source.flagsRead || !folders.every((m: Folder): boolean => m.status === FolderListModel.Ready && m.folder.toString() === source.base + m.name)) {
+        if (source.begun || !folders.every((m: Folder): boolean => m.status === FolderListModel.Ready && m.folder.toString() === source.base + m.name)) {
             return
         }
         source.begun = true
@@ -60,37 +48,91 @@ Item {
                 out.push(`${m.name}/${m.get(i, "fileName")}`)
             }
         }
-        source.queue = out
-        source.counted(out.length)
-        source.pump()
+        load.start(out)
     }
 
-    function pump(): void {
-        while (source.busy < 8 && source.next < source.queue.length) {
-            const file = source.queue[source.next] ?? ""
-            source.next += 1
-            source.busy += 1
-            Read.read(source.base + file, (status: number, text: string) => {
-                source.busy -= 1
-                const folder = file.slice(0, file.indexOf("/"))
-                source.message(folder, file, text, Flags.of(source.flags, file))
-                source.pump()
+    // The store's load: flags.json, then every message. It is aborted if
+    // the source goes. A message that cannot be read is said and left out
+    // rather than shown empty. A reply's promise job only keeps the text:
+    // the jobs one frame runs share one deadline (gap G24), so the parse
+    // is handed on in turns of its own, up to 30 ms each, as the web's is.
+    Task {
+        id: load
+        autoRun: false
+        run: async (files: string[], signal: AbortSignal): Promise<number> => {
+            const flags = await Files.read(Files.url(`${source.store}/flags.json`), signal)
+            if (flags.kind === "failed") {
+                throw new Error(Files.describe(flags.failure))
+            }
+            const table = Flags.parse(flags.text)
+            source.counted(files.length)
+            const got: string[] = []
+            const texts: string[] = []
+            let handed = 0
+            let allRead = false
+            let waiting = false
+            const handOn = (): void => {
+                const began = Date.now()
+                while (handed < got.length && Date.now() - began < 30) {
+                    const file = got[handed] ?? ""
+                    const raw = texts[handed] ?? ""
+                    texts[handed] = ""
+                    handed += 1
+                    source.message(file.slice(0, file.indexOf("/")), file, raw, Flags.of(table, file))
+                }
+                waiting = handed < got.length
+                if (waiting) {
+                    later(handOn)
+                } else if (allRead) {
+                    source.finished()
+                }
+            }
+            const urlOf = (i: number): string => Files.url(`${source.store}/${files[i] ?? ""}`)
+            await Files.each(files.length, urlOf, 8, signal, (i: number, answer: Files.Read): void => {
+                if (answer.kind === "failed") {
+                    console.warn(Files.describe(answer.failure))
+                    return
+                }
+                got.push(files[i] ?? "")
+                texts.push(answer.text)
+                if (!waiting) {
+                    waiting = true
+                    later(handOn)
+                }
             })
+            allRead = true
+            if (!waiting) {
+                source.finished()
+            }
+            return got.length
         }
-        if (source.busy === 0 && source.next >= source.queue.length) {
-            source.finished()
-        }
+        onFailed: (error: unknown) => source.failed(Files.reason(error))
     }
 
     // A message's text again, when it is opened.
     function read(file: string, done: (raw: string) => void): void {
-        Read.read(source.base + file, (status: number, text: string) => done(text))
+        Files.read(Files.url(`${source.store}/${file}`)).then((answer: Files.Read): void => {
+            if (answer.kind === "failed") {
+                console.warn(Files.describe(answer.failure))
+                done("")
+                return
+            }
+            done(answer.text)
+        })
     }
 
-    // Writes a file under a directory (a draft, a saved attachment), with
-    // the status the write got: 0 or 200 if it was written.
-    function write(path: string, text: string, done: (status: number) => void): void {
-        Read.write("file://" + path, text, done)
+    // A draft, as UTF-8, to a path the run lets the app write (--allow-write).
+    function writeText(path: string, text: string, done: (s: Saved.Saved) => void): void {
+        Files.write(Files.url(path), text).then((w: Files.Written): void => done(source.saved(w)))
+    }
+
+    // A decoded attachment (char codes 0–255), as its bytes.
+    function writeBytes(path: string, bytes: string, done: (s: Saved.Saved) => void): void {
+        Files.write(Files.url(path), Files.bytes(bytes)).then((w: Files.Written): void => done(source.saved(w)))
+    }
+
+    function saved(w: Files.Written): Saved.Saved {
+        return w.kind === "written" ? Saved.saved : Saved.kept(Files.describe(w.failure))
     }
 
     component Folder: FolderListModel {

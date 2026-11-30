@@ -24,13 +24,13 @@
   "logic/icons.ts",
   "logic/mail.ts",
   "logic/mime.ts",
+  "logic/saved.ts",
   "logic/view.ts",
   "source/Source.qml",
   "source/base64.ts",
-  "source/read.d.ts",
-  "source/read.js"
+  "source/files.ts"
  ],
- "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, an XHR .pragma library script and its .d.ts, base64). Not counted: run.sh (3 lines turning MAIL_* into arguments, G1), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations).",
+ "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, typed fetch on file: URLs, base64). Not counted: run.sh (turning MAIL_* into arguments, G1, and the read and write grants), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations).",
  "formatters": {
   "qmlformat": "ljos-fmt"
  }

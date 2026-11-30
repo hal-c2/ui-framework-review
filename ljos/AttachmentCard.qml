@@ -98,7 +98,7 @@ Rectangle {
         y: 47
         visible: !card.modelData.image
         text: t`Save`
-        onClicked: card.store.saveAttachment(card.modelData)
+        onClicked: card.store.saveAttachment(card.modelData, (path: string) => {})
     }
 
     Hover {
