@@ -91,7 +91,10 @@ export type Created = { kind: "created"; path: string; url: string } | { kind: "
 // Writes `body` as a new file in the directory `dir`: `name`, or, when
 // that is taken, `name` with -2, -3 … before its extension, so a save
 // never replaces a file (a draft of an earlier run, an attachment saved
-// before).
+// before). The name is found with HEAD and then written with PUT: a file:
+// PUT has no create-only form (G25), so another process writing the same
+// directory between the two could still be replaced. This app's own
+// saves go through `createInTurn`, one at a time.
 export async function create(dir: string, name: string, body: string | Uint8Array): Promise<Created> {
     const dot = name.lastIndexOf(".")
     const stem = dot > 0 ? name.slice(0, dot) : name
@@ -114,6 +117,35 @@ export async function create(dir: string, name: string, body: string | Uint8Arra
         }
     }
     return { kind: "failed", failure: { kind: "refused", url: url(`${dir}/${name}`), message: "every name up to -1000 is taken" } }
+}
+
+// Creates waiting for their turn, and whether one is running: two saves
+// in quick succession must not both find the same name free.
+const queued: (() => Promise<void>)[] = []
+let creating = false
+
+async function drain(): Promise<void> {
+    if (creating) {
+        return
+    }
+    creating = true
+    try {
+        while (queued.length > 0) {
+            const job = queued.shift()
+            if (job !== undefined) {
+                await job()
+            }
+        }
+    } finally {
+        creating = false
+    }
+}
+
+// `create`, after every create this app asked for before it; `done` gets
+// its answer.
+export function createInTurn(dir: string, name: string, body: string | Uint8Array, done: (c: Created) => void): void {
+    queued.push(async (): Promise<void> => done(await create(dir, name, body)))
+    drain()
 }
 
 // A string of char codes 0–255 (what MIME decoding gives) as its bytes.

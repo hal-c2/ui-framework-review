@@ -117,14 +117,14 @@ Item {
     }
 
     // A draft, as UTF-8, as a new file `name` in `dir`, a directory the run
-    // lets the app write (--allow-write); `name` gets -2, -3 … if taken.
+    // lets the app read and write; `name` gets -2, -3 … if taken.
     function createText(dir: string, name: string, text: string, done: (s: Saved.Saved) => void): void {
-        Files.create(dir, name, text).then((c: Files.Created): void => done(source.saved(c)))
+        Files.createInTurn(dir, name, text, (c: Files.Created): void => done(source.saved(c)))
     }
 
     // A decoded attachment (char codes 0–255), as its bytes, the same way.
     function createBytes(dir: string, name: string, bytes: string, done: (s: Saved.Saved) => void): void {
-        Files.create(dir, name, Files.bytes(bytes)).then((c: Files.Created): void => done(source.saved(c)))
+        Files.createInTurn(dir, name, Files.bytes(bytes), (c: Files.Created): void => done(source.saved(c)))
     }
 
     function saved(c: Files.Created): Saved.Saved {
