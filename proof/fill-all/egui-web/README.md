@@ -10,7 +10,9 @@ copies only `screenshots/<entry>/`. Taken off-screen in headless Chromium (Playw
 - `inbox-1280x800-before-light.png`, `inbox-1280x800-after-light.png`: the measured size,
   before and after the change.
 
-Every shot is pixel for pixel the same.
+Every shot is pixel for pixel the same but `composer-error-light`, where the difference is the
+text caret, 3 x 22 px in the focused To field: it blinks (the dark shot, taken the same way, is
+identical).
 
 At 1280 x 800, each shot against the build before the change, taken with the same
 steps. `IDENTICAL` is pixel for pixel; `NOISE max n` differs by at most n of 255
@@ -19,7 +21,7 @@ levels on any channel (up to 8 counts as noise):
 | shot | 1280 x 800, before vs after |
 |---|---|
 | `composer-error-dark` | IDENTICAL |
-| `composer-error-light` | IDENTICAL |
+| `composer-error-light` | DIFF max 218, 42 px over 8 in (791, 120, 793, 141) |
 | `hostile-dark` | IDENTICAL |
 | `hostile-light` | IDENTICAL |
 | `inbox-dark` | IDENTICAL |
