@@ -6,6 +6,7 @@ import "logic/mail.ts" as Mail
 import "logic/view.ts" as View
 import "logic/compose.ts" as Compose
 import "logic/check.ts" as Check
+import "logic/saved.ts" as Saved
 
 // What the mail store holds and what the window is showing, and the
 // changes the views ask for. The messages live in one `Mail.Box`, changed
@@ -248,7 +249,7 @@ Item {
     }
 
     // Moves the conversation's Inbox messages to Archive (in this run's
-    // memory: Ljós cannot write the store's flags, gap G3); the list's
+    // memory, as SPEC §1 keeps every edit but drafts and saves); the list's
     // row leaves with its animation and the next row is opened.
     function archive(id: string): void {
         if (id === "" || store.folder !== "Inbox") {
@@ -278,10 +279,9 @@ Item {
         store.composing = true
     }
 
-    // Save draft: the RFC 5322 text joins Drafts, whose count goes up. It
-    // is not written to MAIL_DRAFTS_DIR: Ljós's dialect has no way to write
-    // a file and the compat XMLHttpRequest's PUT to file: is not built (gap
-    // G3), so it lives in this run's memory.
+    // Save draft: the RFC 5322 text joins Drafts, whose count goes up, and
+    // is written to MAIL_DRAFTS_DIR. Where it cannot be (the web writes no
+    // file, G19), it stays in this run's memory and the note says so.
     function saveDraft(d: Compose.Draft): void {
         store.drafted += 1
         const raw = Compose.message(d, store.drafted)
@@ -293,26 +293,28 @@ Item {
             return
         }
         const path = `${store.draftsDir}/${Compose.fileName(store.drafted)}`
-        source.write(path, raw, (status: number) => {
-            if (status !== 0 && status !== 200 && status !== 201) {
-                store.note = `draft not written (${status}): kept in memory`
+        source.writeText(path, raw, (s: Saved.Saved) => {
+            if (s.kind === "kept") {
+                store.note = `draft not written (${s.why}): kept in memory`
                 console.warn(`${path}: ${store.note}`)
             }
         })
     }
 
-    // Save: the decoded bytes, to MAIL_SAVE_DIR under the part's name. The
-    // write is tried the stock way and, Ljós having none that works yet
-    // (gap G3), says so.
-    function saveAttachment(c: View.Card): void {
+    // Save: the decoded bytes, to MAIL_SAVE_DIR under the part's name, and
+    // then `then` with the path written.
+    function saveAttachment(c: View.Card, then: (path: string) => void): void {
         const s = store.shown
         const finish = (raw: string): void => {
             const bytes = View.attachmentBytes(raw, c.part)
             const dir = store.saveDir !== "" ? store.saveDir : store.draftsDir
             const path = `${dir}/${c.name}`
-            source.write(path, bytes, (status: number) => {
-                store.note = status === 0 || status === 200 || status === 201 ? `saved ${c.name}` : `${c.name} not saved (${status})`
+            source.writeBytes(path, bytes, (w: Saved.Saved) => {
+                store.note = w.kind === "saved" ? `saved ${c.name}` : `${c.name} not saved (${w.why})`
                 console.log(`${path}: ${store.note}`)
+                if (w.kind === "saved") {
+                    then(path)
+                }
             })
         }
         const m = Mail.byFile(store.box, s.file)
@@ -323,13 +325,10 @@ Item {
         }
     }
 
-    // Open: the system's handler for the part, which needs it as a file
+    // Open: the system's handler for the part, once it is saved as a file
     // (never used in the bench).
     function openAttachment(c: View.Card): void {
-        store.saveAttachment(c)
-        if (store.saveDir !== "") {
-            App.openUrlExternally("file://" + `${store.saveDir}/${c.name}`)
-        }
+        store.saveAttachment(c, (path: string) => App.openUrlExternally("file://" + path))
     }
 
     function discard(): void {

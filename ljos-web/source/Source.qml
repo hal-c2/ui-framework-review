@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import "mbox.ts" as Mbox
 import "../logic/flags.ts" as Flags
+import "../logic/saved.ts" as Saved
 
 // Where the mail comes from on the web: `store/` beside the page (SPEC
 // §1), one mbox per folder and flags.json, fetched with the page's own
@@ -83,7 +84,11 @@ Item {
 
     // A page writes no file: a draft stays in the page's Drafts (SPEC §1),
     // and ljos-web has no way to hand the viewer a file to save (gap G19).
-    function write(path: string, text: string, done: (status: number) => void): void {
-        done(-1)
+    function writeText(path: string, text: string, done: (s: Saved.Saved) => void): void {
+        done(Saved.kept("a page writes no file"))
+    }
+
+    function writeBytes(path: string, bytes: string, done: (s: Saved.Saved) => void): void {
+        done(Saved.kept("a page writes no file"))
     }
 }
