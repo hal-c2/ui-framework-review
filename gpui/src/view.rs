@@ -498,7 +498,7 @@ impl App {
                     .text_color(white())
                     .child(mail::initials(&m.from)),
             )
-            .child(div().absolute().left(px(59.0)).top(px(6.0)).right(px(16.0)).flex().flex_col().child(line1).child(line2).child(line3))
+            .child(div().absolute().left(px(59.0)).top(px(6.0)).w(px(self.list_x() - 221.0 - 75.0)).flex().flex_col().child(line1).child(line2).child(line3))
             .into_any_element()
     }
 
