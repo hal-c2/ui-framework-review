@@ -1,7 +1,7 @@
 {
- "tokens": 37253,
- "chars": 188307,
- "gzip": 47089,
+ "tokens": 37252,
+ "chars": 188281,
+ "gzip": 47190,
  "files": 33,
  "per_file": [
   {
@@ -16,8 +16,8 @@
   },
   {
    "file": "src/store.rs",
-   "tokens": 6873,
-   "chars": 30354
+   "tokens": 6951,
+   "chars": 30739
   },
   {
    "file": "src/model.rs",
@@ -81,8 +81,8 @@
   },
   {
    "file": "qml/AttachmentCard.qml",
-   "tokens": 478,
-   "chars": 2957
+   "tokens": 469,
+   "chars": 2931
   },
   {
    "file": "qml/Avatar.qml",
@@ -91,13 +91,13 @@
   },
   {
    "file": "qml/Composer.qml",
-   "tokens": 662,
-   "chars": 4356
+   "tokens": 674,
+   "chars": 4404
   },
   {
    "file": "qml/EarlierRow.qml",
-   "tokens": 453,
-   "chars": 3066
+   "tokens": 446,
+   "chars": 3042
   },
   {
    "file": "qml/Field.qml",
@@ -106,8 +106,8 @@
   },
   {
    "file": "qml/FolderRow.qml",
-   "tokens": 285,
-   "chars": 1762
+   "tokens": 278,
+   "chars": 1738
   },
   {
    "file": "qml/Glyph.qml",
@@ -121,8 +121,8 @@
   },
   {
    "file": "qml/MessageList.qml",
-   "tokens": 808,
-   "chars": 5188
+   "tokens": 743,
+   "chars": 4811
   },
   {
    "file": "qml/MessageRow.qml",
@@ -136,13 +136,13 @@
   },
   {
    "file": "qml/Preview.qml",
-   "tokens": 219,
-   "chars": 1580
+   "tokens": 220,
+   "chars": 1584
   },
   {
    "file": "qml/Reader.qml",
-   "tokens": 1606,
-   "chars": 11766
+   "tokens": 1607,
+   "chars": 11770
   },
   {
    "file": "qml/SettingsDialog.qml",
@@ -151,13 +151,13 @@
   },
   {
    "file": "qml/Sidebar.qml",
-   "tokens": 215,
-   "chars": 1374
+   "tokens": 208,
+   "chars": 1319
   },
   {
    "file": "qml/TextButton.qml",
-   "tokens": 142,
-   "chars": 852
+   "tokens": 135,
+   "chars": 828
   },
   {
    "file": "qml/ToolbarButton.qml",
@@ -166,8 +166,8 @@
   },
   {
    "file": "qml/TopBar.qml",
-   "tokens": 233,
-   "chars": 1504
+   "tokens": 242,
+   "chars": 1567
   }
  ],
  "note": "The Rust store, list model, singletons, formatting and icon paths (as the ljos entry counts logic/icons.ts), the shared mailstore crate's source (it lives in cxx-qt/mailstore, as qt-bridge counts it; remote.rs too, which this entry calls to load images) and the QML (Ljós's dialect, the ljos entry's views with their logic moved to Rust). Not counted, as the ljos entry does not count check.ts or ja.po: src/check.rs (the search check), build.rs, the Cargo files and lock, tests/, ljostypes.json (generated) and i18n/ja.po."

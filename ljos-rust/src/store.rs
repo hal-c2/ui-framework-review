@@ -466,6 +466,17 @@ impl Store {
         reply(cx)
     }
 
+    /// Replies to conversation `id`: at once when it is the one open,
+    /// else as soon as it has opened.
+    #[qml(invokable)]
+    fn reply_to(cx: &Cx, id: String) -> Result<(), EngineError> {
+        if cx.get(Store::OPEN_ID)? == id && cx.get(Store::HAS_OPEN)? {
+            return reply(cx);
+        }
+        cx.set(Store::REPLY_WHEN_OPEN, true)?;
+        open(cx, &id)
+    }
+
     /// Writes the draft as a new file in MAIL_DRAFTS_DIR, never over one
     /// that is there, and adds it to Drafts.
     #[qml(invokable)]

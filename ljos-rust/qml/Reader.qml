@@ -31,7 +31,7 @@ Rectangle {
     fill: Theme.canvas
     activeFocusOnTab: false
     Keys.onPressed: (event: KeyEvent) => {
-        if (event.key === Key.Escape) {
+        if (event is { key: Key.Escape }) {
             pane.back()
             event.accepted = true
         }

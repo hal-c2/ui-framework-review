@@ -61,7 +61,7 @@
       "file": "ljos-rust/qml/MessageList.qml",
       "lines": [
         56,
-        142
+        132
       ]
     },
     {
@@ -79,7 +79,7 @@
       "file": "ljos-rust/qml/TopBar.qml",
       "lines": [
         26,
-        46
+        48
       ]
     },
     {
@@ -229,7 +229,7 @@
       "file": "ljos-rust/qml/Composer.qml",
       "lines": [
         51,
-        60
+        61
       ]
     },
     {
