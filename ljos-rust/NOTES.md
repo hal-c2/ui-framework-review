@@ -56,6 +56,8 @@ Ahead of time, into the program. Nothing is compiled when the app starts.
 
 The view holds no state the app depends on. `Store` is the one source; the QML reads its properties and calls its methods.
 
+The view is written in the same idioms as `ljos/` after its round-4 rewrite (`ljos/NOTES.md`, "Idioms"): each key handler is one TC39 `match` over the event, with object patterns (`when { key: Key.Down }`), or-patterns (`Key.Return or Key.Enter`) and guards (`when { text: "u" } and if (chosen)`); single-key handlers test `event is { key: … }`; the folder names and the composer's messages are `match`es over their kinds. A rule the TS entry keeps in the view is a Rust invokable here: "reply now if it is open, else open and reply" is `Store.replyTo` (`store.rs`), not an `if` in `MessageList.qml`. Kinds that cross from Rust stay `string` in the view, since the checker types a native invokable's result as `unknown` (Gaps), so those `match`es keep a `default`.
+
 ## Stock means, need by need
 
 | Need | How | Gap |

@@ -28,7 +28,7 @@ Item {
     }
 
     Keys.onPressed: (event: KeyEvent) => {
-        if (event.key === Key.Escape) {
+        if (event is { key: Key.Escape }) {
             preview.store.previewing = false
             event.accepted = true
         }

@@ -49,18 +49,19 @@ Item {
     }
 
     function message(field: string, list: string): string {
-        if (field === "required") {
-            return t`Add a recipient`
+        return match (field) {
+            when "required": t`Add a recipient`;
+            when "address": composer.notAddress(`${Compose.firstBad(list)}`);
+            default: "";
         }
-        if (field === "address") {
-            const entry = `${Compose.firstBad(list)}`
-            return t`Not an email address: ${entry}`
-        }
-        return ""
+    }
+
+    function notAddress(entry: string): string {
+        return t`Not an email address: ${entry}`
     }
 
     Keys.onPressed: (event: KeyEvent) => {
-        if (event.key === Key.Escape) {
+        if (event is { key: Key.Escape }) {
             composer.store.discard()
             event.accepted = true
         }

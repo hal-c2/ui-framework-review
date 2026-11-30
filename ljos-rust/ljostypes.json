@@ -695,6 +695,16 @@
               "returnType": "void"
             },
             {
+              "name": "replyTo",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
               "name": "saveDraft",
               "parameters": [
                 {

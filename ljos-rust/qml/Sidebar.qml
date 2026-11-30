@@ -33,16 +33,12 @@ Rectangle {
     }
 
     function folderName(name: string): string {
-        if (name === "Inbox") {
-            return t`Inbox`
+        return match (name) {
+            when "Inbox": t`Inbox`;
+            when "Sent": t`Sent`;
+            when "Archive": t`Archive`;
+            default: t`Drafts`;
         }
-        if (name === "Sent") {
-            return t`Sent`
-        }
-        if (name === "Archive") {
-            return t`Archive`
-        }
-        return t`Drafts`
     }
 
     // Drawn as a folder row is, so its icon and words line up with theirs.

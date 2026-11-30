@@ -76,41 +76,31 @@ Rectangle {
             }
         }
 
+        // The list's keys (SPEC §6): one arm a key, the letters only on a
+        // selected conversation. A key no arm takes goes on to the window.
         Keys.onPressed: (event: KeyEvent) => {
             const s = pane.store
             const i = s.selectedIndex
-            const n = s.rowCount
-            if (event.key === Key.Down) {
-                s.selectAt(i + 1)
-            } else if (event.key === Key.Up) {
-                s.selectAt(i < 0 ? 0 : i - 1)
-            } else if (event.key === Key.PageDown) {
-                s.selectAt(i + 10)
-            } else if (event.key === Key.PageUp) {
-                s.selectAt(i < 0 ? 0 : i - 10)
-            } else if (event.key === Key.Home) {
-                s.selectAt(0)
-            } else if (event.key === Key.End) {
-                s.selectAt(n - 1)
-            } else if (event.key === Key.Return || event.key === Key.Enter) {
-                s.open(s.selectedId)
-            } else if (event.text === "u" && s.selectedId !== "") {
-                s.toggleRead(s.selectedId)
-            } else if (event.text === "s" && s.selectedId !== "") {
-                s.toggleStar(s.selectedId)
-            } else if (event.text === "e" && s.selectedId !== "") {
-                s.archive(s.selectedId)
-            } else if (event.text === "r" && s.selectedId !== "") {
-                if (s.openId === s.selectedId && s.hasOpen) {
-                    s.reply()
-                } else {
-                    s.replyWhenOpen = true
-                    s.open(s.selectedId)
-                }
-            } else {
-                return
+            const id = s.selectedId
+            const chosen = id !== ""
+            let handled = true
+            match (event) {
+                when { key: Key.Down }: s.selectAt(i + 1);
+                when { key: Key.Up }: s.selectAt(i < 0 ? 0 : i - 1);
+                when { key: Key.PageDown }: s.selectAt(i + 10);
+                when { key: Key.PageUp }: s.selectAt(i < 0 ? 0 : i - 10);
+                when { key: Key.Home }: s.selectAt(0);
+                when { key: Key.End }: s.selectAt(s.rowCount - 1);
+                when { key: Key.Return or Key.Enter }: s.open(id);
+                when { text: "u" } and if (chosen): s.toggleRead(id);
+                when { text: "s" } and if (chosen): s.toggleStar(id);
+                when { text: "e" } and if (chosen): s.archive(id);
+                when { text: "r" } and if (chosen): s.replyTo(id);
+                default: handled = false;
             }
-            event.accepted = true
+            if (handled) {
+                event.accepted = true
+            }
         }
 
         delegate: MessageRow {
