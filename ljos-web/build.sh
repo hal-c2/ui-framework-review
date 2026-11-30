@@ -24,7 +24,7 @@ entries=("$@")
 
 # The native app's files, less what reads the disk, plus the web's source/.
 mkdir -p "$here/app"
-rsync -a --delete --exclude /source --exclude /run.sh --exclude /check-search.py --exclude /ljos-site.json "$ufr/ljos/" "$here/app/"
+rsync -a --delete --exclude /source --exclude /.ljos --exclude /tsconfig.json --exclude /run.sh --exclude /check-search.py --exclude /ljos-site.json "$ufr/ljos/" "$here/app/"
 rsync -a --delete "$here/source/" "$here/app/source/"
 LJOS_WEB_DIR="$LJOS_WEB_DIR" node "$here/manifest.mjs" "$here/app"
 
