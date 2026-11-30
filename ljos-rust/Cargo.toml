@@ -1,0 +1,36 @@
+[package]
+name = "inbox_ljos_rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+description = "The mail app on Ljós with its logic in Rust: the view is QML in Ljós's dialect, compiled ahead of time; the store, search, threading, MIME, the sanitiser and the composer's rules are native types and a list model."
+
+# Its own workspace: the comparison's entries are built one by one.
+[workspace]
+
+[[bin]]
+name = "inbox-ljos-rust"
+path = "src/main.rs"
+
+[dependencies]
+# The facade with the shell (the window) and nothing else of its defaults:
+# no media, camera, collation, WOFF or bundled monospace face.
+ljos = { git = "https://github.com/hal-c2/ljos-ui", rev = "cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88", default-features = false, features = ["shell"] }
+# The `.po` reader, for the Japanese catalogue.
+ljos_i18n = { git = "https://github.com/hal-c2/ljos-ui", rev = "cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88", default-features = false, features = ["po"] }
+# The store, search, threading, MIME and sanitiser the CXX-Qt and Qt-bridge
+# entries use: mail-parser 1.0.2, mail-builder 2.0.1, ammonia 4.2.5.
+mailstore = { path = "../cxx-qt/mailstore" }
+# The search check's lines; the version mailstore pins.
+serde_json = "=1.0.154"
+anyhow = "1"
+
+[build-dependencies]
+ljos = { git = "https://github.com/hal-c2/ljos-ui", rev = "cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88", default-features = false, features = ["build"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+panic = "unwind"

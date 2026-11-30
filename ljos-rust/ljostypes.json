@@ -1,0 +1,1088 @@
+{
+  "format": 2,
+  "modules": [
+    {
+      "uri": "Inbox",
+      "versions": [
+        "1.0"
+      ],
+      "types": [
+        {
+          "name": "Store",
+          "since": "1.0",
+          "base": "QtObject",
+          "baseModule": "QtQml",
+          "singleton": false,
+          "enums": [],
+          "creatable": true,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [
+            {
+              "name": "query",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "queryChanged"
+            },
+            {
+              "name": "look",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "lookChanged"
+            },
+            {
+              "name": "systemDark",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "systemDarkChanged"
+            },
+            {
+              "name": "reduced",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "reducedChanged"
+            },
+            {
+              "name": "lang",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "langChanged"
+            },
+            {
+              "name": "plain",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "plainChanged"
+            },
+            {
+              "name": "previewing",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "previewingChanged"
+            },
+            {
+              "name": "previewName",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "previewNameChanged"
+            },
+            {
+              "name": "previewUrl",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "previewUrlChanged"
+            },
+            {
+              "name": "replyWhenOpen",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "replyWhenOpenChanged"
+            },
+            {
+              "name": "ready",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "readyChanged"
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "totalChanged"
+            },
+            {
+              "name": "progress",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "progressChanged"
+            },
+            {
+              "name": "note",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "noteChanged"
+            },
+            {
+              "name": "folder",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "folderChanged"
+            },
+            {
+              "name": "selectedId",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "selectedIdChanged"
+            },
+            {
+              "name": "openId",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "openIdChanged"
+            },
+            {
+              "name": "selectedIndex",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "selectedIndexChanged"
+            },
+            {
+              "name": "rowCount",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "rowCountChanged"
+            },
+            {
+              "name": "searching",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "searchingChanged"
+            },
+            {
+              "name": "hasOpen",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "hasOpenChanged"
+            },
+            {
+              "name": "openStarred",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "openStarredChanged"
+            },
+            {
+              "name": "shownFile",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownFileChanged"
+            },
+            {
+              "name": "shownSubject",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownSubjectChanged"
+            },
+            {
+              "name": "shownName",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownNameChanged"
+            },
+            {
+              "name": "shownAddr",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownAddrChanged"
+            },
+            {
+              "name": "shownTo",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownToChanged"
+            },
+            {
+              "name": "shownToMore",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownToMoreChanged"
+            },
+            {
+              "name": "shownCc",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownCcChanged"
+            },
+            {
+              "name": "shownCcMore",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownCcMoreChanged"
+            },
+            {
+              "name": "shownDate",
+              "type": "real",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownDateChanged"
+            },
+            {
+              "name": "shownText",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownTextChanged"
+            },
+            {
+              "name": "shownHasHtml",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "shownHasHtmlChanged"
+            },
+            {
+              "name": "cards",
+              "type": "Records",
+              "kind": "object",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "cardsChanged"
+            },
+            {
+              "name": "earlier",
+              "type": "Records",
+              "kind": "object",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "earlierChanged"
+            },
+            {
+              "name": "threadLength",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "threadLengthChanged"
+            },
+            {
+              "name": "html",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "htmlChanged"
+            },
+            {
+              "name": "blocked",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "blockedChanged"
+            },
+            {
+              "name": "imagesLoading",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "imagesLoadingChanged"
+            },
+            {
+              "name": "composing",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "composingChanged"
+            },
+            {
+              "name": "draftTo",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "draftToChanged"
+            },
+            {
+              "name": "draftCc",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "draftCcChanged"
+            },
+            {
+              "name": "draftSubject",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "draftSubjectChanged"
+            },
+            {
+              "name": "draftBody",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "draftBodyChanged"
+            },
+            {
+              "name": "dark",
+              "type": "bool",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "darkChanged"
+            },
+            {
+              "name": "highlight",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "highlightChanged"
+            },
+            {
+              "name": "rev",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "revChanged"
+            }
+          ],
+          "signals": [
+            {
+              "name": "opened",
+              "parameters": []
+            }
+          ],
+          "methods": [
+            {
+              "name": "count",
+              "parameters": [
+                {
+                  "name": "folder",
+                  "type": "string"
+                },
+                {
+                  "name": "_rev",
+                  "type": "int"
+                }
+              ],
+              "returnType": "int"
+            },
+            {
+              "name": "setFolder",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "close",
+              "parameters": [],
+              "returnType": "void"
+            },
+            {
+              "name": "selectAt",
+              "parameters": [
+                {
+                  "name": "i",
+                  "type": "int"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "open",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "toggleExpanded",
+              "parameters": [
+                {
+                  "name": "row",
+                  "type": "int"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "toggleRead",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "markUnread",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "toggleStar",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "archive",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "reply",
+              "parameters": [],
+              "returnType": "void"
+            },
+            {
+              "name": "saveDraft",
+              "parameters": [
+                {
+                  "name": "to",
+                  "type": "string"
+                },
+                {
+                  "name": "cc",
+                  "type": "string"
+                },
+                {
+                  "name": "subject",
+                  "type": "string"
+                },
+                {
+                  "name": "body",
+                  "type": "string"
+                }
+              ],
+              "returnType": "void"
+            },
+            {
+              "name": "saveAttachment",
+              "parameters": [
+                {
+                  "name": "part",
+                  "type": "int"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "discard",
+              "parameters": [],
+              "returnType": "void"
+            },
+            {
+              "name": "loadImages",
+              "parameters": [],
+              "returnType": "void"
+            }
+          ]
+        },
+        {
+          "name": "Records",
+          "since": "1.0",
+          "base": null,
+          "baseModule": null,
+          "singleton": false,
+          "enums": [],
+          "creatable": false,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [
+            {
+              "name": "count",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "countChanged"
+            }
+          ],
+          "signals": [],
+          "methods": []
+        },
+        {
+          "name": "Paragraphs",
+          "since": "1.0",
+          "base": "QtObject",
+          "baseModule": "QtQml",
+          "singleton": false,
+          "enums": [],
+          "creatable": true,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [
+            {
+              "name": "text",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": false,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "textChanged"
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": false,
+              "group": false,
+              "notify": "countChanged"
+            }
+          ],
+          "signals": [],
+          "methods": []
+        },
+        {
+          "name": "Mail",
+          "since": "1.0",
+          "base": null,
+          "baseModule": null,
+          "singleton": true,
+          "enums": [],
+          "creatable": false,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [
+            {
+              "name": "folders",
+              "type": "var",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": true,
+              "group": false,
+              "notify": null
+            }
+          ],
+          "signals": [],
+          "methods": [
+            {
+              "name": "avatarColor",
+              "parameters": [
+                {
+                  "name": "addr",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "initials",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "addr",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            }
+          ]
+        },
+        {
+          "name": "View",
+          "since": "1.0",
+          "base": null,
+          "baseModule": null,
+          "singleton": true,
+          "enums": [],
+          "creatable": false,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [
+            {
+              "name": "sheetPaper",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": true,
+              "group": false,
+              "notify": null
+            },
+            {
+              "name": "sheetInk",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": true,
+              "group": false,
+              "notify": null
+            },
+            {
+              "name": "sheetLink",
+              "type": "string",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": true,
+              "group": false,
+              "notify": null
+            }
+          ],
+          "signals": [],
+          "methods": [
+            {
+              "name": "rowDate",
+              "parameters": [
+                {
+                  "name": "ms",
+                  "type": "real"
+                },
+                {
+                  "name": "lang",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "longDate",
+              "parameters": [
+                {
+                  "name": "ms",
+                  "type": "real"
+                },
+                {
+                  "name": "lang",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "sizeText",
+              "parameters": [
+                {
+                  "name": "n",
+                  "type": "real"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "typeText",
+              "parameters": [
+                {
+                  "name": "mime",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "count",
+              "parameters": [
+                {
+                  "name": "n",
+                  "type": "real"
+                }
+              ],
+              "returnType": "string"
+            }
+          ]
+        },
+        {
+          "name": "Compose",
+          "since": "1.0",
+          "base": null,
+          "baseModule": null,
+          "singleton": true,
+          "enums": [],
+          "creatable": false,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [
+            {
+              "name": "maxBody",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": true,
+              "group": false,
+              "notify": null
+            },
+            {
+              "name": "maxSubject",
+              "type": "int",
+              "kind": "value",
+              "list": false,
+              "readonly": true,
+              "final": true,
+              "required": false,
+              "constant": true,
+              "group": false,
+              "notify": null
+            }
+          ],
+          "signals": [],
+          "methods": [
+            {
+              "name": "toProblem",
+              "parameters": [
+                {
+                  "name": "to",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "ccProblem",
+              "parameters": [
+                {
+                  "name": "cc",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "subjectProblem",
+              "parameters": [
+                {
+                  "name": "subject",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "bodyProblem",
+              "parameters": [
+                {
+                  "name": "body",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            },
+            {
+              "name": "firstBad",
+              "parameters": [
+                {
+                  "name": "list",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            }
+          ]
+        },
+        {
+          "name": "Icons",
+          "since": "1.0",
+          "base": null,
+          "baseModule": null,
+          "singleton": true,
+          "enums": [],
+          "creatable": false,
+          "defaultProperty": null,
+          "attached": null,
+          "properties": [],
+          "signals": [],
+          "methods": [
+            {
+              "name": "path",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": "string"
+                }
+              ],
+              "returnType": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unnamed": []
+}
