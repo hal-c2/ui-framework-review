@@ -17,7 +17,13 @@ pub fn create(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> 
         let path = if n == 1 { dir.join(name) } else { dir.join(format!("{stem}-{n}{ext}")) };
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut f) => {
-                f.write_all(bytes)?;
+                // A half-written file would keep the name the next try
+                // wants, so a failed write takes its file away again.
+                if let Err(e) = f.write_all(bytes) {
+                    drop(f);
+                    let _ = std::fs::remove_file(&path);
+                    return Err(e);
+                }
                 return Ok(path);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,

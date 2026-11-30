@@ -1,7 +1,7 @@
 {
- "tokens": 37252,
- "chars": 188281,
- "gzip": 47190,
+ "tokens": 37334,
+ "chars": 189133,
+ "gzip": 47450,
  "files": 33,
  "per_file": [
   {
@@ -12,12 +12,12 @@
   {
    "file": "src/lib.rs",
    "tokens": 585,
-   "chars": 3016
+   "chars": 3014
   },
   {
    "file": "src/store.rs",
-   "tokens": 6951,
-   "chars": 30739
+   "tokens": 6934,
+   "chars": 31152
   },
   {
    "file": "src/model.rs",
@@ -26,8 +26,8 @@
   },
   {
    "file": "src/shown.rs",
-   "tokens": 1517,
-   "chars": 7031
+   "tokens": 1580,
+   "chars": 7304
   },
   {
    "file": "src/records.rs",
@@ -51,8 +51,8 @@
   },
   {
    "file": "src/save.rs",
-   "tokens": 436,
-   "chars": 1858
+   "tokens": 467,
+   "chars": 2013
   },
   {
    "file": "../cxx-qt/mailstore/src/compose.rs",
@@ -121,8 +121,8 @@
   },
   {
    "file": "qml/MessageList.qml",
-   "tokens": 743,
-   "chars": 4811
+   "tokens": 748,
+   "chars": 4824
   },
   {
    "file": "qml/MessageRow.qml",

@@ -31,6 +31,9 @@ pub struct State {
     remote: Vec<String>,
     /// Remote images loaded for the open message: url → data: URL.
     images: HashMap<String, String>,
+    /// The image load whose answer is still wanted; opening or closing a
+    /// message moves it on, so an answer for an earlier one is dropped.
+    image_request: u64,
     /// The message the open draft replies to.
     reply_to: Option<usize>,
     drafts_dir: Option<PathBuf>,
@@ -567,16 +570,18 @@ impl Store {
     #[qml(invokable)]
     fn load_images(cx: &Cx) -> Result<(), EngineError> {
         let inner = state(cx)?;
-        let (file, wanted) = {
-            let st = inner.borrow();
-            let Some(idx) = st.thread.last() else { return Ok(()) };
-            let Some(mail) = &st.mail else { return Ok(()) };
+        let (request, wanted) = {
+            let mut st = inner.borrow_mut();
+            if st.thread.is_empty() {
+                return Ok(());
+            }
             let wanted: Vec<String> = st.remote.iter().filter(|u| !st.images.contains_key(*u)).cloned().collect();
-            (mail.messages[*idx].file.clone(), wanted)
+            if wanted.is_empty() {
+                return Ok(());
+            }
+            st.image_request += 1;
+            (st.image_request, wanted)
         };
-        if wanted.is_empty() {
-            return Ok(());
-        }
         cx.set(Store::IMAGES_LOADING, wanted.len() as i32)?;
         let fetch = move |wanted: Vec<String>| -> Vec<(String, String)> {
             wanted
@@ -594,11 +599,11 @@ impl Store {
             Some(h) => {
                 std::thread::spawn(move || {
                     let got = fetch(wanted);
-                    let _ = h.send(Msg::Images { file, got });
+                    let _ = h.send(Msg::Images { request, got });
                 });
                 Ok(())
             }
-            None => images(cx, &file, fetch(wanted)),
+            None => images(cx, request, fetch(wanted)),
         }
     }
 }
@@ -614,7 +619,7 @@ pub fn message(engine: &Engine, this: ObjectId, msg: Msg) -> R {
     match msg {
         Msg::Counted(n) => cx.set(Store::TOTAL, n as i32),
         Msg::Loaded(got) => loaded(&cx, got),
-        Msg::Images { file, got } => images(&cx, &file, got),
+        Msg::Images { request, got } => images(&cx, request, got),
     }
 }
 
@@ -635,21 +640,24 @@ fn loaded(cx: &Cx, got: Result<mailstore::Store, String>) -> R {
     }
 }
 
-fn images(cx: &Cx, file: &str, got: Vec<(String, String)>) -> R {
+fn images(cx: &Cx, request: u64, got: Vec<(String, String)>) -> R {
     let inner = state(cx)?;
-    cx.set(Store::IMAGES_LOADING, 0)?;
     {
         let mut st = inner.borrow_mut();
-        let current = match (&st.mail, st.thread.last()) {
-            (Some(mail), Some(&i)) => mail.messages[i].file == file,
-            _ => false,
-        };
-        if !current {
+        if st.image_request != request {
             return Ok(());
         }
         st.images.extend(got);
     }
+    cx.set(Store::IMAGES_LOADING, 0)?;
     render(cx)
+}
+
+/// Drops the answer of any image load in flight: the message it was for
+/// is no longer the one shown. The caller then sets `imagesLoading` to 0,
+/// once the state is no longer borrowed.
+fn forget_image_load(st: &mut State) {
+    st.image_request += 1;
 }
 
 /// A property the views write changed.
@@ -777,7 +785,9 @@ fn close(cx: &Cx) -> R {
         st.html_source = None;
         st.remote.clear();
         st.images.clear();
+        forget_image_load(&mut st);
     }
+    cx.set(Store::IMAGES_LOADING, 0)?;
     cx.set(Store::OPEN_ID, String::new())?;
     cx.set(Store::HAS_OPEN, false)?;
     cx.set(Store::OPEN_STARRED, false)?;
@@ -819,8 +829,10 @@ fn open(cx: &Cx, id: &str) -> R {
         st.html_source = html;
         st.remote = remote;
         st.images.clear();
+        forget_image_load(&mut st);
         (header, cards, earlier, n)
     };
+    cx.set(Store::IMAGES_LOADING, 0)?;
     set_shown(cx, header)?;
     set_lists(cx, cards, earlier)?;
     cx.set(Store::THREAD_LENGTH, n as i32)?;

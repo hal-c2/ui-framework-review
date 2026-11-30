@@ -145,7 +145,9 @@ fn reply_to(from: &mailstore::Addr, subject: &str, text: &str, intro: &str) -> (
     let to = if from.name.is_empty() { from.addr.clone() } else { format!("{} <{}>", from.name, from.addr) };
     let has_re = {
         let t = subject.trim_start();
-        t.len() >= 2 && t[..2].eq_ignore_ascii_case("re") && t[2..].trim_start().starts_with(':')
+        // `get` and not an index: a subject may start with a character
+        // wider than one byte.
+        t.get(..2).is_some_and(|re| re.eq_ignore_ascii_case("re")) && t[2..].trim_start().starts_with(':')
     };
     let subject = if has_re { subject.to_string() } else { format!("Re: {subject}") };
     let quoted: Vec<String> =
@@ -171,6 +173,13 @@ mod tests {
         assert_eq!(to, "nia@example.org");
         assert_eq!(subject, " RE : Budget");
         assert_eq!(reply("", "Reply all", "", "").1, "Re: Reply all");
+    }
+
+    #[test]
+    fn a_subject_that_starts_with_a_wide_character_is_prefixed() {
+        assert_eq!(reply("", "日本語", "", "").1, "Re: 日本語");
+        assert_eq!(reply("", "Résumé", "", "").1, "Re: Résumé");
+        assert_eq!(reply("", "ré: x", "", "").1, "Re: ré: x");
     }
 
     #[test]
