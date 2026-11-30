@@ -37,7 +37,7 @@ Rectangle {
         Accessible.expanded: row.open
         id: line
         Keys.onPressed: (event: KeyEvent) => {
-            if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
+            if (event is { key: Key.Return or Key.Enter or Key.Space }) {
                 row.store.toggleExpanded(row.modelData.file)
                 event.accepted = true
             }

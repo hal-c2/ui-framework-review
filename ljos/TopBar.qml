@@ -35,11 +35,13 @@ Rectangle {
         Accessible.name: t`Search mail`
         onTextChanged: bar.store.query = search.text
         Keys.onPressed: (event: KeyEvent) => {
-            if (event.key === Key.Escape) {
-                search.text = ""
-                event.accepted = true
-            } else if (event.key === Key.Down) {
-                bar.down()
+            let handled = true
+            match (event) {
+                when { key: Key.Escape }: search.text = "";
+                when { key: Key.Down }: bar.down();
+                default: handled = false;
+            }
+            if (handled) {
                 event.accepted = true
             }
         }

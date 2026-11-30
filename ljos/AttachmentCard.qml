@@ -24,7 +24,7 @@ Rectangle {
     Accessible.name: card.modelData.name
     Accessible.description: `${View.typeText(card.modelData)}, ${View.sizeText(card.modelData.size)}`
     Keys.onPressed: (event: KeyEvent) => {
-        if (card.modelData.image && (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space)) {
+        if (card.modelData.image && event is { key: Key.Return or Key.Enter or Key.Space }) {
             card.preview()
             event.accepted = true
         }

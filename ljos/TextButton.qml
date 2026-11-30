@@ -14,7 +14,7 @@ Text {
     Accessible.role: Accessible.Button
     Accessible.name: button.text
     Keys.onPressed: (event: KeyEvent) => {
-        if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
+        if (event is { key: Key.Return or Key.Enter or Key.Space }) {
             button.clicked()
             event.accepted = true
         }
