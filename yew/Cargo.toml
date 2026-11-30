@@ -17,7 +17,7 @@ fluent-bundle = "0.16"
 web-sys = { version = "0.3", features = [
   "Window", "Document", "Element", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement",
   "HtmlAnchorElement", "MediaQueryList", "Blob", "BlobPropertyBag", "Url", "KeyboardEvent",
-  "InputEvent", "Event",
+  "InputEvent", "Event", "EventTarget",
 ] }
 
 # Round 2's size-first settings. No strip: wasm-bindgen warns on stripped input.

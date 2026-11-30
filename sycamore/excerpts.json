@@ -29,23 +29,23 @@
       "file": "sycamore/src/list.rs",
       "lines": [
         38,
-        98
+        99
       ]
     },
     {
       "step": "one row placed with translateY, its lines and aria state",
       "file": "sycamore/src/list.rs",
       "lines": [
-        110,
-        219
+        133,
+        242
       ]
     },
     {
       "step": "keyboard: arrows, pages, Home/End, Enter and the single-key actions",
       "file": "sycamore/src/list.rs",
       "lines": [
-        228,
-        269
+        251,
+        292
       ]
     }
   ],
@@ -70,16 +70,16 @@
       "step": "matched words marked in sender and subject",
       "file": "sycamore/src/list.rs",
       "lines": [
-        152,
-        169
+        175,
+        192
       ]
     },
     {
       "step": "runs drawn as mark and span",
       "file": "sycamore/src/list.rs",
       "lines": [
-        221,
-        226
+        244,
+        249
       ]
     }
   ],

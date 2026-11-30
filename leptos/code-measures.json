@@ -1,13 +1,13 @@
 {
- "tokens": 13609,
- "chars": 55980,
- "gzip": 13747,
+ "tokens": 13734,
+ "chars": 56456,
+ "gzip": 13829,
  "files": 4,
  "per_file": [
   {
    "file": "src/main.rs",
-   "tokens": 12621,
-   "chars": 51387
+   "tokens": 12746,
+   "chars": 51863
   },
   {
    "file": "src/platform.rs",

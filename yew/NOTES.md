@@ -100,7 +100,7 @@ Build, release (`builds/yew`):
 The incremental release build, after a source change, took 47.3 s of wall time, including the wasm-opt pass and
 the wait in capped's queue.
 
-Code (`harness/code-measures.py yew --print`): 13 561 tokens, 56 821 chars, 14 791 gzip bytes, 9 files (with PRETTIER set to the prettier under $S/site2/npm-cache).
+Code (`harness/code-measures.py yew --print`): 13 831 tokens, 58 476 chars, 15 070 gzip bytes, 9 files (13 561 / 56 821 / 14 791 before the window fill, reproduced) (with PRETTIER set to the prettier under $S/site2/npm-cache).
 
 Session (`harness/web/session.mjs`, chromium, large store, one run):
 
@@ -155,3 +155,4 @@ Nothing known. Every SPEC section is implemented, and the session covers each st
   in solid's shape: arrays keyed by step.
 - DECISION: the code is formatted with default rustfmt (edition 2024). `code.json` counts the eight Rust files
   and `index.html`, formatted by the prettier under $S/site2/npm-cache.
+- DECISION: the window fills whatever size it is given: the shared stylesheet (`dioxus/assets/mail.css`) anchors each region to the window's edges: the sidebar keeps 220 px with Settings at its bottom, the list is `--lw` = clamp(360, 100vw − 800, 480) px, and the message pane takes the rest; below 1140 px wide the pane's tools pack to the left, clear of the HTML/Plain toggle, and the composer's Cc field gives way to Discard. The `.app` minimum is 924 × 480. At 1280 × 800 every box is where it was pinned. The virtualised list measures its height when it is mounted and on a `resize` listener on the window, added in a `use_effect_with(())` and removed by its cleanup, so a taller window shows more rows before any scroll.
