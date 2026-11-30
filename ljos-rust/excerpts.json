@@ -60,8 +60,8 @@
       "step": "the list: Ljós's ListView over the Store, the keyboard in QML calling the Store",
       "file": "ljos-rust/qml/MessageList.qml",
       "lines": [
-        56,
-        132
+        55,
+        133
       ]
     },
     {

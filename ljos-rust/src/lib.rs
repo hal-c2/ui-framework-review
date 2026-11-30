@@ -26,8 +26,8 @@ pub enum Msg {
     /// How many messages the store has, while it loads.
     Counted(usize),
     Loaded(Result<mailstore::Store, String>),
-    /// The remote images of message `file` that loaded, as data: URLs.
-    Images { file: String, got: Vec<(String, String)> },
+    /// The remote images that load `request` fetched, as data: URLs.
+    Images { request: u64, got: Vec<(String, String)> },
 }
 
 thread_local! {
