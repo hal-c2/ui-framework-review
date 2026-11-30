@@ -366,6 +366,14 @@ for p, info in PASSES.items():
         continue
     shown = shown_of(f"{R}/like-shown-{p}.json")
     meta, nat = native(d, shown)
+    # The list-shown probe reads "still" off the screen; an app whose session never changed a frame
+    # (every step no_frame) may be still on a window that never drew, so its time is not the list's.
+    for n, one in ((shown or {}).get("runtimes") or {}).items():
+        st = get(nat, n, "session", "steps") or {}
+        if st and all(get(v, "not_recorded", "code") == "no_frame" for v in st.values()):
+            one["shown_ms_withheld"], one["shown_ms"] = one["shown_ms"], None
+            one["not_recorded"] = {"code": "no_frame", "why": "no step of the session changed a frame, so its still"
+                                   " window cannot be told from a shown list", "runs": one["runs"], "of": one["runs"]}
     passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown, "load": load_of(nat)}
 wb = web(f"{R}/web")
 # Every reading of every web record; records from before session.mjs read the load have none, and
