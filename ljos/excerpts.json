@@ -1,27 +1,27 @@
 {
   "list": [
     {
-      "step": "start the store: read every folder's messages, a few in flight at once",
+      "step": "start the store: flags.json, then every message in a Task, eight reads in flight; a reply only queues its text, parsed in turns of at most 30 ms",
       "file": "ljos/source/Source.qml",
       "lines": [
-        35,
-        48
+        54,
+        110
       ]
     },
     {
-      "step": "read the store's directory listing and each .eml (Qt-compat XMLHttpRequest on file:, a classic script)",
-      "file": "ljos/source/read.js",
+      "step": "read a file: fetch on a file: URL, a typed answer (read, missing, other status, refused, aborted)",
+      "file": "ljos/source/files.ts",
       "lines": [
-        1,
-        17
+        63,
+        73
       ]
     },
     {
       "step": "hand each message to the box as it arrives",
       "file": "ljos/Store.qml",
       "lines": [
-        97,
-        122
+        98,
+        123
       ]
     },
     {
@@ -78,8 +78,8 @@
       "step": "the list's rows are a binding on folder and query",
       "file": "ljos/Store.qml",
       "lines": [
-        71,
-        71
+        72,
+        72
       ]
     },
     {
@@ -144,8 +144,8 @@
       "step": "open a conversation: read and parse each message",
       "file": "ljos/Store.qml",
       "lines": [
-        182,
-        227
+        183,
+        228
       ]
     },
     {
@@ -184,8 +184,8 @@
       "step": "Load images: fetch each, make it a data: URL",
       "file": "ljos/Store.qml",
       "lines": [
-        339,
-        383
+        338,
+        382
       ]
     }
   ],
@@ -223,11 +223,11 @@
       ]
     },
     {
-      "step": "Save: the decoded bytes, written the stock way",
+      "step": "Save: the decoded bytes, written with fetch PUT to MAIL_SAVE_DIR",
       "file": "ljos/Store.qml",
       "lines": [
         304,
-        324
+        326
       ]
     }
   ],
@@ -265,10 +265,10 @@
       ]
     },
     {
-      "step": "Save draft: RFC 5322 text into Drafts",
+      "step": "Save draft: RFC 5322 text into Drafts, written with fetch PUT to MAIL_DRAFTS_DIR",
       "file": "ljos/Store.qml",
       "lines": [
-        281,
+        282,
         302
       ]
     },

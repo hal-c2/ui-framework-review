@@ -22,15 +22,15 @@ cd $S/review3/ljos-ui && CARGO_TARGET_DIR=$S/fix-targets/review-3/ljos CAPPED_MI
 
 Run it with `MAIL_STORE=<store> [MAIL_DRAFTS_DIR=…] [MAIL_SAVE_DIR=…] LJOS=<ljos> ljos/run.sh [--size 1280x800] [--headless]`.
 
-`run.sh` is `ljos run [opts] ljos/Main.qml -- --store $MAIL_STORE --drafts $MAIL_DRAFTS_DIR --save $MAIL_SAVE_DIR`, with `QML_XHR_ALLOW_FILE_READ=1`. The harness's apps JSON entry is therefore:
+`run.sh` is `ljos run --allow-read=$MAIL_STORE [--allow-write=$MAIL_DRAFTS_DIR] [--allow-write=$MAIL_SAVE_DIR] [opts] ljos/Main.qml -- --store $MAIL_STORE --drafts $MAIL_DRAFTS_DIR --save $MAIL_SAVE_DIR`. The harness's apps JSON entry is therefore:
 
 ```
 "ljos": {"command": ["env", "LJOS={target:ljos}/release/ljos", "{repo}/ljos/run.sh", "--size", "1280x800"]}
 ```
 
-It is not `ljos run ljos/Main.qml`: a script cannot read the environment (G1), and the file reads need that variable (G2).
+It is not `ljos run ljos/Main.qml`: a script cannot read the environment (G1), and `fetch` reaches only the directories the run grants.
 
-To run the search check: `ljos run --headless ljos/Main.qml -- --store <store> --search-check 2> log`, then `python3 ljos/check-search.py <small|large> log`. It runs the app's own store and search code (`logic/check.ts`) over every case of `corpus/search-cases.json`.
+To run the search check: `ljos run --allow-read=<store> --headless ljos/Main.qml -- --store <store> --search-check 2> log`, then `python3 ljos/check-search.py <small|large> log`. It runs the app's own store and search code (`logic/check.ts`) over every case of `corpus/search-cases.json`.
 
 ## How the QML is compiled
 
@@ -45,7 +45,7 @@ All paths are in `$S/review3/ljos-ui`.
 - So the startup of the `ljos` entry includes, in this order:
   - the compile of 29 files and about 4 400 lines, on its own thread while the window is made;
   - first paint (199 ms on the large store, answering at 217 ms): it comes before any mail is read;
-  - reading and parsing 12 012 messages, incrementally, eight reads in flight and one message a turn. Meanwhile the list says "Loading mail… n of 12 012". This took 8.5 s headless at machine load 37, and 27–32 s in round 3's interleaved first-frame pass (software GL, a window on the sandbox's display, load 10–60). The list fills when the last message is in.
+  - reading and parsing 12 012 messages, incrementally, eight reads in flight, parsed in turns of at most 30 ms. Meanwhile the list says "Loading mail… n of 12 012". This took 6.9 s headless with `fetch` (8.5 s with round 3's XHR at machine load 37), and 27–32 s in round 3's interleaved first-frame pass (software GL, a window on the sandbox's display, load 10–60). The list fills when the last message is in.
 
 **Ahead of time exists, but only for an app's own Rust program. There is no `ljos compile` and no precompiled bundle `ljos run` can load.**
 
@@ -62,13 +62,13 @@ All paths are in `$S/review3/ljos-ui`.
 |---|---|---|
 | Environment | None in the dialect: `run.sh` passes the variables as arguments after `--`, read from `App.arguments` (`Store.qml` `arg()`) | G1 |
 | Directory listing | `FolderListModel` (Ljos.Core) over each store folder, one per folder (`source/Source.qml`) | G11 |
-| Reading files | the compat `XMLHttpRequest` on `file:` from a `.pragma library` script (`source/read.js`, typed by `read.d.ts`); needs `QML_XHR_ALLOW_FILE_READ=1` | G2 |
+| Reading files | `fetch` on `file:` URLs from typed TS (`source/files.ts`), in a `Task` (`source/Source.qml`); the run grants `--allow-read` | — |
 | MIME | own TS, `logic/mime.ts`: postal-mime cannot run (no TextDecoder/Blob, no bare npm imports) | G4 |
 | HTML | `Text { format: Text.RichText }`, Ljós's stock HTML subset, in a scrolling `Flickable` | G6, G13, G15 |
 | Sanitising | own allowlist in TS (`logic/view.ts`) over the tokens `Mail.scan` reads: there is no stock sanitiser | G14 |
 | cid: and previews | decoded parts become `data:` URLs (`View.dataUrl`) in rich text and `Image` | G5 (atob/btoa) |
 | Remote images | `fetch()` and then a `data:` URL: rich text reads no http image | G6 |
-| Draft writing | XHR `PUT` to `file:` is the only stock route and is not built: drafts and archive stay in memory | G3 |
+| Draft writing | `fetch` `PUT` to `file:` (`source/files.ts`); the run grants `--allow-write`. Archive stays in memory | — |
 | List virtualisation | `ListView` with `key: "id"` (only rows in sight exist; keyed so search and archive animate only what changes) | — |
 | Japanese | `i18n/ja.po`, `App.language = "ja"`, `plural()`; the system font finds CJK glyphs | G17 |
 | Theme, motion | `Colors.dark`, `App.hints.colorScheme`, `Motion.reduced`; Dialog's own exit is replaced | G18 |
@@ -134,23 +134,22 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 ## What was hard
 
-- Working around G1, G2 and G3 to read a store, and not being able to write one.
-- Fitting 12 012 messages into 100 ms turns (G8): each file is its own XHR, so each message is parsed in a turn of its own; the search check runs one case a turn with `later()`.
+- Working around G1 to read a store.
+- Fitting 12 012 messages into 100 ms turns (G8, G24): a read's reply only queues its text; the parse runs in `later()` turns of at most 30 ms, since every promise job of a pump shares one deadline and a job cut off there never settles its Task (G24). The search check runs one case a turn with `later()`.
 - Making a newsletter look like anything with the rich text subset (G15).
 - The checker's TS subset (G9) shaped the code: interfaces and functions, no classes or generics of our own.
 
 ## Missing from SPEC, plainly
 
-- **Drafts and archive are not written to disk.** Save draft adds the RFC 5322 text to Drafts in memory and tries the stock write, which fails and says so. Archive moves in memory. Both are G3.
-- **Save does not write the attachment** (G3): it says "not saved". Open needs Save, so it does nothing useful.
+- **Archive is not written to disk.** It moves in memory. Save draft writes the RFC 5322 file to MAIL_DRAFTS_DIR and Save writes the attachment to MAIL_SAVE_DIR.
 - **The newsletter does not look like the newsletter** (G15): no colours, boxes or widths.
 - **Highlighted rows show unhighlighted text when they would elide** (G13).
 - **The survey's 4th card is past the window edge** at SPEC's geometry: the attachment strip scrolls sideways to it.
-- **The large store's list is empty for its first 27–32 s** in round 3's first-frame pass (8.5 s headless), while it loads (see Session). The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms. Reading 12 012 files that way takes about 21 s; the MIME parse and the word index take the other 5–7 s. The entry reads no more than SPEC asks and the egui and Qt entries read.
+- **The large store's list is empty for its first 27–32 s** in round 3's first-frame pass (6.9 s headless with `fetch`), while it loads (see Session). The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms. Reading 12 012 files that way takes about 21 s; the MIME parse and the word index take the other 5–7 s. The entry reads no more than SPEC asks and the egui and Qt entries read.
 
 ## Per entry
 
-- **`ljos`:** this directory. `source/Source.qml` reads the `.eml` files (FolderListModel + XHR).
+- **`ljos`:** this directory. `source/Source.qml` reads the `.eml` files (FolderListModel + `fetch`).
 - **`ljos-web`, `ljos-web-wasm`, `ljos-web-compile`:** every file here except `source/`, `run.sh` and `check-search.py`. `../ljos-web/source/` reads `store/*.mbox` over `fetch` and splits it (`mbox.ts`), and has a TS base64 (G20).
   - Load images fetches `store/remote/<name>`, next to the page.
   - Save and Save draft keep in memory (G19).
@@ -171,11 +170,11 @@ Own, `sanitise` in `logic/view.ts` (G14): an allowlist of elements and attribute
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 892 tokens, 120 936 chars, 28 257 gzip bytes, 29 files.
+`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 892 tokens, 120 936 chars, 28 257 gzip bytes, 29 files. These are round 3's tree (XHR and `read.js`); `code-measures.json` has not been rerun since `files.ts` replaced it.
 
 ## Gaps
 
-Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is in ljos-ui and a repro: G1–G18 for Ljós, G19–G21 for ljos-web.
+Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is in ljos-ui and a repro: G1–G18 and G22–G24 for Ljós (G2 and G3 closed by `fetch` on `file:`), G19–G21 for ljos-web.
 
 ## DECISIONs
 
@@ -184,7 +183,8 @@ Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is i
 - **DECISION:** in the composer, Cc sits above To, as SPEC §2's coordinates at 1280 × 800 place the fields. The session clicks To at its own y.
 - **DECISION:** the reader header grows with long To/Cc lines instead of clipping them.
 - **DECISION:** the HTML mail is drawn on its own light sheet in dark mode, as mail clients do. The sender's colours assume white.
-- **DECISION:** drafts and archive are kept in memory. The stock write is still tried, so the gap shows when it is fixed (G3).
+- **DECISION:** archive is kept in memory; drafts and saved attachments are written with `fetch` `PUT`.
+- **DECISION:** a message that cannot be read is skipped with a warning; only a failed `flags.json` fails the load.
 - **DECISION:** icons are corpus/icons' paths drawn with `Shape`/`PathSvg`, since the stock set lacks mail's glyphs (G16).
 - **DECISION:** a newsletter wider than the pane scrolls sideways rather than being squeezed. Rich text cannot reflow a fixed-width table (G15).
 - **DECISION:** Settings is drawn as a row in the folder column, at SPEC's coordinates.
