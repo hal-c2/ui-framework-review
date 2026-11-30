@@ -379,6 +379,11 @@ pub struct Item {
 }
 
 impl Store {
+    /// A store with no mail: the window shows it until the real one is read (native start-up).
+    pub fn empty() -> Store {
+        Store { msgs: Vec::new(), threads: Vec::new(), vocab: Vec::new() }
+    }
+
     /// The native store: `MAIL_STORE`'s folders of `.eml` files and `flags.json`.
     pub fn open_dir(dir: &std::path::Path) -> Store {
         let flags = std::fs::read_to_string(dir.join("flags.json")).unwrap_or_default();
