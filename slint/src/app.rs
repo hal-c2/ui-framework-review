@@ -887,6 +887,14 @@ fn set_thumb(shown: usize, k: usize, buf: SharedPixelBuffer<Rgba8Pixel>) {
 }
 
 /// Builds the window over `store` and wires its callbacks; the caller runs it.
+/// Puts the store read on another thread in place of the empty one the window started with.
+pub fn set_store(store: Store) {
+    let c = ctx();
+    c.state.borrow_mut().store = store;
+    c.refresh(true);
+    c.push_counts();
+}
+
 pub fn start(store: Store, platform: Platform) -> AppWindow {
     let ui = AppWindow::new().expect("the window opens");
     let state = Rc::new(RefCell::new(State {

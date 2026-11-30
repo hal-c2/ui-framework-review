@@ -159,7 +159,8 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - DECISION: the composer fields' placeholders are their labels.
 - DECISION: Reduce motion defaults to off, because Slint gives no system setting to follow.
 - DECISION: matched text is marked by a highlight-coloured box measured under the line's plain `Text`, not by StyledText, so a marked row elides like any other (SPEC §2, §3); the bold accent is not used, since the highlight colour draws.
-- DECISION: search is a scan with no debounce.
+- DECISION: search is a scan with no debounce. It is the scan egui and iced run over the same mail core, and its per-key lag is among the lowest measured (FAIRNESS B10); a debounce would change what the search step times.
+- DECISION: the native window shows first, with an empty store, and the store is read on a thread and handed over with `slint::invoke_from_event_loop` (FAIRNESS B10), as egui and iced do. It used to be read before the window opened.
 - DECISION: the reading pane's header is as tall as its lines (at least 96 px), and the blocked-images bar and the body sit under it, so a two-line subject or a Cc line never draws over the body.
 - DECISION: the tests run with `--config 'profile.release.panic="unwind"'`; a plain `cargo test --release` already failed at HEAD (f9cb698) because the release profile aborts on panic and the library is also a cdylib.
 - DECISION: the settings dialog and the image preview use the `groupbox` accessible role.
