@@ -1,7 +1,7 @@
 // The conversation list, virtualised with @solid-primitives/virtual: only the rows
 // in view plus a small overscan exist in the DOM.
 import { createVirtualList } from "@solid-primitives/virtual";
-import { type Accessor, createEffect, For, Show } from "solid-js";
+import { type Accessor, createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { avatarColour, initials, number, rowDate } from "./format.ts";
 import { Icon } from "./Icon.tsx";
 import { lang, t } from "./i18n.ts";
@@ -10,6 +10,7 @@ import { app } from "./state.ts";
 import { direction, stripPrefix } from "./text.ts";
 
 const ROW = 72;
+/** The list's height in the 1280 x 800 window, until the list is measured. */
 const HEIGHT = 712;
 export const rowId = (i: number) => `row-${i}`;
 
@@ -74,9 +75,13 @@ function Row(props: { row: Accessor<Conversation>; index: number; total: number 
 
 export function List(props: { ref: (el: HTMLDivElement) => void }) {
   let scroller!: HTMLDivElement;
+  // The list fills the window, so the virtual list renders as many rows as its height shows.
+  const [height, setHeight] = createSignal(HEIGHT);
+  const resize = new ResizeObserver(() => setHeight(scroller.clientHeight || HEIGHT));
+  onCleanup(() => resize.disconnect());
   const [virtual, onScroll, { scrollToIndex }] = createVirtualList({
     items: app.rows,
-    rootHeight: HEIGHT,
+    rootHeight: height,
     rowHeight: ROW,
     overscanCount: 3,
   });
@@ -99,7 +104,7 @@ export function List(props: { ref: (el: HTMLDivElement) => void }) {
     app.setSelectedId(rows[i].id);
     const top = i * ROW;
     if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + ROW > scroller.scrollTop + HEIGHT) scroller.scrollTop = top + ROW - HEIGHT;
+    else if (top + ROW > scroller.scrollTop + height()) scroller.scrollTop = top + ROW - height();
   }
 
   function onKeyDown(e: KeyboardEvent) {
@@ -133,6 +138,7 @@ export function List(props: { ref: (el: HTMLDivElement) => void }) {
       <div
         ref={(el) => {
           scroller = el;
+          resize.observe(el);
           props.ref(el);
         }}
         class="list"

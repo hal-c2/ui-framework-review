@@ -1,7 +1,7 @@
 {
- "tokens": 20473,
- "chars": 81285,
- "gzip": 23100,
+ "tokens": 20675,
+ "chars": 81989,
+ "gzip": 23351,
  "files": 25,
  "per_file": [
   {
@@ -27,7 +27,7 @@
   {
    "file": "src/loader.ts",
    "tokens": 638,
-   "chars": 2457
+   "chars": 2458
   },
   {
    "file": "src/mail.ts",
@@ -37,7 +37,7 @@
   {
    "file": "src/mbox.ts",
    "tokens": 518,
-   "chars": 1634
+   "chars": 1635
   },
   {
    "file": "src/motion.ts",
@@ -91,8 +91,8 @@
   },
   {
    "file": "src/List.tsx",
-   "tokens": 1789,
-   "chars": 6599
+   "tokens": 1849,
+   "chars": 6860
   },
   {
    "file": "src/MessageView.tsx",
@@ -116,8 +116,8 @@
   },
   {
    "file": "src/styles.css",
-   "tokens": 4155,
-   "chars": 15897
+   "tokens": 4297,
+   "chars": 16338
   },
   {
    "file": "index.html",

@@ -60,40 +60,40 @@
       "step": "virtual list over the rows",
       "file": "solid/src/List.tsx",
       "lines": [
-        77,
-        82
+        82,
+        87
       ]
     },
     {
       "step": "move the selection and keep its row in view",
       "file": "solid/src/List.tsx",
       "lines": [
-        95,
-        103
+        100,
+        108
       ]
     },
     {
       "step": "keys: arrows, PageUp/PageDown by 10, Enter opens",
       "file": "solid/src/List.tsx",
       "lines": [
-        105,
-        125
+        110,
+        130
       ]
     },
     {
       "step": "render only the visible rows",
       "file": "solid/src/List.tsx",
       "lines": [
-        147,
-        153
+        153,
+        159
       ]
     },
     {
       "step": "a row",
       "file": "solid/src/List.tsx",
       "lines": [
-        32,
-        73
+        33,
+        74
       ]
     }
   ],
@@ -158,8 +158,8 @@
       "step": "a new query starts at the top",
       "file": "solid/src/List.tsx",
       "lines": [
-        86,
-        92
+        91,
+        97
       ]
     },
     {
@@ -174,8 +174,8 @@
       "step": "marked text in a row",
       "file": "solid/src/List.tsx",
       "lines": [
-        16,
-        30
+        17,
+        31
       ]
     }
   ],
