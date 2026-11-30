@@ -116,3 +116,5 @@ The last run is on the final build: `node harness/web/session.mjs … --name sol
 - DECISION: the theme switch is instant.
 - DECISION: an image card opens a preview dialog. Other cards open a popover with Open and Save.
 - DECISION: icons are `corpus/icons`, inlined.
+- DECISION: the window fills whatever size it is given. `.window` sets `--lw: clamp(360px, 100vw − 800px, 480px)`, so the list keeps 480 px and gives way to 360 below 1280 wide; the message pane takes the rest, and Settings, the theme switch, the composer and its buttons are placed against the right and bottom edges. The virtual list reads its height from a ResizeObserver instead of 712. Below 1140 px the pane's toolbar keeps only its icons, packed left. The window keeps 924 × 480 at least (`min-width`/`min-height`), and at 1280 × 800 every box is the old pinned one.
+- DECISION: the fill-all measures were re-taken with prettier 3.6.2. It reproduces the old tokens exactly but counts `loader.ts` and `mbox.ts`, which the fill does not touch, one character longer each than the committed numbers (81 287 chars, 23 101 gzip against 81 285 and 23 100).

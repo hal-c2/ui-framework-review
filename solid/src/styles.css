@@ -1,5 +1,7 @@
-/* SPEC §2 pinned layout, in logical pixels. Every region is placed absolutely at its
-   pinned box so the pictures are a clean reference for the other web entries. Every
+/* SPEC §2 layout, in logical pixels. Every region is placed absolutely; at 1280 × 800
+   each sits at its pinned box, so the pictures are a clean reference for the other web
+   entries. The window fills the viewport: the sidebar keeps 220, the list keeps 480 and
+   gives way first, to 360, below 1280 wide, and the message pane takes the rest. Every
    colour is a token of the one theme definition below. */
 
 :root {
@@ -84,7 +86,10 @@ button, input, textarea { font: inherit; color: inherit; }
 .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
 .icon-btn { width: 32px; padding: 0; }
 
-.window { position: fixed; inset: 0; }
+.window {
+  position: fixed; inset: 0; min-width: 924px; min-height: 480px;
+  --lw: clamp(360px, calc(100vw - 800px), 480px);
+}
 
 /* ---- top bar: y 0–56 ---- */
 .topbar {
@@ -108,9 +113,9 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .search input::placeholder { color: var(--muted); opacity: 1; }
 .search input::-webkit-search-cancel-button { display: none; }
-.theme-toggle { position: absolute; left: 1226px; top: 12px; }
+.theme-toggle { position: absolute; right: 22px; top: 12px; }
 
-/* ---- folders: x 0–220, rows of 40 from y 72 ---- */
+/* ---- folders: x 0–220, rows of 40 from y 72, Settings on the bottom ---- */
 .folders {
   position: absolute; left: 0; top: 56px; width: 220px; bottom: 0;
   padding-top: 16px; background: var(--side); border-right: 1px solid var(--line);
@@ -124,11 +129,11 @@ button, input, textarea { font: inherit; color: inherit; }
 .folder.active { background: var(--sel); font-weight: 600; }
 .folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-count { font-size: 12px; color: var(--muted); font-weight: 600; }
-.settings-btn { position: absolute; left: 16px; top: 692px; width: 188px; }
+.settings-btn { position: absolute; left: 16px; bottom: 20px; width: 188px; }
 
-/* ---- list: x 220–700, header y 56–88, rows of 72 from y 88 ---- */
+/* ---- list: x 220–700 (220–580 in a narrow window), header y 56–88, rows of 72 from y 88 ---- */
 .list-pane {
-  position: absolute; left: 220px; top: 56px; width: 480px; bottom: 0;
+  position: absolute; left: 220px; top: 56px; width: var(--lw); bottom: 0;
   border-right: 1px solid var(--line);
 }
 .list-header {
@@ -137,7 +142,7 @@ button, input, textarea { font: inherit; color: inherit; }
   font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line);
 }
 .list {
-  position: absolute; left: 0; top: 32px; width: 479px; height: 712px;
+  position: absolute; left: 0; top: 32px; width: calc(var(--lw) - 1px); bottom: 0;
   overflow-y: auto; overflow-x: hidden; outline: 0; scrollbar-width: thin;
 }
 .viewer { position: absolute; left: 0; right: 0; }
@@ -182,18 +187,26 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 @keyframes leave { to { opacity: 0; height: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 
-/* ---- message pane: x 700–1280, toolbar y 56–100 ---- */
-.pane { position: absolute; left: 700px; top: 56px; right: 0; bottom: 0; }
+/* ---- message pane: x 700 to the right edge, toolbar y 56–100 ---- */
+.pane { position: absolute; left: calc(220px + var(--lw)); top: 56px; right: 0; bottom: 0; }
 .toolbar { position: absolute; left: 0; top: 0; right: 0; height: 44px; }
 .toolbar > .btn { position: absolute; top: 6px; transform: translateX(-50%); padding: 0 10px; }
 .tb-reply { left: 52px; }
 .tb-archive { left: 140px; }
 .tb-star { left: 212px; }
 .tb-unread { left: 284px; }
+/* A pane narrower than 560 (a window under 1140) keeps only the icons, packed to the left. */
+@media (max-width: 1139.98px) {
+  .toolbar > .btn { width: 32px; padding: 0; gap: 0; font-size: 0; }
+  .tb-reply { left: 36px; }
+  .tb-archive { left: 76px; }
+  .tb-star { left: 116px; }
+  .tb-unread { left: 156px; }
+}
 .tb-star.on { color: #c98a00; }
 :root[data-theme="dark"] .tb-star.on { color: #f2c14e; }
 .segmented {
-  position: absolute; left: 432px; top: 6px; width: 128px; height: 32px; display: flex;
+  position: absolute; left: calc(100% - 148px); top: 6px; width: 128px; height: 32px; display: flex;
   border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
 }
 .seg {
@@ -225,15 +238,15 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .when { flex: none; margin-left: auto; font-size: 12px; color: var(--muted); }
 .to-line { line-height: 18px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* remote bar x 700–1280, y 196–232 */
+/* remote bar across the pane, y 196–232 */
 .remote-bar {
   position: absolute; left: 0; right: 0; top: 96px; height: 36px;
   display: flex; align-items: center; padding: 0 20px; font-size: 13px;
   background: var(--side); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
-.remote-bar .btn { position: absolute; left: 500px; top: 2px; transform: translateX(-50%); height: 32px; min-width: 120px; }
+.remote-bar .btn { position: absolute; left: calc(100% - 80px); top: 2px; transform: translateX(-50%); height: 32px; min-width: 120px; }
 
-/* body x 720–1260, y 196 (232 under the bar) to 704 (800 without attachments) */
+/* body x 720 to 20 short of the right edge, y 196 (232 under the bar) to 704 (800 without attachments) */
 .msg-body {
   position: absolute; left: 20px; right: 20px; top: 96px; bottom: 0;
   display: flex; flex-direction: column;
@@ -297,7 +310,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 }
 .card-menu:popover-open { display: flex; }
 
-/* ---- composer: To y 112–148, Subject 176–212, body 228–736, buttons at y 768 ---- */
+/* ---- composer: To y 112–148, Subject 176–212, body from 228 to 64 above the bottom, buttons 16 above it ---- */
 .composer { position: absolute; left: 0; top: 44px; right: 0; bottom: 0; animation: rise 180ms ease-out; }
 .reduce .composer { animation-name: fade-in; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
@@ -320,17 +333,17 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 }
 .e-to { top: 50px; }
 .e-subject { top: 112px; height: 16px; line-height: 16px; }
-.e-body { top: 636px; height: 16px; line-height: 16px; }
+.e-body { bottom: 48px; height: 16px; line-height: 16px; }
 .c-body {
-  position: absolute; left: 20px; right: 20px; top: 128px; height: 508px; resize: none;
+  position: absolute; left: 20px; right: 20px; top: 128px; bottom: 64px; resize: none;
   padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--btn);
   font-size: 14px; line-height: 1.45; outline: 0;
 }
 .c-body:focus { border-color: var(--accent); }
 .c-body.bad { border-color: var(--error); }
-.c-actions .btn { position: absolute; top: 652px; transform: translateX(-50%); }
-.c-discard { left: 390px; }
-.c-save { left: 496px; }
+.c-actions .btn { position: absolute; bottom: 16px; transform: translateX(-50%); }
+.c-discard { left: calc(100% - 190px); }
+.c-save { left: calc(100% - 84px); }
 
 /* ---- dialogs ---- */
 dialog { color: var(--text); }
