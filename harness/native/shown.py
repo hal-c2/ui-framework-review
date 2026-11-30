@@ -40,6 +40,7 @@ a = ap.parse_args()
 
 apps = apps_file.load(os.environ.get("APPS", os.path.join(HERE, "apps.json")))
 names = a.runtimes.split(",")
+apps_file.check(apps, [n for n in names if n != "ljos"], "shown.py")
 # Ljós's mail app takes the store as arguments (its dialect reads no environment, ljos/NOTES.md G1).
 cmd = {n: ([os.path.join(REPO, "ljos", "run.sh"), "--size", "1280x800"]
            if n == "ljos" else apps[n]["command"]) for n in names}
