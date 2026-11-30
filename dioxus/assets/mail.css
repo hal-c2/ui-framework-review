@@ -1,6 +1,8 @@
 /* The mail app's one stylesheet, shared by every Rust web entry of this lane (Dioxus web, desktop and
-   native, Leptos, Yew, Sycamore). The regions are pinned by SPEC §2 in logical pixels, so they are placed
-   absolutely; every colour comes from the theme tokens below. */
+   native, Leptos, Yew, Sycamore). The regions are SPEC §2's, placed absolutely in logical pixels and
+   anchored to the window's edges: the sidebar keeps 220, the list 480 until the window is narrower than
+   1280 (then down to 360), and the reader takes the rest, so at 1280×800 every box is where SPEC §2 puts
+   it. Every colour comes from the theme tokens below. */
 
 :root,
 .app {
@@ -96,6 +98,11 @@ body {
   font-size: 14px;
   line-height: 1.4;
   transition: background-color 150ms, color 150ms;
+  min-width: 924px;
+  min-height: 480px;
+  /* The list's width and the reader's content width, from the window's width. */
+  --lw: clamp(360px, calc(100vw - 800px), 480px);
+  --cw: calc(100vw - 220px - var(--lw) - 40px);
 }
 
 button,
@@ -205,7 +212,7 @@ button:disabled {
 .settings-btn {
   position: absolute;
   left: 20px;
-  top: 744px;
+  bottom: 16px;
   width: 180px;
   height: 40px;
   display: flex;
@@ -217,7 +224,7 @@ button:disabled {
   background: var(--bg);
 }
 
-/* Top bar, x 220–1280, y 0–56 */
+/* Top bar, x 220 to the right edge, y 0–56 */
 .top {
   position: absolute;
   left: 220px;
@@ -259,7 +266,7 @@ button:disabled {
 
 .theme-btn {
   position: absolute;
-  left: 1004px;
+  right: 20px;
   top: 10px;
   width: 36px;
   height: 36px;
@@ -275,12 +282,12 @@ button:disabled {
   background: var(--hover);
 }
 
-/* List, x 220–700 */
+/* List, x 220–700 at 1280 */
 .list-head {
   position: absolute;
   left: 220px;
   top: 56px;
-  width: 480px;
+  width: var(--lw);
   height: 32px;
   padding: 0 16px;
   display: flex;
@@ -297,7 +304,7 @@ button:disabled {
   left: 220px;
   top: 88px;
   bottom: 0;
-  width: 480px;
+  width: var(--lw);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -365,7 +372,7 @@ button:disabled {
 .lines {
   position: absolute;
   left: 60px;
-  width: 404px;
+  width: calc(var(--lw) - 76px);
   top: 8px;
 }
 
@@ -445,10 +452,10 @@ mark {
   color: var(--muted);
 }
 
-/* Message pane, x 700–1280, y 56–800 */
+/* Message pane, x 700–1280, y 56–800 at 1280 */
 .pane {
   position: absolute;
-  left: 700px;
+  left: calc(220px + var(--lw));
   right: 0;
   top: 56px;
   bottom: 0;
@@ -489,9 +496,17 @@ mark {
 .t-star { left: 194px; }
 .t-unread { left: 266px; }
 
+/* A reader narrower than 560 (a window under 1140) packs the tools to the left, clear of the toggle. */
+@media (max-width: 1139.98px) {
+  .t-reply { left: 12px; }
+  .t-archive { left: 52px; }
+  .t-star { left: 92px; }
+  .t-unread { left: 132px; }
+}
+
 .toggle {
   position: absolute;
-  left: 432px;
+  right: 20px;
   top: 6px;
   width: 128px;
   height: 32px;
@@ -539,7 +554,7 @@ mark {
 .header {
   position: absolute;
   left: 20px;
-  width: 540px;
+  width: var(--cw);
   top: 0;
   height: 96px;
   padding-top: 8px;
@@ -596,7 +611,7 @@ mark {
 
 .remote-bar button {
   position: absolute;
-  left: 440px;
+  right: 20px;
   top: 4px;
   width: 120px;
   height: 28px;
@@ -608,7 +623,7 @@ mark {
 .body {
   position: absolute;
   left: 20px;
-  width: 540px;
+  width: var(--cw);
   top: 96px;
   bottom: 0;
   overflow-y: auto;
@@ -842,7 +857,7 @@ button.card:hover {
 .field {
   position: absolute;
   left: 20px;
-  width: 540px;
+  width: var(--cw);
   height: 36px;
   display: flex;
   align-items: center;
@@ -879,12 +894,13 @@ button.card:hover {
 
 .f-to { top: 12px; }
 .f-subject { top: 76px; }
-.f-cc { top: 650px; width: 300px; }
+/* Cc keeps 300 and stops 26 short of Discard in a narrower reader. */
+.f-cc { bottom: 14px; width: min(300px, calc(100% - 280px)); }
 
 .err {
   position: absolute;
   left: 20px;
-  width: 540px;
+  width: var(--cw);
   height: 18px;
   font-size: 12px;
   line-height: 18px;
@@ -896,14 +912,14 @@ button.card:hover {
 
 .e-to { top: 50px; }
 .e-subject { top: 114px; }
-.e-body { top: 636px; height: 14px; line-height: 14px; font-size: 11px; }
+.e-body { bottom: 50px; height: 14px; line-height: 14px; font-size: 11px; }
 
 .f-body {
   position: absolute;
   left: 20px;
-  width: 540px;
+  width: var(--cw);
   top: 128px;
-  height: 508px;
+  bottom: 64px;
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -924,17 +940,17 @@ button.card:hover {
 
 .btn {
   position: absolute;
-  top: 650px;
+  bottom: 14px;
   height: 36px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg);
 }
 
-.b-discard { left: 346px; width: 88px; }
+.b-discard { right: 146px; width: 88px; }
 
 .b-save {
-  left: 440px;
+  right: 28px;
   width: 112px;
   background: var(--accent);
   border-color: var(--accent);
@@ -958,8 +974,8 @@ button.card:hover {
 
 .dialog {
   position: absolute;
-  left: 400px;
-  top: 220px;
+  left: calc(50% - 240px);
+  top: calc(50% - 180px);
   width: 480px;
   height: 360px;
   border-radius: 12px;

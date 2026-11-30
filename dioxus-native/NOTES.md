@@ -69,3 +69,4 @@ Everything visible: no screenshot, no frame-changing step, no dark theme check.
 - DECISION: time-boxed, per the brief. The entry is kept as partial, with the symptoms above.
 - DECISION: the message HTML is inlined, not in an iframe, since Blitz has none.
 - DECISION: no source of its own: the `dioxus` entry's code; excerpts.json points at `dioxus/…` and code.json at `../dioxus/…`.
+- DECISION: the shared stylesheet now fills the window and the window has a 924 × 480 minimum, as for the other Dioxus renderers. Blitz sends no resize event, so the list keeps the height it last measured on a scroll; nothing of this can be seen while the window stays white, so there are no fill pictures for this entry.

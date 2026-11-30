@@ -1,13 +1,13 @@
 {
- "tokens": 26008,
- "chars": 110748,
- "gzip": 28716,
+ "tokens": 26244,
+ "chars": 111587,
+ "gzip": 28933,
  "files": 4,
  "per_file": [
   {
    "file": "src/main.rs",
-   "tokens": 10966,
-   "chars": 47121
+   "tokens": 11052,
+   "chars": 47530
   },
   {
    "file": "src/platform.rs",
@@ -21,8 +21,8 @@
   },
   {
    "file": "assets/mail.css",
-   "tokens": 4282,
-   "chars": 16409
+   "tokens": 4432,
+   "chars": 16839
   }
  ],
  "note": "The whole app, for web, desktop and native alike: the UI (src/main.rs), what differs between renderers (src/platform.rs), the mail core (mail/src/lib.rs: store, threads, search, sanitising, drafts) and the stylesheet, which Leptos, Yew and Sycamore share and do not count. Not counted: the Fluent catalogues locales/*.ftl (strings, no lexer), mail/tests, dist.sh, Dioxus.toml, Cargo files and the locks. The icons are corpus/icons, read at build time."

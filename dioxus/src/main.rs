@@ -168,6 +168,7 @@ fn main() {
         let window = WindowBuilder::new()
             .with_title("Mail")
             .with_inner_size(LogicalSize::new(1280.0, 800.0))
+            .with_min_inner_size(LogicalSize::new(924.0, 480.0))
             .with_decorations(false);
         dioxus::LaunchBuilder::desktop()
             .with_cfg(Config::new().with_window(window).with_menu(None).with_disable_context_menu(true))
@@ -176,7 +177,10 @@ fn main() {
     #[cfg(feature = "native")]
     {
         use dioxus::native::{Config, LogicalSize, WindowAttributes};
-        let window = WindowAttributes::default().with_title("Mail").with_inner_size(LogicalSize::new(1280.0, 800.0));
+        let window = WindowAttributes::default()
+            .with_title("Mail")
+            .with_inner_size(LogicalSize::new(1280.0, 800.0))
+            .with_min_inner_size(LogicalSize::new(924.0, 480.0));
         // `new` picks the native renderer; 0.7.10's deprecation note on it forgets `native`.
         #[allow(deprecated)]
         dioxus::LaunchBuilder::new().with_cfg(Config::new().with_window_attributes(window)).launch(App);
@@ -486,6 +490,15 @@ fn List() -> Element {
                 let ch = d.client_height() as f64;
                 if ch > 0.0 && ch != *st.list_h.peek() {
                     set!(st.list_h, ch);
+                }
+            },
+            // The window's height is the list's: a taller window shows more rows before any scroll.
+            // Web and desktop report it through a ResizeObserver; Blitz sends no resize event.
+            onresize: move |e| {
+                if let Ok(s) = e.data().get_content_box_size() {
+                    if s.height > 0.0 && s.height != *st.list_h.peek() {
+                        set!(st.list_h, s.height);
+                    }
                 }
             },
             onkeydown: move |e| list_key(st, e),

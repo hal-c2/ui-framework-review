@@ -96,7 +96,9 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
 - DECISION: excerpts.json paths are paths in ufr (`dioxus/src/main.rs`), as the brief and Solid have them.
 - DECISION: code.json was measured with a copy of `harness/code-measures.py` that keeps `Comment.Preproc` tokens.
   Pygments lexes Rust macro metavariables (`$($a:tt)*`) as Comment.Preproc, so the harness strips them and
-  rustfmt rejects the result. The result is 26 008 tokens, 110 748 chars, 28 716 gzip bytes over 4 files.
-  The UI files alone (main.rs, platform.rs) are 12 369 tokens, 53 351 chars and 13 329 gzip bytes.
+  rustfmt rejects the result. The result is 26 244 tokens, 111 587 chars, 28 933 gzip bytes over 4 files.
+  The UI files alone (main.rs, platform.rs) are 12 455 tokens, 53 760 chars and 13 405 gzip bytes.
+  (Before the window fill: 26 008 / 110 748 / 28 716, UI files 12 369 / 53 351 / 13 329, both reproduced.)
 - DECISION: the lane kept builds/dioxus at the 440fc63 build after capped refused the rebuild (exit 75); the lead
   rebuilt it from 6a25e78 once the drive was back over the floor.
+- DECISION: the window fills whatever size it is given: the shared stylesheet (`dioxus/assets/mail.css`) anchors each region to the window's edges: the sidebar keeps 220 px with Settings at its bottom, the list is `--lw` = clamp(360, 100vw − 800, 480) px, and the message pane takes the rest; below 1140 px wide the pane's tools pack to the left, clear of the HTML/Plain toggle, and the composer's Cc field gives way to Discard. The `.app` minimum is 924 × 480. At 1280 × 800 every box is where it was pinned. The virtualised list follows its own height through `onresize` (a ResizeObserver in web and desktop), so a taller window shows more rows before any scroll. Desktop opens at 1280 × 800 with a 924 × 480 minimum.
