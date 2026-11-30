@@ -34,6 +34,16 @@ def load(path):
     return apps
 
 
+def check(apps, names, who):
+    """Stops before measuring when a command names a path that is not there: a binary built into
+    another target, or never built, would "exit" with no frame and the run would measure nothing."""
+    absent = [f"{n}: {part}" for n in names for part in apps[n]["command"]
+              if part.startswith("/") and not os.path.exists(part)]
+    if absent:
+        sys.exit(f"{who}: not there; build it, or set TARGETS (harness/native/apps.py):\n  "
+                 + "\n  ".join(absent))
+
+
 if __name__ == "__main__":
     json.dump(load(sys.argv[1]), sys.stdout, indent=1)
     print()

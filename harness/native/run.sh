@@ -60,6 +60,7 @@ names = [n for n in wanted.split(",") if n] if wanted else ["ljos", *apps]
 missing = [n for n in names if n != "ljos" and n not in apps]
 if missing:
     sys.exit(f"run.sh: no command in apps.json for {', '.join(missing)}")
+apps_file.check(apps, [n for n in names if n != "ljos"], "run.sh")
 main = os.path.join(repo, "ljos", "Main.qml")
 store, drafts, saved = (os.environ[k] for k in ("MAIL_STORE", "MAIL_DRAFTS_DIR", "MAIL_SAVE_DIR"))
 # Ljós's app takes the store as arguments, its dialect reading no environment (ljos/NOTES.md G1), and
