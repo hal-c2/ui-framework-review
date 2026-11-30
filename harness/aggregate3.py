@@ -359,49 +359,71 @@ def code_measures():
     return out
 
 
-passes = {}
-for p, info in PASSES.items():
-    d = f"{R}/like-{p}"
-    if not os.path.isdir(d):
-        continue
-    shown = shown_of(f"{R}/like-shown-{p}.json")
-    meta, nat = native(d, shown)
-    # The list-shown probe reads "still" off the screen; an app whose session never changed a frame
-    # (every step no_frame) may be still on a window that never drew, so its time is not the list's.
-    for n, one in ((shown or {}).get("runtimes") or {}).items():
-        st = get(nat, n, "session", "steps") or {}
-        if st and all(get(v, "not_recorded", "code") == "no_frame" for v in st.values()):
-            one["shown_ms_withheld"], one["shown_ms"] = one["shown_ms"], None
-            one["not_recorded"] = {"code": "no_frame", "why": "no step of the session changed a frame, so its still"
-                                   " window cannot be told from a shown list", "runs": one["runs"], "of": one["runs"]}
-    passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown, "load": load_of(nat)}
-wb = web(f"{R}/web")
-# Every reading of every web record; records from before session.mjs read the load have none, and
-# then there is no web_load.
-web_load = load_note([v for bs in wb.values() for m in bs.values() for v in m["load_average_all_records"]["values"]])
-web_load_by_browser = {b: load_note([v for bs in wb.values() if b in bs for v in bs[b]["load_average_all_records"]["values"]])
-                       for b in WEB_RENDERERS}
-entries_path = os.path.join(REPO, "ENTRIES-3.json")
-results = {
-    "generated_by": "harness/aggregate3.py",
-    "session": "harness/session.json",
-    "spread": "spread_pct = (max - min) / median * 100 over the runs listed in values",
-    "native": passes,
-    "web_renderers": WEB_RENDERERS,
-    "web": wb,
-    "web_load": web_load,
-    "web_load_by_browser": web_load_by_browser,
-    "code": code_measures(),
-    "entries": json.load(open(entries_path)) if os.path.exists(entries_path) else None,
-}
-os.makedirs(out_dir, exist_ok=True)
-json.dump(results, open(os.path.join(out_dir, "RESULTS.json"), "w"), indent=1, ensure_ascii=False)
+def build():
+    """RESULTS.json from the reports under R; what the tables are drawn from."""
+    passes = {}
+    for p, info in PASSES.items():
+        d = f"{R}/like-{p}"
+        if not os.path.isdir(d):
+            continue
+        shown = shown_of(f"{R}/like-shown-{p}.json")
+        meta, nat = native(d, shown)
+        # The list-shown probe reads "still" off the screen; an app whose session never changed a frame
+        # (every step no_frame) may be still on a window that never drew, so its time is not the list's.
+        for n, one in ((shown or {}).get("runtimes") or {}).items():
+            st = get(nat, n, "session", "steps") or {}
+            if st and all(get(v, "not_recorded", "code") == "no_frame" for v in st.values()):
+                one["shown_ms_withheld"], one["shown_ms"] = one["shown_ms"], None
+                one["not_recorded"] = {"code": "no_frame", "why": "no step of the session changed a frame, so its still"
+                                       " window cannot be told from a shown list", "runs": one["runs"], "of": one["runs"]}
+        passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown, "load": load_of(nat)}
+    wb = web(f"{R}/web")
+    # Every reading of every web record; records from before session.mjs read the load have none, and
+    # then there is no web_load.
+    web_load = load_note([v for bs in wb.values() for m in bs.values() for v in m["load_average_all_records"]["values"]])
+    web_load_by_browser = {b: load_note([v for bs in wb.values() if b in bs for v in bs[b]["load_average_all_records"]["values"]])
+                           for b in WEB_RENDERERS}
+    entries_path = os.path.join(REPO, "ENTRIES-3.json")
+    results = {
+        "generated_by": "harness/aggregate3.py",
+        "session": "harness/session.json",
+        "spread": "spread_pct = (max - min) / median * 100 over the runs listed in values",
+        "native": passes,
+        "web_renderers": WEB_RENDERERS,
+        "web": wb,
+        "web_load": web_load,
+        "web_load_by_browser": web_load_by_browser,
+        "code": code_measures(),
+        "entries": json.load(open(entries_path)) if os.path.exists(entries_path) else None,
+    }
+    os.makedirs(out_dir, exist_ok=True)
+    json.dump(results, open(os.path.join(out_dir, "RESULTS.json"), "w"), indent=1, ensure_ascii=False)
+    return passes, wb, web_load_by_browser, results
 
 
-def cell(s, fmt="{:.0f}"):
+# FROM_RESULTS=<RESULTS.json> draws the tables from a RESULTS.json already written (the reports it
+# came from need not be on this machine), writing no RESULTS.json.
+if os.environ.get("FROM_RESULTS"):
+    results = json.load(open(os.environ["FROM_RESULTS"]))
+    passes, wb, web_load_by_browser = results["native"], results["web"], results["web_load_by_browser"]
+else:
+    passes, wb, web_load_by_browser, results = build()
+
+
+def cell(s, fmt="{:.0f}", runs=None, nr=None):
     if not s or s.get("median") is None:
         return "—"
-    return f"{fmt.format(s['median'])} ({fmt.format(s['min'])}–{fmt.format(s['max'])})"
+    return f"{fmt.format(s['median'])} ({fmt.format(s['min'])}–{fmt.format(s['max'])})" + runs_note(s, runs, nr)
+
+
+def runs_note(s, runs, nr=None):
+    """' [n of N runs; not timed: k code]' for a number only some of the runs gave, the same for every
+    entry: its median is of those runs alone, so the cell says how many, and why the others gave none."""
+    n = (s or {}).get("n") or 0
+    if not runs or not n or n >= runs:
+        return ""
+    why = ", ".join(f"{k} {c}" for c, k in ((nr or {}).get("reasons") or {}).items())
+    return f" [{n} of {runs} runs; not timed: " + (why or f"{runs - n}, no reason recorded") + "]"
 
 
 def pcell(p):
@@ -410,10 +432,10 @@ def pcell(p):
     return f"{p['p50']:.1f} / {p['p95']:.1f} / {p['max']:.1f} ({p['n']})"
 
 
-def settle_cell(step):
+def settle_cell(step, runs=None):
     """A settle cell; with no settle in any run, why not (NOT_RECORDED's code)."""
-    out = cell(get(step, "settle_ms"))
     nr = get(step, "not_recorded")
+    out = cell(get(step, "settle_ms"), runs=runs, nr=nr)
     if out == "—" and nr:
         out += f" ({nr['code']})"
     return out + (" *" if get(step, "before_list_shown") else "")
@@ -439,43 +461,47 @@ for p, d in passes.items():
     g = lambda n: nat[n]
     table(lines, f"Native, {d['label']}: start, memory, idle (median (min–max))", order, [
         ("runs (session)", lambda m: str(m["session"].get("runs", 0))),
-        ("open the folder cold: first frame, ms", lambda m: cell(m["session"].get("first_frame_ms"))),
-        ("first answering frame, ms", lambda m: cell(m["session"].get("first_answering_frame_ms"))),
-        ("startup CPU, ms", lambda m: cell(m["session"].get("startup_cpu_ms"))),
-        ("peak memory, MiB", lambda m: cell(m["session"].get("peak_memory_mib"))),
-        ("PSS after start, MiB", lambda m: cell(m["session"].get("pss_after_start_mib"))),
-        ("PSS after session, MiB", lambda m: cell(m["session"].get("pss_after_session_mib"))),
-        ("anon PSS after session, MiB", lambda m: cell(m["session"].get("anon_pss_after_session_mib"))),
-        ("idle CPU after start, %", lambda m: cell(m["session"].get("idle_cpu_percent"), "{:.2f}")
+        ("open the folder cold: first frame, ms", lambda m: cell(m["session"].get("first_frame_ms"), runs=m["session"].get("runs"))),
+        ("first answering frame, ms", lambda m: cell(m["session"].get("first_answering_frame_ms"), runs=m["session"].get("runs"))),
+        ("startup CPU, ms", lambda m: cell(m["session"].get("startup_cpu_ms"), runs=m["session"].get("runs"))),
+        ("peak memory, MiB", lambda m: cell(m["session"].get("peak_memory_mib"), runs=m["session"].get("runs"))),
+        ("PSS after start, MiB", lambda m: cell(m["session"].get("pss_after_start_mib"), runs=m["session"].get("runs"))),
+        ("PSS after session, MiB", lambda m: cell(m["session"].get("pss_after_session_mib"), runs=m["session"].get("runs"))),
+        ("anon PSS after session, MiB", lambda m: cell(m["session"].get("anon_pss_after_session_mib"), runs=m["session"].get("runs"))),
+        ("idle CPU after start, %", lambda m: cell(m["session"].get("idle_cpu_percent"), "{:.2f}", m["session"].get("runs"))
          + (f" [{m['session']['idle_cpu_note']}]" if m["session"].get("idle_cpu_note") else "")),
-        ("frames in the final 10 s idle", lambda m: cell(m["session"].get("frames_in_final_idle_10s"))),
-        ("CPU for the whole session, ms", lambda m: cell(m["session"].get("session_cpu_ms")) + (f" [{m['session']['session_cpu_ms_dropped']['n']} dropped]" if m["session"].get("session_cpu_ms_dropped") else "")),
+        ("frames in the final 10 s idle", lambda m: cell(m["session"].get("frames_in_final_idle_10s"), runs=m["session"].get("runs"))),
+        ("CPU for the whole session, ms", lambda m: cell(m["session"].get("session_cpu_ms"), runs=m["session"].get("runs")) + (f" [{m['session']['session_cpu_ms_dropped']['n']} dropped]" if m["session"].get("session_cpu_ms_dropped") else "")),
         ("load average", lambda m: cell(m["session"].get("load_average"), "{:.1f}")),
     ], g)
     table(lines, f"Native, {d['label']}: session steps, lag ms (median (min–max))", order,
-          [(st, lambda m, st=st: cell(get(m, "session", "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
+          [(st, lambda m, st=st: cell(get(m, "session", "steps", st, "lag_ms"), "{:.1f}", get(m, "session", "runs"),
+                                       get(m, "session", "steps", st, "not_recorded"))) for st in STEP_NAMES], g)
     table(lines, f"Native, {d['label']}: session steps, settle ms (median (min–max))", order,
-          [(st, lambda m, st=st: settle_cell(get(m, "session", "steps", st))) for st in STEP_NAMES], g)
+          [(st, lambda m, st=st: settle_cell(get(m, "session", "steps", st), get(m, "session", "runs"))) for st in STEP_NAMES], g)
     lines.append("\nA step no run settled shows why: " + "; ".join(f"{k}, {v}" for k, v in NOT_RECORDED.items() if k != "wait")
-                 + ". * the step started before the list was shown (like-shown), so it timed the store's load too.")
+                 + ". * the step started before the list was shown (like-shown), so it timed the store's load too."
+                 + " [n of N runs; not timed: k code] a number only some of the runs gave: its median is of those n"
+                 " runs alone, and the k others are counted with their reason. A run not timed had no settle, or no"
+                 " frames counted, so it had no time to give; every time a run measured is in its cell.")
     table(lines, f"Native, {d['label']}: typing, every key's lag pooled over the runs, ms (p50 / p95 / max, n keys)", order,
           [(st, lambda m, st=st: pcell(get(m, "session", "steps", st, "every_input_lag_ms"))) for st in TYPED], g)
     table(lines, f"Native, {d['label']}: frames ({SCROLL_STEP} in the session; wheel run separately)", order, [
-        ("PageDown: frames", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frames"))),
-        ("PageDown: frame p95, ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frame_p95_ms"), "{:.1f}")),
-        ("PageDown: frame max, ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frame_max_ms"), "{:.1f}")),
-        ("PageDown: frames > 50 ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "long_frames"))),
+        ("PageDown: frames", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frames"), runs=m["session"].get("runs"))),
+        ("PageDown: frame p95, ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frame_p95_ms"), "{:.1f}", m["session"].get("runs"))),
+        ("PageDown: frame max, ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "frame_max_ms"), "{:.1f}", m["session"].get("runs"))),
+        ("PageDown: frames > 50 ms", lambda m: cell(get(m, "session", "steps", SCROLL_STEP, "long_frames"), runs=m["session"].get("runs"))),
         ("runs (wheel)", lambda m: str(m["scroll"].get("runs", 0))),
-        ("wheel: frame p95, ms", lambda m: cell(m["scroll"].get("frame_p95_ms"), "{:.1f}")),
-        ("wheel: frame max, ms", lambda m: cell(m["scroll"].get("frame_max_ms"), "{:.1f}")),
-        ("wheel: CPU, ms", lambda m: cell(m["scroll"].get("cpu_ms"))),
+        ("wheel: frame p95, ms", lambda m: cell(m["scroll"].get("frame_p95_ms"), "{:.1f}", m["scroll"].get("runs"))),
+        ("wheel: frame max, ms", lambda m: cell(m["scroll"].get("frame_max_ms"), "{:.1f}", m["scroll"].get("runs"))),
+        ("wheel: CPU, ms", lambda m: cell(m["scroll"].get("cpu_ms"), runs=m["scroll"].get("runs"))),
     ], g)
     sh = d.get("list_shown")
     if sh:
         cols = [n for n in order if n in sh["runtimes"]]
         table(lines, f"Native, {d['label']}: inbox shown and still (median (min–max), ms from process start)", cols, [
-            ("runs", lambda v: str(v["runs"])), ("window mapped, ms", lambda v: cell(v["mapped_ms"])),
-            ("list shown and still, ms", lambda v: cell(v["shown_ms"]))], lambda n: sh["runtimes"][n])
+            ("runs", lambda v: str(v["runs"])), ("window mapped, ms", lambda v: cell(v["mapped_ms"], runs=v["runs"])),
+            ("list shown and still, ms", lambda v: cell(v["shown_ms"], runs=v["runs"]))], lambda n: sh["runtimes"][n])
         before = [(n, nat[n]["session"]["list_shown"]) for n in order if get(nat[n], "session", "list_shown", "steps_before")]
         if before:
             lines.append("\nSteps that started before the list was shown: " + "; ".join(
@@ -515,9 +541,9 @@ for browser in WEB_RENDERERS:
         ("load average, session run start", lambda m: cell(m["load_average"], "{:.1f}")),
     ], g)
     table(lines, f"Web, {browser}: session steps, lag ms (median (min–max))", cols,
-          [(st, lambda m, st=st: cell(get(m, "steps", st, "lag_ms"), "{:.1f}")) for st in STEP_NAMES], g)
+          [(st, lambda m, st=st: cell(get(m, "steps", st, "lag_ms"), "{:.1f}", m["runs"], get(m, "steps", st, "not_recorded"))) for st in STEP_NAMES], g)
     table(lines, f"Web, {browser}: session steps, settle ms (median (min–max))", cols,
-          [(st, lambda m, st=st: settle_cell(get(m, "steps", st))) for st in STEP_NAMES], g)
+          [(st, lambda m, st=st: settle_cell(get(m, "steps", st), m["runs"])) for st in STEP_NAMES], g)
 
 code = results["code"]
 if code:
@@ -527,4 +553,4 @@ if code:
         ("gzip bytes", lambda c: str(c["gzip"])), ("files", lambda c: str(c["files"]))], lambda n: code[n])
 
 open(os.path.join(out_dir, "results-tables.md"), "w").write("\n".join(lines) + "\n")
-print(f"wrote {out_dir}/RESULTS.json and {out_dir}/results-tables.md")
+print(f"wrote {out_dir}/results-tables.md" if os.environ.get("FROM_RESULTS") else f"wrote {out_dir}/RESULTS.json and {out_dir}/results-tables.md")
