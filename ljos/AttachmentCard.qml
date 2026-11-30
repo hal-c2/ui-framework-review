@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/view.ts" as View
+import "logic/view.lts" as View
 
 // One attachment, 160 × 72 (SPEC §4): a 48 px preview decoded from the
 // part for an image, a file-type icon otherwise, then the name (elided in

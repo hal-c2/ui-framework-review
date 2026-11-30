@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/compose.ts" as Compose
+import "logic/compose.lts" as Compose
 
 // The reply composer (SPEC §5), in the message pane's place: Cc, To,
 // Subject and the message, checked as they are typed, each error under its

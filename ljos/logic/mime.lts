@@ -21,12 +21,23 @@ export interface Part {
     readonly filename: string
     // The Content-ID without its angle brackets.
     readonly cid: string
-    // "base64", "quoted-printable" or "" for 7bit and 8bit.
-    readonly encoding: string
+    readonly encoding: Encoding
     // The body as the message holds it: raw.slice(start, end).
     readonly start: number
     readonly end: number
     readonly parts: readonly Part[]
+}
+
+// The transfer encodings undone; 7bit, 8bit and any other are read as
+// they are.
+export type Encoding = "base64" | "quoted-printable" | "none"
+
+function encodingOf(header: string): Encoding {
+    return match (header.trim().toLowerCase()) {
+        when "base64": "base64";
+        when "quoted-printable": "quoted-printable";
+        default: "none";
+    }
 }
 
 export interface Message {
@@ -118,7 +129,7 @@ function entity(raw: string, from: number, to: number, parentType: string): Part
         disposition: param(cd, ""),
         filename,
         cid,
-        encoding: (head.get("content-transfer-encoding") ?? "").trim().toLowerCase(),
+        encoding: encodingOf(head.get("content-transfer-encoding") ?? ""),
         start,
         end: to,
         parts,
@@ -250,13 +261,20 @@ function utf8(b: string): string {
 }
 
 export function decodeBytes(bytes: string, charset: string): string {
-    return charset === "utf-8" || charset === "utf8" ? utf8(bytes) : bytes
+    return match (charset) {
+        when "utf-8" or "utf8": utf8(bytes);
+        default: bytes;
+    }
 }
 
 // The part's body as bytes, its transfer encoding undone.
 export function bytes(m: Message, p: Part): string {
     const body = m.raw.slice(p.start, p.end)
-    return p.encoding === "base64" ? fromBase64(body) : p.encoding === "quoted-printable" ? fromQP(body) : body
+    return match (p.encoding) {
+        when "base64": fromBase64(body);
+        when "quoted-printable": fromQP(body);
+        when "none": body;
+    }
 }
 
 // The part's body as text: bytes, then its charset.
@@ -317,7 +335,10 @@ export function words(v: string): string {
         const charset = (m[1] ?? "").toLowerCase().replace(/\*.*$/, "")
         const enc = m[2] ?? "q"
         const data = m[3] ?? ""
-        const b = enc === "b" || enc === "B" ? fromBase64(data) : fromQP(data.replace(/_/g, " "))
+        const b = match (enc) {
+            when "b" or "B": fromBase64(data);
+            default: fromQP(data.replace(/_/g, " "));
+        }
         out.push(decodeBytes(b, charset))
         at = word.lastIndex
         m = word.exec(joined)

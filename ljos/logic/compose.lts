@@ -1,8 +1,8 @@
 // The composer (SPEC §5): a reply's first fields, the checks Save makes,
 // and the draft it writes as an RFC 5322 message.
 
-import * as Mail from "./mail.ts"
-import * as View from "./view.ts"
+import * as Mail from "./mail.lts"
+import * as View from "./view.lts"
 
 export interface Draft {
     readonly to: string
@@ -17,11 +17,14 @@ export const empty: Draft = { to: "", cc: "", subject: "", body: "", inReplyTo: 
 
 // Which field is wrong and why, as a key the window translates: "" when
 // the draft can be saved.
+export type AddressProblem = "" | "required" | "address"
+export type LengthProblem = "" | "long"
+
 export interface Problems {
-    readonly to: string
-    readonly cc: string
-    readonly subject: string
-    readonly body: string
+    readonly to: AddressProblem
+    readonly cc: AddressProblem
+    readonly subject: LengthProblem
+    readonly body: LengthProblem
 }
 
 export const MAX_SUBJECT = 200
@@ -54,14 +57,12 @@ export function validAddress(entry: string): boolean {
 }
 
 export function problems(d: Draft): Problems {
-    let to = ""
-    if (d.to.trim() === "") {
-        to = "required"
-    } else if (!allValid(d.to)) {
-        to = "address"
-    }
     return {
-        to,
+        to: match (d.to.trim()) {
+            when "": "required";
+            when if (!allValid(d.to)): "address";
+            default: "";
+        },
         cc: d.cc.trim() !== "" && !allValid(d.cc) ? "address" : "",
         subject: d.subject.length > MAX_SUBJECT ? "long" : "",
         body: d.body.length > MAX_BODY ? "long" : "",

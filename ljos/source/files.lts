@@ -36,16 +36,13 @@ export function reason(error: unknown): string {
 }
 
 export function describe(f: Failure): string {
-    switch (f.kind) {
-        case "missing":
-            return `${f.url}: not found`
-        case "status":
-            return `${f.url}: ${f.status}`
-        case "refused":
-            return `${f.url}: ${f.message}`
-        case "aborted":
-            return `${f.url}: aborted`
+    const what = match (f) {
+        when { kind: "missing" }: "not found";
+        when { kind: "status", let status }: `${status}`;
+        when { kind: "refused", let message }: message;
+        when { kind: "aborted" }: "aborted";
     }
+    return `${f.url}: ${what}`
 }
 
 function answered(url: string, status: number): Failure {

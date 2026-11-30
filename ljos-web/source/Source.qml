@@ -2,7 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import "mbox.ts" as Mbox
 import "../logic/flags.ts" as Flags
-import "../logic/saved.ts" as Saved
+import "../logic/saved.lts" as Saved
 
 // Where the mail comes from on the web: `store/` beside the page (SPEC
 // §1), one mbox per folder and flags.json, fetched with the page's own
