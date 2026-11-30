@@ -88,3 +88,4 @@ Attachments are data URLs, because the bytes live in Rust and the webview is han
 - DECISION: "System" theme follows the stylesheet's `prefers-color-scheme` query; Rust has no synchronous way to ask.
 - DECISION: an undecorated 1280×800 window with no menu, so the window's picture is the app.
 - DECISION: code.json was measured with the Comment.Preproc-keeping copy of code-measures.py (see ../dioxus/NOTES.md).
+- DECISION: the window fills whatever size it is given (see ../dioxus/NOTES.md): 1280 × 800 at start, a 924 × 480 minimum (`with_min_inner_size`), the list's height from `onresize`.
