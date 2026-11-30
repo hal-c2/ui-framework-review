@@ -128,3 +128,4 @@ In the lane's `shots/iced/` (not committed): inbox, newsletter, newsletter-image
 - DECISION: the "to typed" step's missing frames were checked once off-screen and not rerun.
 - DECISION: RTL lines are Shrink text in a right-aligned container, not `align_x(Right)`, since Iced 0.14 skips the RTL relayout for one-line paragraphs.
 - DECISION: a change of quote depth starts a plain-text paragraph, so a quote under an English "wrote:" line takes its own direction (egui's `app.rs` still carries the old rule).
+- DECISION: left as it is in the fill-all round. The window opens at 1280 × 800 but is resizable and its layout is `Fill` below the fixed 220 px sidebar and 480 px list, so the panes already reach the window's right and bottom edges, as iced-web's do. It has no 924 × 480 minimum and its list does not give way to 360 below 1280 wide.
