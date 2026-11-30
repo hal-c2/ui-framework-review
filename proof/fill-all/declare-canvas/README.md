@@ -7,6 +7,9 @@ copies only `screenshots/<entry>/`. Taken off-screen in headless Chromium (Playw
 - `<shot>-1024x700-<light|dark>.png`, `<shot>-1920x1200-<light|dark>.png`: the first
   conversation open (`inbox`), the Settings dialog (`settings`) and the reply composer
   (`composer`, icon-only toolbar at 1024).
+- `composer-cc-1024x700-<light|dark>.png`: the composer with Cc shown at 1024: a pane
+  under 560 has no room for Cc beside To, so Cc takes its own full-width row above the
+  buttons and the message ends above it.
 - `inbox-1280x800-before-light.png`, `inbox-1280x800-after-light.png`: the measured size,
   before and after the change.
 
