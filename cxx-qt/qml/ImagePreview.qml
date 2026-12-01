@@ -10,6 +10,8 @@ Popup {
     // Whoever had focus before the preview opened gets it back when it closes.
     property Item returnFocus: null
     function show(url, title) {
+        // A preview reopened during the last one's fade out drops that picture at once.
+        fading.stop()
         source = url
         name = title
         returnFocus = content.Window.activeFocusItem
@@ -31,6 +33,9 @@ Popup {
     // `fading` below, a picture of it that takes no input.
     onAboutToHide: {
         fadingOut.parent = content.Window.contentItem
+        // From where the entrance has got to, so a close during it neither flashes nor grows.
+        fadingOut.opacity = preview.opacity
+        fadingImage.scale = preview.scale
         fading.restart()
         if (returnFocus) returnFocus.forceActiveFocus()
         returnFocus = null
@@ -65,8 +70,8 @@ Popup {
         }
         ParallelAnimation {
             id: fading
-            NumberAnimation { target: fadingOut; property: "opacity"; from: 1; to: 0; duration: 150 }
-            NumberAnimation { target: fadingImage; property: "scale"; from: 1; to: Theme.reduceMotion ? 1 : 0.96; duration: 150 }
+            NumberAnimation { target: fadingOut; property: "opacity"; to: 0; duration: 150 }
+            NumberAnimation { target: fadingImage; property: "scale"; to: Theme.reduceMotion ? 1 : 0.96; duration: 150 }
         }
     }
 
