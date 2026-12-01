@@ -20,8 +20,9 @@
 // - a step's lag: from its first input event's timestamp to the first
 //   animation frame after a document change; its settle: to the last such
 //   frame before 500 ms without change, or the next step. Changes are seen by
-//   a MutationObserver and the input and scroll events (a field's echo and a
-//   scroll change no node), so CSS-only motion counts in frames, not in lag.
+//   a MutationObserver, the input, scroll and focusin events (a field's echo, a
+//   scroll and a focus ring change no node), and every frame in which a finite
+//   CSS or Web Animation runs (an exit animation changes no node until it ends).
 // - frames: requestAnimationFrame intervals while a step runs; the loop is
 //   stopped for the idle step, so it costs nothing there.
 // - idle CPU and memory: the whole browser's process tree, from /proc, over
@@ -36,12 +37,15 @@
 // pixels are hashed, and a frame whose hash differs is stamped at its compositor timestamp,
 // moved onto the page's performance.now() clock. Lag, settle, the startup probe's answer and
 // the frame counts then follow the same rules as for DOM entries. The screencast stops for the
-// idle step, so idle CPU and memory do not include it. Any pixel change counts, so a blinking
-// caret or a running animation is a change too, as it is for the native bench's screencopy.
+// idle step, so idle CPU and memory do not include it. Any pixel change counts for lag, so a
+// caret appearing or a running animation is a change, as it is for the native bench's screencopy;
+// a step's settle leaves out changes that are only a caret's blink (one box at most 4 × 48 px),
+// which never stop and would otherwise make settle measure the blink (FAIRNESS C4).
 // The wheel run's px_per_notch is null (no element scrolls). Without the flag nothing here
 // changes: DOM entries are measured exactly as before.
 import { chromium, firefox } from "playwright";
 import { createHash } from "node:crypto";
+import zlib from "node:zlib";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,13 +77,25 @@ const probe = () => {
   for (const type of ["pointerdown", "keydown"]) {
     addEventListener(type, (e) => f.inputs.push(e.timeStamp), true);
   }
-  // A field's typed text and a scroll are painted without a change to the
-  // document; the frame after them is their answer too.
-  for (const type of ["input", "scroll"]) {
+  // A field's typed text, a scroll and a moved focus (its ring, its caret) are painted without a
+  // change to the document; the frame after them is their answer too.
+  for (const type of ["input", "scroll", "focusin"]) {
     addEventListener(type, () => { f.muts++; }, true);
   }
+  // An exit (or any) animation moves pixels with no change to the document until it ends, and a
+  // Web Animation fires no event. Each frame in which a finite animation runs is a change, as the
+  // same motion is in a native screencopy; one that repeats forever (a spinner) is left out, as
+  // it would never let a step settle.
+  const moving = () => {
+    if (!document.getAnimations) return false;
+    for (const a of document.getAnimations()) {
+      if (a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity) return true;
+    }
+    return false;
+  };
   const tick = (t) => {
     f.frames.push(t);
+    if (moving()) f.muts++;
     // A frame's own time is when it began, which can be before the input
     // it answers; a change is stamped when its frame's callbacks run.
     if (f.muts !== f.seen) { f.changes.push(performance.now()); f.seen = f.muts; }
@@ -140,12 +156,16 @@ async function open() {
   await context.addInitScript(probe);
   const page = await context.newPage();
   // The mail store (store/…) is the same bytes for every entry and is counted apart (SPEC §10).
-  let transfer = 0, requests = 0, store = 0;
+  let transfer = 0, requests = 0, store = 0, storeOpen = 0;
+  const isStore = (req) => { try { return new URL(req.url()).pathname.includes("/store/"); } catch { return false; } };
+  page.on("request", (req) => { if (isStore(req)) storeOpen++; });
+  page.on("requestfailed", (req) => { if (isStore(req)) storeOpen--; });
   page.on("requestfinished", async (req) => {
     try {
       const s = await req.sizes(), n = s.responseBodySize + s.responseHeadersSize;
-      if (new URL(req.url()).pathname.includes("/store/")) store += n; else { transfer += n; requests++; }
+      if (isStore(req)) store += n; else { transfer += n; requests++; }
     } catch { /* */ }
+    if (isStore(req)) storeOpen--;
   });
   const errors = [];
   // A sandboxed message frame refuses scripts, the probe's own and a hostile message's alike, and
@@ -158,18 +178,70 @@ async function open() {
     else errors.push(m.text());
   });
   const pixels = canvas ? await screencast(page) : null;
-  return { browser, page, errors, sizes: () => ({ transfer, requests, store, blocked_scripts: blocked }), pixels };
+  // The store's bytes are read once no store request is in flight (at most 60 s), not at a fixed
+  // moment: a page that answers before its mbox has arrived still downloads all of it.
+  const storeDone = async () => { for (let i = 0; i < 600 && storeOpen > 0; i++) await sleep(100); return storeOpen <= 0; };
+  return { browser, page, errors, sizes: () => ({ transfer, requests, store, store_complete: storeOpen <= 0, blocked_scripts: blocked }), storeDone, pixels };
 }
 
-// --canvas: the epoch-ms stamps of composited frames whose pixels changed.
+// A screencast PNG's pixels: 8-bit RGB or RGBA, not interlaced, as Chromium encodes them.
+function pixelsOf(b64) {
+  const b = Buffer.from(b64, "base64");
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20), type = b[25];
+  const bpp = type === 6 ? 4 : 3;
+  const idat = [];
+  for (let o = 8; o < b.length;) {
+    const n = b.readUInt32BE(o), kind = b.toString("latin1", o + 4, o + 8);
+    if (kind === "IDAT") idat.push(b.subarray(o + 8, o + 8 + n));
+    o += 12 + n;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), row = w * bpp, out = Buffer.alloc(row * h);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (row + 1)], src = raw.subarray(y * (row + 1) + 1, (y + 1) * (row + 1));
+    const cur = out.subarray(y * row, (y + 1) * row), up = y ? out.subarray((y - 1) * row, y * row) : null;
+    for (let i = 0; i < row; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, u = up ? up[i] : 0, c = up && i >= bpp ? up[i - bpp] : 0;
+      let v = src[i];
+      if (f === 1) v += a;
+      else if (f === 2) v += u;
+      else if (f === 3) v += (a + u) >> 1;
+      else if (f === 4) { const p = a + u - c, pa = Math.abs(p - a), pb = Math.abs(p - u), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? u : c; }
+      cur[i] = v & 255;
+    }
+  }
+  return { w, h, bpp, data: out };
+}
+
+// Whether every pixel that differs between two frames lies in one caret-sized box (at most 4 px
+// wide and 48 px tall): a text caret blinking, which shows no work and never stops.
+function caretOnly(a, b) {
+  if (!a || !b || a.w !== b.w || a.h !== b.h || a.bpp !== b.bpp) return false;
+  let x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
+  const row = a.w * a.bpp;
+  for (let y = 0; y < a.h; y++) {
+    if (a.data.subarray(y * row, (y + 1) * row).equals(b.data.subarray(y * row, (y + 1) * row))) continue;
+    for (let x = 0; x < a.w; x++) {
+      const i = (y * a.w + x) * a.bpp;
+      if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2]) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x1 - x0 >= 4 || y1 - y0 >= 48) return false;
+      }
+    }
+  }
+  return x1 >= 0;
+}
+
+// --canvas: the epoch-ms stamps of composited frames whose pixels changed. Each changed frame's
+// PNG is kept so that, after the measuring, a change that is only a caret's blink can be told
+// apart (`work`); nothing is decoded while a step is timed.
 async function screencast(page) {
   const cdp = await page.context().newCDPSession(page);
-  const stamps = [];
+  const stamps = [], shots = [];
   let last = null, on = false;
   cdp.on("Page.screencastFrame", (e) => {
     cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {});
     const h = createHash("sha1").update(e.data).digest("hex");
-    if (h !== last) { last = h; stamps.push(e.metadata.timestamp * 1000); }
+    if (h !== last) { last = h; stamps.push(e.metadata.timestamp * 1000); shots.push(e.data); }
   });
   const start = () => { if (!on) { on = true; return cdp.send("Page.startScreencast", { format: "png", maxWidth: W, maxHeight: H, everyNthFrame: 1 }); } };
   const stop = () => { if (on) { on = false; return cdp.send("Page.stopScreencast"); } };
@@ -180,31 +252,71 @@ async function screencast(page) {
     const origin = await page.evaluate(() => performance.timeOrigin);
     return stamps.map((t) => t - origin).filter((t) => t >= 0);
   };
-  return { start, stop, changes };
+  // The changes that are not a caret's blink: each frame against the changed frame before it.
+  const work = async () => {
+    const origin = await page.evaluate(() => performance.timeOrigin);
+    const out = [];
+    let prev = null;
+    for (let i = 0; i < stamps.length; i++) {
+      let cur = null;
+      try { cur = pixelsOf(shots[i]); } catch { /* unreadable: counted as work */ }
+      if (!(cur && caretOnly(prev, cur))) out.push(stamps[i] - origin);
+      prev = cur;
+    }
+    return out.filter((t) => t >= 0);
+  };
+  return { start, stop, changes, work };
 }
 
-// The first frame painted after a probe click on list row 0 changed the page, clicked every 50 ms
-// until one does (at most 30 s); null if none did.
+// The message header (SPEC §2: x 700–1280, y 100–196), whose pixels change when row 0 opens.
+const HEADER = { x: 700, y: 100, width: 580, height: 96 };
+// What the header shows: its pixels' hash, and whether it holds a message's ink (at least INKED
+// pixels off its most common colour). An empty pane, or a canvas going from blank to its
+// background, changes the hash with no message in it; a pane's border line is under INKED.
+const INKED = 500;
+const header = (page) => page.screenshot({ clip: HEADER, animations: "allow", caret: "initial" })
+  .then((b) => {
+    let inked = false;
+    try {
+      const { data, bpp } = pixelsOf(b.toString("base64"));
+      const count = new Map();
+      for (let i = 0; i < data.length; i += bpp) {
+        const c = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        count.set(c, (count.get(c) || 0) + 1);
+      }
+      inked = data.length / bpp - Math.max(...count.values()) >= INKED;
+    } catch { /* unreadable: not counted as opened */ }
+    return { hash: createHash("sha1").update(b).digest("hex"), inked };
+  }).catch(() => null);
+
+// The first frame painted after a probe click on list row 0 opened its message, clicked every 50 ms
+// until one does (at most 30 s); null if none did. "Opened" is the message header's pixels changing
+// within 500 ms of the click, against the header just before it, to one with a message's ink in it
+// (`header`): any change at all would count a
+// pressed state, a focus ring or a canvas's first redraw on a list that has no rows yet, and a
+// canvas UI changes pixels for all of them. The answer is the first change after that click, as
+// before. The header is grabbed only after a click that changed something, so the clicks keep
+// their 50 ms pace while nothing answers.
 async function answers(page, pixels) {
+  let shown = await header(page);
   for (let i = 0; i < 600; i++) {
-    if (pixels) {
-      // A canvas UI's answer is the first changed frame after the click.
-      await page.mouse.click(0.3594 * W, 0.15 * H);
-      await sleep(50);
-      const at = await page.evaluate(() => window.__f.inputs.at(-1));
-      if (at == null) continue;
-      const ready = (await pixels.changes()).find((t) => t >= at);
-      if (ready != null) return ready;
-      continue;
-    }
-    const before = await page.evaluate(() => window.__f.changes.length);
+    const before = pixels ? 0 : await page.evaluate(() => window.__f.changes.length);
     await page.mouse.click(0.3594 * W, 0.15 * H);
     await sleep(50);
-    const ready = await page.evaluate((n) => {
-      const f = window.__f, at = f.inputs[f.inputs.length - 1];
-      return f.changes.slice(n).find((t) => t >= at) ?? null;
-    }, before);
-    if (ready != null) return ready;
+    const at = await page.evaluate(() => window.__f.inputs.at(-1));
+    if (at == null) continue;
+    const ready = pixels
+      ? (await pixels.changes()).find((t) => t >= at)
+      : await page.evaluate(([n, at]) => window.__f.changes.slice(n).find((t) => t >= at) ?? null, [before, at]);
+    if (ready == null) continue;
+    let opened = false;
+    for (let j = 0; j < 10 && !opened; j++) {
+      const now = await header(page);
+      opened = now != null && shown != null && now.hash !== shown.hash && now.inked;
+      if (!opened) await sleep(50);
+    }
+    if (opened) return ready;
+    shown = await header(page);
   }
   return null;
 }
@@ -219,7 +331,7 @@ const loadAverage = () => { try { return parseFloat(fs.readFileSync("/proc/loada
 
 async function startup() {
   const load_average = loadAverage();
-  const { browser, page, errors, sizes, pixels } = await open();
+  const { browser, page, errors, sizes, storeDone, pixels } = await open();
   await page.goto(url, { waitUntil: "commit" });
   let fcp = null, firstFrame = null;
   if (pixels) {
@@ -238,6 +350,7 @@ async function startup() {
   const ready = await answers(page, pixels);
   await page.waitForLoadState("load").catch(() => {});
   await sleep(500);
+  await storeDone();
   if (pixels && fcp == null) fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null).catch(() => null);
   if (pixels && firstFrame == null) firstFrame = firstOf(await pixels.changes().catch(() => []));
   const out = { load_average, fcp_ms: fcp, first_frame_ms: firstFrame, input_ready_ms: ready, ...sizes(), errors };
@@ -300,13 +413,16 @@ async function run(ready) {
   }
   const end = await page.evaluate(() => performance.now());
   const f = await page.evaluate(() => ({ changes: window.__f.changes, frames: window.__f.frames, inputs: window.__f.inputs }));
-  if (pixels) f.changes = await pixels.changes();
+  // A canvas step settles at its last change that is not a caret's blink (a DOM caret changes no
+  // node, so a DOM step's settle never counted it); its lag is still its first change of any kind.
+  f.work = f.changes;
+  if (pixels) { f.changes = await pixels.changes(); f.work = await pixels.work(); }
   const steps = marks.filter((m) => m.name !== "idle").map((m, i, all) => {
     const until = all[i + 1]?.at ?? end;
     const input = f.inputs.find((t) => t >= m.at && t < until) ?? m.at;
     const changes = f.changes.filter((t) => t >= input && t < until);
     let settle = changes[0];
-    for (const c of changes) { if (c - settle >= 500) break; settle = c; }
+    for (const c of f.work.filter((t) => t >= input && t < until)) { if (c - settle >= 500) break; settle = Math.max(settle, c); }
     const frames = f.frames.filter((t) => t >= m.at && t < until);
     const gaps = frames.slice(1).map((t, j) => t - frames[j]);
     // Every input's own lag (each key of a typed word): to the first change before the next input.
