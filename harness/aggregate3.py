@@ -450,14 +450,15 @@ def settle_cell(step, runs=None):
 
 def remeasured_lines(recs, where, browser=None):
     """What supersede3.py put in: which entries a later run replaced, why, under what load, and what
-    the same load did to an unchanged entry run alongside; the replaced numbers stay in RESULTS.json.
-    For a web record, `browser` picks that browser's entries, load and control."""
+    the same load did to an unchanged entry run alongside; the replaced numbers stay in RESULTS.json,
+    at `where` with <entry> in it. For a web record, `browser` picks that browser's entries, load and
+    control."""
     out = []
     for r in recs or []:
         entries = r["browsers"].get(browser, []) if browser else r["entries"]
         load = ((r.get("load_by_browser") or {}).get(browser) if browser else None) or r.get("load") or {}
         s = (f"\n**Re-measured{' on ' + r['date'] if r.get('date') else ''}: {', '.join(entries)}.** {r['reason']}"
-             f" Their earlier numbers are kept in RESULTS.json under `{where}.<entry>.superseded`.")
+             f" Their earlier numbers are kept in RESULTS.json under `{where}`.")
         if load.get("note"):
             s += f" The new run was {load['note']}."
         for c, cs in (r.get("control") or {}).items():
@@ -492,7 +493,7 @@ for p, d in passes.items():
     lines.append(f"\n## Native, {d['label']}\n\nRenderer: {d['renderer']}. Environment, the same for every app: `{d['env']}`.")
     if (d.get("load") or {}).get("note"):
         lines.append(f"\n**{d['load']['note'][0].upper() + d['load']['note'][1:]}.**")
-    lines += remeasured_lines(d.get("remeasured"), f"native.{p}.runtimes")
+    lines += remeasured_lines(d.get("remeasured"), f"native.{p}.runtimes.<entry>.superseded")
     g = lambda n: nat[n]
     table(lines, f"Native, {d['label']}: start, memory, idle (median (min–max))", order, [
         ("runs (session)", lambda m: str(m["session"].get("runs", 0))),
@@ -560,7 +561,7 @@ for browser in WEB_RENDERERS:
         note = web_load_by_browser[browser]["note"]
         lines.append(f"\n**{note[0].upper() + note[1:]}.**")
     lines += remeasured_lines([r for r in results.get("web_remeasured") or [] if browser in r.get("browsers", {})],
-                              f"web.<entry>.{browser}", browser)
+                              f"web.<entry>.{browser}.superseded", browser)
     absent = [n for n in worder if browser not in wb[n]]
     if absent:
         why = (CAVEATS.get("not_measured") or {}).get(browser) or "no report for them in this browser"

@@ -29,6 +29,7 @@ ap.add_argument("--old-date", help="the date of the run being replaced, where it
 ap.add_argument("--date", help="the date of the new run, where its record does not say")
 a = ap.parse_args()
 entries = [e for e in a.entries.split(",") if e]
+replaced = set()
 controls = [e for e in a.control.split(",") if e]
 old, new = json.load(open(a.results)), json.load(open(a.new))
 
@@ -56,16 +57,21 @@ def control_summary(o_steps, n_steps):
     return {"lag_ratio_by_step": r, "lag_ratio_median": statistics.median(v), "lag_ratio_min": v[0], "lag_ratio_max": v[-1]}
 
 
-def replace(slot_old, slot_new, e, date):
+def replace(slot_old, slot_new, e, date, new_date):
+    """`date` is the date of the run the slot's numbers came from when the slot does not say; an
+    entry replaced before carries its own (`measured`), since the pass's date is still the first
+    run's."""
     if e not in slot_new:
         return False
     before = slot_old.get(e)
     after = dict(slot_new[e])
     kept = list((before or {}).get("superseded") or [])
     if before is not None:
-        prior = {k: v for k, v in before.items() if k != "superseded"}
-        kept.append({"reason": a.reason, "date": date, "numbers": prior})
+        prior = {k: v for k, v in before.items() if k not in ("superseded", "measured")}
+        kept.append({"reason": a.reason, "date": before.get("measured") or date, "numbers": prior})
     after["superseded"] = kept
+    if new_date:
+        after["measured"] = new_date
     slot_old[e] = after
     return True
 
@@ -83,8 +89,9 @@ if a.web:
     for e in entries:
         for b, m in (new["web"].get(e) or {}).items():
             old["web"].setdefault(e, {})
-            if replace(old["web"][e], {b: m}, b, a.old_date):
+            if replace(old["web"][e], {b: m}, b, a.old_date, a.date):
                 done.setdefault(b, []).append(e)
+                replaced.add(e)
     rec = {"entries": entries, "reason": a.reason, "date": a.date, "browsers": done, "load": new.get("web_load"),
            "load_by_browser": new.get("web_load_by_browser"), "control": control}
     old.setdefault("web_remeasured", []).append(rec)
@@ -94,21 +101,31 @@ else:
             continue
         o = old["native"][p]
         old_date = (o.get("meta") or {}).get("date") or a.old_date
+        new_date = (d.get("meta") or {}).get("date") or a.date
         ctl = {}
         for c in controls:
             s = control_summary(((o["runtimes"].get(c) or {}).get("session") or {}).get("steps"),
                                 ((d["runtimes"].get(c) or {}).get("session") or {}).get("steps"))
             if s:
                 ctl[c] = s
-        got = [e for e in entries if replace(o["runtimes"], d["runtimes"], e, old_date)]
+        got = [e for e in entries if replace(o["runtimes"], d["runtimes"], e, old_date, new_date)]
         if not got:
             continue
-        if d.get("list_shown") and o.get("list_shown"):
+        replaced.update(got)
+        if d.get("list_shown"):
+            # A pass aggregated without the list-shown probe takes the new run's probe as it is,
+            # with only the replaced entries in it.
+            if not o.get("list_shown"):
+                o["list_shown"] = {**{k: v for k, v in d["list_shown"].items() if k != "runtimes"}, "runtimes": {}}
             for e in got:
-                replace(o["list_shown"]["runtimes"], d["list_shown"]["runtimes"], e, old_date)
-        rec = {"entries": got, "reason": a.reason, "date": (d.get("meta") or {}).get("date") or a.date,
-               "load": d.get("load"), "notes": (d.get("meta") or {}).get("notes", [])[:3], "control": ctl}
+                replace(o["list_shown"]["runtimes"], d["list_shown"]["runtimes"], e, old_date, new_date)
+        rec = {"entries": got, "reason": a.reason, "date": new_date,
+               "load": d.get("load"), "notes": ((d.get("meta") or {}).get("notes") or [])[:3], "control": ctl}
         o.setdefault("remeasured", []).append(rec)
 
+skipped = [e for e in entries if e not in replaced]
+if not replaced:
+    raise SystemExit(f"supersede3: the new run has none of {', '.join(entries)}; {a.results} is unchanged")
 json.dump(old, open(a.results, "w"), indent=1, ensure_ascii=False)
-print(f"supersede3: {', '.join(entries)} re-measured into {a.results}")
+print(f"supersede3: {', '.join(e for e in entries if e in replaced)} re-measured into {a.results}"
+      + (f"; not in the new run, so unchanged: {', '.join(skipped)}" if skipped else ""))
