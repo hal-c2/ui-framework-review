@@ -296,10 +296,15 @@ const header = (page) => page.screenshot({ clip: HEADER, animations: "allow", ca
 // pressed state, a focus ring or a canvas's first redraw on a list that has no rows yet, and a
 // canvas UI changes pixels for all of them. The answer is the first change after that click, as
 // before. The header is grabbed only after a click that changed something, so the clicks keep
-// their 50 ms pace while nothing answers.
+// their 50 ms pace while nothing answers. The 30 s is one deadline for the clicks and the header
+// polls together. A header that is still not a message's is the next click's "before"; one that
+// opened after its own click's polls ended counts for that click, so a slow opening is not lost
+// by becoming the baseline the next clicks on the same row are compared with.
 async function answers(page, pixels) {
+  const opens = (now, was) => now != null && was != null && now.hash !== was.hash && now.inked;
+  const deadline = Date.now() + 30000;
   let shown = await header(page);
-  for (let i = 0; i < 600; i++) {
+  while (Date.now() < deadline) {
     const before = pixels ? 0 : await page.evaluate(() => window.__f.changes.length);
     await page.mouse.click(0.3594 * W, 0.15 * H);
     await sleep(50);
@@ -310,13 +315,14 @@ async function answers(page, pixels) {
       : await page.evaluate(([n, at]) => window.__f.changes.slice(n).find((t) => t >= at) ?? null, [before, at]);
     if (ready == null) continue;
     let opened = false;
-    for (let j = 0; j < 10 && !opened; j++) {
-      const now = await header(page);
-      opened = now != null && shown != null && now.hash !== shown.hash && now.inked;
+    for (let j = 0; j < 10 && !opened && Date.now() < deadline; j++) {
+      opened = opens(await header(page), shown);
       if (!opened) await sleep(50);
     }
     if (opened) return ready;
-    shown = await header(page);
+    const now = await header(page);
+    if (opens(now, shown)) return ready;
+    shown = now;
   }
   return null;
 }
