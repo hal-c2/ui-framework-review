@@ -41,7 +41,7 @@
   {
    "where": "native and web",
    "entries": [],
-   "text": "The machine was shared with other work during the runs, at load averages from 4.9 to 80 (each pass's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine: yew's Firefox first answer 1900 (508–5898) and sycamore's llvmpipe 2768 (2020–4033), for example. Read the median, and compare entries within one pass, where they shared the same conditions; an entry re-measured later says so under its pass, with an unchanged entry run alongside as a control."
+   "text": "The machine was shared with other work during the runs, at load averages from about 5 to 150 (each pass's and browser's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine. Read the median, and compare entries within one pass or browser, where they shared the same conditions. Where entries were re-measured later, the heading says which, under what load, and how much an unchanged entry run alongside as a control moved; every web entry in a browser's tables comes from the same re-measurement."
   },
   {
    "where": "native",

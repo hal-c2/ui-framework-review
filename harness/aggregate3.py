@@ -448,17 +448,21 @@ def settle_cell(step, runs=None):
     return out + (" *" if get(step, "before_list_shown") else "")
 
 
-def remeasured_lines(recs, where):
+def remeasured_lines(recs, where, browser=None):
     """What supersede3.py put in: which entries a later run replaced, why, under what load, and what
-    the same load did to an unchanged entry run alongside; the replaced numbers stay in RESULTS.json."""
+    the same load did to an unchanged entry run alongside; the replaced numbers stay in RESULTS.json.
+    For a web record, `browser` picks that browser's entries, load and control."""
     out = []
     for r in recs or []:
-        s = (f"\n**Re-measured{' on ' + r['date'] if r.get('date') else ''}: {', '.join(r['entries'])}.** {r['reason']}"
+        entries = r["browsers"].get(browser, []) if browser else r["entries"]
+        load = ((r.get("load_by_browser") or {}).get(browser) if browser else None) or r.get("load") or {}
+        s = (f"\n**Re-measured{' on ' + r['date'] if r.get('date') else ''}: {', '.join(entries)}.** {r['reason']}"
              f" Their earlier numbers are kept in RESULTS.json under `{where}.<entry>.superseded`.")
-        if (r.get("load") or {}).get("note"):
-            s += f" The new run was {r['load']['note']}."
+        if load.get("note"):
+            s += f" The new run was {load['note']}."
         for c, cs in (r.get("control") or {}).items():
-            for b, x in ([(None, cs)] if "lag_ratio_median" in cs else cs.items()):
+            pairs = [(None, cs)] if "lag_ratio_median" in cs else [(b, x) for b, x in cs.items() if not browser or b == browser]
+            for b, x in pairs:
                 s += (f" {c}{' (' + b + ')' if b else ''}, unchanged and run alongside as a control, had step lags of"
                       f" {x['lag_ratio_median']:.2f}× its earlier ones (median over steps; {x['lag_ratio_min']:.2f}–"
                       f"{x['lag_ratio_max']:.2f}×), so differences of that size are the machine, not the change.")
@@ -556,7 +560,7 @@ for browser in WEB_RENDERERS:
         note = web_load_by_browser[browser]["note"]
         lines.append(f"\n**{note[0].upper() + note[1:]}.**")
     lines += remeasured_lines([r for r in results.get("web_remeasured") or [] if browser in r.get("browsers", {})],
-                              f"web.<entry>.{browser}")
+                              f"web.<entry>.{browser}", browser)
     absent = [n for n in worder if browser not in wb[n]]
     if absent:
         why = (CAVEATS.get("not_measured") or {}).get(browser) or "no report for them in this browser"

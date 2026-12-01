@@ -71,18 +71,22 @@ def replace(slot_old, slot_new, e, date):
 
 
 if a.web:
+    # A control's ratio is taken against its earlier numbers first, so a control may be replaced
+    # too: then every entry in a table comes from the same run.
+    control = {}
+    for c in controls:
+        for b, m in (new["web"].get(c) or {}).items():
+            s = control_summary(((old["web"].get(c) or {}).get(b) or {}).get("steps"), m.get("steps"))
+            if s:
+                control.setdefault(c, {})[b] = s
     done = {}
     for e in entries:
         for b, m in (new["web"].get(e) or {}).items():
             old["web"].setdefault(e, {})
             if replace(old["web"][e], {b: m}, b, a.old_date):
                 done.setdefault(b, []).append(e)
-    rec = {"entries": entries, "reason": a.reason, "date": a.date, "browsers": done, "load": new.get("web_load"), "control": {}}
-    for c in controls:
-        for b, m in (new["web"].get(c) or {}).items():
-            s = control_summary(((old["web"].get(c) or {}).get(b) or {}).get("steps"), m.get("steps"))
-            if s:
-                rec["control"].setdefault(c, {})[b] = s
+    rec = {"entries": entries, "reason": a.reason, "date": a.date, "browsers": done, "load": new.get("web_load"),
+           "load_by_browser": new.get("web_load_by_browser"), "control": control}
     old.setdefault("web_remeasured", []).append(rec)
 else:
     for p, d in new["native"].items():
@@ -90,6 +94,12 @@ else:
             continue
         o = old["native"][p]
         old_date = (o.get("meta") or {}).get("date") or a.old_date
+        ctl = {}
+        for c in controls:
+            s = control_summary(((o["runtimes"].get(c) or {}).get("session") or {}).get("steps"),
+                                ((d["runtimes"].get(c) or {}).get("session") or {}).get("steps"))
+            if s:
+                ctl[c] = s
         got = [e for e in entries if replace(o["runtimes"], d["runtimes"], e, old_date)]
         if not got:
             continue
@@ -97,12 +107,7 @@ else:
             for e in got:
                 replace(o["list_shown"]["runtimes"], d["list_shown"]["runtimes"], e, old_date)
         rec = {"entries": got, "reason": a.reason, "date": (d.get("meta") or {}).get("date") or a.date,
-               "load": d.get("load"), "notes": (d.get("meta") or {}).get("notes", [])[:3], "control": {}}
-        for c in controls:
-            s = control_summary(((o["runtimes"].get(c) or {}).get("session") or {}).get("steps"),
-                                ((d["runtimes"].get(c) or {}).get("session") or {}).get("steps"))
-            if s:
-                rec["control"][c] = s
+               "load": d.get("load"), "notes": (d.get("meta") or {}).get("notes", [])[:3], "control": ctl}
         o.setdefault("remeasured", []).append(rec)
 
 json.dump(old, open(a.results, "w"), indent=1, ensure_ascii=False)
