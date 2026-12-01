@@ -1,0 +1,183 @@
+{
+ "about": "What a number in results-tables.md does not show. harness/aggregate3.py prints these notes at the head of the tables and copies them into RESULTS.json. A note names entries only where the effect is known to touch those entries; a note on the harness or the machine applies to every entry.",
+ "not_measured": {
+  "firefox": "A UI drawn into one canvas is timed by its frames' pixels through Chromium's screencast (harness/web/run.sh, session.mjs --canvas), which Firefox does not offer, so those entries have Chromium numbers only. This is the harness's limit, not the entries'."
+ },
+ "notes": [
+  {
+   "where": "native",
+   "entries": [],
+   "text": "\"open row 0\" shows no frame on most native entries because of the step's timing, not the toolkits. ljos bench times a click from the press and lets go 40 ms later. The step lasts one 80 ms input slot, and the press comes about 30 ms into it, so the step sees frames for only about 49 ms after the press. A row that opens when the button is released, as a click usually does, draws its conversation after the step has ended. That frame is then counted as the first lag of \"2000 rows down\": one of its 200 keys, so that step's median does not move. iced opens a row on press and shows it at about 5 ms. The empty cells are not a toolkit failing to answer. To measure this step, give the click a wait after it, as other measured clicks have."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "slint",
+    "iced",
+    "gpui-x11",
+    "egui"
+   ],
+   "text": "A step's settle ends once 500 ms pass with no changed pixel (`ljos bench`). A text field with a blinking caret never gives 500 ms of stillness, so where a step leaves a focused field (search, search attachment and, in some entries, the composer steps), the settle shown is the caret's blink running out, not the work. The lag column is not affected."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "gpui-x11"
+   ],
+   "text": "gpui runs as an X11 client under XWayland in the sandbox (its Wayland backend panics on the bench's virtual keyboard, gpui/NOTES.md). After sway sizes the window, XWayland drops the first button press, so \"open row 0\", the session's first click, shows no frame. \"plain\" and \"to typed\" also show no frame on every pass; they were not traced, so they say nothing about gpui yet."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "slint-wasm"
+   ],
+   "text": "The page errors are winit's web event loop throwing on purpose to leave its loop (\"Using exceptions for control flow, don't mind me\", slint-wasm/NOTES.md); the app keeps working."
+  },
+  {
+   "where": "web",
+   "entries": [],
+   "text": "Compare app transfer within one browser: Firefox reports script responses before decompression (solid 445 KiB in Firefox, 81 in Chromium). The same entry's first answering frame is about a third as long in Firefox as in Chromium; the cause is not known (Chromium's DevTools protocol start-up is one suspect), so compare start-up within one browser too."
+  },
+  {
+   "where": "native and web",
+   "entries": [],
+   "text": "The machine was shared with other work during the runs, at load averages from 4.9 to 80 (each pass's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine: yew's Firefox first answer 1900 (508–5898) and sycamore's llvmpipe 2768 (2020–4033), for example. Read the median, and compare entries within one pass, where they shared the same conditions; an entry re-measured later says so under its pass, with an unchanged entry run alongside as a control."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "qtquick",
+    "qtquick-jit"
+   ],
+   "text": "Start-up includes the entry parsing every message's headers at start, one at a time, behind the one lock it holds around KMime (KMime's charset cache is not thread-safe). That is the entry's design, not Qt Quick's start-up cost; cxx-qt and qt-bridge, the same QML over a Rust store, start in about half the time."
+  },
+  {
+   "where": "native and web",
+   "entries": [
+    "qtquick",
+    "qtquick-jit",
+    "cxx-qt",
+    "qt-bridge",
+    "qt-wasm"
+   ],
+   "text": "\"open heavy HTML\" includes the entry's own sanitiser and fit-to-width pass besides Qt's rich-text layout; the parts were not profiled apart."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "qt-wasm"
+   ],
+   "text": "The page fetches the whole store before Qt's main() runs, so nothing paints until it has arrived; its 8 MiB app transfer is a Release build (not size-optimised, no wasm-opt) served with gzip. It was built and measured on Qt 6.11.2, there being no 6.12 WebAssembly kit on the machine, and its accessibility tree shows no rows; whether Qt for WebAssembly needs its accessibility switched on was not tried."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "slint-wasm",
+    "egui-web",
+    "iced-web",
+    "flutter-web-canvaskit",
+    "flutter-web-skwasm"
+   ],
+   "text": "These entries parse the store on the page's main thread, with no worker, and flutter-web decodes an opened attachment there too; start-up and \"open large attachment\" carry that choice."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "slint-wasm"
+   ],
+   "text": "Drafts are kept in memory only; a reload loses them."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "egui"
+   ],
+   "text": "egui's ~36 ms lags with two frames per key on PageDown, open heavy HTML and open large attachment, its llvmpipe session CPU, and its 3.7 s start-up in the entry's own session were not profiled: they may be egui's discard-and-repaint pass or the entry laying out twice. Its idle frames are the text caret's 0.6 s blink."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "egui-web"
+   ],
+   "text": "Idle CPU (about 3 %) was not traced: it may be eframe's repaint loop or a focused field's caret."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "iced"
+   ],
+   "text": "On the sw-own pass (tiny-skia) PageDown's long frames were not profiled."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "flutter"
+   ],
+   "text": "Start-up, peak memory and session CPU include the entry indexing every body at start in 16 isolates, each with its own heap; the window shows rows before that ends. Its wheel p95 (about twice the others') is not explained."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "flutter-web-canvaskit",
+    "flutter-web-skwasm"
+   ],
+   "text": "The entry switches the semantics tree on at start (ensureSemantics, so the accessibility rows can be read); its steps' lag, 2–3× the other canvas entries', and idle CPU were not measured with it off."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "dioxus-desktop"
+   ],
+   "text": "The entry reads the store's 12 000 files one after another before the list shows, which \"list shown and still\" includes."
+  },
+  {
+   "where": "native",
+   "entries": [
+    "dioxus-native"
+   ],
+   "text": "The window stayed white in the sandbox, so every step shows no frame: its numbers say nothing about Blitz. A stock Blitz example was not run in the same sandbox, and Blitz 0.2 was measured (0.3 needs Dioxus 0.8 alphas)."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "dioxus",
+    "leptos",
+    "sycamore",
+    "yew"
+   ],
+   "text": "The list is windowed by the entries' own code, which renders one frame behind a scroll in Chromium: that is the wheel p95 of about 33 ms, against 17 in Firefox."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "dioxus",
+    "leptos",
+    "sycamore",
+    "yew"
+   ],
+   "text": "After Load images, CSS url() backgrounds load from their own hosts: the shared mail core rewrites only <img src>. This changes what is fetched, not the timings."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "solid"
+   ],
+   "text": "Opening a message parses it again on the main thread after the workers' start-up pass (\"open large attachment\" settles in about 240 ms); the Chromium idle CPU was not traced."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "declare",
+    "declare-canvas"
+   ],
+   "text": "Search rebuilds every result row on each key, with no debounce, and the DOM build hides the HTML body under dialogs as only the canvas build needs; PageDown's long frames and the memory were not attributed."
+  },
+  {
+   "where": "web",
+   "entries": [
+    "iced-web"
+   ],
+   "text": "The entry ships no italic or monospace faces, so those runs fall back to the regular face."
+  }
+ ]
+}
