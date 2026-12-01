@@ -8,7 +8,8 @@ The steps before <from step> run as `ljos bench` sends them (each input KEY_EVER
 last, or the step's own "every"; a wait waits), so the app is in the same state, at the same moment,
 as in a measured run. From <from step> through <to step>, a thread grabs the window with grim as
 fast as it can, and each picture is saved as <out>/<ms since from>-<step>.png when it differs from
-the one before. inputs.txt lists when each input was sent on the same clock. This is for finding
+the one before (…-<step>-or-<next step>.png when an input was sent while that picture was being
+grabbed, so either could be in it). inputs.txt lists when each input was sent on the same clock. This is for finding
 out why a step showed no frame (a click that missed, a key that went to another control); it
 measures nothing, and the grabs take CPU of their own, so its times are not lags.
 
@@ -92,7 +93,7 @@ assert keyboard.stdout.readline().strip() == "ok", "keyboard.py did not start"
 def line(proc, text):
     proc.stdin.write(text + "\n")
     proc.stdin.flush()
-    proc.stdout.readline()
+    return proc.stdout.readline()
 
 
 if views():
@@ -123,11 +124,29 @@ try:
         elif time.monotonic() - since >= 2.0:
             break
         time.sleep(0.2)
-    tap = lambda fx, fy: line(pointer, f"tap {rect[0] + round(fx * W)} {rect[1] + round(fy * H)}")
+    def tap(fx, fy):
+        return float(line(pointer, f"tap {rect[0] + round(fx * W)} {rect[1] + round(fy * H)}").split()[1])
+
+    # A grab can hold any moment between asking grim and getting the picture back, so each kept
+    # picture carries both times. Only a picture unlike the one before it is kept, and it goes to
+    # disk at once, so a long range does not fill memory with identical pictures.
+    raw = os.path.join(scratch, "frames")
+    os.makedirs(raw)
 
     def record():
+        prev = None
         while recording.is_set():
-            frames.append((time.monotonic(), grab(rect)))
+            asked = time.monotonic()
+            ppm = grab(rect)
+            got = time.monotonic()
+            h = hashlib.sha1(ppm).hexdigest()
+            if h == prev:
+                continue
+            prev = h
+            path = os.path.join(raw, f"{len(frames)}.ppm")
+            with open(path, "wb") as f:
+                f.write(ppm)
+            frames.append((asked, got, path))
     sent = []
     rec = None
     # Each step starts when the one before it has sent its inputs at its cadence (or waited), and
@@ -150,8 +169,7 @@ try:
         elif "click" in s:
             for _ in range(s.get("repeat", 1)):
                 at(clock)
-                tap(*s["click"])
-                sent.append((clock + 0.03, name, "click"))
+                sent.append((tap(*s["click"]), name, "click"))
                 clock += every
         elif "key" in s:
             for _ in range(s.get("repeat", 1)):
@@ -175,17 +193,15 @@ try:
         for at, name, what in sent:
             if at >= t0[0]:
                 f.write(f"{(at - t0[0]) * 1000:9.1f}  {name}  {what}\n")
-    prev, kept = None, 0
-    for at, ppm in frames:
-        h = hashlib.sha1(ppm).hexdigest()
-        if h == prev:
-            continue
-        prev = h
-        step = next((n for a, n, _ in reversed(sent) if a <= at), "-")
-        path = os.path.join(out, f"{(at - t0[0]) * 1000:07.0f}-{step.replace(' ', '_')}.png")
-        subprocess.run(["magick", "ppm:-", path], input=ppm, check=True)
-        kept += 1
-    print(f"probe.py: {len(frames)} grabs, {kept} distinct, in {out}")
+    for asked, got, ppm in frames:
+        step = next((n for a, n, _ in reversed(sent) if a <= asked), "-")
+        # An input sent while grim was grabbing may or may not be in the picture: say so in its name.
+        between = [n for a, n, _ in sent if asked < a <= got]
+        name = f"{(asked - t0[0]) * 1000:07.0f}-{step.replace(' ', '_')}"
+        if between:
+            name += f"-or-{between[-1].replace(' ', '_')}"
+        subprocess.run(["magick", "ppm:" + ppm, os.path.join(out, name + ".png")], check=True)
+    print(f"probe.py: {len(frames)} distinct pictures in {out}")
 finally:
     recording.clear()
     os.killpg(p.pid, signal.SIGTERM)

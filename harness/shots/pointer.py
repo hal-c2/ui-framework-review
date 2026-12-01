@@ -77,10 +77,13 @@ def main():
             time.sleep(0.03)
             request(sock, POINTER, 2, struct.pack("=III", ms(), BTN_LEFT, 1))
             request(sock, POINTER, 4)
+            pressed = time.monotonic()
             time.sleep(0.04)
             request(sock, POINTER, 2, struct.pack("=III", ms(), BTN_LEFT, 0))
             request(sock, POINTER, 4)
-            print("ok", flush=True)
+            # The press's own time (CLOCK_MONOTONIC, the clock every process here shares), so a
+            # caller logs when the click happened, not when it asked for it.
+            print(f"ok {pressed}", flush=True)
             continue
         if word == "click":
             time.sleep(0.15)
