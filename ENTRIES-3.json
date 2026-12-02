@@ -15,13 +15,13 @@
     "ljos-web-compile"
    ],
    "language": "Ljós QML dialect + TypeScript",
-   "version": "ljos-ui cf0ded7e7",
+   "version": "ljos-ui fc79f7039",
    "platform": "native (Linux desktop)",
    "strategy": "Ljós dialect QML and TypeScript, run by the native Ljós engine and drawn through egui.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
-    "note": "Own TypeScript MIME code (logic/mime.ts) handles folding, RFC 2047 words, nested multipart, quoted-printable, base64, UTF-8 and ISO-8859-1; other charsets, flowed reflow, S/MIME, uuencode and RFC 2231 filename* are not handled.",
+    "library": "none: hand-written TypeScript (ljos/logic/mime.lts)",
+    "note": "Own TypeScript MIME code (logic/mime.lts) handles folding, RFC 2047 words, nested multipart, quoted-printable, base64, UTF-8 and ISO-8859-1; other charsets, flowed reflow, S/MIME, uuencode and RFC 2231 filename* are not handled.",
     "handled": [
      "header folding",
      "encoded-word headers (RFC 2047, B and Q, UTF-8 and ISO-8859-1, adjacent words joined)",
@@ -42,52 +42,52 @@
     "library_name": "none",
     "library_version": null,
     "own_code": [
-     "ljos/logic/mime.ts",
-     "ljos/logic/mail.ts",
-     "ljos/logic/view.ts",
+     "ljos/logic/mime.lts",
+     "ljos/logic/mail.lts",
+     "ljos/logic/view.lts",
      "ljos/source/base64.ts"
     ],
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "ljos/logic/mail.ts:292",
+      "where": "ljos/logic/mail.lts:283",
       "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
      },
      "related_cid": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:377",
+      "where": "ljos/logic/view.lts:367",
       "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
      },
      "charsets": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:253",
+      "where": "ljos/logic/mime.lts:263",
       "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
      },
      "encoded_words": {
       "verdict": "yes",
-      "where": "ljos/logic/mime.ts:306",
+      "where": "ljos/logic/mime.lts:324",
       "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
      },
      "flowed": {
       "verdict": "no",
-      "where": "ljos/logic/view.ts:302",
+      "where": "ljos/logic/view.lts:296",
       "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
      },
      "attachments": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:390",
+      "where": "ljos/logic/view.lts:375",
       "how": "disposition=attachment parts become cards with size and a type label from MIME type"
      },
      "rfc822": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:113",
+      "where": "ljos/logic/mime.lts:124",
       "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
      }
     }
    },
    "html": {
     "way": "Ljós's stock rich text: Text { format: Text.RichText } in a scrolling Flickable",
-    "sanitiser": "own allowlist in TypeScript (logic/view.ts) over the tokenizer that also reads the body text; Ljós has no stock sanitiser",
+    "sanitiser": "own allowlist in TypeScript (logic/view.lts) over the tokenizer that also reads the body text; Ljós has no stock sanitiser",
     "renders": [
      "paragraphs, headings, lists, blockquote, pre",
      "tables with background colours",
@@ -105,7 +105,7 @@
     ]
    },
    "compile_mode": "Not ahead of time: ljos run compiles the QML and TypeScript to Ljós's IR in memory when the app loads, on its own thread while the window opens (nothing is written), and the scripts go on to QuickJS bytecode. An ahead-of-time route exists only for an app's own Rust program (include_qml!); this entry does not use it.",
-   "summary": "The mail app is written in Ljós's own QML dialect with typed TypeScript for the store, MIME, search and sanitiser, and a t template tag for every string with a Japanese catalogue. The list is a keyed ListView, files are read through FolderListModel and XMLHttpRequest on file:, and HTML mail goes through Ljós's stock rich text on a white sheet. The same app, with only the mail source swapped, builds the three web entries.",
+   "summary": "The mail app is written in Ljós's own QML dialect with typed TypeScript for the store, MIME, search and sanitiser, and a t template tag for every string with a Japanese catalogue. The list is a keyed ListView, files are listed by FolderListModel and read with fetch on file:, which `ljos run --allow-read` grants, and HTML mail goes through Ljós's stock rich text on a white sheet. The same app, with only the mail source swapped, builds the three web entries.",
    "missing": [
     "Drafts and archive are kept in memory, not written to disk (G3)",
     "Save does not write the attachment to MAIL_SAVE_DIR (G3)",
@@ -130,12 +130,12 @@
     "ljos-web-compile"
    ],
    "language": "Ljós QML dialect + TypeScript",
-   "version": "ljos-web c8e9f5ec (app from ljos-ui cf0ded7e7)",
+   "version": "ljos-web 04d02307 (app checked with ljos-ui fc79f7039)",
    "platform": "web",
    "strategy": "Ljós dialect QML and TypeScript, compiled by qmlc and run on ljos-web's Solid-based runtime, drawn through the DOM.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "library": "none: hand-written TypeScript (ljos/logic/mime.lts)",
     "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript.",
     "handled": [
      "header folding",
@@ -158,9 +158,9 @@
     "library_name": "none",
     "library_version": null,
     "own_code": [
-     "ljos/logic/mime.ts",
-     "ljos/logic/mail.ts",
-     "ljos/logic/view.ts",
+     "ljos/logic/mime.lts",
+     "ljos/logic/mail.lts",
+     "ljos/logic/view.lts",
      "ljos-web/source/base64.ts",
      "ljos-web/source/mbox.ts"
     ],
@@ -169,44 +169,44 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "ljos/logic/mail.ts:292",
+      "where": "ljos/logic/mail.lts:283",
       "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
      },
      "related_cid": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:377",
+      "where": "ljos/logic/view.lts:367",
       "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
      },
      "charsets": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:253",
+      "where": "ljos/logic/mime.lts:263",
       "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
      },
      "encoded_words": {
       "verdict": "yes",
-      "where": "ljos/logic/mime.ts:306",
+      "where": "ljos/logic/mime.lts:324",
       "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
      },
      "flowed": {
       "verdict": "no",
-      "where": "ljos/logic/view.ts:302",
+      "where": "ljos/logic/view.lts:296",
       "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
      },
      "attachments": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:390",
+      "where": "ljos/logic/view.lts:375",
       "how": "disposition=attachment parts become cards with size and a type label from MIME type"
      },
      "rfc822": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:113",
+      "where": "ljos/logic/mime.lts:124",
       "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
      }
     }
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
-    "sanitiser": "own allowlist in TypeScript (logic/view.ts), shared with the native entry",
+    "sanitiser": "own allowlist in TypeScript (logic/view.lts), shared with the native entry",
     "renders": [
      "the newsletter with its CSS, since the browser applies it",
      "tables, colours, lists, links",
@@ -241,12 +241,12 @@
     "ljos-web-compile"
    ],
    "language": "Ljós QML dialect + TypeScript",
-   "version": "ljos-web c8e9f5ec (app from ljos-ui cf0ded7e7)",
+   "version": "ljos-web 04d02307 (app checked with ljos-ui fc79f7039)",
    "platform": "web",
    "strategy": "The same app on ljos-web's runtime with Ljós's own reactive graph compiled to wasm, drawn through the DOM.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "library": "none: hand-written TypeScript (ljos/logic/mime.lts)",
     "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript.",
     "handled": [
      "header folding",
@@ -269,9 +269,9 @@
     "library_name": "none",
     "library_version": null,
     "own_code": [
-     "ljos/logic/mime.ts",
-     "ljos/logic/mail.ts",
-     "ljos/logic/view.ts",
+     "ljos/logic/mime.lts",
+     "ljos/logic/mail.lts",
+     "ljos/logic/view.lts",
      "ljos-web/source/base64.ts",
      "ljos-web/source/mbox.ts"
     ],
@@ -280,44 +280,44 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "ljos/logic/mail.ts:292",
+      "where": "ljos/logic/mail.lts:283",
       "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
      },
      "related_cid": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:377",
+      "where": "ljos/logic/view.lts:367",
       "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
      },
      "charsets": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:253",
+      "where": "ljos/logic/mime.lts:263",
       "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
      },
      "encoded_words": {
       "verdict": "yes",
-      "where": "ljos/logic/mime.ts:306",
+      "where": "ljos/logic/mime.lts:324",
       "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
      },
      "flowed": {
       "verdict": "no",
-      "where": "ljos/logic/view.ts:302",
+      "where": "ljos/logic/view.lts:296",
       "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
      },
      "attachments": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:390",
+      "where": "ljos/logic/view.lts:375",
       "how": "disposition=attachment parts become cards with size and a type label from MIME type"
      },
      "rfc822": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:113",
+      "where": "ljos/logic/mime.lts:124",
       "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
      }
     }
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
-    "sanitiser": "own allowlist in TypeScript (logic/view.ts), shared with the native entry",
+    "sanitiser": "own allowlist in TypeScript (logic/view.lts), shared with the native entry",
     "renders": [
      "the newsletter with its CSS, since the browser applies it",
      "tables, colours, lists, links",
@@ -352,12 +352,12 @@
     "ljos-web-wasm"
    ],
    "language": "Ljós QML dialect + TypeScript",
-   "version": "ljos-web c8e9f5ec (app from ljos-ui cf0ded7e7)",
+   "version": "ljos-web 04d02307 (app checked with ljos-ui fc79f7039)",
    "platform": "web",
    "strategy": "The same app compiled inside the page by ljos-web's wasm compiler, then run on its runtime and drawn through the DOM.",
    "status": "partial",
    "mime": {
-    "library": "none: hand-written TypeScript (ljos/logic/mime.ts)",
+    "library": "none: hand-written TypeScript (ljos/logic/mime.lts)",
     "note": "The same own TypeScript MIME code as the native entry; the web source splits the .mbox files itself (mboxrd unquoting) and base64 is plain TypeScript.",
     "handled": [
      "header folding",
@@ -380,9 +380,9 @@
     "library_name": "none",
     "library_version": null,
     "own_code": [
-     "ljos/logic/mime.ts",
-     "ljos/logic/mail.ts",
-     "ljos/logic/view.ts",
+     "ljos/logic/mime.lts",
+     "ljos/logic/mail.lts",
+     "ljos/logic/view.lts",
      "ljos-web/source/base64.ts",
      "ljos-web/source/mbox.ts"
     ],
@@ -391,44 +391,44 @@
     "features": {
      "alternative": {
       "verdict": "yes",
-      "where": "ljos/logic/mail.ts:292",
+      "where": "ljos/logic/mail.lts:283",
       "how": "first non-attachment text/plain and text/html kept; Plain button shows the plain text"
      },
      "related_cid": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:377",
+      "where": "ljos/logic/view.lts:367",
       "how": "base64 image parts with Content-ID become data: URLs; sanitiser rewrites cid: src"
      },
      "charsets": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:253",
+      "where": "ljos/logic/mime.lts:263",
       "how": "UTF-8 decoded; other bytes kept as code points, so only ISO-8859-1 is right"
      },
      "encoded_words": {
       "verdict": "yes",
-      "where": "ljos/logic/mime.ts:306",
+      "where": "ljos/logic/mime.lts:324",
       "how": "own B/Q decoder, UTF-8 and Latin-1, for subject, names and file names"
      },
      "flowed": {
       "verdict": "no",
-      "where": "ljos/logic/view.ts:302",
+      "where": "ljos/logic/view.lts:296",
       "how": "plain lines joined with <br> as sent; NOTES.md:90 says no reflow"
      },
      "attachments": {
       "verdict": "yes",
-      "where": "ljos/logic/view.ts:390",
+      "where": "ljos/logic/view.lts:375",
       "how": "disposition=attachment parts become cards with size and a type label from MIME type"
      },
      "rfc822": {
       "verdict": "partly",
-      "where": "ljos/logic/mime.ts:113",
+      "where": "ljos/logic/mime.lts:124",
       "how": "only multipart recurses; an attached message/rfc822 is just a card, inline one dropped"
      }
     }
    },
    "html": {
     "way": "Ljós's stock rich text, which ljos-web renders into the page's DOM itself (not an iframe)",
-    "sanitiser": "own allowlist in TypeScript (logic/view.ts), shared with the native entry",
+    "sanitiser": "own allowlist in TypeScript (logic/view.lts), shared with the native entry",
     "renders": [
      "the newsletter with its CSS, since the browser applies it",
      "tables, colours, lists, links",

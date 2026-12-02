@@ -2,8 +2,8 @@
 
 The three web entries build the same app as the native one, `../ljos/`: its QML, TypeScript and `i18n/ja.po`, written in Ljós's dialect (`import Ljos.*`, TS, t``). Only `source/`, where the mail comes from, is this directory's. `../ljos/NOTES.md` covers the app itself: MIME, HTML, sanitiser, search, the stock means and the gaps. This file covers what differs on the web.
 
-- **ljos-web:** a read-only clone of hal-c2/ljos-web at `c8e9f5ec` (2026-11-29), MIT. Nothing was pushed to it.
-- **qmlc:** that clone's, built debug through capped (`$S/fix-targets/review-3/ljos-web/debug/qmlc`), rustc 1.98.1.
+- **ljos-web:** a read-only clone of hal-c2/ljos-web at `04d02307` (2026-12-01; round 3: `c8e9f5ec`), MIT. Nothing was pushed to it.
+- **qmlc:** that clone's, built debug through capped (`$S/shared-target/ljos-web/debug/qmlc`), rustc 1.98.1.
 - **Third-party code in the app:** none. The builds bundle ljos-web's runtime and Solid, as its site builder does.
 
 ## Build and run
@@ -22,7 +22,7 @@ LJOS_WEB_DIR=<ljos-web clone> QMLC=<its qmlc> ljos-web/build.sh [ljos-web|ljos-w
 
 The clone needs, once:
 - `mise run packages`;
-- `build:compiler`, `build:kernel` and `build:wasm-compiler` (cargo through `CAPPED_MIN_FREE_G=90 $S/bin/capped`, `CARGO_TARGET_DIR=$S/fix-targets/review-3/ljos-web`).
+- `build:compiler`, `build:kernel` and `build:wasm-compiler` (cargo through `CAPPED_MIN_FREE_G=90 $S/bin/capped`, `CARGO_TARGET_DIR=$S/shared-target/ljos-web`).
 
 Each build loads from `./` and fetches `store/…` relative to the page. None carries a store of its own. Serve one with `node harness/web/server.mjs builds/<entry> <port> --store <store>`.
 
@@ -116,7 +116,7 @@ DECISION: Ljós's stock rich text, as on native, not an `<iframe>`.
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos-web --print`: 26 285 tokens, 121 785 chars, 28 461 gzip bytes, 28 files (the shared app plus `source/`).
+`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos-web --print`: 25 720 tokens, 125 322 chars, 29 087 gzip bytes, 28 files (the shared app plus `source/`, as it is now: `.lts`, Promise answers). Round 3 measured 26 285 tokens, 121 785 chars, 28 461 gzip bytes.
 
 ## Gaps
 
