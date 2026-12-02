@@ -1,0 +1,1 @@
+import"./Basic-DivwCA0u.js";import{I as e}from"./object-u7MQvBaw.js";e.set(`QtQuick.Controls`,`QtQuick.Controls.Basic`);

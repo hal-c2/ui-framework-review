@@ -1,7 +1,7 @@
 // `--search-check`: every case of corpus/search.py's CASES, printed one
 // JSON line each for check-search.py to compare with search-cases.json.
 // Marks are given in characters, as Python counts them.
-import * as Mail from "./mail.ts"
+import * as Mail from "./mail.lts"
 
 const CASES: readonly (readonly string[])[] = [
     ["Inbox", ""], ["Inbox", "q"], ["Inbox", "quarterly"], ["Inbox", "quarterly r"], ["Inbox", "quarterly report"],

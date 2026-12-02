@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import "mbox.ts" as Mbox
 import "../logic/flags.ts" as Flags
+import "../logic/saved.lts" as Saved
 
 // Where the mail comes from on the web: `store/` beside the page (SPEC
 // §1), one mbox per folder and flags.json, fetched with the page's own
@@ -77,13 +78,18 @@ Item {
         }
     }
 
-    function read(file: string, done: (raw: string) => void): void {
-        done(source.texts.map.get(file) ?? "")
+    function read(file: string): Promise<Saved.Reread> {
+        const raw = source.texts.map.get(file)
+        return Saved.rereadNow(raw !== undefined ? Saved.reread(raw) : Saved.lost(`${file}: not in the store`))
     }
 
     // A page writes no file: a draft stays in the page's Drafts (SPEC §1),
     // and ljos-web has no way to hand the viewer a file to save (gap G19).
-    function write(path: string, text: string, done: (status: number) => void): void {
-        done(-1)
+    function createText(dir: string, name: string, text: string): Promise<Saved.Saved> {
+        return Saved.savedNow(Saved.kept("a page writes no file"))
+    }
+
+    function createBytes(dir: string, name: string, bytes: string): Promise<Saved.Saved> {
+        return Saved.savedNow(Saved.kept("a page writes no file"))
     }
 }

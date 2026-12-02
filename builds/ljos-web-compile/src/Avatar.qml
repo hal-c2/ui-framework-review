@@ -1,5 +1,5 @@
 import Ljos.Ui
-import "logic/mail.ts" as Mail
+import "logic/mail.lts" as Mail
 
 // The sender's initials in white on a colour of their address (SPEC §2).
 Rectangle {

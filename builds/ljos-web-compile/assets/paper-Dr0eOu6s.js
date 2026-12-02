@@ -1,0 +1,1 @@
+function e(e){let t=e.getContext(`2d`);return{show(n){e.width!==n.width&&(e.width=n.width),e.height!==n.height&&(e.height=n.height),t.globalCompositeOperation=`copy`,t.drawImage(n,0,0),n.close()}}}export{e as t};

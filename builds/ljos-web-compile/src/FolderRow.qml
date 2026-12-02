@@ -20,7 +20,7 @@ Rectangle {
     border.width: row.activeFocus ? 2 : 0
     border.color: Theme.focus
     Keys.onPressed: (event: KeyEvent) => {
-        if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
+        if (event is { key: Key.Return or Key.Enter or Key.Space }) {
             row.picked()
             event.accepted = true
         }

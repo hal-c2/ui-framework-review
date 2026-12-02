@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/mail.ts" as Mail
+import "logic/mail.lts" as Mail
 
 // The folders, each with its unread count (Drafts: its total), and the
 // Settings button at the foot.
@@ -18,7 +18,7 @@ Rectangle {
     Repeater {
         model: Mail.folders
         delegate: FolderRow {
-            required property string modelData
+            required property Mail.Folder modelData
             required property int index
             x: 8
             y: 16 + 40 * index
@@ -32,17 +32,13 @@ Rectangle {
         }
     }
 
-    function folderName(name: string): string {
-        if (name === "Inbox") {
-            return t`Inbox`
+    function folderName(name: Mail.Folder): string {
+        return match (name) {
+            when "Inbox": t`Inbox`;
+            when "Sent": t`Sent`;
+            when "Archive": t`Archive`;
+            when "Drafts": t`Drafts`;
         }
-        if (name === "Sent") {
-            return t`Sent`
-        }
-        if (name === "Archive") {
-            return t`Archive`
-        }
-        return t`Drafts`
     }
 
     // Drawn as a folder row is, so its icon and words line up with theirs.

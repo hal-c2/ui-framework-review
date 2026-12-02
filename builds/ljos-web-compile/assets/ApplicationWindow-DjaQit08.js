@@ -1,1 +1,0 @@
-import{y as e}from"./solid-CRoHUv34.js";import{p as t}from"./object-BV0wWhOR.js";import{m as n}from"./ToolTip-CYsUEWLA.js";function r(i){let a=i.$self??t();return e(n,{$self:a,$given:i,$is:r,get color(){return a.palette.window},get children(){return i.children}})}Object.setPrototypeOf(r,n);export{r as t};
