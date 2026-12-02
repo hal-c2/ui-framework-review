@@ -2,7 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
 import Ljos.Layout
-import "logic/view.ts" as View
+import "logic/view.lts" as View
 
 // A message as plain text (SPEC §4): paragraphs wrapped at the pane's
 // width, 14 px, 1.45 line height; quoted ones muted with a bar per level;

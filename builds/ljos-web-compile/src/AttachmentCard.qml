@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/view.ts" as View
+import "logic/view.lts" as View
 
 // One attachment, 160 × 72 (SPEC §4): a 48 px preview decoded from the
 // part for an image, a file-type icon otherwise, then the name (elided in
@@ -24,7 +24,7 @@ Rectangle {
     Accessible.name: card.modelData.name
     Accessible.description: `${View.typeText(card.modelData)}, ${View.sizeText(card.modelData.size)}`
     Keys.onPressed: (event: KeyEvent) => {
-        if (card.modelData.image && (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space)) {
+        if (card.modelData.image && event is { key: Key.Return or Key.Enter or Key.Space }) {
             card.preview()
             event.accepted = true
         }
@@ -98,7 +98,7 @@ Rectangle {
         y: 47
         visible: !card.modelData.image
         text: t`Save`
-        onClicked: card.store.saveAttachment(card.modelData)
+        onClicked: card.store.saveAttachment(card.modelData, (url: string) => {})
     }
 
     Hover {

@@ -1,8 +1,8 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Controls
-import "logic/mail.ts" as Mail
-import "logic/view.ts" as View
+import "logic/mail.lts" as Mail
+import "logic/view.lts" as View
 
 // The list: a header with the count and the order, then one 72 px row per
 // conversation. It is Ljós's ListView: only the rows in sight (and a few
@@ -77,41 +77,32 @@ Rectangle {
             }
         }
 
+        // The list's keys (SPEC §6): one arm a key, the letters only on a
+        // selected conversation the list shows (a search may hide it). A key
+        // no arm takes goes on to the window.
         Keys.onPressed: (event: KeyEvent) => {
             const s = pane.store
             const i = s.selectedIndex
-            const n = s.rows.length
-            if (event.key === Key.Down) {
-                s.selectAt(i + 1)
-            } else if (event.key === Key.Up) {
-                s.selectAt(i < 0 ? 0 : i - 1)
-            } else if (event.key === Key.PageDown) {
-                s.selectAt(i + 10)
-            } else if (event.key === Key.PageUp) {
-                s.selectAt(i < 0 ? 0 : i - 10)
-            } else if (event.key === Key.Home) {
-                s.selectAt(0)
-            } else if (event.key === Key.End) {
-                s.selectAt(n - 1)
-            } else if (event.key === Key.Return || event.key === Key.Enter) {
-                s.open(s.selectedId)
-            } else if (event.text === "u" && s.selectedId !== "") {
-                s.toggleRead(s.selectedId)
-            } else if (event.text === "s" && s.selectedId !== "") {
-                s.toggleStar(s.selectedId)
-            } else if (event.text === "e" && s.selectedId !== "") {
-                s.archive(s.selectedId)
-            } else if (event.text === "r" && s.selectedId !== "") {
-                if (s.openId === s.selectedId && s.hasOpen) {
-                    s.reply()
-                } else {
-                    s.replyWhenOpen = true
-                    s.open(s.selectedId)
-                }
-            } else {
-                return
+            const id = s.selectedId
+            const chosen = i >= 0
+            let handled = true
+            match (event) {
+                when { key: Key.Down }: s.selectAt(i + 1);
+                when { key: Key.Up }: s.selectAt(i < 0 ? 0 : i - 1);
+                when { key: Key.PageDown }: s.selectAt(i + 10);
+                when { key: Key.PageUp }: s.selectAt(i < 0 ? 0 : i - 10);
+                when { key: Key.Home }: s.selectAt(0);
+                when { key: Key.End }: s.selectAt(s.rows.length - 1);
+                when { key: Key.Return or Key.Enter } and if (chosen): s.open(id);
+                when { text: "u" } and if (chosen): s.toggleRead(id);
+                when { text: "s" } and if (chosen): s.toggleStar(id);
+                when { text: "e" } and if (chosen): s.archive(id);
+                when { text: "r" } and if (chosen): s.replyTo(id);
+                default: handled = false;
             }
-            event.accepted = true
+            if (handled) {
+                event.accepted = true
+            }
         }
 
         delegate: MessageRow {

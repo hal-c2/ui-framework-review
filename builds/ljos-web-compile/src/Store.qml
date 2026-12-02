@@ -2,10 +2,11 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Design
 import "source"
-import "logic/mail.ts" as Mail
-import "logic/view.ts" as View
-import "logic/compose.ts" as Compose
+import "logic/mail.lts" as Mail
+import "logic/view.lts" as View
+import "logic/compose.lts" as Compose
 import "logic/check.ts" as Check
+import "logic/saved.lts" as Saved
 
 // What the mail store holds and what the window is showing, and the
 // changes the views ask for. The messages live in one `Mail.Box`, changed
@@ -48,11 +49,13 @@ Item {
     property bool replyWhenOpen: false
     property string note: ""
 
-    // "light", "dark" or "system".
-    property string look: "system"
+    property View.Look look: "system"
     property bool reduced: Motion.reduced
-    readonly property bool dark: store.look === "dark"
-        || (store.look === "system" && App.hints.colorScheme === ColorScheme.Dark)
+    readonly property bool dark: match (store.look) {
+        when "light": false;
+        when "dark": true;
+        when "system": App.hints.colorScheme === ColorScheme.Dark;
+    }
     // The search highlight: light yellow, dark amber.
     readonly property string highlight: store.dark ? "#6b4f00" : "#fff0a0"
     readonly property string lang: App.language
@@ -115,10 +118,7 @@ Item {
                 store.check(0)
             }
         }
-        onFailed: (why: string) => {
-            store.note = why
-            console.warn(why)
-        }
+        onFailed: (why: string) => store.warn(why)
     }
 
     // Every case of corpus/search-cases.json, one a turn: a large store's
@@ -161,6 +161,17 @@ Item {
         store.folder = name
         store.selectedId = ""
         store.close()
+    }
+
+    // What the store did, for the log: the last thing said is `note`.
+    function say(note: string): void {
+        store.note = note
+        console.log(note)
+    }
+
+    function warn(note: string): void {
+        store.note = note
+        console.warn(note)
     }
 
     function close(): void {
@@ -218,7 +229,14 @@ Item {
                 got.set(k, View.show(m.file, m.raw))
                 done()
             } else {
-                source.read(m.file, (raw: string) => {
+                source.read(m.file).then((r: Saved.Reread): void => {
+                    if (r is { kind: "lost", let why }) {
+                        store.warn(`could not read the message (${why})`)
+                    }
+                    const raw = match (r) {
+                        when { kind: "read", let raw }: raw;
+                        when { kind: "lost" }: "";
+                    }
                     got.set(k, View.show(m.file, raw))
                     done()
                 })
@@ -248,7 +266,7 @@ Item {
     }
 
     // Moves the conversation's Inbox messages to Archive (in this run's
-    // memory: Ljós cannot write the store's flags, gap G3); the list's
+    // memory, as SPEC §1 keeps every edit but drafts and saves); the list's
     // row leaves with its animation and the next row is opened.
     function archive(id: string): void {
         if (id === "" || store.folder !== "Inbox") {
@@ -266,6 +284,17 @@ Item {
         }
     }
 
+    // `r` in the list: a reply to the conversation, opened first if the
+    // pane shows another.
+    function replyTo(id: string): void {
+        if (store.openId === id && store.hasOpen) {
+            store.reply()
+        } else {
+            store.replyWhenOpen = true
+            store.open(id)
+        }
+    }
+
     function reply(): void {
         if (!store.hasOpen) {
             return
@@ -278,10 +307,9 @@ Item {
         store.composing = true
     }
 
-    // Save draft: the RFC 5322 text joins Drafts, whose count goes up. It
-    // is not written to MAIL_DRAFTS_DIR: Ljós's dialect has no way to write
-    // a file and the compat XMLHttpRequest's PUT to file: is not built (gap
-    // G3), so it lives in this run's memory.
+    // Save draft: the RFC 5322 text joins Drafts, whose count goes up, and
+    // is written to MAIL_DRAFTS_DIR. Where it cannot be (the web writes no
+    // file, G19), it stays in this run's memory and the note says so.
     function saveDraft(d: Compose.Draft): void {
         store.drafted += 1
         const raw = Compose.message(d, store.drafted)
@@ -289,47 +317,53 @@ Item {
         store.rev += 1
         store.composing = false
         if (store.draftsDir === "") {
-            console.log("draft kept in memory: no --drafts directory")
+            store.say("draft not written (no drafts directory): kept in memory")
             return
         }
-        const path = `${store.draftsDir}/${Compose.fileName(store.drafted)}`
-        source.write(path, raw, (status: number) => {
-            if (status !== 0 && status !== 200 && status !== 201) {
-                store.note = `draft not written (${status}): kept in memory`
-                console.warn(`${path}: ${store.note}`)
+        // A new file: the name is the same in every run (Mail.NOW), and a
+        // save must not replace an earlier run's draft.
+        source.createText(store.draftsDir, Compose.fileName(store.drafted), raw).then((s: Saved.Saved): void => {
+            if (s is { kind: "kept", let why }) {
+                store.warn(`draft not written (${why}): kept in memory`)
             }
         })
     }
 
-    // Save: the decoded bytes, to MAIL_SAVE_DIR under the part's name. The
-    // write is tried the stock way and, Ljós having none that works yet
-    // (gap G3), says so.
-    function saveAttachment(c: View.Card): void {
-        const s = store.shown
-        const finish = (raw: string): void => {
+    // Save: the decoded bytes, as a new file in MAIL_SAVE_DIR named after
+    // the part (its last path part only: the sender chose the name), and
+    // then `then` with the URL written. A message that cannot be read
+    // again writes nothing.
+    function saveAttachment(c: View.Card, then: (url: string) => void): void {
+        const shown = store.shown
+        const save = async (): Promise<void> => {
+            const m = Mail.byFile(store.box, shown.file)
+            const r = m.raw !== "" ? Saved.reread(m.raw) : await source.read(shown.file)
+            if (r is { kind: "lost", let why }) {
+                store.warn(`${c.name} not saved (${why})`)
+                return
+            }
+            const raw = match (r) {
+                when { kind: "read", let raw }: raw;
+                when { kind: "lost" }: "";
+            }
             const bytes = View.attachmentBytes(raw, c.part)
             const dir = store.saveDir !== "" ? store.saveDir : store.draftsDir
-            const path = `${dir}/${c.name}`
-            source.write(path, bytes, (status: number) => {
-                store.note = status === 0 || status === 200 || status === 201 ? `saved ${c.name}` : `${c.name} not saved (${status})`
-                console.log(`${path}: ${store.note}`)
+            const w = await source.createBytes(dir, Saved.fileName(c.name), bytes)
+            store.say(match (w) {
+                when { kind: "saved" }: `saved ${c.name}`;
+                when { kind: "kept", let why }: `${c.name} not saved (${why})`;
             })
+            if (w is { kind: "saved", let url }) {
+                then(url)
+            }
         }
-        const m = Mail.byFile(store.box, s.file)
-        if (m.raw !== "") {
-            finish(m.raw)
-        } else {
-            source.read(s.file, finish)
-        }
+        save()
     }
 
-    // Open: the system's handler for the part, which needs it as a file
+    // Open: the system's handler for the part, once it is saved as a file
     // (never used in the bench).
     function openAttachment(c: View.Card): void {
-        store.saveAttachment(c)
-        if (store.saveDir !== "") {
-            App.openUrlExternally("file://" + `${store.saveDir}/${c.name}`)
-        }
+        store.saveAttachment(c, (url: string) => App.openUrlExternally(url))
     }
 
     function discard(): void {
