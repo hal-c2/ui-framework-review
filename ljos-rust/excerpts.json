@@ -4,40 +4,40 @@
       "step": "start: the store loads on a thread of its own; the counts and the store come back through UiHandle",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        292,
-        336
+        295,
+        339
       ]
     },
     {
       "step": "the loaded store arrives on the UI thread",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        610,
-        625
+        626,
+        641
       ]
     },
     {
       "step": "the shared store reads every .eml (mail-parser) and threads it",
       "file": "cxx-qt/mailstore/src/lib.rs",
       "lines": [
-        348,
-        363
+        285,
+        313
       ]
     },
     {
       "step": "one row's roles, made once per change of the list",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        668,
-        691
+        687,
+        710
       ]
     },
     {
       "step": "the list's rows for the folder and the query",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        694,
-        719
+        713,
+        738
       ]
     },
     {
@@ -79,15 +79,15 @@
       "file": "ljos-rust/qml/TopBar.qml",
       "lines": [
         26,
-        48
+        49
       ]
     },
     {
       "step": "a change of query refreshes the rows",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        645,
-        652
+        664,
+        671
       ]
     },
     {
@@ -102,8 +102,8 @@
       "step": "the matched words marked in a row's subject and sender",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        668,
-        691
+        687,
+        710
       ]
     }
   ],
@@ -112,16 +112,16 @@
       "step": "open a conversation: header, cards, earlier messages, oldest first",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        782,
-        825
+        803,
+        848
       ]
     },
     {
       "step": "the newest message's HTML, sanitised",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        829,
-        840
+        852,
+        863
       ]
     },
     {
@@ -144,8 +144,8 @@
       "step": "Load images: fetched on a thread, back through UiHandle",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        557,
-        592
+        571,
+        608
       ]
     },
     {
@@ -194,8 +194,8 @@
       "step": "Save: the decoded bytes as a new file in MAIL_SAVE_DIR, never over one",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        504,
-        546
+        518,
+        560
       ]
     }
   ],
@@ -236,8 +236,8 @@
       "step": "Save draft: refused drafts keep the composer open; a new file each time",
       "file": "ljos-rust/src/store.rs",
       "lines": [
-        472,
-        498
+        486,
+        512
       ]
     }
   ]
