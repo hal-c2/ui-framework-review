@@ -6,6 +6,8 @@
 // platform would not make (a directory outside the grants, say), so a
 // caller can say which.
 
+import * as Saved from "../logic/saved.lts"
+
 // Why a read or a write did not happen.
 export type Failure =
     | { kind: "missing"; url: string }
@@ -116,33 +118,22 @@ export async function create(dir: string, name: string, body: string | Uint8Arra
     return { kind: "failed", failure: { kind: "refused", url: url(`${dir}/${name}`), message: "every name up to -1000 is taken" } }
 }
 
-// Creates waiting for their turn, and whether one is running: two saves
-// in quick succession must not both find the same name free.
-const queued: (() => Promise<void>)[] = []
-let creating = false
+// The last create asked for: two saves in quick succession must not both
+// find the same name free, so each waits for the one before.
+let lastCreate: Promise<Created> | undefined = undefined
 
-async function drain(): Promise<void> {
-    if (creating) {
-        return
+async function after(before: Promise<Created> | undefined, dir: string, name: string, body: string | Uint8Array): Promise<Created> {
+    if (before !== undefined) {
+        await before
     }
-    creating = true
-    try {
-        while (queued.length > 0) {
-            const job = queued.shift()
-            if (job !== undefined) {
-                await job()
-            }
-        }
-    } finally {
-        creating = false
-    }
+    return create(dir, name, body)
 }
 
-// `create`, after every create this app asked for before it; `done` gets
-// its answer.
-export function createInTurn(dir: string, name: string, body: string | Uint8Array, done: (c: Created) => void): void {
-    queued.push(async (): Promise<void> => done(await create(dir, name, body)))
-    drain()
+// `create`, after every create this app asked for before it.
+export function createInTurn(dir: string, name: string, body: string | Uint8Array): Promise<Created> {
+    const created = after(lastCreate, dir, name, body)
+    lastCreate = created
+    return created
 }
 
 // A string of char codes 0–255 (what MIME decoding gives) as its bytes.
@@ -174,4 +165,20 @@ export async function each(count: number, urlOf: (index: number) => string, limi
     for (const r of readers) {
         await r
     }
+}
+
+// A message's text again, or why it could not be read.
+export async function reread(url: string): Promise<Saved.Reread> {
+    const answer = await read(url)
+    return match (answer) {
+        when { kind: "read", let text }: Saved.reread(text);
+        when { kind: "failed", let failure }: Saved.lost(describe(failure));
+    }
+}
+
+// `createInTurn`, as what the app's store is told: where the file went,
+// or why it was not written.
+export async function save(dir: string, name: string, body: string | Uint8Array): Promise<Saved.Saved> {
+    const c = await createInTurn(dir, name, body)
+    return c.kind === "created" ? Saved.saved(c.path, c.url) : Saved.kept(describe(c.failure))
 }

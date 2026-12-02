@@ -1,7 +1,7 @@
 {
- "tokens": 25721,
- "chars": 125325,
- "gzip": 29101,
+ "tokens": 25720,
+ "chars": 125322,
+ "gzip": 29087,
  "files": 28,
  "per_file": [
   {
@@ -81,8 +81,8 @@
   },
   {
    "file": "../ljos/Store.qml",
-   "tokens": 2605,
-   "chars": 12254
+   "tokens": 2615,
+   "chars": 12267
   },
   {
    "file": "../ljos/TextButton.qml",
@@ -131,8 +131,8 @@
   },
   {
    "file": "source/Source.qml",
-   "tokens": 670,
-   "chars": 3046
+   "tokens": 659,
+   "chars": 3030
   },
   {
    "file": "source/base64.ts",
