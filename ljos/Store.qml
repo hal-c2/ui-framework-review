@@ -229,7 +229,7 @@ Item {
                 got.set(k, View.show(m.file, m.raw))
                 done()
             } else {
-                source.read(m.file, (r: Saved.Reread) => {
+                source.read(m.file).then((r: Saved.Reread): void => {
                     if (r is { kind: "lost", let why }) {
                         store.warn(`could not read the message (${why})`)
                     }
@@ -322,7 +322,7 @@ Item {
         }
         // A new file: the name is the same in every run (Mail.NOW), and a
         // save must not replace an earlier run's draft.
-        source.createText(store.draftsDir, Compose.fileName(store.drafted), raw, (s: Saved.Saved) => {
+        source.createText(store.draftsDir, Compose.fileName(store.drafted), raw).then((s: Saved.Saved): void => {
             if (s is { kind: "kept", let why }) {
                 store.warn(`draft not written (${why}): kept in memory`)
             }
@@ -335,30 +335,29 @@ Item {
     // again writes nothing.
     function saveAttachment(c: View.Card, then: (url: string) => void): void {
         const shown = store.shown
-        const finish = (raw: string): void => {
+        const save = async (): Promise<void> => {
+            const m = Mail.byFile(store.box, shown.file)
+            const r = m.raw !== "" ? Saved.reread(m.raw) : await source.read(shown.file)
+            if (r is { kind: "lost", let why }) {
+                store.warn(`${c.name} not saved (${why})`)
+                return
+            }
+            const raw = match (r) {
+                when { kind: "read", let raw }: raw;
+                when { kind: "lost" }: "";
+            }
             const bytes = View.attachmentBytes(raw, c.part)
             const dir = store.saveDir !== "" ? store.saveDir : store.draftsDir
-            source.createBytes(dir, Saved.fileName(c.name), bytes, (w: Saved.Saved) => {
-                store.say(match (w) {
-                    when { kind: "saved" }: `saved ${c.name}`;
-                    when { kind: "kept", let why }: `${c.name} not saved (${why})`;
-                })
-                if (w is { kind: "saved", let url }) {
-                    then(url)
-                }
+            const w = await source.createBytes(dir, Saved.fileName(c.name), bytes)
+            store.say(match (w) {
+                when { kind: "saved" }: `saved ${c.name}`;
+                when { kind: "kept", let why }: `${c.name} not saved (${why})`;
             })
+            if (w is { kind: "saved", let url }) {
+                then(url)
+            }
         }
-        const m = Mail.byFile(store.box, shown.file)
-        if (m.raw !== "") {
-            finish(m.raw)
-        } else {
-            source.read(shown.file, (r: Saved.Reread) => {
-                match (r) {
-                    when { kind: "read", let raw }: finish(raw);
-                    when { kind: "lost", let why }: store.warn(`${c.name} not saved (${why})`);
-                }
-            })
-        }
+        save()
     }
 
     // Open: the system's handler for the part, once it is saved as a file

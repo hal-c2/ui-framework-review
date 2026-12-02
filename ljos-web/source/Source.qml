@@ -78,18 +78,18 @@ Item {
         }
     }
 
-    function read(file: string, done: (r: Saved.Reread) => void): void {
+    function read(file: string): Promise<Saved.Reread> {
         const raw = source.texts.map.get(file)
-        done(raw !== undefined ? { kind: "read", raw: raw } : { kind: "lost", why: `${file}: not in the store` })
+        return Saved.rereadNow(raw !== undefined ? Saved.reread(raw) : Saved.lost(`${file}: not in the store`))
     }
 
     // A page writes no file: a draft stays in the page's Drafts (SPEC §1),
     // and ljos-web has no way to hand the viewer a file to save (gap G19).
-    function createText(dir: string, name: string, text: string, done: (s: Saved.Saved) => void): void {
-        done(Saved.kept("a page writes no file"))
+    function createText(dir: string, name: string, text: string): Promise<Saved.Saved> {
+        return Saved.savedNow(Saved.kept("a page writes no file"))
     }
 
-    function createBytes(dir: string, name: string, bytes: string, done: (s: Saved.Saved) => void): void {
-        done(Saved.kept("a page writes no file"))
+    function createBytes(dir: string, name: string, bytes: string): Promise<Saved.Saved> {
+        return Saved.savedNow(Saved.kept("a page writes no file"))
     }
 }

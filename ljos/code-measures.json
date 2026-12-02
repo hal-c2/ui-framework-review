@@ -1,7 +1,7 @@
 {
- "tokens": 26768,
- "chars": 130654,
- "gzip": 30388,
+ "tokens": 26818,
+ "chars": 130977,
+ "gzip": 30440,
  "files": 29,
  "per_file": [
   {
@@ -81,8 +81,8 @@
   },
   {
    "file": "Store.qml",
-   "tokens": 2605,
-   "chars": 12254
+   "tokens": 2615,
+   "chars": 12267
   },
   {
    "file": "TextButton.qml",
@@ -126,8 +126,8 @@
   },
   {
    "file": "logic/saved.lts",
-   "tokens": 173,
-   "chars": 703
+   "tokens": 253,
+   "chars": 1034
   },
   {
    "file": "logic/view.lts",
@@ -136,8 +136,8 @@
   },
   {
    "file": "source/Source.qml",
-   "tokens": 1002,
-   "chars": 4776
+   "tokens": 851,
+   "chars": 4287
   },
   {
    "file": "source/base64.ts",
@@ -146,8 +146,8 @@
   },
   {
    "file": "source/files.lts",
-   "tokens": 1202,
-   "chars": 5038
+   "tokens": 1313,
+   "chars": 5506
   }
  ],
  "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, typed fetch on file: URLs, base64). Not counted: run.sh (turning MAIL_* into arguments, G1, and the read and write grants), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."

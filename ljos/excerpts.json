@@ -12,8 +12,8 @@
       "step": "read a file: fetch on a file: URL, a typed answer (read, missing, other status, refused, aborted)",
       "file": "ljos/source/files.lts",
       "lines": [
-        61,
-        71
+        63,
+        73
       ]
     },
     {
@@ -184,8 +184,8 @@
       "step": "Load images: fetch each, make it a data: URL",
       "file": "ljos/Store.qml",
       "lines": [
-        374,
-        418
+        373,
+        417
       ]
     }
   ],
@@ -227,7 +227,7 @@
       "file": "ljos/Store.qml",
       "lines": [
         332,
-        362
+        361
       ]
     }
   ],

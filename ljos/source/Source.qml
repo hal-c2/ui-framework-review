@@ -7,7 +7,7 @@ import "../logic/saved.lts" as Saved
 
 // Where the mail comes from, natively: the store directory's four folders
 // of .eml files and its flags.json. FolderListModel lists a folder; the
-// files are read with fetch (files.ts), which the run lets read the store
+// files are read with fetch (files.lts), which the run lets read the store
 // (run.sh's --allow-read). A few reads are in flight at once, and each
 // file is handed on as it arrives, so no turn of script holds more than
 // one message.
@@ -110,25 +110,19 @@ Item {
     }
 
     // A message's text again, when it is opened.
-    function read(file: string, done: (r: Saved.Reread) => void): void {
-        Files.read(Files.url(`${source.store}/${file}`)).then((answer: Files.Read): void => {
-            done(answer.kind === "read" ? { kind: "read", raw: answer.text } : { kind: "lost", why: Files.describe(answer.failure) })
-        })
+    function read(file: string): Promise<Saved.Reread> {
+        return Files.reread(Files.url(`${source.store}/${file}`))
     }
 
     // A draft, as UTF-8, as a new file `name` in `dir`, a directory the run
     // lets the app read and write; `name` gets -2, -3 … if taken.
-    function createText(dir: string, name: string, text: string, done: (s: Saved.Saved) => void): void {
-        Files.createInTurn(dir, name, text, (c: Files.Created): void => done(source.saved(c)))
+    function createText(dir: string, name: string, text: string): Promise<Saved.Saved> {
+        return Files.save(dir, name, text)
     }
 
     // A decoded attachment (char codes 0–255), as its bytes, the same way.
-    function createBytes(dir: string, name: string, bytes: string, done: (s: Saved.Saved) => void): void {
-        Files.createInTurn(dir, name, Files.bytes(bytes), (c: Files.Created): void => done(source.saved(c)))
-    }
-
-    function saved(c: Files.Created): Saved.Saved {
-        return c.kind === "created" ? Saved.saved(c.path, c.url) : Saved.kept(Files.describe(c.failure))
+    function createBytes(dir: string, name: string, bytes: string): Promise<Saved.Saved> {
+        return Files.save(dir, name, Files.bytes(bytes))
     }
 
     component Folder: FolderListModel {

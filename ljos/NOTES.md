@@ -7,8 +7,8 @@ SPEC.md's mail reader, written the way a Ljós team would write it today:
 
 The same QML and TS also build the three web entries (`../ljos-web/`). Only `source/` (where the mail comes from) differs; see "Per entry" below.
 
-- **Ljós:** hal-c2/ljos-ui at `cf0ded7e7` (2026-11-29). The `ljos` CLI is built release from that commit (`$S/review3/build-ljos.sh`, rustc 1.98.1). MIT.
-- **ljos-web:** hal-c2/ljos-web at `c8e9f5ec` (2026-11-29). MIT.
+- **Ljós:** hal-c2/ljos-ui at `fc79f7039` (2026-12-01). The `ljos` CLI is built release from that commit (rustc 1.98.1). MIT. Round 3 measured `cf0ded7e7` (2026-11-29), which has no `--allow-read` and so cannot run the app since it reads with `fetch`; the re-measure below is on `fc79f7039`.
+- **ljos-web:** hal-c2/ljos-web at `04d02307` (2026-12-01; round 3: `c8e9f5ec`). MIT.
 - **Third-party code in the app:** none. Every line under `ufr/ljos/` is the app's own. The icons are corpus/icons' paths, inlined in `logic/icons.ts`.
 
 ## Build and run
@@ -16,7 +16,7 @@ The same QML and TS also build the three web entries (`../ljos-web/`). Only `sou
 There is nothing to build for the app: `ljos run` compiles the QML when it loads it (see the next section). The `ljos` binary is built once through capped:
 
 ```
-cd $S/review3/ljos-ui && CARGO_TARGET_DIR=$S/fix-targets/review-3/ljos CAPPED_MIN_FREE_G=90 \
+cd <ljos-ui clone> && CARGO_TARGET_DIR=$S/shared-target/ljos-ui CAPPED_MIN_FREE_G=90 \
   $S/bin/capped mise exec -- bash -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version; exec "$@"' _ mise run build --release
 ```
 
@@ -170,7 +170,7 @@ Own, `sanitise` in `logic/view.lts` (G14): an allowlist of elements and attribut
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 25 892 tokens, 120 936 chars, 28 257 gzip bytes, 29 files. These are round 3's tree (XHR and `read.js`); `code-measures.json` has not been rerun since `files.ts` replaced it.
+`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 26 818 tokens, 130 977 chars, 30 440 gzip bytes, 29 files, for the tree as it is (`fetch` in `files.lts`, Promise answers from `Source.qml`, `.lts` measured as written; prettier 3.10.1, `ljos fmt` from `fc79f7039`). Round 3's tree (XHR and `read.js`) measured 25 892 tokens, 120 936 chars, 28 257 gzip bytes.
 
 ## Idioms (round 4 rewrite)
 
@@ -202,6 +202,10 @@ Round 4 rewrote the app into Ljós's own idioms with the behaviour unchanged: TC
 - **NOTE:** `mime.lts` — `encoding: string` ("" for 7bit/8bit) → `Encoding = "base64" | "quoted-printable" | "none"` from `encodingOf`; the body's decode is an exhaustive `match (p.encoding)`; charset and the encoded-word `b`/`B` are or-pattern matches.
 - **NOTE:** `saved.lts` `fileName` — `last === "" || last === "." || last === ".."` → `when "" or "." or "..": "attachment"`.
 - **NOTE:** `source/files.lts` `describe` — `switch (f.kind)` with a `return` per case → `const what = match (f) { when { kind: "status", let status }: …; … }` with no `default`, then one `return`.
+- **NOTE:** `source/Source.qml` — `read`, `createText` and `createBytes` took a `done:` callback; they now return a `Promise` (`Promise<Saved.Reread>`, `Promise<Saved.Saved>`) from `files.lts`'s new `reread` and `save`. `Store.qml` reads them with `.then(...)`, and `saveAttachment` with `await` inside one async arrow function, so a lost read and a kept save are each one `is` pattern before the next step.
+- **NOTE:** `source/files.lts` — the hand-written queue (`queued`, `creating`, `drain()`) that kept creates in order → `createInTurn`, which chains each create onto the promise of the one before (`lastCreate`). The order and the first-free-name rule are as before: two Saves of `workshop-files.zip` wrote `workshop-files.zip` then `workshop-files-2.zip`, byte for byte the same.
+- **NOTE:** `../ljos-web/source/Source.qml` — the page writes no file and reads from memory, so its answers are ready at once; `saved.lts`'s `rereadNow`/`savedNow` wrap them in a promise, so both sources have one shape.
+- **NOTE:** kept: `saveAttachment`'s `then: (url) => void` (the card passes it; a promise there would change `AttachmentCard.qml` for no gain) and `Qt.labs.folderlistmodel`'s `FolderListModel` (Ljós has no other folder listing yet).
 - **NOTE:** `../ljos-web/search-check.mjs` — Node cannot load `.lts`, so it compiles `logic/` and `source/` with ljos-web's `qmlc --emit js` into `app/.node/` and loads that (`QMLC` and `LJOS_WEB_DIR` in its environment); before, Node stripped the `.ts` types itself.
 - **NOTE:** `../ljos-web/build.sh` copies the app without `.ljos/` and `tsconfig.json` (DECISION below); `../ljos-web/compile/build.mjs` lists `.lts` with `.ts` (before, the in-page compile entry shipped 26 of the 31 sources).
 - **NOTE:** `harness/code-measures.py` measures `.lts` as written (no formatter parses `match` yet: prettier 3.10.1 refuses it, `ljos fmt` takes QML only). Tokens compare with the round-3 `.ts`; chars and gzip only roughly, since prettier no longer normalises those files.
@@ -210,9 +214,13 @@ Gaps the rewrite found (in ljos-ui and ljos-web; not fixed here):
 
 - **NOTE:** `ljos check` — an object pattern with two `let` bindings (`when { kind: "status", let url, let status }`) makes an exhaustive `match` read as non-exhaustive (`ts-match-exhaustive`). `describe` binds one name an arm and reads `f.url` after the match.
 - **NOTE:** `ljos check` — an object literal as a `match` arm's value is not typed from the match's expected type, so `{ kind: "missing", url }` widens `kind` to `string` (`ts-assign-type`). `files.lts` `answered()` keeps its ternary.
+- **NOTE:** a QML object's method cannot be `async function` (`Expected '{' but found 'function'`), so the async steps live in `.lts` and the QML methods only return their promises.
+- **NOTE:** `Promise` is not in scope as a value in `.lts` (`Promise.resolve(x)` → "not in scope"); `saved.lts` uses `async function rereadNow(r) { return r }` instead.
+- **NOTE:** a typed `.then((r): T => …)` callback whose body returns object literals widens their `kind` to `string` (`ts-assign-type`), as the match-arm case above; the answers are built in `files.lts`'s async functions instead.
+- **NOTE:** saving the 8 MB PDF attachment fails the same before and after this change: the save's promise job is interrupted by the JS deadline after about 300–600 ms and no file is written (G24). Small attachments save.
 - **NOTE:** `plural()` with the count inlined, or a t`` whose placeholder is renamed, changes the message id, so `ja.po` would go stale; every such string kept its placeholder names.
 - **NOTE:** ljos-web's Vite build reads the app's `tsconfig.json`, whose `extends` target exists only once `ljos check` has run; and a copied `.ljos/` lands its `.d.lts.ts` files in the manifest. Both are left out of the web copy.
-- **NOTE:** the pinned `ljos` (`cf0ded7e7`, top of this file) has no `--allow-read`, which the app on main already needs (`files.lts`); round 4's runs used a later release build. The pin line is round 3's and stays as written.
+- **NOTE:** round 3's `ljos` (`cf0ded7e7`) has no `--allow-read`, which the app needs since it reads with `fetch` (`files.lts`); the pin line at the top now names `fc79f7039`, the build the re-measure used.
 - **NOTE:** the headless web key drive does not move the selection, on origin/main as on this branch, so the keyboard comparison is the native one.
 
 ## Gaps

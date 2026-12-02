@@ -15,6 +15,14 @@ export function kept(why: string): Saved {
 // message, not a failure.
 export type Reread = { kind: "read"; raw: string } | { kind: "lost"; why: string }
 
+export function reread(raw: string): Reread {
+    return { kind: "read", raw: raw }
+}
+
+export function lost(why: string): Reread {
+    return { kind: "lost", why: why }
+}
+
 // A name from a message (an attachment's filename), as one file in the
 // directory it is saved to: the sender chooses it, so control characters
 // are dropped (a URL parser drops tab and newline, so ".\t." would name
@@ -27,4 +35,15 @@ export function fileName(name: string): string {
         when "" or "." or "..": "attachment";
         default: last;
     }
+}
+
+// The same answers when they are ready at once (the web's source holds
+// every message in memory and writes no file), as the promise the native
+// source's reads and writes give.
+export async function rereadNow(r: Reread): Promise<Reread> {
+    return r
+}
+
+export async function savedNow(s: Saved): Promise<Saved> {
+    return s
 }
