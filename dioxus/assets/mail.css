@@ -310,6 +310,11 @@ button:disabled {
   scrollbar-width: thin;
   border-right: 1px solid var(--border);
   outline-offset: -2px;
+  /* Opaque, so Chromium scrolls the list on the compositor at scale 1
+     rather than repainting it on the main thread each wheel notch. The
+     colour and its transition are .app's, so nothing looks different. */
+  background: var(--bg);
+  transition: background-color 150ms;
 }
 
 .sizer {
