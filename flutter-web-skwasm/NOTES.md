@@ -9,7 +9,7 @@ compiles (the same files as the CanvasKit entry).
 
 - **Build** (from `flutter/`, `PATH=$S/sdk/flutter/bin:$PATH PUB_CACHE=$S/sdk/pub-cache`):
   `CAPPED_MIN_FREE_G=90 $S/bin/capped flutter build web --release --wasm --no-web-resources-cdn --output <out>`.
-- **Dist** (`../builds/flutter-web-skwasm/`, 13 521 793 bytes): only the files that differ from the CanvasKit build, as
+- **Dist** (`../builds/flutter-web-skwasm/`, 13 522 193 bytes): only the files that differ from the CanvasKit build, as
   `builds/README.md` describes: `main.dart.wasm`, `main.dart.mjs`, `flutter_bootstrap.js`,
   `canvaskit/skwasm.{js,wasm}`, `canvaskit/skwasm_heavy.{js,wasm}`, the tree-shaken
   `assets/fonts/MaterialIcons-Regular.otf`, `coi-sw.js` and `index.html`. The site lays it over
