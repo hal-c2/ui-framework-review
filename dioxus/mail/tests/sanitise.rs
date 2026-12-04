@@ -156,19 +156,79 @@ fn a_name_reused_in_unrelated_rules_is_decided_per_declaration() {
 }
 
 #[test]
-fn a_declaration_that_may_reach_text_or_an_image_stays_for_the_frame_policy() {
+fn a_string_that_is_both_text_and_an_image_stays_and_its_image_use_is_rewritten() {
+    // The two layouts a sender can use: one rule, and the same selector
+    // split over two rules.
+    for html in [
+        r#"<style>.hero::before { --value: "http://localhost:8737/remote/hero.png"; content: var(--value); background-image: image-set(var(--value)); }</style>"#,
+        r#"<style>
+.hero::before { --value: "http://localhost:8737/remote/hero.png"; content: var(--value); }
+.hero::before { background-image: image-set(var(--value)); }
+</style>"#,
+    ] {
+        let s = sanitise(&opened(html), false, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, 1), "Load images is offered: {}", s.html);
+        assert!(s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png""#), "the text stays: {}", s.html);
+        assert!(s.html.contains(r#"image-set("data:,")"#), "{}", s.html);
+        let s = sanitise(&opened(html), true, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, 0), "{}", s.html);
+        assert!(s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png""#), "{}", s.html);
+        assert!(s.html.contains(r#"image-set("store/remote/hero.png")"#), "{}", s.html);
+    }
+}
+
+#[test]
+fn a_declaration_that_may_reach_text_or_an_image_keeps_its_text() {
     // `.x` does not use its `--v`; the message puts `--v` into both text and
-    // an image, so which one `.x`'s value reaches is not known here.
+    // an image. The string stays for `.t`, and `.i` gets the rewritten URL.
     let html = r#"<style>
 .x { --v: "https://tracker.example/t.gif"; }
 .t { content: var(--v); }
 .i { background-image: image-set(var(--v)); }
 </style>"#;
     let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (1, 1), "{}", s.html);
+    assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif""#), "{}", s.html);
+    assert!(s.html.contains(r#".i { background-image: image-set("data:,"); }"#), "{}", s.html);
+}
+
+#[test]
+fn an_image_use_whose_value_is_not_known_is_left_to_the_frame_policy() {
+    // Two declarations give `--v` two values, and a fallback says `--w` may
+    // not be set: neither use can be rewritten to one URL, so both stay and
+    // the frame refuses whatever image they turn out to be.
+    let html = r#"<style>
+.x { --v: "https://tracker.example/t.gif"; --w: "https://tracker.example/w.gif"; }
+.y { --v: "https://tracker.example/u.gif"; }
+.t { content: var(--v) var(--w); }
+.i { background-image: image-set(var(--v)); }
+.j { background-image: image-set(var(--w, "data:,")); }
+</style>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
     assert_eq!((s.remote, s.blocked), (0, 0), "{}", s.html);
     assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif""#), "{}", s.html);
-    // The frame refuses it if it does become an image.
+    assert!(s.html.contains("image-set(var(--v))"), "{}", s.html);
+    assert!(s.html.contains("image-set(var(--w, "), "{}", s.html);
     assert_eq!(img_src(&srcdoc(&s, true, Some("http://127.0.0.1:8080/app/store/remote/"))), ["data:", "http://127.0.0.1:8080/app/store/remote/"]);
+}
+
+#[test]
+fn many_custom_properties_are_decided_in_one_pass() {
+    // A long chain and a wide block: each name is worked out once per block,
+    // so this stays quick in a debug build.
+    let mut css = String::from(".a { --p0: \"http://localhost:8737/remote/p.png\";");
+    for i in 1..3000 {
+        css.push_str(&format!(" --p{i}: var(--p{}) \"https://example.org/{i}\";", i - 1));
+    }
+    css.push_str(" background-image: image-set(var(--p2999)); }");
+    for i in 0..3000 {
+        css.push_str(&format!(" .b{i} {{ --q{i}: \"https://example.org/q\"; content: var(--q{i}); }}"));
+    }
+    let html = format!("<style>{css}</style>");
+    let started = std::time::Instant::now();
+    let s = sanitise(&opened(&html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (3000, 3000));
+    assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
 }
 
 /// The sources a frame's policy lets images load from.

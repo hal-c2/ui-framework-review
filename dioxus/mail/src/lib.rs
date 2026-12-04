@@ -830,7 +830,7 @@ fn css_urls_in(css: &str, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>
     let mut top = VarUses::default();
     top.scan(css, false);
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, Strings::Text, None, &Block { here: &top, message: vars }, &mut edits).is_err() {
+    if css_walk(&mut p, Strings::Text, None, &Block::new(&top, vars), &mut edits).is_err() {
         return String::new();
     }
     let mut out = String::with_capacity(css.len());
@@ -864,8 +864,8 @@ enum Strings {
     Image,
     /// Maybe a URL: a custom property's value. Strings that look like a URL
     /// are taken as one when `var()` puts that declaration into an image
-    /// function ([`Block::is_image`]); otherwise they are text
-    /// (`content: var(--label)`) and stay as written.
+    /// function and never into text ([`Block::rewrites`]); otherwise they
+    /// are text (`content: var(--label)`) and stay as written.
     Custom,
 }
 
@@ -880,6 +880,10 @@ struct VarUses {
     text: HashSet<String>,
     /// For each custom property declared, the ones its own value uses.
     uses: HashMap<String, HashSet<String>>,
+    /// For each custom property declared, its value when that is one quoted
+    /// string, the same in every declaration; `None` when it is anything
+    /// else anywhere.
+    values: HashMap<String, Option<String>>,
 }
 
 /// Over every stylesheet and style attribute of a message (a property set
@@ -891,6 +895,14 @@ struct VarUses {
 struct MessageVars {
     image: HashSet<String>,
     text: HashSet<String>,
+    values: HashMap<String, Option<String>>,
+}
+
+/// A custom property's value as the scan reads it.
+enum Value {
+    Empty,
+    String(String),
+    Other,
 }
 
 impl VarUses {
@@ -905,6 +917,24 @@ impl VarUses {
         let _ = vars_walk(p, false, None, false, self);
     }
 
+    fn declared(&mut self, decl: Option<(String, Value)>) {
+        let Some((name, value)) = decl else { return };
+        let value = match value {
+            Value::String(s) => Some(s),
+            Value::Empty | Value::Other => None,
+        };
+        match self.values.entry(name) {
+            std::collections::hash_map::Entry::Vacant(e) => {
+                e.insert(value);
+            }
+            std::collections::hash_map::Entry::Occupied(mut e) => {
+                if *e.get() != value {
+                    e.insert(None);
+                }
+            }
+        }
+    }
+
     fn close(self) -> MessageVars {
         let closure = |mut set: HashSet<String>| {
             let mut todo: Vec<String> = set.iter().cloned().collect();
@@ -917,7 +947,24 @@ impl VarUses {
             }
             set
         };
-        MessageVars { image: closure(self.image.clone()), text: closure(self.text.clone()) }
+        let image = closure(self.image.clone());
+        let text = closure(self.text.clone());
+        MessageVars { image, text, values: self.values }
+    }
+}
+
+/// Where a custom property's declaration can end up: in an image, in text,
+/// or both (one string, `content: var(--v)` and `image-set(var(--v))`).
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Reaches {
+    image: bool,
+    text: bool,
+}
+
+impl std::ops::BitOrAssign for Reaches {
+    fn bitor_assign(&mut self, o: Reaches) {
+        self.image |= o.image;
+        self.text |= o.text;
     }
 }
 
@@ -925,47 +972,94 @@ impl VarUses {
 struct Block<'a> {
     here: &'a VarUses,
     message: &'a MessageVars,
+    /// For each name, the properties declared here whose value uses it:
+    /// `here.uses` turned round, once per block.
+    users: HashMap<&'a str, Vec<&'a str>>,
+    reaches: RefCell<HashMap<&'a str, Reaches>>,
 }
 
-impl Block<'_> {
-    /// Whether this block's declaration of `name` is an image's URL. The
-    /// block's own uses decide first (`.hero { --v: "…"; background:
-    /// image-set(var(--v)) }`), so a name reused for text in another rule
-    /// does not change it. A declaration its block does not use is one
-    /// when the message puts the name into images and never into text;
-    /// where it does both, which declaration reaches which element is not
-    /// known here, so the string stays and the frame's policy refuses
-    /// whatever image it turns out to be.
-    fn is_image(&self, name: &str) -> bool {
-        self.decide(name, &mut HashSet::new()).unwrap_or_else(|| {
-            self.message.image.contains(name) && !self.message.text.contains(name)
-        })
-    }
-
-    /// `Some` when the block's own uses decide `name`.
-    fn decide(&self, name: &str, seen: &mut HashSet<String>) -> Option<bool> {
-        if self.here.image.contains(name) {
-            return Some(true);
-        }
-        if !seen.insert(name.to_string()) {
-            return None;
-        }
-        let mut used = None;
-        for (user, names) in &self.here.uses {
-            if user != name && names.contains(name) {
-                let user_is = self.decide(user, seen).unwrap_or_else(|| {
-                    self.message.image.contains(user) && !self.message.text.contains(user)
-                });
-                if user_is {
-                    return Some(true);
+impl<'a> Block<'a> {
+    fn new(here: &'a VarUses, message: &'a MessageVars) -> Self {
+        let mut users: HashMap<&str, Vec<&str>> = HashMap::new();
+        for (user, names) in &here.uses {
+            for name in names {
+                if name != user {
+                    users.entry(name.as_str()).or_default().push(user.as_str());
                 }
-                used = Some(false);
             }
         }
-        if self.here.text.contains(name) {
-            return Some(false);
+        Block { here, message, users, reaches: RefCell::default() }
+    }
+
+    fn own(&self, name: &str) -> Reaches {
+        Reaches { image: self.here.image.contains(name), text: self.here.text.contains(name) }
+    }
+
+    fn in_message(&self, name: &str) -> Reaches {
+        Reaches { image: self.message.image.contains(name), text: self.message.text.contains(name) }
+    }
+
+    /// Where this block's declaration of `name` ends up. The block's own
+    /// uses decide first, directly or through the properties it declares
+    /// from `name` (`.hero { --v: "…"; background: image-set(var(--v)) }`),
+    /// so a name reused in another rule does not change it. A declaration
+    /// its block does not use reaches what the message puts the name into.
+    /// Each name is worked out once per block, without recursion; a cycle
+    /// (`--a: var(--b); --b: var(--a)`), which leaves both invalid, adds
+    /// nothing.
+    fn reaches(&self, name: &str) -> Reaches {
+        if let Some(r) = self.reaches.borrow().get(name) {
+            return *r;
         }
-        used
+        let Some((name, _)) = self.here.uses.get_key_value(name) else {
+            let r = self.own(name);
+            return if r == Reaches::default() { self.in_message(name) } else { r };
+        };
+        let mut memo = self.reaches.borrow_mut();
+        let mut path: HashSet<&str> = HashSet::from([name.as_str()]);
+        let mut stack: Vec<(&str, usize)> = vec![(name.as_str(), 0)];
+        while let Some((node, next)) = stack.last_mut() {
+            let users = self.users.get(*node).map(Vec::as_slice).unwrap_or_default();
+            if let Some(&user) = users.get(*next) {
+                *next += 1;
+                if !memo.contains_key(user) && path.insert(user) {
+                    stack.push((user, 0));
+                }
+                continue;
+            }
+            let node = *node;
+            stack.pop();
+            path.remove(node);
+            let mut r = self.own(node);
+            for user in users {
+                r |= memo.get(user).copied().unwrap_or_default();
+            }
+            if r == Reaches::default() {
+                r = self.in_message(node);
+            }
+            memo.insert(node, r);
+        }
+        memo[name.as_str()]
+    }
+
+    /// Whether this block's declaration of `name` is an image's URL and
+    /// nothing else, so its string is rewritten. One that is also text
+    /// stays, and its image uses are rewritten instead ([`Block::resolve`]).
+    fn rewrites(&self, name: &str) -> bool {
+        let r = self.reaches(name);
+        r.image && !r.text
+    }
+
+    /// What `var(name)` in an image function here stands for, when the
+    /// string it gets is kept as text somewhere: the one URL every
+    /// declaration of `name` in the message gives it. A name whose
+    /// declarations are all rewritten needs nothing here, and one whose
+    /// value is not known so is left to the frame's image policy.
+    fn resolve(&self, name: &str) -> Option<String> {
+        if !self.message.text.contains(name) || (self.here.uses.contains_key(name) && self.rewrites(name)) {
+            return None;
+        }
+        self.message.values.get(name)?.as_ref().filter(|s| looks_like_url(s)).cloned()
     }
 }
 
@@ -979,21 +1073,39 @@ fn vars_walk<'i>(
     use cssparser::Token as T;
     let mut custom_name: Option<String> = None;
     let mut custom: Option<String> = None;
+    // The custom property declared at this level, and its value so far.
+    let mut decl: Option<(String, Value)> = None;
     loop {
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
-            Err(_) => return Ok(()),
+            Err(_) => {
+                v.declared(decl.take());
+                return Ok(());
+            }
         };
+        if let Some((_, value)) = decl.as_mut() {
+            match &tok {
+                T::WhiteSpace(_) | T::Comment(_) | T::Semicolon | T::Delim('!') => {}
+                T::Ident(i) if i.eq_ignore_ascii_case("important") => {}
+                T::QuotedString(s) if matches!(value, Value::Empty) => *value = Value::String(s.to_string()),
+                _ => *value = Value::Other,
+            }
+        }
         let after_name = custom_name.take();
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => custom_name = after_name,
             T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
             T::Colon if after_name.is_some() => {
-                v.uses.entry(after_name.clone().unwrap_or_default()).or_default();
+                let name = after_name.clone().unwrap_or_default();
+                v.uses.entry(name.clone()).or_default();
+                v.declared(decl.replace((name, Value::Empty)));
                 custom = after_name;
             }
-            T::Semicolon => custom = None,
+            T::Semicolon => {
+                v.declared(decl.take());
+                custom = None;
+            }
             T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
                 p.parse_nested_block(|p| {
                     if let Ok(T::Ident(name)) = p.next().cloned() {
@@ -1061,7 +1173,6 @@ fn css_walk<'i>(
         let here = if custom.is_some() && strings == Strings::Text { Strings::Custom } else { strings };
         // The custom property whose value this is, if any.
         let at = custom.clone().or_else(|| prop.map(str::to_string));
-        let feeds_image = here == Strings::Custom && at.as_ref().is_some_and(|n| block.is_image(n));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => {
                 import = after_import;
@@ -1075,9 +1186,33 @@ fn css_walk<'i>(
             T::QuotedString(s)
                 if here == Strings::Image
                     || after_import
-                    || (feeds_image && looks_like_url(&s)) =>
+                    || (here == Strings::Custom
+                        && looks_like_url(&s)
+                        && at.as_ref().is_some_and(|n| block.rewrites(n))) =>
             {
                 edits.push((start, p.position().byte_index(), s.to_string(), false))
+            }
+            T::Function(ref name) if here == Strings::Image && name.eq_ignore_ascii_case("var") => {
+                // `image-set(var(--v))` where `--v`'s string is also text
+                // (`content: var(--v)`) and so stays: the image gets the
+                // rewritten URL in its place. With a fallback, which says
+                // `--v` may not be set where this applies, it is left to
+                // the frame's policy.
+                let resolved = p.parse_nested_block(|p| {
+                    let state = p.state();
+                    if let Ok(T::Ident(name)) = p.next().cloned() {
+                        if name.starts_with("--") && p.is_exhausted() {
+                            if let Some(url) = block.resolve(&name) {
+                                return Ok(Some(url));
+                            }
+                        }
+                    }
+                    p.reset(&state);
+                    css_walk(p, here, at.as_deref(), block, edits).map(|()| None)
+                })?;
+                if let Some(url) = resolved {
+                    edits.push((start, p.position().byte_index(), url, false));
+                }
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
                 // `url("…")` and `src("…")`: the first string is the URL;
@@ -1120,7 +1255,7 @@ fn css_walk<'i>(
                     let mut here = VarUses::default();
                     here.scan_parser(p);
                     p.reset(&start);
-                    css_walk(p, strings, at.as_deref(), &Block { here: &here, message: block.message }, edits)
+                    css_walk(p, strings, at.as_deref(), &Block::new(&here, block.message), edits)
                 })?;
             }
             T::ParenthesisBlock | T::SquareBracketBlock => {
