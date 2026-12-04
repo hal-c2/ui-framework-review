@@ -61,31 +61,31 @@
       "file": "declare/app/app.ts",
       "lines": [
         122,
-        151
+        162
       ]
     },
     {
       "step": "the rows as the list's dataset contents",
       "file": "declare/app/app.ts",
       "lines": [
-        154,
-        159
+        165,
+        170
       ]
     },
     {
       "step": "the derived Dataset the list reads",
       "file": "declare/app/mail.declare",
       "lines": [
-        239,
-        240
+        240,
+        241
       ]
     },
     {
       "step": "the Table: virtualized rows, selection, keys (PageUp/PageDown by 10, u/s/e/r)",
       "file": "declare/app/mail.declare",
       "lines": [
-        464,
-        486
+        470,
+        492
       ]
     },
     {
