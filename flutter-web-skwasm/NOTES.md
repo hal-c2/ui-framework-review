@@ -9,7 +9,7 @@ compiles (the same files as the CanvasKit entry).
 
 - **Build** (from `flutter/`, `PATH=$S/sdk/flutter/bin:$PATH PUB_CACHE=$S/sdk/pub-cache`):
   `CAPPED_MIN_FREE_G=90 $S/bin/capped flutter build web --release --wasm --no-web-resources-cdn --output <out>`.
-- **Dist** (`../builds/flutter-web-skwasm/`, 13 519 850 bytes): only the files that differ from the CanvasKit build, as
+- **Dist** (`../builds/flutter-web-skwasm/`, 13 521 750 bytes): only the files that differ from the CanvasKit build, as
   `builds/README.md` describes: `main.dart.wasm`, `main.dart.mjs`, `flutter_bootstrap.js`,
   `canvaskit/skwasm.{js,wasm}`, `canvaskit/skwasm_heavy.{js,wasm}`, the tree-shaken
   `assets/fonts/MaterialIcons-Regular.otf`, `coi-sw.js` and `index.html`. The site lays it over
@@ -38,15 +38,23 @@ store (75.5 MB over the run).
   contentful paint 647 ms, first answering frame 855 ms, 18 requests, 3.80 MB; idle CPU 3.31 %, PSS 532 MiB
   (544668 KiB); 27 of 28 steps settle; search 487 / 2070, search attachment 129 / 1612, open heavy HTML
   183 / 333, image preview 122 / 539.
+- Re-check on this build (`harness/web/run.sh` with `REPEAT=1`, load 87 at the start, a spot check on a busy
+  machine, not the published number): first contentful paint 981 ms, first answering frame 6105 ms, 18 requests;
+  idle CPU 5.81 %, PSS 476 MiB (487409 KiB), 6 processes; wheel p95 50.0 ms; `a11y_rows` 14; open row 0 141 / 208;
+  open large attachment 340 / 507.
+- `a11y_rows` is 14 (`ensureSemantics` on the web; the A/B and the DECISION to keep it are in
+  `../flutter-web-canvaskit/NOTES.md`). The idle CPU is the browser's garbage collection after the session and its
+  other processes, not the app: the idle trace there shows no animation frame or timer on the main thread.
 
 ## Unmet / discrepancies
 
-- "open row 0" changes no pixel within its step: the click lands while the store is still being parsed and
-  indexed on the main thread (no isolates on the web), so the row opens later, in the next step's slot.
-- "open large attachment" blocks the main thread for about 0.75 s (the attachment is decoded there) and reports no
-  lag.
-- `a11y_rows` is 0: Flutter web builds its semantics tree only once assistive technology asks for it, so the
-  session's accessibility probe finds no rows.
+- "open row 0" can change no pixel within its step: the click lands while the store is still being parsed and
+  indexed on the main thread (no isolates on the web), so the row opens later, in the next step's slot. Whether it
+  answers depends on how far the index got (it answered in the re-check above, not in the runs before).
+- "open large attachment" no longer decodes the 8 MB part on the main thread when the message opens: the card
+  shows the size from the part's encoded length and decodes the part when Open or Save asks for its bytes (see
+  `../flutter-web-canvaskit/NOTES.md` for the trace). There is no documented way to run Dart off the main thread on
+  the web (`compute` and `Isolate.run` run on the main thread there), so the decode stays on it, only later.
 - The HTML body is a sandboxed iframe of the pane's width; wide fixed-width HTML scrolls inside it rather than
   scaling down.
 - The HTML sheet stays white in dark mode, as natively.
