@@ -1,10 +1,12 @@
 # Mail in Qt Quick for WebAssembly: implementation notes
 
-**Status, 2026-11-29: built, run and checked.** `builds/qt-wasm/` is this build of the mail app,
-8.6 MB (8 619 799 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the
-large store, and the §9 session goes through to the end. Search agreement in the page (`check.sh`)
-agrees 28/28 on both sets. The qt entry's fixes for Escape and for 6.11 (below) are in this build.
-The 21:14 rebuild takes the qt entry's sanitiser fix (3e4f431); `check.sh` was run again after it.
+**Status, 2026-12-04: rebuilt, run and checked.** `builds/qt-wasm/` is this build of the mail app,
+8.5 MB (8 477 996 bytes) against the 25 MB limit. The page now draws its window before it fetches the
+store, and the build is `MinSizeRel` at `-Oz` plus `wasm-opt` (FAIRNESS B6, below). Search agreement
+in the page (`check.sh`) agrees 28/28 on both sets. In headless Chromium on the large store the window
+showed with an empty list before the first mbox request, and the rows arrived once the mboxes were in.
+The §9 session (`session.mjs --canvas`, one run) went through every step. All of this ran as a spot
+check on a loaded machine (load 85 to 137), not as a measurement.
 
 ## What it is
 
@@ -31,9 +33,18 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
 - The build is single-threaded, so it needs no `--isolate` (the session below ran with it, as
   every canvas entry's does). Measure it with `session.mjs --canvas`: the page is one canvas,
   with no DOM to query.
+- `build.sh` builds `MinSizeRel` at `-Oz` for compile and link, runs binaryen's `wasm-opt -Oz`
+  (from the same emsdk) over the linked wasm, and gzips that (FAIRNESS B6). Until 2026-12-04 it
+  built `Release` (`-O3`) and gzipped the linked wasm as it was. The KF libraries (`kf.sh`) were
+  not rebuilt at `-Oz`. `cmake --build` runs through `capped` with a 125 GB floor, or directly
+  with `IN_CAPPED=1` when the caller's script already holds a slot.
 - `build.sh` writes the following:
-  - `inbox.js` (260 KB) and `qtloader.js`;
-  - `inbox.wasm.gz` (7.7 MB, gzip -9; the raw wasm is 22.5 MB);
+  - `inbox.js` and `qtloader.js`;
+  - `inbox.wasm.gz` (7 599 126 bytes, gzip -9; the raw wasm is 21 487 729 bytes before `wasm-opt`, 21 474 862
+    after; the `Release` build's gzip was 7 752 515 bytes). The extra `wasm-opt` pass saves only
+    about 13 KB because emcc's link already runs `wasm-opt` at the link's `-Oz`. It is passed
+    the wasm features by hand (bulk memory, sign-ext, mutable globals, non-trapping float-to-int)
+    because the linked wasm carries no `target_features` section;
   - `index.html`;
   - `fonts/` (600 KB), cut from the system Noto fonts by `fonts.mjs` and `emoji.py` to the
     characters `chars.py` collected. Those are the characters in the store and the Japanese
@@ -44,12 +55,19 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
 
 ## How it differs from the desktop entry
 
-- **Store.** `index.html` fetches `store/<Folder>.mbox` and `store/flags.json` (SPEC §1). It
-  writes them into Emscripten's in-memory file system before `main` runs. `Store::readMboxes`
-  reads each mbox once and deletes the file, so only one copy stays in the heap. Bodies are spans
-  into that buffer, parsed when a message opens.
-- **Parsing.** Single-threaded. The kit has no threads, so `QtConcurrent::blockingMapped` runs
-  on the calling thread.
+- **Store: the window first, the rows after (FAIRNESS B6).** `index.html` fetches only the
+  fonts before `main` runs, because the first frame draws with them. `main` shows the window with
+  an empty list. Then the page fetches `store/<Folder>.mbox` and `store/flags.json` (SPEC §1),
+  the web's own way to read a file asynchronously, writes them into Emscripten's in-memory file
+  system and calls `Module.storeArrived()` (an Embind function, `src/wasm.cpp`). That posts the
+  read to Qt's event loop like any other event, and the rows arrive. Until this change the page
+  fetched the whole store before `main`, so nothing showed until the 110 MB had come in.
+  `Store::readMboxes` reads each mbox once and deletes the file, so only one copy stays in the
+  heap. Bodies are spans into that buffer, parsed when a message opens.
+- **Parsing.** Single-threaded. The kit has no threads (`QT_CONFIG(thread)` is off), so the
+  desktop's `QtConcurrent::run` and `blockingMapped` give way to a plain loop on the one thread
+  (`qt/src/store.cpp`, `qt/src/mail.cpp`). The read happens after the window is up, not before.
+  The same holds for the HTML fit, which the desktop does on a pool thread.
 - **Images.** "Load images" goes through the same QNAM path as on the desktop.
   `http://localhost:8737/remote/` is rewritten to `store/remote/` next to the page
   (`mail::setImageProxy`), the way a mail service's image proxy works.
@@ -124,7 +142,39 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   S=$S LARGE=$S/review3/corpus-large PLAYWRIGHT=<playwright module> qt-wasm/check.sh [small] [large]
   ```
 
+## Accessibility (FAIRNESS B8)
+
+The review's sessions count 0 accessible rows for this build. Checked on 2026-12-04 with a probe
+of the page as the harness loads it (headless Chromium, `server.mjs` on the small store,
+Playwright's `ariaSnapshot()`, the same query as `harness/web/session.mjs`):
+
+- **Off until the user turns it on.** Qt's page ("Qt for WebAssembly", "Accessibility and Screen
+  Readers") says the support "is disabled by default" and that "the end user can activate it by
+  selecting an "activate screen reader" button using the screen reader". Before that the tree
+  is one textbox and one button, "Enable Screen Reader". The documentation names no option for
+  the app or the page (no `qtLoad` setting, environment variable or CMake switch) to start
+  with it on.
+- **On, the rows are still not there.** After pressing that button, Qt adds shadow HTML
+  elements for the buttons (Dark, Settings, Reply, Archive, Star, Mark unread, HTML, Plain,
+  Load images, Discard, Save draft), the search field, the scroll bars and static text. The
+  conversation list (`Accessible.role: Accessible.List`, `ConversationList.qml:45`) and its rows
+  (`Accessible.role: Accessible.ListItem`, `ConversationRow.qml:25`), and the folder list, get
+  no element: 0 `option`/`row`/`listitem`/`treeitem` before and after. Qt's page says "more
+  complex UI elements such as table or tree views may have missing support".
+- **So nothing in the entry turns it on.** The QML already gives every row its role, name and
+  selection, as on the desktop, where the review reads the rows over AT-SPI. The 0 is what Qt
+  for WebAssembly 6.11 exposes to a browser. It is drafted as an upstream report, not filed.
+
+DECISION: the page does not press "Enable Screen Reader" itself. Qt leaves that choice to the
+user, and pressing it would still not expose the rows.
+
 ## What was hard
+
+- On this machine, the emsdk's `upstream/emscripten/node_modules` is missing, so the linker's
+  `acorn-optimizer.mjs` (which runs for 2 GB memory and for minifying) cannot import `acorn`.
+  The 2026-12-04 build ran with `NODE_OPTIONS=--import=<dir>/register.mjs`, a Node resolve hook
+  that maps `acorn` to a copy of acorn 8.19.0 (MIT) outside the repository. The emsdk and the
+  recipe are otherwise unchanged; an emsdk with its `node_modules` needs neither.
 
 - KMime's configure check for `strcasestr` fails to link under Emscripten, although its libc has
   it. KMime's static fallback then clashes with `string.h`. `kf.sh` passes `-DHAVE_STRCASESTR=1`.
@@ -132,6 +182,12 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   writes, which no file in the store holds.
 
 ## DECISIONs
+
+- DECISION (B6): the fonts are fetched before `main`, the store after it: the first frame needs
+  the fonts, and nothing else in the window needs the store.
+- DECISION (B6): the page keeps serving `inbox.wasm.gz` and inflating it with
+  `DecompressionStream`, and the harness serves the build as it serves every other entry.
+- DECISION (B6): `kf.sh` is unchanged: KMime and KCodecs stay as built.
 
 - DECISION: the page fills the browser window: `#screen` is 100 % of it and the QML is the
   desktop entry's, which fills its window (qt/NOTES.md).

@@ -33,9 +33,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
 <script src="inbox.js"></script>
 <script src="qtloader.js"></script>
 <script>
-// SPEC §1: a page fetches the store as one mbox per folder plus flags.json from store/ next to
-// it. The app's C++ reads files, so they go into Emscripten's in-memory file system before main
-// runs, with the build's fonts (src/wasm.cpp registers them).
+// The window comes first: the fonts go into Emscripten's in-memory file system before main runs
+// (src/wasm.cpp registers them, and the first frame draws with them), then main shows the window
+// with an empty store. SPEC §1: the store is one mbox per folder plus flags.json from store/ next
+// to the page; it is fetched after main, written into the same file system, and the app reads it
+// when Mail.storeArrived is called (src/wasm.cpp).
 const folders = ["Inbox", "Sent", "Archive", "Drafts"];
 const fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSansArabic-Regular.ttf",
   "NotoSansJP-Regular.ttf", "NotoColorEmoji.ttf"];
@@ -48,16 +50,14 @@ const get = async (url, optional) => {
   return new Uint8Array(await r.arrayBuffer());
 };
 (async () => {
-  let files = await Promise.all([
-    ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
-    ["/store/flags.json", await get("store/flags.json")],
-    ...fonts.map(async (f) => [`/fonts/${f}`, await get(`fonts/${f}`)]),
-  ]);
+  let faces = await Promise.all(fonts.map(async (f) => [`/fonts/${f}`, await get(`fonts/${f}`)]));
+  let app;
   await qtLoad({
     preRun: [(m) => {
+      app = m;
       for (const d of ["/store", "/fonts"]) m.FS.mkdir(d);
-      for (const [p, bytes] of files) if (bytes) m.FS.writeFile(p, bytes);
-      files = null; // the app reads each mbox once and deletes it; no second copy stays here
+      for (const [p, bytes] of faces) m.FS.writeFile(p, bytes);
+      faces = null;
     }],
     qt: {
       entryFunction: window.inbox_entry,
@@ -65,6 +65,14 @@ const get = async (url, optional) => {
       onExit: (e) => console.error("inbox exited", e.code, e.text ?? ""),
     },
   });
+  // qtLoad settles once main has run (app.exec() unwinds rather than returning the instance).
+  const store = await Promise.all([
+    ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
+    ["/store/flags.json", await get("store/flags.json")],
+  ]);
+  // The app reads each mbox once and deletes it, so no second copy stays in the heap.
+  for (const [p, bytes] of store) if (bytes) app.FS.writeFile(p, bytes);
+  app.storeArrived();
 })().catch((e) => console.error(e));
 </script>
 </body>
