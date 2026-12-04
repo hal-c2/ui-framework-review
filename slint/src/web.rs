@@ -20,9 +20,16 @@ async fn read_in_worker() -> Option<Store> {
     let (w, t) = (worker.clone(), tx.clone());
     let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
         w.terminate();
-        let parts: js_sys::Array = e.data().unchecked_into();
-        // The views the worker transferred, copied into wasm once.
-        let views: Option<Vec<js_sys::Uint8Array>> = parts.iter().map(|p| p.dyn_into().ok()).collect();
+        // The views the worker transferred, copied into wasm once. Anything but an array is the
+        // worker saying a store file could not be read.
+        let views: Option<Vec<js_sys::Uint8Array>> = e
+            .data()
+            .dyn_into::<js_sys::Array>()
+            .ok()
+            .and_then(|parts| parts.iter().map(|p| p.dyn_into().ok()).collect());
+        if views.is_none() {
+            web_sys::console::error_2(&"store worker failed".into(), &e.data());
+        }
         let store = views.and_then(|views| {
             let (index, mboxes) = views.split_first()?;
             store::wire::decode(&index.to_vec(), mboxes.iter().map(|m| Arc::new(m.to_vec())).collect())

@@ -4,25 +4,42 @@
 //! the mboxes as transferred buffers. The page's thread parses nothing.
 //!
 //! It takes `store.rs` by path rather than through the library, whose `web.rs` starts the app.
+//! Only the wasm build has a worker; a native build of every feature gets a `main` that says so.
+
+#[cfg(target_arch = "wasm32")]
 #[allow(dead_code)]
 #[path = "../store.rs"]
 mod store;
 
+#[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast as _;
 
-async fn fetch(path: String) -> Vec<u8> {
+/// A file's bytes, or `None` when the request failed or did not answer 2xx. An empty 200 is an
+/// empty folder, not a failure.
+#[cfg(target_arch = "wasm32")]
+async fn fetch(path: String) -> Option<Vec<u8>> {
     match ehttp::fetch_async(ehttp::Request::get(path)).await {
-        Ok(r) if r.ok => r.bytes,
-        _ => Vec::new(),
+        Ok(r) if r.ok => Some(r.bytes),
+        _ => None,
     }
 }
 
+#[cfg(target_arch = "wasm32")]
 fn main() {
     console_error_panic_hook::set_once();
     wasm_bindgen_futures::spawn_local(async {
+        let scope: web_sys::DedicatedWorkerGlobalScope = js_sys::global().unchecked_into();
         let paths = store::FOLDERS.iter().map(|f| format!("store/{f}.mbox")).chain(["store/flags.json".to_string()]);
-        let mut files = futures::future::join_all(paths.map(fetch)).await;
-        let flags = String::from_utf8(files.pop().unwrap_or_default()).unwrap_or_default();
+        let mut mboxes = futures::future::join_all(paths.map(fetch)).await;
+        let flags = mboxes.pop().flatten();
+        // A folder that could not be read fails the whole store: the page shows its read-failure
+        // message instead of empty folders. flags.json stays optional, as the native reader
+        // (`Store::open_dir`) has it.
+        let Some(files) = mboxes.into_iter().collect::<Option<Vec<_>>>() else {
+            let _ = scope.post_message(&"store files could not be read".into());
+            return;
+        };
+        let flags = flags.and_then(|f| String::from_utf8(f).ok()).unwrap_or_default();
         let store = store::Store::from_mboxes(files, if flags.is_empty() { "{}" } else { &flags });
         let (index, mboxes) = store::wire::encode(store);
         let index = js_sys::Uint8Array::from(&index[..]);
@@ -32,7 +49,12 @@ fn main() {
             transfer.push(&m.buffer());
             sent.push(&m);
         }
-        let scope: web_sys::DedicatedWorkerGlobalScope = js_sys::global().unchecked_into();
         let _ = scope.post_message_with_transfer(&sent, &transfer);
     });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn main() {
+    eprintln!("store-worker is the web build's store reader; it runs only as wasm, in a browser worker");
+    std::process::exit(2);
 }
