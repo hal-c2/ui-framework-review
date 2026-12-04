@@ -12,24 +12,24 @@
       "step": "list every folder's .eml files in order (an async directory listing)",
       "file": "flutter/lib/mail/load_io.dart",
       "lines": [
-        28,
-        40
+        29,
+        41
       ]
     },
     {
-      "step": "read in a few isolates (Isolate.run), each with a few async dart:io reads in flight",
+      "step": "read in a few isolates (Isolate.run) that the UI isolate awaits; inside, dart:io's synchronous reads",
       "file": "flutter/lib/mail/load_io.dart",
       "lines": [
-        57,
-        84
+        43,
+        71
       ]
     },
     {
       "step": "headers only (each file read to its blank line), then add each message, and the Inbox's first rows' bodies",
       "file": "flutter/lib/mail/load_io.dart",
       "lines": [
-        128,
-        148
+        116,
+        136
       ]
     },
     {
@@ -94,8 +94,8 @@
       "step": "an isolate reads a batch of bodies and puts their words in a vocabulary of its own (a segment)",
       "file": "flutter/lib/mail/load_io.dart",
       "lines": [
-        88,
-        110
+        73,
+        98
       ]
     },
     {

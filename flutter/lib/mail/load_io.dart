@@ -1,8 +1,12 @@
-// The native store: the `.eml` files under $MAIL_STORE (SPEC §1), read with dart:io's asynchronous
-// files in a few isolates (`Isolate.run`). Every message's header section is read before the list shows,
-// with the bodies of the Inbox's first rows. The other bodies follow in the list's order while it is up.
-// An isolate reads a batch of bodies and splits them into words of a vocabulary of its own (a segment of
-// the search index), so the UI isolate takes each batch in without touching a word.
+// The native store: the `.eml` files under $MAIL_STORE (SPEC §1), read in a few isolates (`Isolate.run`)
+// that the UI isolate awaits. Every message's header section is read before the list shows, with the
+// bodies of the Inbox's first rows. The other bodies follow in the list's order while it is up. An
+// isolate reads a batch of bodies and splits them into words of a vocabulary of its own (a segment of the
+// search index), so the UI isolate takes each batch in without touching a word.
+//
+// Inside an isolate the files are read with dart:io's synchronous calls: the isolate has nothing else to
+// do meanwhile, and each asynchronous call is a round trip to dart:io's threads and back, which on a busy
+// machine kept the isolates reading long after the window was up (flutter/NOTES.md, Session).
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -15,9 +19,6 @@ import 'text.dart';
 /// How many isolates read at once. They share the app's heap, and each holds a batch of messages while
 /// it parses them, so a few are enough: the reads are small and come in the order the list shows them.
 final _workers = (Platform.numberOfProcessors ~/ 2).clamp(1, 4);
-
-/// Reads an isolate keeps in flight, so it parses one message while dart:io fetches the next.
-const _inFlight = 8;
 
 /// Messages per segment.
 const _batch = 512;
@@ -39,56 +40,43 @@ Future<List<(String, String)>> _files(String dir) async {
   return files;
 }
 
-/// A message's headers: the file read from its start until the first empty line.
-Future<Head> _head(String path) async {
-  final file = await File(path).open();
+/// A message's headers: the file read from its start until the first empty line. In an isolate.
+Head _head(String path) {
+  final file = File(path).openSync();
   try {
     for (var n = 8192; ; n *= 4) {
-      final data = await file.read(n);
+      final data = file.readSync(n);
       final end = headerEnd(data);
       if (end < data.length || data.length < n) return parseHead(Uint8List.sublistView(data, 0, end));
-      await file.setPosition(0);
+      file.setPositionSync(0);
     }
   } finally {
-    await file.close();
+    file.closeSync();
   }
 }
 
-/// [read] of every path, in order, [_inFlight] at a time.
-Future<List<T>> _each<T>(List<String> paths, Future<T> Function(String) read) async {
-  final out = List<T?>.filled(paths.length, null);
-  var next = 0;
-  Future<void> reader() async {
-    while (next < paths.length) {
-      final i = next++;
-      out[i] = await read(paths[i]);
-    }
-  }
-
-  await Future.wait([for (var k = 0; k < _inFlight; k++) reader()]);
-  return out.cast<T>();
-}
-
-/// [_each] in an isolate. Top-level, so the isolate's closure holds nothing but its arguments.
-Future<List<T>> _eachInIsolate<T>(List<String> paths, Future<T> Function(String) read) =>
-    Isolate.run(() => _each(paths, read));
+/// [read] of every path, in order, in an isolate. Top-level, so the isolate's closure holds nothing but
+/// its arguments.
+Future<List<T>> _readInIsolate<T>(List<String> paths, T Function(String) read) =>
+    Isolate.run(() => [for (final p in paths) read(p)]);
 
 /// [paths] split over [_workers] isolates, each reading its share with [read]; in order.
-Future<List<T>> _inIsolates<T>(List<String> paths, Future<T> Function(String) read) async {
+Future<List<T>> _inIsolates<T>(List<String> paths, T Function(String) read) async {
   if (paths.isEmpty) return [];
   final size = (paths.length / _workers).ceil();
   final parts = await Future.wait([
-    for (var i = 0; i < paths.length; i += size) _eachInIsolate(paths.sublist(i, (i + size).clamp(0, paths.length)), read),
+    for (var i = 0; i < paths.length; i += size) _readInIsolate(paths.sublist(i, (i + size).clamp(0, paths.length)), read),
   ]);
   return [for (final p in parts) ...p];
 }
 
-Future<Body> _body(String path) async => parseBody(await File(path).readAsBytes());
+/// A message's body. In an isolate.
+Body _body(String path) => parseBody(File(path).readAsBytesSync());
 
 /// The bodies of [paths], read in an isolate, with the ids of each one's words in a vocabulary of
 /// their own.
-Future<(List<Body>, Vocabulary, List<Int32List>)> _segment(List<String> paths) => Isolate.run(() async {
-  final bodies = await _each(paths, _body);
+Future<(List<Body>, Vocabulary, List<Int32List>)> _segment(List<String> paths) => Isolate.run(() {
+  final bodies = [for (final p in paths) _body(p)];
   final segment = Vocabulary();
   return (bodies, segment, [for (final b in bodies) segment.ids(words(b.text))]);
 });
