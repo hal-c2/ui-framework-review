@@ -151,7 +151,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/egui/release/mail-egu
 - **Animating a virtual list.** `show_rows` assumes equal rows, so the archive animation lays out its window itself for 200 ms.
 - **Startup.**
   - The first frame came 3.7 s after launch in the session (Ljós: 216 ms). The machine's load average was 52 at the time.
-  - The store loads on its own thread, so the time is most likely wgpu bring-up on the software renderer (llvmpipe threads show in the report) and the system font loading. It could not be reproduced later; see "Re-measure lane" below.
+  - The store loads on its own thread. The 3.7 s run was untraced, and later spot checks did not reproduce it. See "Re-measure lane" below.
 
 ## The session (SPEC §9, large store)
 
@@ -172,7 +172,7 @@ Spot checks off-screen on a shared machine, one-minute load 131 to 244; they are
 - **CPU on llvmpipe, recorded as the software renderer's (B14).** On the `sw-4` pass the four llvmpipe threads used 16.3 s of the session's 19.4 s of CPU (84 %); the app's own threads used 3.0 s. egui repaints and uploads the whole window each frame, with no damage regions, so each frame is a full 1280 × 800 raster on the CPU. The trace has fewer frames on llvmpipe (387 passes) than on the gpu pass (978), so the cost is the per-frame raster, not extra repaints. `NativeOptions` leaves multisampling at its default of 0 (`src/main.rs:127`).
 - **Startup: the published 3.7 s did not come back (B29).** First frame 261, 358 and 502 ms in the three sessions. In the trace build, eframe and wgpu take 213 to 288 ms before our `creation` runs. Fonts take 16 to 20 ms, and the first frame comes about 14 ms later, before the store is read (the store is read on its own thread, `src/platform.rs:17-25`, and done about 470 ms later). The 3.7 s run (load 52) was not traced; a cold disk cache or the machine at that moment are guesses, not findings.
 - **Idle frames.** With a text field focused, egui's caret blinks, every 0.6 s here, and each blink is one frame. On the `threads-sw4` run the idle step used no measurable CPU. Which field still had focus at idle was not traced.
-- **The session's pace.** In one of the three sessions (`trace-sw4`) the "focus to" click, 80 ms after "reply", missed the To field: the saved draft (`evidence/egui/trace-sw4/drafts/`) kept the reply's To with the typed body. In `threads-sw4` the draft has the typed To; `trace-gpu` wrote no draft. This is one egui run; gpui's sessions show the same miss (`../gpui/NOTES.md`), and other entries were not checked.
+- **The session's pace.** In one of the three sessions (`trace-sw4`) the "focus to" click, 80 ms after "reply", missed the To field: the saved draft (`evidence/egui/trace-sw4/drafts/`) kept the reply's To with the typed body. In `threads-sw4` the draft has the typed To; `trace-gpu` wrote no draft. This is one egui run; other entries were not checked here.
 
 ## What is missing from SPEC
 
