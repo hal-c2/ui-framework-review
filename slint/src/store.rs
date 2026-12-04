@@ -280,8 +280,9 @@ pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attach
                 name: p.attachment_name().unwrap_or("attachment").to_string(),
                 size: p.decoded_len(),
                 image: mime.starts_with("image/").then(|| Arc::new(p.decoded().into_owned())),
+                // An image is decoded already; only the others keep the message to decode from.
+                message: if mime.starts_with("image/") { Arc::default() } else { raw.clone() },
                 mime,
-                message: raw.clone(),
                 part: p.id(),
             }
         })
