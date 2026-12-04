@@ -4,40 +4,40 @@
       "step": "read the store: MAIL_STORE's folders of .eml files and flags.json",
       "file": "slint/src/store.rs",
       "lines": [
-        382,
-        401
+        421,
+        440
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        338,
-        372
+        372,
+        406
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        290,
-        330
+        324,
+        364
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        416,
-        468
+        455,
+        507
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        500,
-        527
+        539,
+        566
       ]
     },
     {
@@ -86,32 +86,32 @@
       "step": "store the query and refresh",
       "file": "slint/src/app.rs",
       "lines": [
-        918,
-        922
+        928,
+        932
       ]
     },
     {
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        529,
-        586
+        568,
+        625
       ]
     },
     {
       "step": "word prefixes and CJK substrings",
       "file": "slint/src/store.rs",
       "lines": [
-        100,
-        124
+        111,
+        135
       ]
     },
     {
       "step": "the match ranges in a subject or sender",
       "file": "slint/src/store.rs",
       "lines": [
-        126,
-        149
+        137,
+        160
       ]
     },
     {
@@ -200,8 +200,8 @@
       "step": "only http(s) and mailto links open",
       "file": "slint/src/app.rs",
       "lines": [
-        974,
-        979
+        984,
+        989
       ]
     }
   ],
@@ -210,8 +210,8 @@
       "step": "the attachment and inline parts mail-parser finds",
       "file": "slint/src/store.rs",
       "lines": [
-        198,
-        265
+        209,
+        299
       ]
     },
     {
@@ -226,8 +226,8 @@
       "step": "thumbnails decode on a thread, off the UI thread",
       "file": "slint/src/app.rs",
       "lines": [
-        851,
-        862
+        853,
+        864
       ]
     },
     {
@@ -242,8 +242,8 @@
       "step": "preview, open and save",
       "file": "slint/src/app.rs",
       "lines": [
-        951,
-        973
+        961,
+        983
       ]
     }
   ],
@@ -276,8 +276,8 @@
       "step": "Rust answers the validate callback",
       "file": "slint/src/app.rs",
       "lines": [
-        980,
-        980
+        990,
+        990
       ]
     },
     {
@@ -309,7 +309,7 @@
       "file": "slint/src/app.rs",
       "lines": [
         820,
-        828
+        830
       ]
     }
   ]
