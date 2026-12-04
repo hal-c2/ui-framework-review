@@ -5,7 +5,6 @@ mod bridge;
 mod fit;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString};
-use std::sync::RwLock;
 
 fn main() {
     let mut app = QGuiApplication::new();
@@ -14,15 +13,9 @@ fn main() {
         eprintln!("MAIL_STORE is not set");
         std::process::exit(1);
     };
-    match mailstore::Store::open(std::path::Path::new(&dir)) {
-        Ok(store) => {
-            let _ = bridge::STORE.set(RwLock::new(store));
-        }
-        Err(e) => {
-            eprintln!("{}: {e}", dir.to_string_lossy());
-            std::process::exit(1);
-        }
-    }
+    // The window shows first; the store is read on a thread and `Mail` takes it on the Qt
+    // thread when it is read (bridge.rs, `Initialize for Mail`).
+    bridge::read_store(dir.into());
     let mut engine = QQmlApplicationEngine::new();
     bridge::glue_init(engine.pin_mut());
     bridge::start_language();
