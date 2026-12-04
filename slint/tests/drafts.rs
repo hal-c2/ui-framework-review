@@ -29,3 +29,50 @@ fn kept_drafts_are_numbered_after_the_store_s_own() {
     store.add(DRAFTS, format!("Drafts/{:05}.eml", next_draft_number(&store)), raw);
     assert_eq!(next_draft_number(&store), 9);
 }
+
+/// PR #20 review: kept drafts restored in one batch give the store adding them one by one gives:
+/// the same files, the same conversations, and each word finds the same drafts.
+#[test]
+fn a_batch_of_kept_drafts_is_the_store_one_by_one_gives() {
+    let raws: Vec<Vec<u8>> = [
+        ("One", "Aaaabatchonly words.", None),
+        ("Re: One", "Mmmbatchonly reply.", Some("<draft-1@example.com>")),
+        ("Three", "Zzzzbatchonly last.", None),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, (subject, body, reply))| draft("nia@example.org", "", subject, body, *reply, &[], &format!("b{i}")))
+    .collect();
+    let base = || {
+        let mut store = Store::empty();
+        store.add(DRAFTS, "Drafts/00004.eml".to_string(), draft("ola@example.org", "", "Kept", "Store word.", None, &[], "4"));
+        store
+    };
+    let mut one_by_one = base();
+    for raw in raws.clone() {
+        let file = format!("Drafts/{:05}.eml", next_draft_number(&one_by_one));
+        one_by_one.add(DRAFTS, file, raw);
+    }
+    let mut batch = base();
+    let first = next_draft_number(&batch);
+    batch.add_drafts(DRAFTS, first, raws);
+    // What each word finds shows the word ids: a draft's ids point at its own words.
+    let words = ["aaaabatchonly", "mmmbatchonly", "zzzzbatchonly", "store", "one", "kept", "reply", "nia"];
+    let view = |s: &Store| {
+        let msgs: Vec<_> = s.msgs.iter().map(|m| (m.file.clone(), m.thread)).collect();
+        let threads: Vec<_> = s.threads.iter().map(|t| (t.id.clone(), t.msgs.clone())).collect();
+        let found: Vec<Vec<String>> =
+            words.iter().map(|q| s.search(DRAFTS, q).0.iter().map(|r| s.msgs[r.newest].file.clone()).collect()).collect();
+        (msgs, threads, found)
+    };
+    assert_eq!(view(&batch), view(&one_by_one));
+    assert_eq!(batch.msgs.iter().map(|m| m.file.as_str()).collect::<Vec<_>>(), [
+        "Drafts/00004.eml",
+        "Drafts/00005.eml",
+        "Drafts/00006.eml",
+        "Drafts/00007.eml"
+    ]);
+    for q in ["aaaabatchonly", "mmmbatchonly", "zzzzbatchonly", "store"] {
+        assert_eq!(batch.search(DRAFTS, q).0.len(), 1, "{q}");
+    }
+}

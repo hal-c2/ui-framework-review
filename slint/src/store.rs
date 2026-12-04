@@ -517,17 +517,42 @@ impl Store {
 
     /// Adds a saved draft to the Drafts folder.
     pub fn add(&mut self, folder: u8, file: String, raw: Vec<u8>) {
+        let parsed = Self::parse_draft(folder, file, raw);
+        self.push(parsed.into_iter().collect());
+    }
+
+    /// Adds kept drafts to `folder` in this order, numbered from `first` on as `Drafts/NNNNN.eml`
+    /// does (a draft that does not parse takes no number). However many there are, the
+    /// vocabulary is merged and every message's ids remapped once, and the conversations are
+    /// rebuilt once, as `add` does for one.
+    pub fn add_drafts(&mut self, folder: u8, first: usize, raws: Vec<Vec<u8>>) {
+        let mut parsed = Vec::with_capacity(raws.len());
+        for raw in raws {
+            let file = format!("{}/{:05}.eml", FOLDERS[folder as usize], first + parsed.len());
+            parsed.extend(Self::parse_draft(folder, file, raw));
+        }
+        self.push(parsed);
+    }
+
+    fn parse_draft(folder: u8, file: String, raw: Vec<u8>) -> Option<Parsed> {
         let raw = Arc::new(raw);
-        if let Some(p) = parse_one(folder, file, &raw, Source::Bytes(raw.clone()), &["seen".to_string()]) {
-            self.learn(p.words.iter().flatten());
+        parse_one(folder, file, &raw, Source::Bytes(raw.clone()), &["seen".to_string()])
+    }
+
+    fn push(&mut self, parsed: Vec<Parsed>) {
+        if parsed.is_empty() {
+            return;
+        }
+        self.learn(parsed.iter().flat_map(|p| p.words.iter().flatten()));
+        for p in parsed {
             let mut m = p.msg;
             for (f, field) in p.words.iter().enumerate() {
                 m.words[f] = field.iter().map(|w| self.vocab.binary_search_by(|v| (**v).cmp(w)).unwrap() as u32).collect();
                 m.words[f].sort_unstable();
             }
             self.msgs.push(m);
-            self.rethread();
         }
+        self.rethread();
     }
 
     /// Puts the words the vocabulary lacks into it, so a draft is found by its own words. The
