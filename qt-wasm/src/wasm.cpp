@@ -19,7 +19,7 @@ namespace wasm {
 
 void setUp() {
     // index.html writes store/<Folder>.mbox and store/flags.json here once the window has drawn
-    // (signalFirstFrame), then calls storeArrived, or storeFailed if a request failed (below).
+    // (Mail::shown), then calls storeArrived, or storeFailed if a request failed (below).
     qputenv("MAIL_STORE", "/store");
     qputenv("MAIL_DRAFTS_DIR", "/store/Drafts");
 
@@ -46,16 +46,7 @@ static void callPage(const char *name) {
     if (f.typeOf().as<std::string>() == "function") f();
 }
 
-void signalFirstFrame(QQmlApplicationEngine &engine) {
-    // main has run once the loader's promise settles, but the first frame is still queued then:
-    // fetching the store at that point would compete with it. frameSwapped follows the frame's
-    // draw calls.
-    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &engine, [](QObject *root) {
-        if (auto *window = qobject_cast<QQuickWindow *>(root))
-            QObject::connect(window, &QQuickWindow::frameSwapped, window, [] { callPage("firstFrame"); },
-                             Qt::SingleShotConnection);
-    });
-}
+void firstFrame() { callPage("firstFrame"); }
 
 void fetchStore() { callPage("fetchStore"); }
 

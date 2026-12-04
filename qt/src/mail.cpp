@@ -186,6 +186,10 @@ Mail::Mail(QObject *parent) : QObject(parent), m_model(&store()) {
 void Mail::shown() {
     if (m_shown) return;
     m_shown = true;
+#ifdef Q_OS_WASM
+    // A page fetches the store only now, so the fetch does not compete with the first frame.
+    wasm::firstFrame();
+#endif
     if (m_early) {
         const Loaded l = std::move(*m_early);
         m_early.reset();

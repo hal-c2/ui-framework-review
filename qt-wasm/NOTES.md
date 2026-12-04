@@ -59,8 +59,9 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
 - **Store: the window first, the rows after (FAIRNESS B6).** `index.html` fetches only the
   fonts before `main` runs, because the first frame draws with them. `main` shows the window with
   an empty list. `qtLoad`'s promise settles once `main` has run, but the first frame is still
-  queued then, so the page waits for the app's own signal: on the window's first `frameSwapped`,
-  `src/wasm.cpp` calls the page's `firstFrame` (set on the module in `preRun`). Only then does
+  queued then, so the page waits for the app's own signal: the window's first `frameSwapped`
+  calls `Mail::shown`, the one hookup every Qt build has (`qt/src/main.cpp`), and on a page that
+  calls the page's `firstFrame` (`src/wasm.cpp`, set on the module in `preRun`). Only then does
   the page fetch `store/<Folder>.mbox` and `store/flags.json` (SPEC §1),
   the web's own way to read a file asynchronously, writes them into Emscripten's in-memory file
   system and calls `Module.storeArrived()` (an Embind function, `src/wasm.cpp`). That posts the
@@ -197,7 +198,9 @@ user, and pressing it would still not expose the rows.
 ## DECISIONs
 
 - DECISION (review of #23): the page starts the store's requests on the app's first
-  `frameSwapped`, not when `qtLoad` settles: the frame is still queued then.
+  `frameSwapped`, not when `qtLoad` settles: the frame is still queued then. The signal comes
+  from `Mail::shown`, which the desktop uses to hand over its rows, so desktop and page wait for
+  the same frame through the same connection.
 - DECISION (review of #23): a failed store request shows the request and its status in the list
   with a Retry button; a 404 mbox stays an empty folder. Only "Retry" is translated, as SPEC has
   no key for a store error.

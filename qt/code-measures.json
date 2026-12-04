@@ -1,7 +1,7 @@
 {
- "tokens": 24234,
- "chars": 118677,
- "gzip": 27628,
+ "tokens": 26100,
+ "chars": 127251,
+ "gzip": 29517,
  "files": 30,
  "per_file": [
   {
@@ -16,38 +16,38 @@
   },
   {
    "file": "src/mail.cpp",
-   "tokens": 4400,
-   "chars": 17348
+   "tokens": 5355,
+   "chars": 21236
   },
   {
    "file": "src/mail.h",
-   "tokens": 928,
-   "chars": 4912
+   "tokens": 1133,
+   "chars": 5896
   },
   {
    "file": "src/main.cpp",
-   "tokens": 227,
-   "chars": 995
+   "tokens": 335,
+   "chars": 1491
   },
   {
    "file": "src/sanitize.cpp",
-   "tokens": 1403,
-   "chars": 5693
+   "tokens": 1624,
+   "chars": 6578
   },
   {
    "file": "src/sanitize.h",
-   "tokens": 96,
-   "chars": 443
+   "tokens": 189,
+   "chars": 831
   },
   {
    "file": "src/store.cpp",
-   "tokens": 5714,
-   "chars": 19397
+   "tokens": 5811,
+   "chars": 19689
   },
   {
    "file": "src/store.h",
-   "tokens": 798,
-   "chars": 3308
+   "tokens": 807,
+   "chars": 3339
   },
   {
    "file": "src/text.cpp",
@@ -71,8 +71,8 @@
   },
   {
    "file": "qml/ConversationList.qml",
-   "tokens": 494,
-   "chars": 3811
+   "tokens": 566,
+   "chars": 4484
   },
   {
    "file": "qml/ConversationRow.qml",
@@ -96,8 +96,8 @@
   },
   {
    "file": "qml/ImagePreview.qml",
-   "tokens": 238,
-   "chars": 1960
+   "tokens": 344,
+   "chars": 2897
   },
   {
    "file": "qml/Main.qml",

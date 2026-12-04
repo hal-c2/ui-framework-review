@@ -36,7 +36,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
 // The window comes first: the fonts go into Emscripten's in-memory file system before main runs
 // (src/wasm.cpp registers them, and the first frame draws with them), then main shows the window
 // with an empty store. The store is fetched once that window has drawn: qtLoad settles when main
-// has run, while the first frame is still queued, so the app calls firstFrame after it (src/wasm.cpp).
+// has run, while the first frame is still queued, so the app calls firstFrame after it (Mail::shown,
+// src/wasm.cpp).
 // SPEC §1: the store is one mbox per folder plus flags.json from store/ next to the page; it is
 // written into the same file system, and the app reads it when Mail.storeArrived is called. A
 // failed request goes to Mail.storeFailed: the list says why, and its Retry calls fetchStore again.
