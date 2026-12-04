@@ -27,6 +27,11 @@ void main() {
     ('padded base64 of one byte', 'TQ==', 1),
     ('digits after the padding (TQ==AAAA)', 'TQ==AAAA', 1),
     ('a single trailing digit', 'TWFuT', 3),
+    // dart:convert rejects a tail whose last digit has unused bits set, and enough_mail gives no bytes.
+    ('two digits with unused bits set (TR==)', 'TR==', 0),
+    ('three digits with unused bits set (TWF=)', 'TWF=', 0),
+    ('a set unused bit after whole groups (TWFuTR)', 'TWFuTR', 0),
+    ('three digits with unused bits clear (TWE=)', 'TWE=', 2),
   ]) {
     test('the size is the decoded length: $name', () {
       final attachment = Content.parse(message(encoded)).attachments.single;
