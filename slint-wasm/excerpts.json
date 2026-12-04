@@ -4,8 +4,8 @@
       "step": "a web worker fetches the four mbox files and flags.json beside the page, parses them, and transfers the index and the mboxes",
       "file": "slint/src/bin/store-worker.rs",
       "lines": [
-        13,
-        38
+        17,
+        54
       ]
     },
     {
@@ -13,15 +13,15 @@
       "file": "slint/src/web.rs",
       "lines": [
         13,
-        48
+        55
       ]
     },
     {
       "step": "the window shows over an empty store inside Slint's event loop; the worker's store and the kept drafts replace it",
       "file": "slint/src/web.rs",
       "lines": [
-        127,
-        169
+        134,
+        176
       ]
     },
     {
@@ -60,8 +60,8 @@
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        540,
-        567
+        571,
+        598
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        569,
-        626
+        600,
+        657
       ]
     },
     {
@@ -340,8 +340,8 @@
       "step": "a saved draft is kept in localStorage and comes back after a reload",
       "file": "slint/src/web.rs",
       "lines": [
-        50,
-        85
+        57,
+        92
       ]
     }
   ]

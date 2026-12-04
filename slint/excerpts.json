@@ -36,8 +36,8 @@
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        540,
-        567
+        571,
+        598
       ]
     },
     {
@@ -94,8 +94,8 @@
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        569,
-        626
+        600,
+        657
       ]
     },
     {
