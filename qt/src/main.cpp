@@ -32,9 +32,9 @@ int main(int argc, char **argv) {
     engine.addImageProvider(QStringLiteral("mail"), new mail::Images(&Mail::store()));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
                      Qt::QueuedConnection);
-#if QT_CONFIG(thread)
-    // Window first, rows after: Mail takes the store once the window has swapped its first frame.
-    // frameSwapped may come from the render thread; Mail lives on this one, so the call is queued.
+    // Window first, rows after: Mail takes the store once the window has swapped its first frame
+    // (on a page, that is when it asks for the store). frameSwapped may come from the render
+    // thread; Mail lives on this one, so the call is queued.
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &app, [&engine](QObject *root) {
         auto *mail = engine.singletonInstance<Mail *>("Inbox", "Mail");
         if (!mail) return;
@@ -43,10 +43,6 @@ int main(int argc, char **argv) {
         else
             mail->shown();
     });
-#endif
-#ifdef Q_OS_WASM
-    wasm::signalFirstFrame(engine);
-#endif
     engine.loadFromModule("Inbox", "Main");
     return app.exec();
 }

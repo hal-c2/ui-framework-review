@@ -278,7 +278,8 @@ mbox files only (a directory of symlinks to them) **28/28**.
   the result until the window's first `QQuickWindow::frameSwapped` (connected once in `main.cpp`,
   `Qt::SingleShotConnection`, queued to the GUI thread from the render thread) calls
   `Mail::shown`. A store that cannot be read logs and exits 1 from there too, after the first
-  frame. cxx-qt and qt-bridge hold their stores the same way.
+  frame. cxx-qt and qt-bridge hold their stores the same way. On `qt-wasm` the same
+  `Mail::shown` asks the page for the store, which only then starts its requests.
 - `Mail.storeError` and the list's Retry under it are for `qt-wasm`, whose store comes over the
   network; the desktop never sets it.
 - DECISION: bodies are parsed again when a message opens; start-up keeps headers and words only.
