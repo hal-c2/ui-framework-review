@@ -1,5 +1,6 @@
 [package]
 name = "mail-iced"
+default-run = "mail-iced"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
