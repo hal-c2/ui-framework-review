@@ -54,7 +54,11 @@ class Conversation {
   int get count => thread.length;
   bool get unread => here.any((m) => !m.seen);
   bool get starred => here.any((m) => m.flagged);
-  bool get attachment => thread.any((m) => m.body.attachments > 0);
+
+  /// Whether a message of the conversation has an attachment, as far as the bodies read so far say:
+  /// drawing a row reads no body for its paperclip, and [Store.attachmentsFound] says when bodies read
+  /// since have more to tell.
+  bool get attachment => thread.any((m) => (m._body?.attachments ?? 0) > 0);
   String get subject => bareSubject(newest.head.subject);
 }
 
@@ -107,10 +111,15 @@ class Store {
   final mails = <Mail>[];
   final _threads = <String, List<Mail>>{};
   final _indexed = Completer<void>();
+  final _attachmentsFound = StreamController<void>.broadcast();
 
   /// Whether every body is in the index, so a search sees them all.
   bool get indexed => _indexed.isCompleted;
   Future<void> get ready => _indexed.future;
+
+  /// An event each time bodies read for the index turn up an attachment, so the rows' paperclips, which
+  /// count only the bodies already read, can be drawn again.
+  Stream<void> get attachmentsFound => _attachmentsFound.stream;
 
   /// A message from its headers; [body] when it is at hand already (a saved draft).
   Mail add(String folder, String file, Source source, Head head, Iterable<String> flags, {Body? body}) {
@@ -143,13 +152,18 @@ class Store {
   /// the [ids] of each one's words in [segment]. Only references change hands here.
   void put(List<Mail> batch, List<Body> bodies, Vocabulary segment, List<Int32List> ids) {
     _segments.add(segment);
+    var found = false;
     for (var i = 0; i < batch.length; i++) {
       final mail = batch[i];
-      mail._body ??= bodies[i];
+      if (mail._body == null) {
+        mail._body = bodies[i];
+        found |= bodies[i].attachments > 0;
+      }
       if (mail._bodyIds != null) continue;
       mail._bodyIds = ids[i];
       mail._bodyWords = segment;
     }
+    if (found) _attachmentsFound.add(null);
   }
 
   /// Puts every body not in the index yet into it, 8 ms at a time so frames keep coming while it runs
@@ -157,13 +171,22 @@ class Store {
   Future<void> index() async {
     final all = [...mails];
     final slice = Stopwatch()..start();
+    var found = false;
     for (var i = 0; i < all.length; i++) {
-      if (all[i]._bodyIds == null) _indexBody(all[i], null);
+      final mail = all[i];
+      if (mail._bodyIds == null) {
+        final unread = mail._body == null;
+        _indexBody(mail, null);
+        found |= unread && mail.body.attachments > 0;
+      }
       if (slice.elapsedMilliseconds >= 8) {
+        if (found) _attachmentsFound.add(null);
+        found = false;
         await Future<void>.delayed(Duration.zero);
         slice.reset();
       }
     }
+    if (found) _attachmentsFound.add(null);
     _indexed.complete();
   }
 

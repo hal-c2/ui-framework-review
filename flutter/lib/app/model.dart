@@ -1,5 +1,7 @@
 // The app's state, one ChangeNotifier the widgets listen to: the open folder, the query and its rows,
 // the selection, the open conversation, the composer and the settings (SPEC §3–§6).
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../mail/draft.dart';
@@ -44,9 +46,12 @@ class AppModel extends ChangeNotifier {
   }
 
   final _content = Expando<Content>();
+  StreamSubscription<void>? _attachments;
 
   Future<void> load() async {
     store = await platform.loadStore();
+    // A row's paperclip shows once the bodies read after the first frame find its attachment.
+    _attachments = store!.attachmentsFound.listen((_) => notifyListeners());
     _refresh();
     // The list is up before the bodies are read for search; a query typed meanwhile answers once they are.
     await WidgetsBinding.instance.endOfFrame;
@@ -225,6 +230,12 @@ class AppModel extends ChangeNotifier {
   }
 
   void toggleTheme(Brightness current) => setTheme(current == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
+
+  @override
+  void dispose() {
+    _attachments?.cancel();
+    super.dispose();
+  }
 }
 
 /// The model to every widget below the app.
