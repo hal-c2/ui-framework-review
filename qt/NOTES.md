@@ -143,11 +143,14 @@ DECISION: the fit runs on a pool thread (`QtConcurrent::run(mail::fitToWidth, â€
 `QFutureWatcher`, `Mail::updateHtml`), as Qt's docs on threads and rich text suggest
 (QTextDocument is reentrant, and a document is handed to another thread for processing).
 The filter stays on the GUI thread. It takes 4 ms, and it starts the remote image fetches that
-`Mail` owns. The header draws on open, and the body follows when its fit is through. A later
-open or reload drops an older fit's result. Another message's body is cleared at once, and the
-same message's body stays until the new fit replaces it. The filter's document goes to the pool
-as it is (`mail::filter` moves it to no thread, `QObject::moveToThread(nullptr)`), not as HTML to
-parse again: Qt's HTML does not come back the same through `toHtml` and `setHtml`, so a first
+`Mail` owns. The header draws on open, and the body follows when its fit is through. One fit is
+on the pool at a time: a request made while it runs waits, and a newer request replaces the
+waiting one, so fast switching fits the running body and the latest one, never the ones in
+between; a result that is no longer the latest is dropped. Another message's body is cleared at
+once, and so is a body showing remote images once they are blocked again (the newsletter opened
+anew); otherwise the same message's body stays until the new fit replaces it. The filter's
+document goes to the pool as it is (`mail::filter` moves it to no thread,
+`QObject::moveToThread(nullptr)`), not as HTML to parse again: Qt's HTML does not come back the same through `toHtml` and `setHtml`, so a first
 version that re-parsed it fitted a slightly different document. The output is the same HTML as
 filtering and fitting in one go (`htmlcost` checks it). qt-wasm has no threads and fits in
 place, as before.
