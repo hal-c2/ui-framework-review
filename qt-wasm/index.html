@@ -44,10 +44,10 @@ const folders = ["Inbox", "Sent", "Archive", "Drafts"];
 const fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSansArabic-Regular.ttf",
   "NotoSansJP-Regular.ttf", "NotoColorEmoji.ttf"];
 // An optional file may be absent (404); any other failure, or a network error, is a failure.
-const get = async (url, optional) => {
+const get = async (url, optional, signal) => {
   let r;
   try {
-    r = await fetch(url);
+    r = await fetch(url, { signal });
   } catch (e) {
     throw new Error(`${url}: ${e.message}`);
   }
@@ -58,14 +58,19 @@ const get = async (url, optional) => {
   return new Uint8Array(await r.arrayBuffer());
 };
 let app;
+// One attempt's requests share an AbortController: when one fails, the others are cancelled
+// before the list offers Retry, so a retry never downloads the store beside a dying attempt.
 const fetchStore = async () => {
+  const attempt = new AbortController();
+  const { signal } = attempt;
   let store;
   try {
     store = await Promise.all([
-      ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
-      (async () => ["/store/flags.json", await get("store/flags.json")])(),
+      ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true, signal)]),
+      (async () => ["/store/flags.json", await get("store/flags.json", false, signal)])(),
     ]);
   } catch (e) {
+    attempt.abort();
     console.error(e);
     app.storeFailed(e.message);
     return;
