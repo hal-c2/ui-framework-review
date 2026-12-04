@@ -11,6 +11,11 @@
   },
   {
    "where": "native",
+   "entries": [],
+   "text": "The session sends its inputs 80 ms apart (about 49 ms after a click) whatever the app has drawn, and a step's frames are those between its input and the next step's. An answer that lands after the next input is counted in the next step: on a loaded machine a step can show no frame while the app drew it (\"plain\" then shows 0 and \"html\" 1). \"focus to\" clicks the To field 80 ms after \"reply\" opens the composer; if the composer is not laid out yet, the click misses, and \"to cleared\" and \"to typed\" reach no field (the saved draft keeps the reply's To). How often this happens depends on load, so an empty \"plain\", \"to cleared\" or \"to typed\" cell is not by itself a toolkit failing to answer. Seen in gpui and egui drafts, and in iced's frames, in the 2026-12-04 re-measure lane's spot checks."
+  },
+  {
+   "where": "native",
    "entries": [
     "slint",
     "iced",
@@ -24,7 +29,7 @@
    "entries": [
     "gpui-x11"
    ],
-   "text": "gpui runs as an X11 client under XWayland in the sandbox (its Wayland backend panics on the bench's virtual keyboard, gpui/NOTES.md). After sway sizes the window, XWayland drops the first button press, so \"open row 0\", the session's first click, shows no frame. \"plain\" and \"to typed\" also show no frame on every pass; they were not traced, so they say nothing about gpui yet."
+   "text": "gpui runs as an X11 client under XWayland in the sandbox (its Wayland backend panics on the bench's virtual keyboard, gpui/NOTES.md). After sway sizes the window, XWayland drops the first button press, so \"open row 0\", the session's first click, shows no frame. \"plain\" and \"to typed\" showing no frame is the session's pace (the note on the 80 ms pace): replayed alone, gpui draws both (gpui/NOTES.md, \"Re-measure lane\"). About 60 of its idle wakeups a second are GPUI's X11 refresh timer, which draws nothing when nothing changed."
   },
   {
    "where": "web",
