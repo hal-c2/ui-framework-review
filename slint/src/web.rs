@@ -43,6 +43,35 @@ async fn read_in_worker() -> Option<Store> {
     rx.await.ok().flatten()
 }
 
+/// Saved drafts are kept in the page's localStorage under this prefix and their file name
+/// (`Drafts/00004.eml`), so they outlive a reload (FAIRNESS B12).
+const DRAFTS: &str = "mail-draft:";
+
+fn local_storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok().flatten()
+}
+
+pub fn keep_draft(file: &str, raw: &[u8]) {
+    let kept = local_storage().map(|s| s.set_item(&format!("{DRAFTS}{file}"), &String::from_utf8_lossy(raw)));
+    if !matches!(kept, Some(Ok(()))) {
+        web_sys::console::warn_1(&"mail: the draft is kept in memory only (no localStorage)".into());
+    }
+}
+
+/// The drafts an earlier visit kept, in file order.
+fn kept_drafts() -> Vec<(String, Vec<u8>)> {
+    let Some(s) = local_storage() else { return Vec::new() };
+    let mut out: Vec<(String, Vec<u8>)> = (0..s.length().unwrap_or(0))
+        .filter_map(|i| s.key(i).ok().flatten())
+        .filter_map(|k| {
+            let file = k.strip_prefix(DRAFTS)?.to_string();
+            Some((file, s.get_item(&k).ok().flatten()?.into_bytes()))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
 fn blob_url(mime: &str, data: &[u8]) -> Option<String> {
     let parts = js_sys::Array::new();
     parts.push(&js_sys::Uint8Array::from(data));
@@ -111,7 +140,13 @@ pub fn main() {
             let _ = page.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
         }
         on_resize.forget();
-        app::set_store(read_in_worker().await.unwrap_or_else(Store::empty));
+        let mut store = read_in_worker().await.unwrap_or_else(Store::empty);
+        for (file, raw) in kept_drafts() {
+            if !store.msgs.iter().any(|m| m.file == file) {
+                store.add(store::DRAFTS, file, raw);
+            }
+        }
+        app::set_store(store);
         // The window lives as long as the page.
         std::mem::forget(ui);
     })
