@@ -63,11 +63,17 @@ export component MailWindow inherits Window {
     in-out property <string> c-cc;
     in-out property <string> c-subject;
     in-out property <string> c-body;
+    // The last Save draft could not keep the draft (the web build's localStorage refused it): the
+    // composer stays open with the error, so the user can try again or copy the text out.
+    in-out property <bool> save-failed;
     in property <string> reply-date;
     in property <string> reply-name;
     out property <string> wrote-line: @tr("On {0}, {1} wrote:", root.reply-date, root.reply-name);
 
     // ---- settings ------------------------------------------------------------------
+    // The store could not be read (the web build's worker failed): the list says so rather than
+    // looking like an empty mailbox.
+    in property <bool> load-failed;
     in-out property <int> lang: 0;
     in-out property <int> theme-mode: 0;
     in-out property <bool> settings-open;
@@ -90,7 +96,8 @@ export component MailWindow inherits Window {
     callback open-card(int);
     callback save-card(int);
     callback open-link(string);
-    callback save-draft(string, string, string, string);
+    // True once the draft is kept.
+    callback save-draft(string, string, string, string) -> bool;
     callback set-language(int);
     pure callback validate(string, string, string, string) -> Errors;
 
@@ -126,6 +133,7 @@ export component MailWindow inherits Window {
     }
     function end-compose() {
         root.composing = false;
+        root.save-failed = false;
         list-focus.focus();
     }
     function card-clicked(k: int) {
@@ -370,7 +378,7 @@ export component MailWindow inherits Window {
         if root.row-count == 0: Text {
             width: parent.width;
             height: parent.height - 88px;
-            text: @tr("No conversations match");
+            text: root.load-failed ? @tr("Could not read the mail") : @tr("No conversations match");
             color: Theme.muted;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -647,6 +655,7 @@ export component MailWindow inherits Window {
         property <string> cc-error: root.errs.cc == 2 ? @tr("Not an email address: {0}", root.errs.cc-entry) : "";
         property <string> subject-error: root.errs.subject ? @tr("At most 200 characters") : "";
         property <string> body-error: root.errs.body ? @tr("At most 100,000 characters") : "";
+        property <string> save-error: root.save-failed ? @tr("Could not save the draft") : "";
         LineEdit {
             x: 20px;
             y: 12px;
@@ -699,7 +708,7 @@ export component MailWindow inherits Window {
             x: 22px;
             y: parent.height - 63px;
             height: 14px;
-            text: composer.body-error != "" ? composer.body-error : composer.cc-error;
+            text: composer.body-error != "" ? composer.body-error : composer.cc-error != "" ? composer.cc-error : composer.save-error;
             color: Theme.error;
             font-size: 12px;
             vertical-alignment: center;
@@ -730,9 +739,13 @@ export component MailWindow inherits Window {
             text: @tr("Save draft");
             primary: true;
             enabled: root.form-ok;
+            accessible-description: composer.save-error;
             clicked => {
-                root.save-draft(root.c-to, root.c-cc, root.c-subject, root.c-body);
-                root.end-compose();
+                if (root.save-draft(root.c-to, root.c-cc, root.c-subject, root.c-body)) {
+                    root.end-compose();
+                } else {
+                    root.save-failed = true;
+                }
             }
         }
     }

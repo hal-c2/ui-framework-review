@@ -58,6 +58,14 @@ msgid "Conversations"
 msgstr "会話"
 
 msgctxt "MailWindow"
+msgid "Could not read the mail"
+msgstr "メールを読めませんでした"
+
+msgctxt "MailWindow"
+msgid "Could not save the draft"
+msgstr "下書きを保存できませんでした"
+
+msgctxt "MailWindow"
 msgid "Dark"
 msgstr "ダーク"
 
