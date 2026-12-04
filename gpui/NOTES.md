@@ -68,7 +68,23 @@ The same as `../egui/NOTES.md`. `platform::load` runs `Store::open_dir` on GPUI'
 - Idle: 0.34 % of one core, 67 wakeups a second, no frames.
 - Driven: 32.5 % of one core; median input-to-frame 22.7 ms, p95 1113 ms; median frame interval 33.1 ms.
 - Every step ran. The 2000-rows PageDown step showed 168 frames (p50 33.0 ms, 16 over 50 ms).
-- Three steps drew no changed frame: "open row 0" (the first click after start is dropped; the PageDown step still reached the list), "plain", and "to typed" (as with Iced on its loaded run). The search and body typing steps drew a frame per key.
+- Three steps drew no changed frame: "open row 0" (the first click after start is dropped; the PageDown step still reached the list), "plain", and "to typed" (as with Iced on its loaded run). The search and body typing steps drew a frame per key. Why "plain" and "to typed" show none is in "The session's pace" below.
+
+## Re-measure lane (2026-12-04)
+
+Spot checks on the shared machine, not published numbers: one-minute load 228 to 286 while they ran. Sessions with `harness/native/run.sh` (ROUNDS=1, the large store) in this lane's `evidence/gpui/sess2-sw-4/` and `sess2-gpu/`; single steps replayed with the lane's step probe in `probe-plain/` and `probe-to/`.
+
+- **"plain" draws.** Replayed alone, the click on "plain" draws the plain-text body (`probe-plain/0000084-plain-or-html.png`), and each key typed into To draws (`probe-to/`, one picture per key). GPUI is not dropping these frames.
+- **Idle wakeups.** About 60 of the ~66 idle wakeups a second are GPUI's: on X11 every window gets a calloop timer at the monitor's refresh rate that calls `window.refresh()` whether or not anything changed (gpui-pre 0.3.14, `src/linux/x11/client.rs`, `start_refresh_loop`). Nothing is drawn when nothing is dirty, so it costs 0.33 % of one core and no frames. It is the framework's; written up as a draft for GPUI, not changed here.
+
+### The session's pace
+
+The session sends its inputs 80 ms apart (49.5 ms after a click), whatever the app has drawn. Two things follow, for every native entry alike:
+
+- A step's frames are counted from its input to the next step's input. When an answer lands after the next input, its frame is credited to the next step. In `sess2-sw-4` "plain" shows 0 frames and the next step, "html", shows 1 frame 6.6 ms after its click: the plain body.
+- "focus to" is a click on the composer's To field 80 ms after "reply" opens the composer. When the composer has not been laid out by then, the click lands on what was there before, and Ctrl+A, BackSpace and the 28 typed keys reach no field. The saved draft shows it: in three gpui sessions (`sess-sw4`, `sess2-sw-4`, `sess2-gpu`) the draft kept the reply's To (`Þórður Ólafsson <thordur@example.org>`) and the body typed after it; egui under the same load kept it in one session of three. When the click lands, To holds the typed `"Nia Mensah" <nia@example.org>`.
+
+So the published "0 frames" for "plain" and "to typed" is the session's pace under load, not GPUI failing to draw. The session was not changed (that would move every entry's numbers); the note is in `harness/caveats3.json`.
 
 ## Pictures
 
@@ -94,3 +110,4 @@ In the lane's `shots/gpui/` (not committed): inbox, newsletter, newsletter-image
 - DECISION: round 2's issue tracker removed with `git rm -r`.
 - DECISION: the window fills whatever size it is given. `render` reads `window.viewport_size()` each frame; the sidebar keeps 220 px with Settings anchored to its bottom, the list keeps 480 px and gives way to 360 below 1280 wide, and the message pane takes the rest, its virtual list taking the height with `flex_1`. Below 560 px the pane's toolbar keeps only icons. The window opens at 1280 × 800 with a 924 × 480 minimum (`window_min_size`), and at 1280 × 800 every value is the old pinned one.
 - DECISION: the fill pictures at 1024 × 700 and 1920 × 1200 (`proof/fill-all/gpui/`) are driven from the keyboard. After sway resizes the X11 window, XWayland stops delivering gpui's button presses (hover and keys still arrive); the build before the fill does the same, so it is not the change.
+- DECISION: the idle refresh-loop wakeups and the session-pace "0 frames" steps are recorded, not changed: the first is GPUI's X11 backend, the second is the harness's pace and applies to every entry.
