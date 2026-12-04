@@ -231,7 +231,8 @@ impl App {
             remote: HashMap::new(),
             now,
         };
-        // iced's way to run asynchronous work: the store is read off the UI thread and arrives as a message.
+        // iced's way to run asynchronous work: the store arrives as a message. On native builds,
+        // platform::load reads it on a worker thread; on the web it fetches on iced's Wasm executor.
         let load = Task::perform(platform::load(), |s| Message::Loaded(Shared(Arc::new(Mutex::new(s)))));
         (app, Task::batch([load, iced::system::theme().map(Message::SystemTheme)]))
     }

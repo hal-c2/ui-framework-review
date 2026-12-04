@@ -97,7 +97,7 @@ Two things follow, for every native entry alike:
 - A step can show no frame while the app drew its answer, which is then counted in the next step's frames.
 - "focus to" is a click on the composer's To field 80 ms after "reply" opens the composer. When the composer has not been laid out by then, the click lands on what was there before, and Ctrl+A, BackSpace and the 28 typed keys reach no field. The saved draft shows it: in three gpui sessions (`sess-sw4`, `sess2-sw-4`, `sess2-gpu`; drafts kept beside them in the lane's `evidence/gpui/`) the draft kept the reply's To (`Þórður Ólafsson <thordur@example.org>`) and the body typed after it; egui under the same load kept it in one session of three. When the click lands, To holds the typed `"Nia Mensah" <nia@example.org>`.
 
-So the published "0 frames" for "plain" and "to typed" is the session's pace under load, not GPUI failing to draw. The session was not changed (that would move every entry's numbers); the note is in `harness/caveats3.json`.
+So the session's pace under load is a possible explanation for the published "0 frames" for "plain" and "to typed", not an established one. What was shown: the separate probe run drew the plain body at that step, and the saved drafts of three gpui sessions kept the reply's To, so in those sessions the "focus to" click missed and "to typed" reached no field. The recorded sessions cannot say what their gap frame showed. The session was not changed (that would move every entry's numbers); the note is in `harness/caveats3.json`.
 
 ## Pictures
 
