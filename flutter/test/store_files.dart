@@ -1,4 +1,13 @@
-// What the store tests share: a generated store's messages.
+// What the store tests share: a generated store's messages, and a count of the message files the UI isolate
+// opens (the bodies a row or the pane reads synchronously).
+import 'dart:io';
+
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:mail/app/list.dart';
+import 'package:mail/app/model.dart';
+import 'package:mail/app/theme.dart';
+import 'package:mail/l10n/strings.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -27,3 +36,31 @@ String eml(int n, DateTime date, {int? root, bool attachment = false}) {
       'Content-Disposition: attachment; filename="plan.bin"\r\n\r\nTWFu\r\n'
       '--b--\r\n';
 }
+
+/// Counts the `.eml` files under [dir] that are opened while it is the zone's [IOOverrides].
+final class Reads extends IOOverrides {
+  Reads(this.dir);
+  final String dir;
+  int count = 0;
+
+  @override
+  File createFile(String path) {
+    if (path.startsWith(dir) && path.endsWith('.eml')) count++;
+    return super.createFile(path);
+  }
+}
+
+Future<void> dates() => initializeDateFormatting();
+
+/// The list as the app draws it, 800 px tall, with [model]'s rows.
+Widget list(AppModel model) => MaterialApp(
+  theme: themeFor(Brightness.light),
+  supportedLocales: Strings.supportedLocales,
+  localizationsDelegates: const [Strings.delegate, ...GlobalMaterialLocalizations.delegates],
+  home: Model(
+    model: model,
+    child: Scaffold(
+      body: SizedBox(width: 480, height: 800, child: ConversationList(focusNode: FocusNode())),
+    ),
+  ),
+);

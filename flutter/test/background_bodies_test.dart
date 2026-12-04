@@ -1,5 +1,6 @@
 // The bodies read after the first frame: rows below the first ones get each conversation's newest message
-// first (the row's snippet), then the rest newest first.
+// first (the row's snippet), then the rest newest first, and a row's paperclip shows once that reading finds
+// its attachment, with no body read on the UI isolate to draw it.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,5 +57,28 @@ void main() {
       for (final row in store.conversations('Inbox').skip(64))
         for (final m in [row.newest, ...store.thread(row.id).reversed.skip(1)]) m.mid,
     ]);
+  });
+
+  test('a row\'s paperclip shows once the bodies read after the first frame find its attachment', () async {
+    final row = store.conversations('Inbox')[conversations - 1 - withAttachment];
+    expect(store.thread(row.id).first.head.subject, 'Plans ${withAttachment * each}');
+    final reads = Reads(dir.path);
+    final before = IOOverrides.runWithIOOverrides(() => row.attachment, reads);
+    expect(reads.count, 0);
+    expect(before, isFalse);
+
+    var found = 0;
+    final events = store.attachmentsFound.listen((_) => found++);
+    await indexDirectory(store, dir.path);
+    await events.cancel();
+    expect(found, greaterThan(0));
+    expect(row.attachment, isTrue);
+    expect(
+      [
+        for (final r in store.conversations('Inbox'))
+          if (r.attachment) r.id,
+      ],
+      [row.id],
+    );
   });
 }

@@ -1,9 +1,12 @@
 // Start-up reads a bounded number of bodies, whatever the first rows hold: one Inbox conversation longer
 // than a batch (some of its messages in Archive) still shows its row after at most one batch of bodies,
-// and every body is in the index once the rest has been read after the first frame, newest first.
+// drawing that row reads no other, and every body is in the index once the rest has been read after the
+// first frame, newest first.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mail/app/list.dart';
+import 'package:mail/app/model.dart';
 import 'package:mail/mail/load_io.dart';
 import 'package:mail/mail/store.dart';
 
@@ -27,6 +30,7 @@ void main() {
       File('${dir.path}/$folder/${n.toString().padLeft(5, '0')}.eml')
           .writeAsStringSync(eml(n, start.add(Duration(minutes: n)), root: n == 0 ? null : 0));
     }
+    await dates();
     store = await fromDirectory(dir.path);
     atStart = {...store.mails.where(store.inIndex)};
   });
@@ -47,6 +51,20 @@ void main() {
     final newest = store.thread(row.id).reversed.take(atStart.length).toSet();
     expect(atStart, newest);
   });
+
+  testWidgets('drawing the first rows reads no body: the paperclip counts the bodies read so far', (tester) async {
+    final model = AppModel()
+      ..store = store
+      ..rows = store.conversations('Inbox');
+    final reads = Reads(dir.path);
+    await IOOverrides.runWithIOOverrides(() => tester.pumpWidget(list(model)), reads);
+    expect(find.byType(ConversationRow), findsOneWidget);
+    expect(reads.count, 0);
+    // None of the bodies read at start has an attachment, and the rest are not read yet.
+    expect(store.conversations('Inbox').single.attachment, isFalse);
+    // The row still builds its semantics label (the paperclip is in it); the semantics tree itself is off,
+    // since debug builds assert on the list's roles across the scroll view's own node.
+  }, semanticsEnabled: false);
 
   test('after the first frame the rest of the conversation is read newest first', () {
     final row = store.conversations('Inbox').single;
