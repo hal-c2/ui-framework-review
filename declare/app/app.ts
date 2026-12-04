@@ -4,11 +4,12 @@
 // message has been parsed), and Declare re-derives whatever reads them.
 import { badAddress, draftMessage, hasAddress } from "./draft.ts";
 import { fileName, messageBytes } from "./folder.ts";
-import { crc32, initials, longDate, number, rowDate, size } from "./format.ts";
+import { longDate, number, rowDate, size } from "./format.ts";
 import { tr } from "./i18n.ts";
 import { type Loaded, loadStore } from "./loader.ts";
 import { type Folder, isAttachment, type Parsed, parse, summarise } from "./mail.ts";
-import { type Conversation, conversations, marks, type Msg, search, threads } from "./search.ts";
+import { escapeText, type Row, rowOf } from "./rows.ts";
+import { type Conversation, conversations, type Msg, search, threads } from "./search.ts";
 import { frameDocument } from "./sanitise.ts";
 import { direction, stripPrefix, words } from "./text.ts";
 
@@ -59,26 +60,6 @@ const asFolder = (f: string) => f as Folder;
 
 // ── the list ──────────────────────────────────────────────────────────────
 
-interface Row {
-  id: string;
-  sender: string;
-  senderHtml: string;
-  count: string;
-  date: string;
-  subject: string;
-  subjectHtml: string;
-  marked: boolean;
-  snippet: string;
-  unread: boolean;
-  starred: boolean;
-  attach: boolean;
-  colour: number;
-  initials: string;
-  subjectRtl: boolean;
-  snippetRtl: boolean;
-  label: string;
-}
-
 let rowsAt = "";
 let rowsCache: Conversation[] = [];
 
@@ -89,76 +70,6 @@ function conversationRows(r: number, folder: string, query: string): Conversatio
     rowsAt = key;
   }
   return rowsCache;
-}
-
-function escapeText(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-/** The text with each matched range as a `<Mark>` view (see Mark in mail.declare). */
-function marked(text: string, q: string[]): { html: string; any: boolean } {
-  const ranges = q.length ? marks(text, q) : [];
-  if (!ranges.length) return { html: escapeText(text), any: false };
-  let html = "";
-  let at = 0;
-  for (const [s, e] of ranges) {
-    html += escapeText(text.slice(at, s));
-    html += `<Mark t='${escapeText(text.slice(s, e))}'/>`;
-    at = e;
-  }
-  return { html: html + escapeText(text.slice(at)), any: true };
-}
-
-/** hsl(h, 45 %, 42 %) as 0xRRGGBB, the form Declare's colours take. */
-function hslNumber(h: number, s = 0.45, l = 0.42): number {
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
-  };
-  return (f(0) << 16) | (f(8) << 8) | f(4);
-}
-
-// Each conversation keeps its row record while what the row shows is unchanged, so the
-// Table's identity match (the `id` convention, then ===; guide/16-collections.md "Record
-// identity") finds the same object and nothing under that row wakes. A new search, a flag
-// or a language makes new records only for the rows it changes.
-const rowCache = new Map<string, { key: string; row: Row }>();
-
-function rowOf(c: Conversation, q: string[], lang: string): Row {
-  const m = c.newest;
-  const unread = c.here.some((x) => !x.seen);
-  const starred = c.here.some((x) => x.flagged);
-  const attach = c.thread.some((x) => x.attachments.length > 0);
-  const key = `${lang}\u0000${q.join("\u0000")}\u0000${m.file}\u0000${c.thread.length}\u0000${+unread}${+starred}${+attach}`;
-  const kept = rowCache.get(c.id);
-  if (kept?.key === key) return kept.row;
-  const sender = m.from.name || m.from.address;
-  const subject = stripPrefix(m.subject);
-  const s1 = marked(sender, q);
-  const s2 = marked(subject, q);
-  const states = [unread ? tr(lang, "unread") : "", starred ? tr(lang, "starred") : "", attach ? tr(lang, "attachmentMark") : ""];
-  const row: Row = {
-    id: c.id,
-    sender,
-    senderHtml: s1.html,
-    count: c.thread.length > 1 ? `(${number(c.thread.length, lang)})` : "",
-    date: rowDate(m.date, lang),
-    subject,
-    subjectHtml: s2.html,
-    marked: s1.any || s2.any,
-    snippet: m.snippet,
-    unread,
-    starred,
-    attach,
-    colour: hslNumber(crc32(m.from.address.toLowerCase()) % 360),
-    initials: initials(m.from.name, m.from.address),
-    subjectRtl: direction(subject) === "rtl",
-    snippetRtl: direction(m.snippet) === "rtl",
-    label: [sender, subject, ...states.filter(Boolean)].join(", "),
-  };
-  rowCache.set(c.id, { key, row });
-  return row;
 }
 
 /** The open folder's conversations, searched and ranked, as the list's dataset. */

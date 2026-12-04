@@ -1,23 +1,23 @@
 {
- "tokens": 20355,
- "chars": 78115,
- "gzip": 22061,
- "files": 14,
+ "tokens": 20766,
+ "chars": 79835,
+ "gzip": 22563,
+ "files": 15,
  "per_file": [
   {
    "file": "app/mail.declare",
-   "tokens": 8638,
-   "chars": 33738
+   "tokens": 8801,
+   "chars": 34491
   },
   {
    "file": "app/app.ts",
-   "tokens": 4807,
-   "chars": 17278
+   "tokens": 4128,
+   "chars": 14974
   },
   {
    "file": "app/host.ts",
-   "tokens": 248,
-   "chars": 1059
+   "tokens": 289,
+   "chars": 1225
   },
   {
    "file": "app/draft.ts",
@@ -55,6 +55,11 @@
    "chars": 1634
   },
   {
+   "file": "app/rows.ts",
+   "tokens": 886,
+   "chars": 3105
+  },
+  {
    "file": "app/sanitise.ts",
    "tokens": 520,
    "chars": 2588
@@ -75,5 +80,5 @@
    "chars": 1297
   }
  ],
- "note": "The whole app: mail.declare is the interface, app.ts the script block it imports, host.ts the page module that mounts the HTML frame into the DOMIsland, and the rest is the store, MIME, search, sanitiser and draft code (most of it the same logic as the Solid entry). Not counted (as for every entry, no build configuration): build.sh, test/search-cases.mjs, package files, the lock file, upstream/ and node_modules. The icons are corpus/icons, copied at build time. declare-canvas builds from this same source."
+ "note": "The whole app: mail.declare is the interface, app.ts the script block it imports (rows.ts its row records), host.ts the page module that mounts the HTML frame into the DOMIsland, and the rest is the store, MIME, search, sanitiser and draft code (most of it the same logic as the Solid entry). Not counted (as for every entry, no build configuration): build.sh, test/search-cases.mjs, package files, the lock file, upstream/ and node_modules. The icons are corpus/icons, copied at build time. declare-canvas builds from this same source."
 }
