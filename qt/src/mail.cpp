@@ -128,6 +128,7 @@ static std::optional<QFuture<Mail::Loaded>> s_loading;
 static QString s_dir;
 static Mail *s_mail = nullptr;
 static bool s_arrived = false; // before Mail was made
+static QString s_failed;       // likewise
 #endif
 
 static Mail::Loaded readStore(const QString &dir) {
@@ -178,6 +179,7 @@ Mail::Mail(QObject *parent) : QObject(parent), m_model(&store()) {
 #ifdef Q_OS_WASM
     s_mail = this;
     if (s_arrived) loaded(readStore(s_dir));
+    if (!s_failed.isEmpty()) setStoreError(s_failed);
 #endif
 }
 
@@ -204,12 +206,43 @@ void Mail::storeArrived() {
         },
         Qt::QueuedConnection);
 }
+
+void Mail::storeFailed(const std::string &why) {
+    QMetaObject::invokeMethod(
+        QCoreApplication::instance(),
+        [error = QString::fromStdString(why)] {
+            if (s_mail)
+                s_mail->setStoreError(error);
+            else
+                s_failed = error;
+        },
+        Qt::QueuedConnection);
+}
 #endif
+
+void Mail::setStoreError(const QString &error) {
+    if (error == m_storeError) return;
+    m_storeError = error;
+    emit storeErrorChanged();
+}
+
+void Mail::retryStore() {
+#ifdef Q_OS_WASM
+    s_failed.clear();
+    setStoreError({});
+    wasm::fetchStore();
+#endif
+}
 
 void Mail::loaded(const Loaded &l) {
     if (!l.store) {
+#ifdef Q_OS_WASM
+        // A page that exits leaves a dead canvas: say why, and Retry fetches the store again.
+        setStoreError(l.error);
+#else
         qCritical("%s", qPrintable(l.error));
         QCoreApplication::exit(1);
+#endif
         return;
     }
     store().adopt(std::move(*l.store));

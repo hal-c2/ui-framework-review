@@ -6,6 +6,8 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
 #include <QUrl>
 
 #include <emscripten/bind.h>
@@ -16,8 +18,8 @@ using emscripten::val;
 namespace wasm {
 
 void setUp() {
-    // index.html writes store/<Folder>.mbox and store/flags.json here after main has run, then
-    // calls storeArrived (below).
+    // index.html writes store/<Folder>.mbox and store/flags.json here once the window has drawn
+    // (signalFirstFrame), then calls storeArrived, or storeFailed if a request failed (below).
     qputenv("MAIL_STORE", "/store");
     qputenv("MAIL_DRAFTS_DIR", "/store/Drafts");
 
@@ -37,6 +39,25 @@ void setUp() {
     mail::setImageProxy(QStringLiteral("http://localhost:8737/remote/"),
                         page.resolved(QUrl(QStringLiteral("store/remote/"))).toString());
 }
+
+// The page's own functions, set on the module before main runs (index.html).
+static void callPage(const char *name) {
+    const val f = val::module_property(name);
+    if (f.typeOf().as<std::string>() == "function") f();
+}
+
+void signalFirstFrame(QQmlApplicationEngine &engine) {
+    // main has run once the loader's promise settles, but the first frame is still queued then:
+    // fetching the store at that point would compete with it. frameSwapped follows the frame's
+    // draw calls.
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &engine, [](QObject *root) {
+        if (auto *window = qobject_cast<QQuickWindow *>(root))
+            QObject::connect(window, &QQuickWindow::frameSwapped, window, [] { callPage("firstFrame"); },
+                             Qt::SingleShotConnection);
+    });
+}
+
+void fetchStore() { callPage("fetchStore"); }
 
 static val objectUrl(const QString &mime, const QByteArray &bytes) {
     // A copy: the view into the heap is gone once the QByteArray is.
@@ -69,7 +90,9 @@ void open(const QString &mime, const QByteArray &bytes) {
 
 } // namespace wasm
 
-// index.html, once it has written the store's files: Mail reads them and the rows arrive.
+// index.html, once it has written the store's files: Mail reads them and the rows arrive; or once a
+// request for them failed: the list says why and offers Retry.
 EMSCRIPTEN_BINDINGS(inbox) {
     emscripten::function("storeArrived", &Mail::storeArrived);
+    emscripten::function("storeFailed", &Mail::storeFailed);
 }

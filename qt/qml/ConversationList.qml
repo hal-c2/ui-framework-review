@@ -101,4 +101,28 @@ FocusScope {
             font.pixelSize: 14
         }
     }
+
+    // Only a page sets storeError: its store comes over the network after the window shows.
+    Column {
+        anchors.centerIn: view
+        width: view.width - 32
+        visible: Mail.storeError !== ""
+        spacing: 12
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: Mail.storeError
+            textFormat: Text.PlainText
+            color: Theme.error
+            font.pixelSize: 14
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
+        }
+        IconButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Retry")
+            onClicked: Mail.retryStore()
+        }
+    }
 }

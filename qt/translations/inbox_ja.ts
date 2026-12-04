@@ -100,6 +100,11 @@
         <source>No conversations match</source>
         <translation>一致する会話はありません</translation>
     </message>
+    <message>
+        <location filename="../qml/ConversationList.qml" line="124" />
+        <source>Retry</source>
+        <translation>再試行</translation>
+    </message>
 </context>
 <context>
     <name>ConversationRow</name>
