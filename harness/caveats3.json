@@ -92,7 +92,7 @@
    "entries": [
     "egui"
    ],
-   "text": "egui's ~36 ms lags with two frames per key on PageDown, open heavy HTML and open large attachment, its llvmpipe session CPU, and its 3.7 s start-up in the entry's own session were not profiled: they may be egui's discard-and-repaint pass or the entry laying out twice. Its idle frames are the text caret's 0.6 s blink."
+   "text": "egui draws two frames per key: the bench's press and release mostly land in different frames, and egui asks for one more pass after each pass with input. Its passes are never discarded and lay out once (egui/NOTES.md, \"Re-measure lane\"); the ~36 ms lag is about two vsyncs. On llvmpipe most of its session CPU is the software rasteriser drawing the whole window each frame. Its 3.7 s start-up in the entry's own session did not come back in later spot checks (0.26 to 0.5 s). Its idle frames are the text caret's 0.6 s blink."
   },
   {
    "where": "web",
