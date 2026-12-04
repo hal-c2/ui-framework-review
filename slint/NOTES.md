@@ -50,6 +50,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - `Store::open_dir` reads every `.eml` of the four folders.
 - `parse_one` parses each message with `mail_parser::MessageParser::new()` and keeps a summary: sender, date, threading ids, snippet, search words, attachment flag. Every core takes a slice (`parallel_map`, up to 8 threads).
 - The raw bytes are not kept. A message is read and parsed again when it is opened.
+- An opened message's attachments are not decoded until Open, Save or the preview asks for one (`Attachment::data`); the card's size is `decoded_len`, counted without decoding. Images are decoded at open, for their thumbnails (FAIRNESS B11, shared with slint-wasm).
 
 **What mail-parser handled**
 - RFC 2047 headers and charsets (UTF-8, ISO-8859-1).

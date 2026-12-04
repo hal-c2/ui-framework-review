@@ -5,7 +5,7 @@ trunk, and drawn by Slint into one WebGL canvas.
 
 The two entries share a codebase:
 - shared: `src/lib.rs`, `app.rs`, `store.rs`, `html.rs` and `ui/{main,parts,theme}.slint`;
-- web only: `src/web.rs` (the entry point) and `ui/web.slint` (the root, with the embedded fonts), plus `index.html`;
+- web only: `src/web.rs` (the entry point), `src/bin/store-worker.rs` (the store worker) and `ui/web.slint` (the root, with the embedded fonts), plus `index.html`;
 - native only: `src/main.rs`, `src/native.rs` and `ui/app.slint`.
 
 Everything about MIME, HTML, the sanitiser, search, i18n, virtualisation, motion and
@@ -18,7 +18,7 @@ browser changes. `code.json` here names exactly what the wasm build compiles.
 - trunk, with wasm-bindgen and `wasm-opt -O3`. `rustc --version` and `trunk --version` are in the build log.
 - Rust 1.98.1.
 - The other crates are those in `slint/NOTES.md`. `mail-builder` runs without default features: its hostname lookup has no wasm build.
-- The build is 9.5 MB: a 9.4 MB wasm (two embedded Mail Sans faces, about 355 KB each) and a 103 KB JS loader. It is uncompressed; server.mjs serves it gzip.
+- The build is 11.4 MB: a 9.4 MB wasm (two embedded Mail Sans faces, about 355 KB each), a 106 KB JS loader, and since FAIRNESS B11 the store worker's 1.9 MB wasm and 24 KB of JS. It is uncompressed; server.mjs serves it gzip.
 
 ## Build and run
 
@@ -30,26 +30,29 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 ```
 
 - `index.html` builds the library with `data-cargo-no-default-features`. The `mail` binary needs the `desktop` feature, so trunk builds the library alone.
+- `index.html` has a second `rel="rust"` link (FAIRNESS B11, a change to the build): the `store-worker` binary as trunk's worker target (`data-bin="store-worker" data-type="worker" data-loader-shim data-cargo-features="web-worker"`). The same `trunk build` builds both, and the dist gains `store-worker.js`, `store-worker_bg.wasm` and `store-worker_loader.js` (trunk names a worker's files without a hash). The binary needs the `web-worker` feature, so native builds never see it.
 - The page loads from `./`, so it runs under any sub-path.
 - It needs `--canvas` in `session.mjs`: nothing in the document changes when the UI does.
 - It does not need `--isolate`: it uses one thread.
 
 ## What the browser changes
 
-- **The store.**
-  - `web.rs` fetches `store/{Inbox,Sent,Drafts,Archive}.mbox` and `store/flags.json` (SPEC §1).
-  - `Store::from_mboxes` splits each mbox (`split_mbox`, `unescape_mboxrd`) and numbers the messages in the `.eml` files' order.
+- **The store is read in a web worker (FAIRNESS B11).**
+  - `src/bin/store-worker.rs`, a dedicated worker built by trunk's worker target, fetches `store/{Inbox,Sent,Archive,Drafts}.mbox` and `store/flags.json` (SPEC §1) with `ehttp::fetch_async` (the browser's `fetch`, awaited).
+  - It runs `Store::from_mboxes`, which splits each mbox (`split_mbox`, `unescape_mboxrd`) and numbers the messages in the `.eml` files' order, and parses and indexes them. It takes `store.rs` by `#[path]`, not through the library, whose `web.rs` starts the app.
+  - It posts the store without its message bytes (`store::wire`, bincode) and the four mboxes, all as transferred buffers, so nothing is copied between the threads. The page decodes the index and parses nothing; each message stays a range of its folder's mbox, as before.
   - The rest of the store is the native one. Search agrees on 28/28 cases on the small set and 28/28 on the large set, through the mbox loader too (`tests/search.rs`).
-- **The loader runs in Slint's event loop.**
-  - `show()` draws nothing until the loop spins. So the fetches run in `slint::spawn_local`, and the window is built and shown when they finish.
+- **The window shows first.**
+  - `show()` draws nothing until the loop spins. So the window is built in `slint::spawn_local`, once the loop is up, over an empty store, and shown; the worker's store replaces it (`app::set_store`), as the native build's thread does.
   - The loop has no window to keep it alive until then, so it runs with `run_event_loop_until_quit`.
   - An earlier build that built the window before the loop ran drew a blank canvas.
-- **Parsing.** The browser has one thread, so the store's `parallel_map` runs on that one.
+- **Parsing.** The worker has one thread, so the store's `parallel_map` runs on that one.
+- **Attachments decode on Open and Save (FAIRNESS B11).** Opening a message keeps each attachment's part id and the message's bytes; `Attachment::data` decodes the part when Open, Save or the preview asks. The card's size comes from `decoded_len`, without decoding. Images are decoded at open, for their thumbnails. The native build shares this code.
 - **Fonts.**
   - A canvas sees no system fonts. Slint embeds the faces `ui/web.slint` imports: one face, "Mail Sans", Regular and Bold (`fonts/MailSans-*.ttf`, about 355 KB each), and `web.rs` names it.
   - Slint on the web draws a `Text` in the one family it names and falls back to no other embedded face. Probed in this build: naming Noto Sans CJK JP drew Arabic and emoji as boxes; a comma list (`"Noto Sans CJK JP, Noto Sans Arabic, Noto Emoji"`) named no face at all, so Latin came from Slint's default and Arabic and kanji drew blank. A line mixes scripts (an Arabic name, "☕ Budget review"), so every glyph has to be in one face.
   - Mail Sans is three subsets merged (`tools/fonts.mjs` cuts them with harfbuzz, `tools/merge-fonts.py` merges them with fontTools): Noto Sans CJK JP (Latin, kana, kanji), Noto Sans Arabic (with its contextual forms) and Noto Emoji (monochrome). The subset input is the small and large stores' text (`tools/corpus-text.py`), the Japanese catalogue, `ui/*.slint` and `src/*.rs`, where the Japanese date formats (`11月16日`) are written. `fonts/README.md` has the commands.
-- **Drafts.** The web has no drafts folder (`Platform::drafts_dir` is `None`). A saved draft goes into the store's Drafts folder, in memory, and is lost on reload.
+- **Drafts (FAIRNESS B12).** The web has no drafts folder (`Platform::drafts_dir` is `None`). A saved draft goes into the store's Drafts folder in memory, as SPEC §1 says, and `web::keep_draft` also keeps it in the page's localStorage under `mail-draft:Drafts/NNNNN.eml`. At start, the drafts kept there are added to the Drafts folder after the store arrives, so a reload keeps them. A fresh browser profile, as each harness run has, starts with none, so a run never sees an earlier run's draft.
 - **Remote images.** `http://localhost:8737/remote/<name>` is fetched as `store/remote/<name>`, next to the page (SPEC §1), after Load images.
 - **Attachment thumbnails** decode one per turn of the event loop (`Timer::single_shot`) instead of on a thread.
 - **Open and save.**
@@ -57,7 +60,20 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
   - Open opens the Blob in a new tab.
   - Links open in a new tab with `noopener`.
 
+## The store worker (FAIRNESS B11), spot checks
+
+Off-screen, headless Chromium with SwiftShader, large store, `harness/web/session.mjs`'s startup measure (input ready = the first row opens), this build against the one before the worker, alternating. These are spot checks on a loaded machine, not the published numbers:
+- load 100 and 99: first contentful paint 8812 ms before, 1056 ms with the worker; input ready 8840 and 6390 ms.
+- load 96 and 93: fcp 7032 and 2268 ms; ready 7666 and 8714 ms.
+- load 115: fcp 7428 and 2504 ms; ready 8189 and 8395 ms.
+- Where the time goes (one pair, load 138–145): before, the page finished reading and parsing the store at 5003 ms and first painted at 8568 ms, since the window was built after the store; with the worker, the window paints at 2776 ms, the worker starts at 855 ms and posts its 9.09 MB index and the 113 MB of mboxes at 9351 ms, and the page is ready at 12341 ms. A CPU profile of the page from the worker's message to input ready (load 114, 6667 ms sampled): 5145 ms idle, 506 ms in the program, no parse.
+- What it costs: the worker's own wasm and its loader. The session moves 4.64 MB over 22 requests before the store, against 3.92 MB over 19.
+
+The window now paints several seconds sooner. Input ready moves with the load at least as much as with the build, so these runs do not say whether it is faster; the lead's re-measure decides that.
+
 ## The session (SPEC §9, large store)
+
+The numbers below predate the store worker and the drafts in localStorage.
 
 `node harness/web/session.mjs --url http://127.0.0.1:8885/ --browser chromium --repeat 1 --canvas --name slint-wasm`, served by `server.mjs builds/slint-wasm 8885 --store $S/review3/corpus-large`, in SwiftShader, after the merged font and the highlight marks. The machine's load average was 90–114, so times are slow against an idle machine.
 - All 28 steps ran, and the exit code was 0.
@@ -76,14 +92,15 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 
 - Everything listed in `slint/NOTES.md` (table layout, no system reduced-motion setting).
 - Emoji draw in one colour, the text's: the colour emoji face's bitmaps do not survive subsetting (`fonts/README.md`).
-- Drafts do not outlive the page.
 
 ## DECISIONs
 
 - DECISION: the canvas fills the page (`index.html` is 100 % already) and the window inside it fills the canvas: the same `ui/main.slint` as `../slint`, whose NOTES say how. A canvas window opens at the root's preferred size and nothing outside it resizes it, so `src/web.rs` gives the window the page's inner size and follows the page's `resize` event, as a desktop window follows the frame the user drags.
 - DECISION: the web build is the native crate with `desktop` off. It has its own entry point (`web.rs`) and root (`ui/web.slint`), and no other web-only code.
-- DECISION: the store is loaded inside Slint's event loop (`spawn_local`), and the loop runs until quit. Showing the window before the loop runs leaves the canvas blank.
-- DECISION: drafts are kept in memory. The browser has no folder to write them to.
+- DECISION: the window is built inside Slint's event loop (`spawn_local`), and the loop runs until quit. Showing the window before the loop runs leaves the canvas blank.
+- DECISION: the store worker is a plain `web_sys::Worker` started on trunk's worker target (its `data-loader-shim`), as trunk's own worker example does, not gloo-worker: gloo-worker's codecs serialise into a copy and cannot transfer a buffer, and the four mboxes are 113 MB on the large store.
+- DECISION: the worker sends the mboxes back rather than a copy of each message, since a message is a range of its mbox (`Source::Mbox`) and is unescaped only when read.
+- DECISION: drafts are kept in memory and in localStorage (FAIRNESS B12), keyed by their file name. localStorage holds strings, so a draft is kept as its UTF-8 text, which is what `draft()` writes.
 - DECISION: the fonts are one merged face embedded in the wasm, cut to the corpus, the catalogue and the sources' strings: Slint on the web falls back to no other family, so a family stack cannot work.
 - DECISION: emoji come from monochrome Noto Emoji (the `epaint_default_fonts` 0.37.0 crate's copy, OFL): harfbuzz's subsetter keeps no CBDT bitmaps, so a Noto Color Emoji subset has no glyphs.
 - DECISION: the merge uses fontTools 4.66 from the machine's uv cache (`PYTHONPATH`), nothing downloaded; the merged faces are committed, so a build needs neither.
