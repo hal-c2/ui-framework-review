@@ -128,14 +128,14 @@
    "entries": [
     "dioxus-desktop"
    ],
-   "text": "The entry reads the store's 12 000 files one after another before the list shows, which \"list shown and still\" includes."
+   "text": "Round 3 was measured while the entry read the store's 12 000 files one after another before the list showed, which \"list shown and still\" includes. It now reads and parses them on up to 16 threads, as the other Rust entries do, and the window still shows first."
   },
   {
    "where": "native",
    "entries": [
     "dioxus-native"
    ],
-   "text": "The window stayed white in the sandbox, so every step shows no frame: its numbers say nothing about Blitz. A stock Blitz example was not run in the same sandbox, and Blitz 0.2 was measured (0.3 needs Dioxus 0.8 alphas)."
+   "text": "The window stayed white in round 3's sandbox. In the re-measure lane it draws the app's frame but no rows of the list, so the steps, which all start from the list, could not be measured: their numbers say nothing about Blitz. A stock Blitz example draws in the same sandbox. A cut-down repro shows that Blitz 0.2 leaves the list's rows unpainted and ignores translateY, and that Blitz main paints them. Blitz 0.2 was measured (0.3 needs Dioxus 0.8 alphas)."
   },
   {
    "where": "web",
