@@ -38,10 +38,12 @@
   and `dir=rtl` all render. `cid:` images are inlined as data URLs from the message's parts.
   Links get `target=_blank rel="noopener noreferrer"` and open in a new tab. Remote images are an
   empty box of their declared size until "Load images", then load through the server's
-  `store/remote/` proxy.
+  `store/remote/` proxy. CSS `url()` in `style` attributes and `<style>` blocks goes the same way
+  (mail-core `css_urls`); a host the proxy does not serve is dropped, not fetched.
 - **What it can't render**: web fonts (`@font-face` and `<link>` stylesheets are blocked by the
   CSP: text falls back to the sheet's Noto Sans), `<link rel=stylesheet>` and any remote CSS,
-  `background-image: url(http…)` in CSS before images are loaded, scripts, forms, embedded
+  `background-image: url(http…)` in CSS before images are loaded (then it comes through
+  `store/remote/` like an `<img>`), scripts, forms, embedded
   frames/objects, `javascript:` links. A `cid:` image whose part is missing is dropped.
 - **Sanitiser**: ammonia 4.2.5 (html5ever 0.40), configured in mail-core: `style`, `center`,
   `font` tags and `style`, `class`, `dir`, `align`, `valign`, `width`, `height`, `bgcolor`, `role`

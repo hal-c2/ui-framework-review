@@ -10,6 +10,8 @@ mail-parser = "1.0.2"
 # No hostname lookup: it does not build for wasm, and drafts set their own Message-ID.
 mail-builder = { version = "2.0.1", default-features = false }
 ammonia = "4.2.5"
+# The tokenizer ammonia already pulls in, to find url() in mail CSS as a browser would.
+cssparser = { version = "0.38.0", default-features = false }
 html5ever = "0.40"
 crc32fast = "1.5"
 

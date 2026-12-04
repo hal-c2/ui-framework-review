@@ -55,12 +55,13 @@ and sign-ext features that rustc 1.98 emits.
     - links, which open a new tab with `rel="noopener noreferrer"`, through `<base target="_blank">` and
       `allow-popups`
   - Remote images are held until "Load images". After that they come through the store's `store/remote/` proxy
-    (`Remote::StoreProxy`), never straight from their hosts.
+    (`Remote::StoreProxy`), never straight from their hosts. CSS `url()` in `style` attributes and `<style>`
+    blocks goes the same way (mail-core `css_urls`); a host the proxy does not serve is dropped.
   - It can't render:
     - web fonts: `<link>` is removed, and the CSP has no `font-src`, so `@font-face` downloads are refused and the
       text falls back to the frame's Noto Sans
     - scripts, event handlers, forms, `<iframe>`, `<object>` and `<embed>`, all removed by the sanitiser
-    - remote images before "Load images"
+    - remote images, `<img>` or CSS `url()`, before "Load images"
   - Plain-text messages show as paragraphs with quote levels and live links (`mail::plain_paras`).
 - **Sanitiser**: ammonia, configured in mail-core (`sanitise`). It is shared with the Dioxus entry.
 - **i18n**: Fluent through fluent-bundle, with isolation marks off. It reads the shared catalogues

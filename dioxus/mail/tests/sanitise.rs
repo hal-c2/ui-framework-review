@@ -1,0 +1,92 @@
+//! CSS `url()` goes the way `<img src>` goes (FAIRNESS B25): blocked and
+//! counted until Load images, then through `store/remote/`, never straight
+//! to its host.
+
+use mail_core::*;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+fn opened(html: &str) -> Opened {
+    let mut inline = HashMap::new();
+    inline.insert("logo@x".to_string(), ("image/png".to_string(), Arc::from(&b"\x89PNG"[..])));
+    Opened {
+        subject: String::new(),
+        from: Person { name: String::new(), addr: String::new() },
+        to: Vec::new(),
+        cc: Vec::new(),
+        date: 0,
+        text: String::new(),
+        html: Some(html.to_string()),
+        attachments: Vec::new(),
+        inline,
+    }
+}
+
+const MAIL: &str = r#"<html><head><style>
+.hero { background: url(http://localhost:8737/remote/hero.png) no-repeat; }
+.side { background-image: url( "https://tracker.example/p.gif" ); }
+.set { background-image: image-set("http://localhost:8737/remote/a.png" 1x, url('//cdn.example/b.png') 2x); }
+.esc { background: \75 rl(http://localhost:8737/remote/esc.png); }
+.cid { background: url(cid:logo@x); }
+</style></head><body>
+<table><tr><td style="background:url('http://localhost:8737/remote/cell.png')">x</td></tr></table>
+<div style="background-image:URL(HTTPS://other.example/q.png)">y</div>
+<p title="<style>a{background:url(http://localhost:8737/remote/no.png)}</style>">z</p>
+<img src="http://localhost:8737/remote/img.png">
+</body></html>"#;
+
+/// Every URL in a rendering that would be fetched from somewhere other than
+/// the page itself.
+fn hosts(html: &str) -> Vec<&str> {
+    ["localhost:8737", "tracker.example", "cdn.example", "other.example"]
+        .into_iter()
+        .filter(|h| {
+            // The one `<p title>` mentions a URL as text, which loads nothing.
+            html.replace("http://localhost:8737/remote/no.png", "").contains(h)
+        })
+        .collect()
+}
+
+#[test]
+fn css_urls_are_blocked_and_counted_before_load_images() {
+    let s = sanitise(&opened(MAIL), false, Remote::StoreProxy);
+    // img + hero + side + two in the image-set + esc + cell + div.
+    assert_eq!(s.remote, 8, "{}", s.html);
+    assert_eq!(s.blocked, 8, "{}", s.html);
+    assert_eq!(hosts(&s.html), Vec::<&str>::new(), "{}", s.html);
+    assert!(!s.html.contains("store/remote/"), "{}", s.html);
+    assert!(s.html.contains("data:image/png;base64,"), "cid: is inlined: {}", s.html);
+}
+
+#[test]
+fn css_urls_go_through_the_store_proxy_after_load_images() {
+    let s = sanitise(&opened(MAIL), true, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (8, 0), "{}", s.html);
+    for name in ["hero.png", "a.png", "esc.png", "cell.png", "img.png"] {
+        assert!(s.html.contains(&format!("store/remote/{name}")), "{name}: {}", s.html);
+    }
+    // Hosts the proxy does not serve are dropped, not fetched.
+    assert_eq!(hosts(&s.html), Vec::<&str>::new(), "{}", s.html);
+    assert!(!s.html.contains("store/remote/no.png"), "an attribute's text is not CSS: {}", s.html);
+}
+
+#[test]
+fn direct_keeps_css_urls_as_written_once_loaded() {
+    let s = sanitise(&opened(MAIL), true, Remote::Direct);
+    assert!(s.html.contains("http://localhost:8737/remote/hero.png"), "{}", s.html);
+    assert!(s.html.contains("https://tracker.example/p.gif"), "{}", s.html);
+}
+
+#[test]
+fn a_rewritten_url_cannot_close_its_style_element() {
+    let html = r#"<style>a{background:url("http://localhost:8737/remote/\3c/style\3e\3cscript\3e")}</style>"#;
+    let s = sanitise(&opened(html), true, Remote::StoreProxy);
+    assert_eq!(s.html.matches("</style>").count(), 1, "{}", s.html);
+    assert!(!s.html.contains("<script"), "{}", s.html);
+}
+
+#[test]
+fn css_without_urls_is_unchanged() {
+    let css = ".a { color: red; } /* url(http://x) in a comment */ .b{margin:0 auto}";
+    assert_eq!(css_urls(css, &|_| None), css);
+}
