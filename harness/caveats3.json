@@ -78,7 +78,7 @@
     "flutter-web-canvaskit",
     "flutter-web-skwasm"
    ],
-   "text": "These entries parse the store on the page's main thread, with no worker, and flutter-web decodes an opened attachment there too; start-up and \"open large attachment\" carry that choice."
+   "text": "These entries parse the store on the page's main thread, with no worker; start-up carries that choice. flutter-web decodes an attachment there too, but only when Open or Save asks for its bytes (Flutter has no documented way to run Dart off the main thread on the web); opening the message no longer decodes it."
   },
   {
    "where": "web",
@@ -121,7 +121,7 @@
     "flutter-web-canvaskit",
     "flutter-web-skwasm"
    ],
-   "text": "The entry switches the semantics tree on at start (ensureSemantics, so the accessibility rows can be read); its steps' lag, 2–3× the other canvas entries', and idle CPU were not measured with it off."
+   "text": "The entry switches the semantics tree on at start (ensureSemantics, so the accessibility rows can be read). With it off (one run each, a spot check, flutter-web-canvaskit/NOTES.md) the steps' lag and idle CPU stayed within noise, so their lag, 2–3× the other canvas entries', does not come from it. The idle CPU is the browser's garbage collection after the session and its other processes: the main thread runs no frame or timer in the idle window."
   },
   {
    "where": "native",
