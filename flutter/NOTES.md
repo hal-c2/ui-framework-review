@@ -73,6 +73,10 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   14.2 / failed / 26.9 %, `base` 0.02 % in each round.
 - Scroll (n7, one round, load 157–224): 95th percentile frame interval while driven `sync` 75.4 ms, `stock`
   183 ms, `base` 257 ms; input-to-frame p95 62.6 / 131 / 214 ms. Idle CPU before the scroll 14.7 / 30.1 / 0.02 %.
+- After the review fixes on #25 (start-up bodies capped at one batch, the base64 size counted to the first
+  `=`): `sync`, one session round (`harness/native/run.sh` session, ROUNDS=1; load 130.3 before, 124.6 at the
+  round's start, 121.5 after). First frame 1182 ms, first answering frame 1285 ms, peak 217 MiB (cgroup),
+  idle CPU 0.01 %, 0 wakeups; search lag 79.5 ms, settle 1308 ms. A spot check, not the published number.
 - The harness's idle window is the 10 s after the window has drawn nothing new for 300 ms, before it drives
   anything. `base` parsed every body before its first answering frame; the entry now shows the list first and
   reads the other bodies after, so the window catches the end of that work (the reading isolates' threads end
@@ -107,7 +111,11 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
 - **Attachments**: a horizontal strip of 160 × 72 cards; images show a 48 px preview (`Image.memory` with
   `cacheWidth`) and open the preview overlay; others offer Open and Save. A card reads name (middle-elided only
   when it does not fit), short type (JPEG, PDF, ICS…) and size, so the type and size never clip (SPEC §4); the
-  full MIME type is in the card's semantics label. Natively Save writes to
+  full MIME type is in the card's semantics label. The size is counted from the encoded part without decoding
+  it (`_decodedSize` in `lib/mail/parse.dart`): base64 gives three bytes per four digits, counted up to the
+  first `=`, where enough_mail's decoder ends the data even when more digits follow (`TQ==AAAA` is one byte);
+  7bit, 8bit and binary are the body's length; quoted-printable is decoded to be measured.
+  `test/attachment_size_test.dart` checks the count against the decoded length. Natively Save writes to
   `MAIL_SAVE_DIR`, Open writes a temporary copy and opens it with url_launcher (the desktop's handler); on the
   web Save is a download and Open a blob URL in a new tab.
 - **Virtualisation**: `ListView.builder` with an `itemExtentBuilder` (72 px rows; the archived row shrinks to 0
@@ -116,8 +124,13 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   a query word matches the ids whose word it is, or whose word it begins (the last word), or contains (Japanese);
   ranking as SPEC §3. Subject and sender words go in as each head is read; the bodies go in after the first
   frame. Natively a few isolates (half the cores, at most four) each read a batch of 512 bodies, parse them and
-  put their words in a vocabulary of the batch's own (a segment), in the list's order; the bodies of the Inbox's
-  first 64 rows are read before the list shows. A query matches each segment's vocabulary. On the web the bodies
+  put their words in a vocabulary of the batch's own (a segment), in the list's order. Before the list shows,
+  only the bodies the Inbox's first 64 rows show are read, and never more than one batch (512): each row's
+  newest message (its snippet) first, then the rest of each row's conversation (its paperclip), newest first,
+  in every folder. A conversation longer than that has the rest of its bodies read after the first frame, at
+  the head of the queue (`firstBodies` in `lib/mail/load_io.dart`; `test/first_bodies_test.dart` reads one
+  Inbox conversation of 1 300 messages). A row on screen whose conversation was cut short still finds its
+  paperclip by reading the bodies it lacks when it is built, as every row does on the web. A query matches each segment's vocabulary. On the web the bodies
   go into one vocabulary 8 ms at a time between frames. A query typed before the index is complete answers as soon
   as it is. No debounce: every key answers.
 - **Store reading** (native, `lib/mail/load_io.dart`): the folders are listed with `Directory.list`, then the
