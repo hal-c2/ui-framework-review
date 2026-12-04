@@ -17,13 +17,9 @@ fn main() {
         eprintln!("set MAIL_STORE to the corpus directory");
         std::process::exit(1);
     };
-    match mailstore::Store::open(&dir) {
-        Ok(store) => *mail::LOADED.lock().unwrap() = Some((store, dir)),
-        Err(e) => {
-            eprintln!("could not open the store {}: {e}", dir.display());
-            std::process::exit(1);
-        }
-    }
+    // The window shows first; the store is read on a thread and `Mail` takes it on the Qt
+    // thread when it is read (mail.rs, `Mail::start`).
+    mail::read_store(dir);
     // Qt Bridge has no style API; the qt entry calls QQuickStyle::setStyle("Basic").
     // SAFETY: nothing else runs yet, so no other thread reads the environment.
     unsafe { std::env::set_var("QT_QUICK_CONTROLS_STYLE", "Basic") };

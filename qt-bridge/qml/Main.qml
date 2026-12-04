@@ -29,7 +29,11 @@ ApplicationWindow {
 
     // Qt Bridge has no translator API: the engine loads i18n/qml_<lang>.qm
     // next to this file when Qt.uiLanguage changes, and retranslates.
-    Component.onCompleted: Qt.uiLanguage = Mail.language
+    // The store is read on a thread; its rows arrive after the window shows.
+    Component.onCompleted: {
+        Qt.uiLanguage = Mail.language
+        Mail.start()
+    }
     Connections {
         target: Mail
         function onLanguageChanged() { Qt.uiLanguage = Mail.language }
