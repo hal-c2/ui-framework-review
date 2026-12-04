@@ -1,51 +1,67 @@
 {
   "list": [
     {
-      "step": "fetch the four folders' mbox files and flags.json inside Slint's event loop, then show the window",
+      "step": "a web worker fetches the four mbox files and flags.json beside the page, parses them, and transfers the index and the mboxes",
+      "file": "slint/src/bin/store-worker.rs",
+      "lines": [
+        13,
+        38
+      ]
+    },
+    {
+      "step": "the page starts the worker and decodes the index it posts; it parses nothing",
       "file": "slint/src/web.rs",
       "lines": [
-        55,
-        90
+        13,
+        44
+      ]
+    },
+    {
+      "step": "the window shows over an empty store inside Slint's event loop; the worker's store and the kept drafts replace it",
+      "file": "slint/src/web.rs",
+      "lines": [
+        115,
+        155
       ]
     },
     {
       "step": "one mbox per folder becomes the store's items, in the .eml files' order",
       "file": "slint/src/store.rs",
       "lines": [
-        403,
-        414
+        442,
+        453
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        338,
-        372
+        372,
+        406
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        290,
-        330
+        324,
+        364
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        416,
-        468
+        455,
+        507
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        500,
-        527
+        539,
+        566
       ]
     },
     {
@@ -94,32 +110,32 @@
       "step": "store the query and refresh",
       "file": "slint/src/app.rs",
       "lines": [
-        918,
-        922
+        928,
+        932
       ]
     },
     {
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        529,
-        586
+        568,
+        625
       ]
     },
     {
       "step": "word prefixes and CJK substrings",
       "file": "slint/src/store.rs",
       "lines": [
-        100,
-        124
+        111,
+        135
       ]
     },
     {
       "step": "the match ranges in a subject or sender",
       "file": "slint/src/store.rs",
       "lines": [
-        126,
-        149
+        137,
+        160
       ]
     },
     {
@@ -208,8 +224,8 @@
       "step": "only http(s) and mailto links open",
       "file": "slint/src/app.rs",
       "lines": [
-        974,
-        979
+        984,
+        989
       ]
     }
   ],
@@ -218,8 +234,8 @@
       "step": "the attachment and inline parts mail-parser finds",
       "file": "slint/src/store.rs",
       "lines": [
-        198,
-        265
+        209,
+        299
       ]
     },
     {
@@ -234,8 +250,8 @@
       "step": "thumbnails decode one per event-loop turn (the browser has one thread)",
       "file": "slint/src/app.rs",
       "lines": [
-        864,
-        874
+        866,
+        876
       ]
     },
     {
@@ -250,8 +266,8 @@
       "step": "preview, open and save",
       "file": "slint/src/app.rs",
       "lines": [
-        951,
-        973
+        961,
+        983
       ]
     }
   ],
@@ -284,8 +300,8 @@
       "step": "Rust answers the validate callback",
       "file": "slint/src/app.rs",
       "lines": [
-        980,
-        980
+        990,
+        990
       ]
     },
     {
@@ -313,11 +329,19 @@
       ]
     },
     {
-      "step": "save: the web has no drafts folder, so the draft lives in the store, in memory",
+      "step": "save: the web has no drafts folder, so the draft goes into the store and into localStorage",
       "file": "slint/src/app.rs",
       "lines": [
         820,
-        828
+        830
+      ]
+    },
+    {
+      "step": "a saved draft is kept in localStorage and comes back after a reload",
+      "file": "slint/src/web.rs",
+      "lines": [
+        46,
+        73
       ]
     }
   ]
