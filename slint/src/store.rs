@@ -519,13 +519,44 @@ impl Store {
     pub fn add(&mut self, folder: u8, file: String, raw: Vec<u8>) {
         let raw = Arc::new(raw);
         if let Some(p) = parse_one(folder, file, &raw, Source::Bytes(raw.clone()), &["seen".to_string()]) {
+            self.learn(p.words.iter().flatten());
             let mut m = p.msg;
             for (f, field) in p.words.iter().enumerate() {
-                m.words[f] = field.iter().filter_map(|w| self.vocab.binary_search_by(|v| (**v).cmp(w)).ok().map(|i| i as u32)).collect();
+                m.words[f] = field.iter().map(|w| self.vocab.binary_search_by(|v| (**v).cmp(w)).unwrap() as u32).collect();
                 m.words[f].sort_unstable();
             }
             self.msgs.push(m);
             self.rethread();
+        }
+    }
+
+    /// Puts the words the vocabulary lacks into it, so a draft is found by its own words. The
+    /// vocabulary stays sorted, which moves later words' ids; the move keeps order, so every
+    /// message's sorted id lists stay sorted.
+    fn learn<'a>(&mut self, words: impl Iterator<Item = &'a String>) {
+        let mut fresh: Vec<&str> =
+            words.map(String::as_str).filter(|w| self.vocab.binary_search_by(|v| (**v).cmp(w)).is_err()).collect();
+        if fresh.is_empty() {
+            return;
+        }
+        fresh.sort_unstable();
+        fresh.dedup();
+        let mut vocab: Vec<Box<str>> = Vec::with_capacity(self.vocab.len() + fresh.len());
+        let mut moved = Vec::with_capacity(self.vocab.len());
+        let mut fresh = fresh.into_iter().peekable();
+        for v in std::mem::take(&mut self.vocab) {
+            while let Some(w) = fresh.next_if(|w| *w < &*v) {
+                vocab.push(w.into());
+            }
+            moved.push(vocab.len() as u32);
+            vocab.push(v);
+        }
+        vocab.extend(fresh.map(Box::from));
+        self.vocab = vocab;
+        for m in &mut self.msgs {
+            for id in m.words.iter_mut().flatten() {
+                *id = moved[*id as usize];
+            }
         }
     }
 

@@ -106,3 +106,29 @@ fn mbox_files_agree_with_the_reference() {
         assert_eq!(pass, n);
     }
 }
+
+/// PR #20 review: a draft restored after a reload (the web build's `Store::add` from
+/// localStorage) is found by words the bundled store never had, and adding those words to the
+/// vocabulary leaves every other search as it was.
+#[test]
+fn a_restored_draft_is_found_by_its_own_words() {
+    use mail::app::draft;
+    use mail::store::DRAFTS;
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../corpus/small");
+    let mboxes = FOLDERS.iter().map(|f| std::fs::read(dir.join(format!("{f}.mbox"))).unwrap()).collect();
+    let flags = std::fs::read_to_string(dir.join("flags.json")).unwrap();
+    let mut store = Store::from_mboxes(mboxes, &flags);
+    let found = |store: &Store, q: &str| store.search(DRAFTS, q).0.len();
+    assert_eq!(found(&store, "zygotestwordpersistence"), 0);
+    // Words that sort before, among and after the store's own.
+    let raw = draft("nia@example.org", "", "Zygotestwordpersistence aaaadraftonly", "Mmmdraftonly report.", None, &[], "1");
+    store.add(DRAFTS, "Drafts/00099.eml".to_string(), raw);
+    for q in ["zygotestwordpersistence", "zygote", "aaaadraftonly", "mmmdraftonly", "zygotestwordpersistence mmmdraftonly"] {
+        assert_eq!(found(&store, q), 1, "{q}");
+    }
+    let mut all = cases();
+    let small = all["small"]["cases"].as_array_mut().unwrap();
+    small.retain(|c| c["folder"] != "Drafts");
+    let (pass, n) = check(&store, &all["small"], "small mbox + a draft");
+    assert_eq!(pass, n);
+}
