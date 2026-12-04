@@ -162,11 +162,9 @@ pub fn main() {
         let read = read_in_worker().await;
         ui.set_load_failed(read.is_none());
         let mut store = read.unwrap_or_else(Store::empty);
-        // Numbered after the store's own drafts, in the order they were saved.
-        for raw in kept_drafts() {
-            let file = format!("Drafts/{:05}.eml", app::next_draft_number(&store));
-            store.add(store::DRAFTS, file, raw);
-        }
+        // Numbered after the store's own drafts, in the order they were saved, in one pass.
+        let first = app::next_draft_number(&store);
+        store.add_drafts(store::DRAFTS, first, kept_drafts());
         app::set_store(store);
         // The window lives as long as the page.
         std::mem::forget(ui);
