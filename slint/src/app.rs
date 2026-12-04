@@ -423,7 +423,7 @@ impl Ctx {
                 s.store.msgs[i].seen = true;
             }
             let shown = row.newest;
-            let raw = s.store.msgs[shown].source.bytes();
+            let raw = std::sync::Arc::new(s.store.msgs[shown].source.bytes());
             let parsed = store::parse(&raw);
             let (has_html, cid, attachments) = match &parsed {
                 Some(m) => {
@@ -431,7 +431,7 @@ impl Ctx {
                         .into_iter()
                         .filter_map(|(k, v)| decode(&v, 1600).map(|b| (k, Image::from_rgba8(b))))
                         .collect();
-                    (store::html_part(m).is_some(), cid, store::attachments(m))
+                    (store::html_part(m).is_some(), cid, store::attachments(m, &raw))
                 }
                 None => (false, HashMap::new(), Vec::new()),
             };
@@ -596,15 +596,15 @@ impl Ctx {
             .map(|a| Card {
                 name: a.name.as_str().into(),
                 kind: kind_text(&a.mime, &a.name).into(),
-                size: size_text(a.data.len()).into(),
+                size: size_text(a.size).into(),
                 icon: file_icon(&a.mime, &a.name),
                 preview: Image::default(),
                 has_preview: false,
                 is_image: a.mime.starts_with("image/"),
             })
             .collect();
-        let thumbs: Vec<(usize, Vec<u8>)> =
-            o.attachments.iter().enumerate().filter(|(_, a)| a.mime.starts_with("image/")).map(|(k, a)| (k, a.data.clone())).collect();
+        let thumbs: Vec<(usize, std::sync::Arc<Vec<u8>>)> =
+            o.attachments.iter().enumerate().filter(|(_, a)| a.mime.starts_with("image/")).map(|(k, a)| (k, a.data())).collect();
         let (shown, has_html) = (o.shown, o.has_html);
         drop(s);
         ui.set_to_options(ModelRc::new(VecModel::from(self.people_options(&to))));
@@ -849,7 +849,7 @@ impl Ctx {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn thumbnails(shown: usize, items: Vec<(usize, Vec<u8>)>) {
+fn thumbnails(shown: usize, items: Vec<(usize, std::sync::Arc<Vec<u8>>)>) {
     if items.is_empty() {
         return;
     }
@@ -862,7 +862,7 @@ fn thumbnails(shown: usize, items: Vec<(usize, Vec<u8>)>) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn thumbnails(shown: usize, items: Vec<(usize, Vec<u8>)>) {
+fn thumbnails(shown: usize, items: Vec<(usize, std::sync::Arc<Vec<u8>>)>) {
     // One thread in the browser: each decode waits for the next turn of the event loop.
     for (k, data) in items {
         Timer::single_shot(Duration::from_millis(1), move || {
@@ -958,7 +958,7 @@ pub fn start(store: Store, platform: Platform) -> AppWindow {
     ui.on_toggle_earlier(|k| ctx().toggle_earlier(k as usize));
     ui.on_show_preview(|k| {
         let c = ctx();
-        let data = c.state.borrow().open.as_ref().and_then(|o| o.attachments.get(k as usize).map(|a| a.data.clone()));
+        let data = c.state.borrow().open.as_ref().and_then(|o| o.attachments.get(k as usize).map(|a| a.data()));
         if let Some(buf) = data.and_then(|d| decode(&d, 2048)) {
             let ui = c.ui();
             ui.set_preview_img(Image::from_rgba8(buf));
@@ -969,14 +969,14 @@ pub fn start(store: Store, platform: Platform) -> AppWindow {
         let c = ctx();
         let s = c.state.borrow();
         if let Some(a) = s.open.as_ref().and_then(|o| o.attachments.get(k as usize)) {
-            (s.platform.open)(&a.name, &a.mime, &a.data);
+            (s.platform.open)(&a.name, &a.mime, &a.data());
         }
     });
     ui.on_save_card(|k| {
         let c = ctx();
         let s = c.state.borrow();
         if let Some(a) = s.open.as_ref().and_then(|o| o.attachments.get(k as usize)) {
-            (s.platform.save)(&a.name, &a.data);
+            (s.platform.save)(&a.name, &a.data());
         }
     });
     ui.on_open_link(|url| {

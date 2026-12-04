@@ -33,6 +33,12 @@ pub enum Source {
     Bytes(Arc<Vec<u8>>),
 }
 
+impl Default for Source {
+    fn default() -> Self {
+        Source::Bytes(Arc::default())
+    }
+}
+
 impl Source {
     pub fn bytes(&self) -> Vec<u8> {
         match self {
@@ -43,6 +49,7 @@ impl Source {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Msg {
     pub folder: u8,
     pub file: String,
@@ -62,6 +69,8 @@ pub struct Msg {
     pub attachments: bool,
     pub seen: bool,
     pub flagged: bool,
+    /// The web worker sends the store without its bytes; [`wire::decode`] puts them back.
+    #[cfg_attr(target_arch = "wasm32", serde(skip))]
     pub source: Source,
     /// Sorted ids into [`Store::vocab`], per field.
     words: [Vec<u32>; 3],
@@ -73,6 +82,7 @@ impl Msg {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Thread {
     pub id: String,
     pub msgs: Vec<usize>,
@@ -90,6 +100,7 @@ pub struct Row {
     pub score: Option<u32>,
 }
 
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Store {
     pub msgs: Vec<Msg>,
     /// Sorted by conversation id, so a stable sort by date gives SPEC §3's tie order.
@@ -237,18 +248,41 @@ pub fn html_part(msg: &mail_parser::Message) -> Option<String> {
 pub struct Attachment {
     pub name: String,
     pub mime: String,
-    pub data: Vec<u8>,
+    /// The decoded size, counted without decoding.
+    pub size: usize,
+    /// An image is decoded when its message opens, for its thumbnail. Any other file stays
+    /// transfer-encoded in the message until Open or Save asks for it (FAIRNESS B11).
+    image: Option<Arc<Vec<u8>>>,
+    message: Arc<Vec<u8>>,
+    part: mail_parser::PartId,
 }
 
-pub fn attachments(msg: &mail_parser::Message) -> Vec<Attachment> {
+impl Attachment {
+    /// The file's bytes, decoded now unless it is an image.
+    pub fn data(&self) -> Arc<Vec<u8>> {
+        if let Some(d) = &self.image {
+            return d.clone();
+        }
+        parse(&self.message)
+            .and_then(|m| m.part(self.part).map(|p| Arc::new(p.decoded().into_owned())))
+            .unwrap_or_default()
+    }
+}
+
+/// `msg`'s attachments; `raw` is the bytes it was parsed from, kept for a later decode.
+pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attachment> {
     msg.parts()
         .filter(|p| !p.is_multipart() && is_attachment_part(p))
         .map(|p| {
             let (t, s) = ctype(&p);
+            let mime = format!("{t}/{s}");
             Attachment {
                 name: p.attachment_name().unwrap_or("attachment").to_string(),
-                mime: format!("{t}/{s}"),
-                data: p.decoded().into_owned(),
+                size: p.decoded_len(),
+                image: mime.starts_with("image/").then(|| Arc::new(p.decoded().into_owned())),
+                mime,
+                message: raw.clone(),
+                part: p.id(),
             }
         })
         .collect()
@@ -617,6 +651,44 @@ impl Matcher {
             }
             Matcher::Set(bits) => field.iter().any(|&x| bits[x as usize / 64] & (1 << (x % 64)) != 0),
         }
+    }
+}
+
+/// What the web build's store worker (`src/bin/store-worker.rs`) posts to the page: the parsed
+/// store without the message bytes, and the four mboxes the messages are ranges of. The page
+/// decodes the index and parses nothing (FAIRNESS B11).
+#[cfg(target_arch = "wasm32")]
+pub mod wire {
+    use super::{Arc, Source, Store};
+
+    /// The index, and each folder's mbox in folder order (empty for a folder with no mail).
+    pub fn encode(store: Store) -> (Vec<u8>, Vec<Vec<u8>>) {
+        let ranges: Vec<(usize, usize)> = store
+            .msgs
+            .iter()
+            .map(|m| match &m.source {
+                Source::Mbox(_, a, b) => (*a, *b),
+                _ => (0, 0),
+            })
+            .collect();
+        let index = bincode::serialize(&(&store, ranges)).unwrap_or_default();
+        let mut bufs: Vec<Arc<Vec<u8>>> = vec![Arc::default(); super::FOLDERS.len()];
+        for m in &store.msgs {
+            if let Source::Mbox(b, _, _) = &m.source {
+                bufs[m.folder as usize] = b.clone();
+            }
+        }
+        drop(store);
+        let mboxes = bufs.into_iter().map(|b| Arc::try_unwrap(b).unwrap_or_else(|b| (*b).clone())).collect();
+        (index, mboxes)
+    }
+
+    pub fn decode(index: &[u8], mboxes: Vec<Arc<Vec<u8>>>) -> Option<Store> {
+        let (mut store, ranges): (Store, Vec<(usize, usize)>) = bincode::deserialize(index).ok()?;
+        for (m, (a, b)) in store.msgs.iter_mut().zip(ranges) {
+            m.source = Source::Mbox(mboxes.get(m.folder as usize)?.clone(), a, b);
+        }
+        Some(store)
     }
 }
 

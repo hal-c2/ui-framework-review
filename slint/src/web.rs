@@ -1,15 +1,46 @@
-//! The web build: the store comes from `store/*.mbox` next to the page (SPEC §1).
+//! The web build: the store comes from `store/*.mbox` next to the page (SPEC §1), read and
+//! parsed by a web worker (`src/bin/store-worker.rs`).
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::app::{self, Platform};
-use crate::store::{FOLDERS, Store};
+use crate::store::{self, Store};
 use slint::ComponentHandle;
 use wasm_bindgen::JsCast;
 
-async fn fetch(path: String) -> Vec<u8> {
-    match ehttp::fetch_async(ehttp::Request::get(path)).await {
-        Ok(r) if r.ok => r.bytes,
-        _ => Vec::new(),
-    }
+/// Starts the store worker (trunk's worker target, `index.html`) and answers with what it posts:
+/// the index and the four mboxes, moved to this thread as transferred buffers (FAIRNESS B11).
+async fn read_in_worker() -> Option<Store> {
+    use wasm_bindgen::closure::Closure;
+    let (tx, rx) = futures::channel::oneshot::channel::<Option<Store>>();
+    let tx = Rc::new(Cell::new(Some(tx)));
+    let worker = web_sys::Worker::new("./store-worker_loader.js").ok()?;
+    let (w, t) = (worker.clone(), tx.clone());
+    let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
+        w.terminate();
+        let parts: js_sys::Array = e.data().unchecked_into();
+        let index = js_sys::Uint8Array::new(&parts.get(0)).to_vec();
+        let mboxes = (1..parts.length()).map(|i| Arc::new(js_sys::Uint8Array::new(&parts.get(i)).to_vec())).collect();
+        if let Some(tx) = t.take() {
+            let _ = tx.send(store::wire::decode(&index, mboxes));
+        }
+    });
+    let w = worker.clone();
+    let on_error = Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(move |e: wasm_bindgen::JsValue| {
+        web_sys::console::error_2(&"store worker failed".into(), &e);
+        w.terminate();
+        if let Some(tx) = tx.take() {
+            let _ = tx.send(None);
+        }
+    });
+    worker.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
+    worker.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+    // One store per page: the two handlers live as long as it.
+    on_message.forget();
+    on_error.forget();
+    rx.await.ok().flatten()
 }
 
 fn blob_url(mime: &str, data: &[u8]) -> Option<String> {
@@ -55,13 +86,11 @@ fn remote_url(url: &str) -> String {
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn main() {
     console_error_panic_hook::set_once();
-    // The store arrives after the event loop is up: show() alone draws nothing until the loop
-    // spins, and the loop has no window to keep it alive until then, hence `until_quit`.
+    // The window is built once the event loop is up: show() alone draws nothing until the loop
+    // spins, and the loop has no window to keep it alive until then, hence `until_quit`. It
+    // shows the empty store while the worker reads the real one, as the native build's thread does.
     slint::spawn_local(async {
-        let mboxes = futures::future::join_all(FOLDERS.iter().map(|f| fetch(format!("store/{f}.mbox")))).await;
-        let flags = String::from_utf8(fetch("store/flags.json".into()).await).unwrap_or_default();
-        let store = Store::from_mboxes(mboxes, if flags.is_empty() { "{}" } else { &flags });
-        let ui = app::start(store, Platform { drafts_dir: None, save, open, open_link, remote_url });
+        let ui = app::start(Store::empty(), Platform { drafts_dir: None, save, open, open_link, remote_url });
         // The embedded face (ui/web.slint) is the only one the web has. It holds Latin, kana,
         // kanji, Arabic and emoji in one font because Slint draws a Text in the one family it
         // names and falls back to no other (fonts/README.md).
@@ -82,6 +111,7 @@ pub fn main() {
             let _ = page.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
         }
         on_resize.forget();
+        app::set_store(read_in_worker().await.unwrap_or_else(Store::empty));
         // The window lives as long as the page.
         std::mem::forget(ui);
     })
