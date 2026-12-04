@@ -45,7 +45,7 @@ class Conversation {
   Conversation(this.id, this.thread, this.here, this.newest, [this.score]);
   final String id;
 
-  /// Every folder's messages, oldest first.
+  /// Every folder's messages, in the order the store read them; [Store.thread] gives them oldest first.
   final List<Mail> thread;
   final List<Mail> here;
   final Mail newest;

@@ -100,13 +100,16 @@ Future<void> _index(Store store, List<Mail> mails, int batch) async {
   await Future.wait([for (var k = 0; k < _workers; k++) worker()]);
 }
 
-/// Every message, the Inbox's conversations first (newest first), each conversation's messages in every
-/// folder, then the rest: the order the bodies are read in, so the rows on screen have theirs first.
-List<Mail> _listOrder(Store store) {
+/// Every message, the Inbox's conversations first (newest first), then the rest: the order the bodies
+/// are read in after the first frame, so the rows on screen have theirs first. Each row's newest message
+/// (its snippet) leads its conversation, and the rest of the conversation, in every folder, follows newest
+/// first (its paperclip); a conversation's own list is in the order its files were found, not by date.
+List<Mail> listOrder(Store store) {
   final seen = <Mail>{};
   final out = <Mail>[];
   for (final row in store.conversations('Inbox')) {
-    for (final m in row.thread) {
+    if (seen.add(row.newest)) out.add(row.newest);
+    for (final m in store.thread(row.id).reversed) {
       if (seen.add(m)) out.add(m);
     }
   }
@@ -159,7 +162,7 @@ Future<Store> fromDirectory(String dir) async {
 /// The other bodies of [store] into its search index, in the list's order.
 Future<void> indexDirectory(Store store, String dir) async {
   await _index(store, [
-    for (final m in _listOrder(store))
+    for (final m in listOrder(store))
       if (!store.inIndex(m)) m,
   ], _batch);
   // Drafts saved meanwhile are read here.
