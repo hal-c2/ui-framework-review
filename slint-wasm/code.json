@@ -1,6 +1,7 @@
 {
   "files": [
     "../slint/src/web.rs",
+    "../slint/src/bin/store-worker.rs",
     "../slint/src/lib.rs",
     "../slint/src/app.rs",
     "../slint/src/store.rs",
