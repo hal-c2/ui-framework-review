@@ -29,14 +29,22 @@ ApplicationWindow {
 
     // Qt Bridge has no translator API: the engine loads i18n/qml_<lang>.qm
     // next to this file when Qt.uiLanguage changes, and retranslates.
-    // The store is read on a thread; its rows arrive after the window shows.
-    Component.onCompleted: {
-        Qt.uiLanguage = Mail.language
-        Mail.start()
+    Component.onCompleted: Qt.uiLanguage = Mail.language
+    // Window first, rows after: the store is read on a thread from main(), and
+    // Mail takes it once the window has swapped its first frame. The render
+    // thread emits frameSwapped; QML runs the handler on this thread.
+    Connections {
+        id: firstFrame
+        target: window
+        function onFrameSwapped() {
+            firstFrame.enabled = false
+            Mail.start()
+        }
     }
     Connections {
         target: Mail
         function onLanguageChanged() { Qt.uiLanguage = Mail.language }
+        function onStoreFailed() { Qt.exit(1) }
     }
 
     function reply() {
