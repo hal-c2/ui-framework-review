@@ -848,15 +848,20 @@ fn css_walk<'i>(
     edits: &mut Vec<CssEdit>,
 ) -> Result<(), cssparser::ParseError<()>> {
     use cssparser::Token as T;
+    // `@import "…"` names a stylesheet with a bare string, no `url(`.
+    let mut import = false;
     loop {
         let start = p.position().byte_index();
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
             Err(_) => return Ok(()),
         };
+        let after_import = std::mem::take(&mut import);
         match tok {
+            T::WhiteSpace(_) | T::Comment(_) => import = after_import,
+            T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
             T::UnquotedUrl(u) => edits.push((start, p.position().byte_index(), u.to_string(), true)),
-            T::QuotedString(s) if image => {
+            T::QuotedString(s) if image || after_import => {
                 edits.push((start, p.position().byte_index(), s.to_string(), false))
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {

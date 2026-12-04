@@ -90,3 +90,15 @@ fn css_without_urls_is_unchanged() {
     let css = ".a { color: red; } /* url(http://x) in a comment */ .b{margin:0 auto}";
     assert_eq!(css_urls(css, &|_| None), css);
 }
+
+#[test]
+fn an_import_by_bare_string_is_blocked_like_a_url() {
+    let html = r#"<style>@import "https://tracker.example/s.css"; @import/**/'http://localhost:8737/remote/t.css' screen; a{content:"https://tracker.example/text"}</style>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (2, 2), "{}", s.html);
+    assert!(s.html.contains(r#"content:"https://tracker.example/text""#), "a plain string is not a URL: {}", s.html);
+    assert!(!s.html.contains("s.css") && !s.html.contains("t.css"), "{}", s.html);
+    let s = sanitise(&opened(html), true, Remote::StoreProxy);
+    assert!(s.html.contains("store/remote/t.css"), "{}", s.html);
+    assert!(!s.html.contains("s.css"), "{}", s.html);
+}
