@@ -95,10 +95,17 @@ mod imp {
         let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
             w.terminate();
             let parts: js_sys::Array = e.data().unchecked_into();
-            let index = js_sys::Uint8Array::new(&parts.get(0)).to_vec();
-            let blob = Arc::new(js_sys::Uint8Array::new(&parts.get(1)).to_vec());
+            // The views the worker transferred, copied into wasm once.
+            let (Ok(index), Ok(blob)) =
+                (parts.get(0).dyn_into::<js_sys::Uint8Array>(), parts.get(1).dyn_into::<js_sys::Uint8Array>())
+            else {
+                if let Some(done) = d.take() {
+                    done(None);
+                }
+                return;
+            };
             if let Some(done) = d.take() {
-                done(crate::mail::wire::decode(&index, blob));
+                done(crate::mail::wire::decode(&index.to_vec(), Arc::new(blob.to_vec())));
             }
         });
         let w = worker.clone();
