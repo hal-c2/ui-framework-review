@@ -5,7 +5,7 @@ import { createSignal, For, Show } from "solid-js";
 import { longDate, rowDate, size } from "./format.ts";
 import { fileIcon, Icon } from "./Icon.tsx";
 import { lang, t } from "./i18n.ts";
-import { type Addr, parse } from "./mail.ts";
+import type { Addr } from "./mail.ts";
 import { modal } from "./motion.ts";
 import { opened, type Part } from "./opened.ts";
 import type { Msg } from "./search.ts";
@@ -61,11 +61,8 @@ export function PlainText(props: { text: string }) {
 
 function Earlier(props: { msg: Msg }) {
   const [open, setOpen] = createSignal(false);
-  const [text, setText] = createSignal<string | null>(null);
-  const toggle = () => {
-    if (text() === null) parse(app.raw(props.msg)).then((p) => setText(p.text));
-    setOpen(!open());
-  };
+  const text = () => app.body(props.msg).text;
+  const toggle = () => setOpen(!open());
   return (
     <div class="earlier">
       <button class="earlier-row" aria-expanded={open() ? "true" : "false"} onClick={toggle}>
@@ -73,9 +70,9 @@ function Earlier(props: { msg: Msg }) {
         <span class="e-date">{rowDate(props.msg.date, lang())}</span>
         <span class="e-snippet" dir="auto">{props.msg.snippet}</span>
       </button>
-      <Show when={open() && text() !== null}>
+      <Show when={open()}>
         <div class="grow">
-          <div><PlainText text={text()!} /></div>
+          <div><PlainText text={text()} /></div>
         </div>
       </Show>
     </div>
@@ -159,11 +156,11 @@ export function MessageView() {
               </span>
               <span class="when">{longDate(c.msg.date, lang())}</span>
             </div>
-            <Show when={c.parsed.email.to?.length}>
-              <div class="to-line">{t("header.to")}: <Names list={c.parsed.email.to as Addr[]} /></div>
+            <Show when={c.body.to.length}>
+              <div class="to-line">{t("header.to")}: <Names list={c.body.to} /></div>
             </Show>
-            <Show when={c.parsed.email.cc?.length}>
-              <div class="to-line">{t("header.cc")}: <Names list={c.parsed.email.cc as Addr[]} /></div>
+            <Show when={c.body.cc.length}>
+              <div class="to-line">{t("header.cc")}: <Names list={c.body.cc} /></div>
             </Show>
           </header>
           <Show when={blocked()}>
@@ -179,7 +176,7 @@ export function MessageView() {
               </div>
             </Show>
             <div class="current">
-              <Show when={opened.view() === "html" && opened.frame()} fallback={<PlainText text={c.parsed.text} />}>
+              <Show when={opened.view() === "html" && opened.frame()} fallback={<PlainText text={c.body.text} />}>
                 {(f) => (
                   <iframe class="sheet" title={t("body")} sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={f().doc} />
                 )}

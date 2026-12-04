@@ -4,8 +4,8 @@
       "step": "fetch every folder's mbox and parse it in a worker pool",
       "file": "solid/src/loader.ts",
       "lines": [
-        20,
-        67
+        22,
+        72
       ]
     },
     {
@@ -20,16 +20,16 @@
       "step": "parse a slice with postal-mime in a worker",
       "file": "solid/src/worker.ts",
       "lines": [
-        40,
-        49
+        46,
+        58
       ]
     },
     {
       "step": "summarise a message: sender, date, snippet, search words",
       "file": "solid/src/mail.ts",
       "lines": [
-        69,
-        93
+        124,
+        148
       ]
     },
     {

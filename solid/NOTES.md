@@ -28,7 +28,8 @@ node harness/web/server.mjs builds/solid 8900 --store $S/review3/corpus-large
 **How the store loads**
 - `mbox.ts` is a small named mboxrd reader. It splits each `.mbox` on `From ` lines and removes one `>` from quoted `>From ` lines.
 - At start-up, workers parse every message with postal-mime and send back a summary. Each worker takes byte-balanced slices of up to 500 messages or 4 MB, and there are as many workers as cores, up to 12.
-- Opening a message parses it again, in full, on the main thread.
+- The workers send back each message's body too: whether it has HTML, the HTML and plain text, To and Cc, and every MIME part with its name, type, `cid` and bytes (`Body`, `mail.ts`). The part bytes cross as transferred `ArrayBuffer`s, and the rest is structured-cloned. So opening a message parses nothing: `opened.ts` builds its `cid:` map and attachment cards from the kept parts, and Reply quotes the kept text. Once the slices are in, the main thread lets the mbox bytes go.
+- A saved draft is the one message parsed on the main thread, once, when it is saved, so it joins the kept bodies.
 
 **What postal-mime handled**
 - Charsets: UTF-8 and ISO-8859-1 bodies, through TextDecoder.
@@ -99,13 +100,53 @@ The last run is on the final build: `node harness/web/session.mjs … --name sol
   - The session ends by archiving the only "site survey" result, so the list really is empty.
   - Playwright quotes an option name that holds a colon (`- 'option "…"'`), and the harness's row pattern does not allow the quote.
 
+## Idle CPU (FAIRNESS B26, traced 2026-12-04)
+
+The probe is `$S/fix-targets/ufr-remeasure/flutterjs/b/probe/idle-trace.mjs`. It replays `harness/session.json` up to "idle" on the committed build, then records an 8 s Chromium trace over the idle window. The traces are `…/results/trace/solid-before{,2}.trace.json`, with a summary beside each. These are spot checks, 1 run each, at load averages of 176 and 219 on 32 cores.
+
+- The renderer used 1.12 % and 1.49 % of a core. Over the 8 s the renderer main thread ran 428 tasks, 256 ms in all.
+- Most of that is V8's garbage collector finishing after the session:
+  - one major mark-compact, 163 ms;
+  - 224–243 incremental marking steps;
+  - background marking and sweeping on the worker threads.
+- Nothing of the app's own ran: no animation (`document.getAnimations()` empty), no caret (focus on `BODY`), no timer callback or ResizeObserver in the trace. Two later 8 s windows measured 0 % in the renderer.
+- So the idle number is the collector tidying the session's garbage. There is nothing of ours to fix. A harness that waits longer before its idle window would read 0 %, for every entry alike; that is the lead's call and is not changed here.
+
+## Opening without parsing (FAIRNESS B26, A/B 2026-12-04)
+
+Before, the workers sent back summaries only, and opening a message parsed it again with postal-mime on the main thread. Now the workers send each message's body and parts with its summary (`Body`, `mail.ts`), and opening reads those.
+
+**What keeping them costs, measured before the change** (`probe/keep-cost.mjs` on the large store, 1 run, load about 186):
+- 12 012 messages; 113 MB of mbox. The kept bodies are 5.1 M characters of HTML, 3.5 M of text and 70.7 MB of parts.
+- Cloned the way the pool sends them (500 messages a slice), that is 81.4 MB: 190 ms to serialise in the workers and 211 ms to deserialise on the main thread, spread over about 25 slices.
+- So the part bytes cross as transferred `ArrayBuffer`s rather than copies. postal-mime gives a re-encoded text attachment as a `Uint8Array`, which a transfer list refuses (`DataCloneError`); `bodyOf` copies such a view into an `ArrayBuffer` of exactly its bytes (178 of the 2 492 parts in the large store).
+- In return the main thread drops the mbox bytes once the slices are in.
+
+**The session, after and before, back to back** (`harness/web/run.sh solid chromium` with `REPEAT=1` and the large store, inside `unshare -rn`; the before build is the committed one, served with `DISTS`). Two rounds, after then before each time. Spot checks, 1 run each, while other lanes' builds pushed the load average from 61 to 92 on 32 cores:
+
+| | after 1 | before 1 | after 2 | before 2 |
+|---|---|---|---|---|
+| load average | 61.3 | 77.1 | 84.0 | 91.8 |
+| input ready | 11 598 ms | 12 150 ms | 9 519 ms | 14 598 ms |
+| "open row 0", lag / settle | 87 / 218 ms | 33 / 281 ms | 104 / 258 ms | 100 / 367 ms |
+| "open large attachment", lag / settle | 59 / 192 ms | 110 / 110 ms | 107 / 232 ms | 324 / 324 ms |
+| idle PSS | 256 MiB | 228 MiB | 257 MiB | 233 MiB |
+| idle CPU | 1.36 % | 1.97 % | 0.49 % | 2.43 % |
+
+- The first answer is no slower: the after runs answered sooner in both rounds, though the load moved too much between runs to put a number on the gain.
+- Opening a message settles sooner in both rounds (63 and 109 ms).
+- "open large attachment" is mixed: better in round 2, worse in round 1, which is within what this load moves a single run.
+- Memory is the price: about 24–28 MiB more PSS at idle (10–12 %), the kept bodies.
+- All 28 steps ran with no errors in all four runs. The reports are `$S/fix-targets/ufr-remeasure/flutterjs/b/results/ab-{after,before}/{1,2}/solid.chromium.json`, and the script is `…/logs/gate2.sh`.
+- An earlier gate run of the after build failed at start-up with the `DataCloneError` above, before `bodyOf` copied views. It is kept, with its reason, in `…/results/web/failed-1/`.
+
 ## What is missing
 
 - The theme switch has no cross-fade. The SPEC makes it optional.
 
 ## DECISIONs
 
-- DECISION: postal-mime runs in a pool of up to 12 workers at start-up, with an in-memory `Blob`. The main thread parses only the message being opened.
+- DECISION: postal-mime runs in a pool of up to 12 workers at start-up, with an in-memory `Blob`. The workers keep every message's parsed body and parts, and the main thread parses none of them (FAIRNESS B26; it replaces "the main thread parses only the message being opened"). The other way the brief named, parsing the opened message in a worker, was not needed: see "Opening without parsing" for the A/B. Opening settled sooner in both rounds and the first answer was no slower; the price is 24–28 MiB more PSS at idle.
 - DECISION: earlier messages in a thread are 36 px rows that expand to plain text in place.
 - DECISION: Cc sits in the To row, behind a "Cc" link, so the pinned To, error, Subject and Body boxes stay where they are.
 - DECISION: the expanded message is the newest one in the thread outside Drafts, so a saved reply draft does not replace it.

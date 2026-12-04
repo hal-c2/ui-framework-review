@@ -1,5 +1,6 @@
 // Messages as postal-mime reads them, reduced to what the list, search and
-// threads need (SPEC §1, §3, §4). The full message is parsed again on open.
+// threads need (SPEC §1, §3, §4), and to what opening one shows (its Body). The
+// worker pass keeps both, so opening a message parses nothing.
 import PostalMime, { type Email } from "postal-mime";
 import { htmlText, snippet, words } from "./text.ts";
 
@@ -37,6 +38,27 @@ export interface Summary {
   bodyWords: string[];
 }
 
+/** One part of a message: an attachment card, or a `cid:` image the HTML shows, or both. */
+export interface BodyPart {
+  name: string;
+  type: string;
+  /** the Content-ID without its angle brackets; "" for none */
+  cid: string;
+  attachment: boolean;
+  bytes: ArrayBuffer;
+}
+
+/** What opening a message shows: structured-clonable, and its parts' bytes transferable. */
+export interface Body {
+  hasHtml: boolean;
+  /** the HTML part; "" when the message has none */
+  html: string;
+  text: string;
+  to: Addr[];
+  cc: Addr[];
+  parts: BodyPart[];
+}
+
 export interface Parsed {
   email: Email;
   hasHtml: boolean;
@@ -64,6 +86,39 @@ export async function parse(raw: Uint8Array): Promise<Parsed> {
 
 export function isAttachment(a: Email["attachments"][number]): boolean {
   return a.disposition === "attachment";
+}
+
+// postal-mime gives most parts an ArrayBuffer, but a text part it re-encodes as a Uint8Array
+// (and it types the field as a string too). A transfer list takes only whole ArrayBuffers, so a
+// view becomes a buffer of exactly its bytes.
+const ownBytes = (content: unknown): ArrayBuffer =>
+  content instanceof ArrayBuffer
+    ? content
+    : ArrayBuffer.isView(content)
+      ? (content.buffer as ArrayBuffer).slice(content.byteOffset, content.byteOffset + content.byteLength)
+      : typeof content === "string"
+        ? (new TextEncoder().encode(content).buffer as ArrayBuffer)
+        : new ArrayBuffer(0);
+
+const addrs = (list: Email["to"]): Addr[] => (list ?? []).map((a) => ({ name: a.name ?? "", address: a.address ?? "" }));
+
+export function bodyOf({ email, hasHtml, text }: Parsed): Body {
+  return {
+    hasHtml,
+    html: hasHtml ? (email.html ?? "") : "",
+    text,
+    to: addrs(email.to),
+    cc: addrs(email.cc),
+    parts: email.attachments
+      .filter((a) => a.contentId || isAttachment(a))
+      .map((a) => ({
+        name: a.filename ?? "",
+        type: a.mimeType,
+        cid: a.contentId?.replace(/^<|>$/g, "") ?? "",
+        attachment: isAttachment(a),
+        bytes: ownBytes(a.content),
+      })),
+  };
 }
 
 export function summarise(home: Folder, file: string, { email, text }: Parsed): Summary {

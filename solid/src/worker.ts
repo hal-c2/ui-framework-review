@@ -1,7 +1,13 @@
 // Parses a slice of one folder's mbox off the main thread.
 import { fileName } from "./folder.ts";
-import { type Folder, parse, type Summary, summarise } from "./mail.ts";
+import { type Body, bodyOf, type Folder, parse, type Summary, summarise } from "./mail.ts";
 import { unescapeMessage } from "./mbox.ts";
+
+/** A slice's messages, in order: each one's summary, and the body opening it shows. */
+export interface Done {
+  summaries: Summary[];
+  bodies: Body[];
+}
 
 export interface Job {
   folder: Folder;
@@ -39,11 +45,14 @@ class Joined {
 
 self.onmessage = async ({ data }: MessageEvent<Job>) => {
   const buf = new Uint8Array(data.bytes);
-  const out: Summary[] = [];
+  const out: Done = { summaries: [], bodies: [] };
   for (let k = 0; k < data.ranges.length; k++) {
     const [s, e] = data.ranges[k];
     const parsed = await parse(unescapeMessage(buf.subarray(s, e)));
-    out.push(summarise(data.folder, fileName(data.folder, data.first + k), parsed));
+    out.summaries.push(summarise(data.folder, fileName(data.folder, data.first + k), parsed));
+    out.bodies.push(bodyOf(parsed));
   }
-  self.postMessage(out);
+  // The parts' decoded bytes move to the page instead of being copied.
+  const bytes = new Set(out.bodies.flatMap((b) => b.parts.map((p) => p.bytes)));
+  self.postMessage(out, { transfer: [...bytes] });
 };

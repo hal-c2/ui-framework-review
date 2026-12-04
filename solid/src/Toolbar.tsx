@@ -10,7 +10,7 @@ export function Toolbar() {
   const off = () => !id() || app.compose() !== null;
   const starred = () => (id() ? app.inFolder(id()!).some((m) => m.flagged) : false);
   const unread = () => (id() ? app.inFolder(id()!).some((m) => !m.seen) : false);
-  const plainOnly = () => !opened.current()?.parsed.hasHtml;
+  const plainOnly = () => !opened.current()?.body.hasHtml;
   return (
     <div class="toolbar" role="toolbar" aria-label={t("app.title")}>
       <button class="btn tb-reply" disabled={off()} onClick={() => app.reply(id()!)}>
