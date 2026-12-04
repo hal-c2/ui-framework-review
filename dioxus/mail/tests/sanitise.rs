@@ -116,6 +116,29 @@ fn strings_that_var_can_put_into_an_image_set_are_urls() {
     assert!(s.html.contains(r#"--label: "Inbox""#), "text in a custom property stays: {}", s.html);
 }
 
+#[test]
+fn a_url_shaped_label_in_a_custom_property_stays_text() {
+    let html = r#"<style>.h { --label: "https://example.org/help"; content: var(--label); }</style><p style='--tip:"//example.org/tip";content:var(--tip)'>x</p>"#;
+    for load in [false, true] {
+        let s = sanitise(&opened(html), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (0, 0), "no image here: {}", s.html);
+        assert!(s.html.contains(r#"--label: "https://example.org/help""#), "{}", s.html);
+        assert!(s.html.contains("--tip:&quot;//example.org/tip&quot;"), "{}", s.html);
+    }
+}
+
+#[test]
+fn a_custom_property_that_reaches_an_image_elsewhere_is_a_url() {
+    // Set in a stylesheet, put into an image by a style attribute, and
+    // through a second property.
+    let html = r#"<style>.a { --x: "https://tracker.example/b.gif"; --y: var(--x); }</style><div class="a" style="background-image:image-set(var(--y))">x</div>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (1, 1), "{}", s.html);
+    assert_eq!(hosts(&s.html), Vec::<&str>::new(), "{}", s.html);
+    let s = sanitise(&opened(html.replace("https://tracker.example/b.gif", "http://localhost:8737/remote/b.gif").as_str()), true, Remote::StoreProxy);
+    assert!(s.html.contains(r#"--x: "store/remote/b.gif""#), "{}", s.html);
+}
+
 /// The sources a frame's policy lets images load from.
 fn img_src(doc: &str) -> Vec<&str> {
     let at = doc.find("img-src ").expect("an img-src directive") + "img-src ".len();
