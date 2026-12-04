@@ -12,7 +12,10 @@
 #include <QRegularExpression>
 #include <QTimeZone>
 #include <QTranslator>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QUrl>
+
+#include <optional>
 
 #ifdef Q_OS_WASM
 #include "wasm.h"
@@ -117,15 +120,54 @@ Store &Mail::store() {
     return s;
 }
 
+// The store being read (see Mail::start), until Mail takes it.
+static std::optional<QFuture<Mail::Loaded>> s_loading;
+
+static Mail::Loaded readStore(const QString &dir) {
+    Mail::Loaded l;
+    l.store = std::make_shared<Store>();
+    if (!l.store->open(dir, &l.error)) l.store.reset();
+    return l;
+}
+
 bool Mail::start(QQmlEngine *engine, const QString &dir, QString *error) {
     s_engine = engine;
     applyLanguage(QStringLiteral("en"));
+#if QT_CONFIG(thread)
+    // The window shows first, with an empty store; a pool thread reads the store and the
+    // rows arrive when Mail takes it over through a QFutureWatcher.
+    s_loading = QtConcurrent::run(readStore, dir);
+    Q_UNUSED(error);
+    return true;
+#else
     return store().open(dir, error);
+#endif
 }
 
 Mail::Mail(QObject *parent) : QObject(parent), m_model(&store()) {
     m_engine = s_engine;
     requery();
+    if (s_loading) {
+        auto *watcher = new QFutureWatcher<Loaded>(this);
+        connect(watcher, &QFutureWatcher<Loaded>::finished, this, [this, watcher] {
+            const Loaded l = watcher->result();
+            watcher->deleteLater();
+            s_loading.reset();
+            loaded(l);
+        });
+        watcher->setFuture(*s_loading);
+    }
+}
+
+void Mail::loaded(const Loaded &l) {
+    if (!l.store) {
+        qCritical("%s", qPrintable(l.error));
+        QCoreApplication::exit(1);
+        return;
+    }
+    store().adopt(std::move(*l.store));
+    requery();
+    emit countsChanged();
 }
 
 Mail *Mail::create(QQmlEngine *engine, QJSEngine *) {
@@ -271,18 +313,46 @@ static constexpr qreal HtmlWidth = 516;
 void Mail::updateHtml() {
     Sanitized s;
     m_waiting.clear();
-    if (m_openMessage >= 0 && !m_body.html.isNull()) {
+    const bool hasHtml = m_openMessage >= 0 && !m_body.html.isNull();
+#if QT_CONFIG(thread)
+    // Fitting lays the mail out twice to measure it, most of the cost of opening a newsletter
+    // (FAIRNESS B5, qt/NOTES.md). A pool thread does that, as Qt's docs on rich text and threads
+    // suggest, and the body arrives when it is through. The filter stays here: it is quick and
+    // starts the remote image fetches this object owns.
+    constexpr qreal fitHere = 0;
+#else
+    constexpr qreal fitHere = HtmlWidth;
+#endif
+    if (hasHtml) {
         const int msg = m_openMessage;
         const QList<Part> inlineParts = m_body.inlineParts;
         s = sanitize(m_body.html, m_loadRemote, [msg, &inlineParts](const QString &cid) {
             for (const Part &p : inlineParts)
                 if (p.cid == cid) return QStringLiteral("image://mail/part/%1/%2").arg(msg).arg(p.leaf);
             return QString();
-        }, HtmlWidth, [this](const QString &url) { return remoteImage(url); });
+        }, fitHere, [this](const QString &url) { return remoteImage(url); });
     }
-    m_html = s.html;
     m_blocked = s.blocked;
+#if QT_CONFIG(thread)
+    const int request = ++m_htmlRequest;
+    // Another message's body never shows under this one's header; this one's stays until the
+    // new fit replaces it (Load images, a flag change).
+    if (m_htmlMessage != m_openMessage || !hasHtml) m_html.clear();
+    m_htmlMessage = m_openMessage;
     emit htmlChanged();
+    if (!hasHtml) return;
+    auto *watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, request] {
+        watcher->deleteLater();
+        if (request != m_htmlRequest) return; // a later open or reload asked again
+        m_html = watcher->result();
+        emit htmlChanged();
+    });
+    watcher->setFuture(QtConcurrent::run(fitToWidth, s.html, HtmlWidth));
+#else
+    m_html = s.html;
+    emit htmlChanged();
+#endif
 }
 
 // Load images fetches the remote images itself and shows them through image://mail/remote/

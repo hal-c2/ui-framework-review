@@ -26,4 +26,8 @@ void setImageProxy(const QString &from, const QString &to);
 Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QString(const QString &cid)> &cidUrl,
                    qreal fitWidth = 0, const std::function<QString(const QString &url)> &remoteUrl = {});
 
+// The fit above on its own, for HTML `sanitize` already filtered with no fitWidth. It reads and
+// writes HTML only, so a pool thread can run it: Qt's rich-text classes are reentrant.
+QString fitToWidth(const QString &html, qreal width);
+
 } // namespace mail

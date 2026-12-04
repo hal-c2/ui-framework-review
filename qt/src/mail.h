@@ -2,6 +2,7 @@
 #include "store.h"
 
 #include <QAbstractListModel>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QSet>
 #include <QQmlEngine>
@@ -73,9 +74,13 @@ class Mail : public QObject {
 public:
     explicit Mail(QObject *parent = nullptr);
     static Mail *create(QQmlEngine *engine, QJSEngine *);
-    // Opens the store before QML loads; the engine retranslates on a language change.
+    // Starts reading the store before QML loads; the engine retranslates on a language change.
     static bool start(QQmlEngine *engine, const QString &store, QString *error);
     static mail::Store &store();
+    struct Loaded {
+        std::shared_ptr<mail::Store> store; // null when it could not be read
+        QString error;
+    };
 
     int folder() const { return m_folder; }
     void setFolder(int folder);
@@ -124,6 +129,7 @@ signals:
     void languageChanged();
 
 private:
+    void loaded(const Loaded &l);
     void requery();
     void refreshOpen();
     void updateHtml();
@@ -151,6 +157,8 @@ private:
     QSet<QString> m_waiting;
     QNetworkAccessManager *m_net = nullptr;
     QString m_html;
+    int m_htmlMessage = -1; // whose body m_html is
+    int m_htmlRequest = 0;  // the latest fit asked of the pool (updateHtml)
     int m_blocked = 0;
     QString m_language = QStringLiteral("en");
 };
