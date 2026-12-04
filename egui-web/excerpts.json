@@ -13,7 +13,7 @@
       "file": "egui/src/platform.rs",
       "lines": [
         76,
-        117
+        124
       ]
     },
     {
@@ -56,8 +56,8 @@
       "step": "sanitise with ammonia",
       "file": "egui/src/mail.rs",
       "lines": [
-        716,
-        727
+        721,
+        732
       ]
     },
     {
@@ -72,8 +72,8 @@
       "step": "remote images are served beside the page under store/remote/",
       "file": "egui/src/platform.rs",
       "lines": [
-        150,
-        159
+        157,
+        166
       ]
     },
     {
@@ -98,8 +98,8 @@
       "step": "Save is a download, Open a new tab, both from a Blob URL",
       "file": "egui/src/platform.rs",
       "lines": [
-        124,
-        142
+        131,
+        149
       ]
     }
   ],
@@ -108,8 +108,8 @@
       "step": "the four rules (SPEC §5)",
       "file": "egui/src/mail.rs",
       "lines": [
-        840,
-        855
+        845,
+        860
       ]
     },
     {
@@ -124,8 +124,8 @@
       "step": "a draft saved in the browser stays in memory",
       "file": "egui/src/platform.rs",
       "lines": [
-        119,
-        122
+        126,
+        129
       ]
     }
   ]

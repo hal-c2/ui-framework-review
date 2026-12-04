@@ -639,12 +639,17 @@ pub fn open(bytes: &[u8]) -> Body {
                 .map(|c| format!("{}/{}", c.ctype(), c.subtype().unwrap_or("")).to_ascii_lowercase())
                 .unwrap_or_else(|| "application/octet-stream".into());
             let image = mime.starts_with("image/").then(|| Arc::from(part.decoded().into_owned()));
+            // An image is decoded already; only the others keep the message to decode from.
+            let source = match image {
+                Some(_) => Arc::from([]),
+                None => message.get_or_insert_with(|| Arc::from(bytes)).clone(),
+            };
             body.attachments.push(Attachment {
                 name: part.attachment_name().unwrap_or("attachment").to_string(),
                 mime,
                 size: part.decoded_len(),
                 image,
-                message: message.get_or_insert_with(|| Arc::from(bytes)).clone(),
+                message: source,
                 part: part.id(),
             });
         } else if let Some(id) = part.content_id() {
