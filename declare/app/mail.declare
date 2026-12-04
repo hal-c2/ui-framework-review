@@ -426,14 +426,10 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             placeholder = { tr(app.lang, "search.placeholder") },
             value = { app.query },
             commitOn = "each",
-            // The list follows once typing pauses (guide/22-time.md, afterDelay); SPEC §3
-            // allows up to 150 ms.
-            commit(t: string) {
-                app.query = t
-                afterDelay(150, () => { if (app.query == t) app.searched = t })
-                },
+            // The list follows once typing pauses: searchTyped, under "debounce" below.
+            commit(t: string) { app.searchTyped(t) },
             onKeyDown(e: KeyEvent) {
-                if (e.key == "Escape") { app.query = ""; app.searched = "" }
+                if (e.key == "Escape") app.searchCleared()
                 else if (e.key == "ArrowDown") app.firstRow()
                 // Return before the list has taken focus (it moves a frame later) opens the row
                 else if (e.key == "Enter" && app.selId != "") app.openSelected()
@@ -445,6 +441,23 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             dark = { app.darkUI },
             commit(v: boolean) { app.themeMode = v ? "dark" : "light" } ]
         ],
+
+    // debounce: begin (test/debounce.mjs runs this part on a hand-driven clock)
+    // The list follows once typing pauses (guide/22-time.md, afterDelay); SPEC §3 allows up
+    // to 150 ms. Each edit drops the wait the one before it armed ("It can be dropped"), so
+    // only the last edit's wait writes `searched`, 150 ms after that edit.
+    searchWait: DelayHandle? = null,
+    searchTyped(t: string) {
+        app.query = t
+        app.searchWait?.cancel()
+        app.searchWait = afterDelay(150, () => { app.searched = t })
+        },
+    searchCleared() {
+        app.searchWait?.cancel()
+        app.query = ""
+        app.searched = ""
+        },
+    // debounce: end
 
     firstRow() {
         const rows = listData.value?.rows ?? []
