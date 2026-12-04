@@ -136,7 +136,8 @@ bool Mail::start(QQmlEngine *engine, const QString &dir, QString *error) {
     applyLanguage(QStringLiteral("en"));
 #if QT_CONFIG(thread)
     // The window shows first, with an empty store; a pool thread reads the store and the
-    // rows arrive when Mail takes it over through a QFutureWatcher.
+    // rows arrive when Mail takes it over through a QFutureWatcher, once the window's first
+    // frame is up (Mail::shown).
     s_loading = QtConcurrent::run(readStore, dir);
     Q_UNUSED(error);
     return true;
@@ -151,12 +152,26 @@ Mail::Mail(QObject *parent) : QObject(parent), m_model(&store()) {
     if (s_loading) {
         auto *watcher = new QFutureWatcher<Loaded>(this);
         connect(watcher, &QFutureWatcher<Loaded>::finished, this, [this, watcher] {
-            const Loaded l = watcher->result();
+            Loaded l = watcher->result();
             watcher->deleteLater();
             s_loading.reset();
-            loaded(l);
+            // A small store can be read before the first frame: it waits for it.
+            if (m_shown)
+                loaded(l);
+            else
+                m_early = std::move(l);
         });
         watcher->setFuture(*s_loading);
+    }
+}
+
+void Mail::shown() {
+    if (m_shown) return;
+    m_shown = true;
+    if (m_early) {
+        const Loaded l = std::move(*m_early);
+        m_early.reset();
+        loaded(l);
     }
 }
 

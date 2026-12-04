@@ -265,8 +265,13 @@ mbox files only (a directory of symlinks to them) **28/28**.
 - DECISION: the window shows first, with an empty store. `Mail::start` reads the store on a pool
   thread with `QtConcurrent::run` (the `blockingMapped` above runs inside it, off the GUI thread),
   and `Mail` takes it over on the GUI thread when its `QFutureWatcher` reports `finished`, then
-  requeries: the rows arrive after the first frame. A store that cannot be read logs and exits 1
-  from there. It used to be read on the GUI thread before the QML loaded.
+  requeries. It used to be read on the GUI thread before the QML loaded.
+- DECISION (review of #22): the rows come after the first frame always, not only when the read
+  is slower than the window. A small store can be read before the first frame, so `Mail` holds
+  the result until the window's first `QQuickWindow::frameSwapped` (connected once in `main.cpp`,
+  `Qt::SingleShotConnection`, queued to the GUI thread from the render thread) calls
+  `Mail::shown`. A store that cannot be read logs and exits 1 from there too, after the first
+  frame. cxx-qt and qt-bridge hold their stores the same way.
 - DECISION: bodies are parsed again when a message opens; start-up keeps headers and words only.
 - DECISION: Cc sits above To in the composer: §2 pins To at y 112–148 and Subject at 176–212.
 - DECISION: no search debounce; the index is built at start-up.

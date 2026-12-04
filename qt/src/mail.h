@@ -120,6 +120,10 @@ public:
     Q_INVOKABLE void openAttachment(int k);
     Q_INVOKABLE void openLink(const QString &url);
 
+public slots:
+    // The window has swapped its first frame (main.cpp): the store's rows may come in now.
+    void shown();
+
 signals:
     void folderChanged();
     void queryChanged();
@@ -175,6 +179,9 @@ private:
     bool m_fitting = false;       // one fit is on the pool
     std::optional<Fit> m_nextFit; // the newest request while it runs
 #endif
+    // The store, if it was read before the first frame was up: it waits for shown().
+    bool m_shown = false;
+    std::optional<Loaded> m_early;
     int m_blocked = 0;
     QString m_language = QStringLiteral("en");
 };
