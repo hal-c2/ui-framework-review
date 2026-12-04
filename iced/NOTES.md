@@ -33,7 +33,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/iced/release/mail-ice
 ## MIME: mail-parser
 
 The same as `../egui/NOTES.md`:
-- `Store::open_dir` parses the `.eml` files on up to 16 threads, run from an iced `Task` (`platform::load`).
+- `Store::open_dir` parses the `.eml` files on up to 16 threads, run from `Task::perform(platform::load(), …)` (`src/app.rs:235`), the form iced's docs give for asynchronous work: the window shows first ("0 conversations") and the rows arrive as a `Loaded` message.
 - The web build reads the mbox files through mail-parser's mbox iterator (`Store::open_mbox`).
 - Threading, `format=flowed` and the HTML search text are our own.
 
@@ -97,7 +97,14 @@ The same as `../egui/NOTES.md`:
 - Idle: 0.01 % of one core, 4.1 wakeups a second, no frames.
 - Driven: 42 % of one core; median input-to-frame 21.4 ms, p95 1090 ms. The median frame interval was 32.7 ms.
 - Every step ran. The 2000-rows PageDown step showed 187 frames (p50 32.6 ms, 11 over 50 ms).
-- The "to typed" step counted no changed frame. One off-screen check with the same clicks and keys (reply, click To, Ctrl+A, BackSpace, type the address) shows the address typed into the To field, so the field works; why that step drew nothing on the loaded run is not known.
+- The "to typed" step counted no changed frame. One off-screen check with the same clicks and keys (reply, click To, Ctrl+A, BackSpace, type the address) shows the address typed into the To field, so the field works. See "The session's pace" below.
+
+## Re-measure lane (2026-12-04)
+
+Spot checks off-screen on a shared machine (one-minute load 221 to 264); they are not the published numbers.
+
+- **Tiny-skia PageDown (FAIRNESS B17), recorded as iced's renderer.** On the `sw-own` pass (`ICED_BACKEND=tiny-skia`) the 2000-rows step showed 79 frames, p50 78.7 ms, p95 112.3 ms; on the gpu pass 199 frames, p50 32.5, p95 38.7. Sampling each thread's CPU from `/proc` over that step: the main thread used 5880 ms in 6.6 s on tiny-skia (saturated, about 74 ms a frame) and 1400 ms for 199 frames on the gpu pass (about 7 ms a frame for view, layout and text shaping, which both passes share). The difference is tiny-skia rasterising, on the main thread, the list pane a PageDown wholly changes. The list itself is virtualised (`src/view.rs:301-319`: only the visible rows plus spacers are built), so there is nothing of ours to cut. A callgrind run did not get past the first layout (valgrind at that load), so the split rests on the thread sampling.
+- **The session's pace.** The session sends each input 80 ms after the last, whatever the window has drawn. In egui and gpui a "focus to" click that comes before the composer is drawn misses the To field, and the saved draft keeps the old address (their NOTES, `harness/caveats3.json`). In this lane's two Iced runs "to typed" did draw (35 frames on tiny-skia, 10 on the gpu pass, the first 412 ms after its first key), while "to cleared" drew none, and neither run wrote a draft at "save draft". Why Iced answers the address keys so late was not traced in this lane.
 
 ## Pictures
 
@@ -126,6 +133,8 @@ In the lane's `shots/iced/` (not committed): inbox, newsletter, newsletter-image
 - DECISION: the composer is one column, not a `Stack`, so a click elsewhere unfocuses a field (bb4c7d9).
 - DECISION: Ctrl+`A` (uppercase, as wtype sends it) selects all in the focused fields.
 - DECISION: the "to typed" step's missing frames were checked once off-screen and not rerun.
+- DECISION: the tiny-skia PageDown cost is recorded, not changed: it is iced's CPU rasteriser, and the entry builds only the visible rows.
+- DECISION: the store's task is written `Task::perform(load, Loaded)`, the form iced's docs use; it was `Task::future(load).map(Loaded)`, the same task.
 - DECISION: RTL lines are Shrink text in a right-aligned container, not `align_x(Right)`, since Iced 0.14 skips the RTL relayout for one-line paragraphs.
 - DECISION: a change of quote depth starts a plain-text paragraph, so a quote under an English "wrote:" line takes its own direction (egui's `app.rs` still carries the old rule).
 - DECISION: left as it is in the fill-all round. The window opens at 1280 × 800 but is resizable and its layout is `Fill` below the fixed 220 px sidebar and 480 px list, so the panes already reach the window's right and bottom edges, as iced-web's do. It has no 924 × 480 minimum and its list does not give way to 360 below 1280 wide.
