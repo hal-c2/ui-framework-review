@@ -401,8 +401,15 @@ pub fn parse_flags(json: &str) -> Flags {
     out
 }
 
-impl Store {
-    pub fn add(&mut self, folder: u8, file: String, raw: Vec<u8>, flags: &[String]) -> Option<u32> {
+/// One message parsed and not yet in a store: the store gives it its id and conversation. Parsing
+/// needs no store, so `load_dir` parses on several threads and adds the results in file order.
+pub struct Parsed {
+    msg: Msg,
+    text: String,
+}
+
+impl Parsed {
+    pub fn new(folder: u8, file: String, raw: Vec<u8>, flags: &[String]) -> Option<Parsed> {
         let parser = MessageParser::new();
         let m = parser.parse(&raw[..])?;
         let mid = raw_header(&m, "Message-ID");
@@ -419,13 +426,8 @@ impl Store {
         let (plain, html) = bodies(&m);
         let text = body_text(&plain, &html);
         let attachments = m.parts().any(|p| !is_container(&p) && is_attachment(&p));
-        let id = self.msgs.len() as u32;
-        let t = *self.by_root.entry(root.clone()).or_insert_with(|| {
-            self.threads.push(Thread { root: root.clone(), msgs: Vec::new() });
-            self.threads.len() as u32 - 1
-        });
-        self.threads[t as usize].msgs.push(id);
-        self.msgs.push(Msg {
+        drop(m);
+        let msg = Msg {
             folder,
             file,
             raw: raw.into(),
@@ -439,9 +441,33 @@ impl Store {
             attachments,
             seen: flags.iter().any(|f| f == "seen"),
             flagged: flags.iter().any(|f| f == "flagged"),
-        });
-        self.pending.get_mut().push_back((id, text));
-        Some(id)
+        };
+        Some(Parsed { msg, text })
+    }
+}
+
+impl Store {
+    pub fn add(&mut self, folder: u8, file: String, raw: Vec<u8>, flags: &[String]) -> Option<u32> {
+        Some(self.push(Parsed::new(folder, file, raw, flags)?))
+    }
+
+    /// Gives a parsed message the next id and its conversation (by thread root).
+    pub fn push(&mut self, p: Parsed) -> u32 {
+        let id = self.msgs.len() as u32;
+        let root = &p.msg.root;
+        let t = match self.by_root.get(root) {
+            Some(&t) => t,
+            None => {
+                self.threads.push(Thread { root: root.clone(), msgs: Vec::new() });
+                let t = self.threads.len() as u32 - 1;
+                self.by_root.insert(root.clone(), t);
+                t
+            }
+        };
+        self.threads[t as usize].msgs.push(id);
+        self.msgs.push(p.msg);
+        self.pending.get_mut().push_back((id, p.text));
+        id
     }
 
     /// Indexes up to `n` more messages' words; false once every message is in
@@ -482,11 +508,12 @@ impl Store {
         }
     }
 
-    /// The store directory of `.eml` files (the native entries).
+    /// The store directory of `.eml` files (the native entries). The files are read and parsed on
+    /// up to 16 threads, as the other Rust entries read theirs, and added in file order.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn load_dir(dir: &std::path::Path) -> std::io::Result<Store> {
         let flags = parse_flags(&std::fs::read_to_string(dir.join("flags.json")).unwrap_or_default());
-        let mut store = Store::default();
+        let mut inputs: Vec<(u8, String)> = Vec::new();
         for (f, name) in FOLDERS.iter().enumerate() {
             let mut files: Vec<_> = match std::fs::read_dir(dir.join(name)) {
                 Ok(rd) => rd
@@ -497,11 +524,32 @@ impl Store {
                 Err(_) => continue,
             };
             files.sort();
-            for file in files {
-                let raw = std::fs::read(dir.join(name).join(&file))?;
-                let key = format!("{name}/{file}");
-                let fl = flags.get(&key).cloned().unwrap_or_default();
-                store.add(f as u8, key, raw, &fl);
+            inputs.extend(files.into_iter().map(|file| (f as u8, format!("{name}/{file}"))));
+        }
+        let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);
+        let chunk = inputs.len().div_ceil(threads).max(1);
+        let parts: Vec<std::io::Result<Vec<Parsed>>> = std::thread::scope(|s| {
+            let jobs: Vec<_> = inputs
+                .chunks(chunk)
+                .map(|part| {
+                    let flags = &flags;
+                    s.spawn(move || {
+                        let mut out = Vec::with_capacity(part.len());
+                        for (f, key) in part {
+                            let raw = std::fs::read(dir.join(key))?;
+                            let fl = flags.get(key).map(Vec::as_slice).unwrap_or(&[]);
+                            out.extend(Parsed::new(*f, key.clone(), raw, fl));
+                        }
+                        Ok(out)
+                    })
+                })
+                .collect();
+            jobs.into_iter().map(|j| j.join().expect("a store reader panicked")).collect()
+        });
+        let mut store = Store::default();
+        for part in parts {
+            for p in part? {
+                store.push(p);
             }
         }
         Ok(store)
