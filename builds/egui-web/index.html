@@ -7,9 +7,9 @@
 <!-- egui-web: the same crate as the native entry, built by trunk (see NOTES.md). -->
 
 <script type="module">
-import init, * as bindings from './mail-egui-4b6d33d702744018.js';
+import init, * as bindings from './mail-egui-63a5b48f8a9baf7b.js';
 
-const wasm = await init({ module_or_path: './mail-egui-2527c3893778f9b8_bg.wasm' });
+const wasm = await init({ module_or_path: './mail-egui-b5c0b38bfea85150_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -29,6 +29,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #f8f9fb; }
 @media (prefers-color-scheme: dark) { html, body { background: #181a1e; } }
 canvas { display: block; width: 100%; height: 100%; outline: none; }
 </style>
-<link rel="modulepreload" href="./mail-egui-4b6d33d702744018.js" crossorigin="anonymous" integrity="sha384-pRB9i7YZdRuVb+M4UW3A2xDiWVoZ9BExgGzQgciBq7wqyYapt6pC7qmfu4PskZJh"><link rel="preload" href="./mail-egui-2527c3893778f9b8_bg.wasm" crossorigin="anonymous" integrity="sha384-Uk+P1nLUiB1HBsveIL6zXnKx7mCEFUqULywQMk/ythQGr+VeedOXOmWJ8TSeviYc" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./mail-egui-63a5b48f8a9baf7b.js" crossorigin="anonymous" integrity="sha384-LP+lnoqslFv7ra+kXQBWuPxnSMMvjc9AJfDATo1PqdlOJ4pc2kLY9F5iE6oi+zNZ"><link rel="preload" href="./mail-egui-b5c0b38bfea85150_bg.wasm" crossorigin="anonymous" integrity="sha384-Q2MfZktXgAmVchHl52mh7ySbBYZtNKsH/uHqSjsm2iyNCL6cQx1dqYXC3f4fpyzX" as="fetch" type="application/wasm"></head>
 <body><canvas id="mail"></canvas></body>
 </html>
