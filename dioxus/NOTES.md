@@ -30,6 +30,7 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
 
 - First paint 208 ms, input ready 1 237 ms, 776 212 B transferred in 3 requests (the store is 75.5 MB more).
 - Idle 0 % CPU, PSS 364 810 KiB. Wheel p95 33.4 ms, 100 px a notch, no long frames.
+  FAIRNESS B24: until the list's opaque background (`.list` in dioxus/assets/mail.css), Chromium scrolled the list on the main thread at scale 1 and repainted it each notch (a Chrome trace shows `SCROLL_MAIN_THREAD` on 10–24 frames of the wheel run; 0 since), which is where this p95 came from; the next re-measure supersedes it.
 - Every step has lag and settle except `settle` and the four `focus …` steps (focus moves).
   Search "quarterly report" 24 ms; open heavy HTML 468 ms; open large attachment 707 ms; 2000 rows down settles in 8 479 ms.
 - Errors: only "Blocked script execution in 'about:srcdoc'", i.e. the sandbox stops the hostile message's script.

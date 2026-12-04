@@ -27,6 +27,7 @@ the store, search, sanitising and drafts.
   `2000 rows down` settles in 9500 ms (Dioxus: 8479 ms). `search` lags 8.5 ms and settles in 1638 ms with one
   long task (Dioxus: 24 ms, 18 long tasks). The settle includes the typing and the 150 ms debounce.
 - Wheel: p50 16.7 ms, p95 33.4 ms, no long frames, 100 px per notch.
+  FAIRNESS B24: until the list's opaque background (`.list` in dioxus/assets/mail.css), Chromium scrolled the list on the main thread at scale 1 and repainted it each notch (a Chrome trace shows `SCROLL_MAIN_THREAD` on 10–24 frames of the wheel run; 0 since), which is where this p95 came from; the next re-measure supersedes it.
 - Idle: 0 % CPU; PSS 362 766 KiB (Dioxus: 364 810 KiB).
 - Errors: only seven "Blocked script execution in 'about:srcdoc'" messages, which show the sandbox holds.
 - Search check: "quarterly report" on the large Inbox shows "13 conversations", the count search-cases.json pins,

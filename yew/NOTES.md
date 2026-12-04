@@ -114,6 +114,8 @@ Session (`harness/web/session.mjs`, chromium, large store, one run):
 | transfer | 664 799 B in 7 requests |
 | PSS | 349 560 KiB |
 
+FAIRNESS B24: until the list's opaque background (`.list` in dioxus/assets/mail.css), Chromium scrolled the list on the main thread at scale 1 and repainted it each notch (a Chrome trace shows `SCROLL_MAIN_THREAD` on 10–24 frames of the wheel run; 0 since), which is where this p95 came from; the next re-measure supersedes it.
+
 The slowest step lags are reply (81.8 ms), save draft (75.8 ms), open row 0 (62 ms) and open large attachment
 (61.2 ms). Every other step is under 33 ms.
 
