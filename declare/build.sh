@@ -21,23 +21,24 @@ cd "$HERE"
 mkdir -p app/icons
 cp ../corpus/icons/*.svg app/icons/
 
-build() { # <out> [declarec flags…]
-  local out=$1; shift
+build() { # <out> <canvas: true|false> [declarec flags…]
+  local out=$1 canvas=$2; shift 2
   node upstream/tools/declarec.mjs app/mail.declare -o "$out" "$@"
   # postal-mime parses the store in workers; the worker is its own bundle.
   upstream/node_modules/.bin/esbuild app/worker.ts --bundle --format=esm --minify \
     --outfile="$out/mime-worker.js" --log-level=warning
-  # The page's own module, which mounts the HTML frame into the "mail" DOMIsland.
+  # The page's own module, which mounts the HTML frame into the "mail" DOMIsland; it hides
+  # the island under Dialogs and Menus only on the canvas renderer.
   upstream/node_modules/.bin/esbuild app/host.ts --bundle --format=esm --minify \
-    --outfile="$out/mail-host.js" --log-level=warning
+    --define:CANVAS="$canvas" --outfile="$out/mail-host.js" --log-level=warning
   grep -q mail-host.js "$out/index.html" ||
     printf '<script type="module" src="./mail-host.js"></script>\n' >> "$out/index.html"
   mkdir -p "$out/icons"
   cp app/icons/*.svg "$out/icons/"
 }
 case $WHICH in
-  dom) build ../builds/declare ;;
-  canvas) build ../builds/declare-canvas --render=canvas ;;
-  both) build ../builds/declare; build ../builds/declare-canvas --render=canvas ;;
+  dom) build ../builds/declare false ;;
+  canvas) build ../builds/declare-canvas true --render=canvas ;;
+  both) build ../builds/declare false; build ../builds/declare-canvas true --render=canvas ;;
 esac
 echo "run: node harness/web/server.mjs builds/declare <port> --store <store>"
