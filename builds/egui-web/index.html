@@ -7,9 +7,9 @@
 <!-- egui-web: the same crate as the native entry, built by trunk (see NOTES.md). -->
 
 <script type="module">
-import init, * as bindings from './mail-egui-cea56a75dd013699.js';
+import init, * as bindings from './mail-egui-f781c57c2bf0ec64.js';
 
-const wasm = await init({ module_or_path: './mail-egui-b50f0b1f64d9942c_bg.wasm' });
+const wasm = await init({ module_or_path: './mail-egui-183c42a11dd73259_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -18,12 +18,15 @@ window.wasmBindings = bindings;
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
+<!-- The store is read in a dedicated worker (FAIRNESS B11): trunk's worker target, with its
+     loader shim (store-worker_loader.js), which platform.rs starts. -->
+
 
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #f8f9fb; }
 @media (prefers-color-scheme: dark) { html, body { background: #181a1e; } }
 canvas { display: block; width: 100%; height: 100%; outline: none; }
 </style>
-<link rel="modulepreload" href="./mail-egui-cea56a75dd013699.js" crossorigin="anonymous" integrity="sha384-Up6mjYOGfnITp7w7SkWr7rB3QmKeDCPf/9/esO86UrvUD7r4zU8jN2Xb4dTQBRIP"><link rel="preload" href="./mail-egui-b50f0b1f64d9942c_bg.wasm" crossorigin="anonymous" integrity="sha384-mnsGFeOYXOmisR+61rl4QndQWkEEADv3m0Dgew/6ZfuT4h+JE37zM9KBFWrpt44S" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./mail-egui-f781c57c2bf0ec64.js" crossorigin="anonymous" integrity="sha384-jkHV2SUU+TW00K3baQUa1JBVkbnyHNmlIRBVIoeDpzz2TBve95fDyNoYug/IIJIJ"><link rel="preload" href="./mail-egui-183c42a11dd73259_bg.wasm" crossorigin="anonymous" integrity="sha384-Np+GukGm97lK0e7VaPp2sS0oBRfjEMsdTyL6zEDWpSJNFjyBR6rVpMCbv006Pj9m" as="fetch" type="application/wasm"></head>
 <body><canvas id="mail"></canvas></body>
 </html>
