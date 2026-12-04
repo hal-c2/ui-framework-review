@@ -225,7 +225,7 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
   - `Mail.icon` and `import Inbox` (Icon);
   - `Qt.uiLanguage` and a Connections block (Main);
   - one comment (Theme).
-- **No start hook for a `#[qobject]`.** The store is read on a thread that `main` starts before the QML loads (`mail::read_store`). Qt Bridge's documented way back to the GUI thread is `QmlObject::get_thread_handle`, which must be called on the Qt thread for an object living there, and `QThreadHandle::invoke_mut` (docs.rs/qtbridge 0.4.1). `Default` runs before the object is attached, so Main.qml's `Component.onCompleted` calls the `start` slot, which takes the handle and starts a thread that joins the reader and invokes `loaded` on the GUI thread. The window shows with an empty list; the rows arrive after it.
+- **No start hook for a `#[qobject]`.** The store is read on a thread that `main` starts before the QML loads (`mail::read_store`). Qt Bridge's documented way back to the GUI thread is `QmlObject::get_thread_handle`, which must be called on the Qt thread for an object living there, and `QThreadHandle::invoke_mut` (docs.rs/qtbridge 0.4.1). `Default` runs before the object is attached, so Main.qml calls the `start` slot, which takes the handle and starts a thread that joins the reader and invokes `loaded` on the GUI thread. It calls it on the window's first `frameSwapped` (a `Connections` that disables itself), so the window shows with an empty list and the rows arrive after its first frame, also when the store is read sooner. Qt Bridge has no C++ side to connect the signal from, as the qt and cxx-qt entries do; the render thread emits it, and QML runs the handler on the GUI thread (checked with qml6 under `QSG_RENDER_LOOP=threaded`: a handler that parents a new item to `contentItem` gets no cross-thread warning).
 - **Width fit in Rust.** It works on the sanitised HTML, so it has to parse html5ever's serialisation without a DOM. The scan is quote-aware.
 
 ## What is missing
@@ -241,7 +241,7 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 
 ## DECISIONs
 
-- DECISION: the store is read on a thread of our own; its result reaches `Mail` through `QThreadHandle::invoke_mut`, taken in a `start` slot that Main.qml calls on `Component.onCompleted` (FAIRNESS: idiomatic async reading). It used to be read in `main` before the QML loaded. A store that cannot be read prints why and exits 1, now after the window shows.
+- DECISION: the store is read on a thread of our own; its result reaches `Mail` through `QThreadHandle::invoke_mut`, taken in a `start` slot that Main.qml calls on the window's first `frameSwapped` (FAIRNESS: idiomatic async reading; review of #22: rows after the first frame, as in the qt entry). It used to be read in `main` before the QML loaded. A store that cannot be read prints why and exits 1, now after the window shows: `loaded` emits `storeFailed` and Main.qml calls `Qt.exit(1)`, so the event loop ends with 1 and `main` exits with it. `std::process::exit(1)` from inside the slot, with the render thread still drawing, crashed on the way out (SIGSEGV, exit 139, in the sandbox).
 - DECISION: a search changes rows in place with `pop`/`changed`/`push` instead of `reset` (FAIRNESS B2), unless it adds or removes more rows than it keeps; then it resets, as every search did before. A new row's `Item` stays unmade until the view reads it, as before.
 
 - DECISION: the app fills its window. The panes are anchored: the top bar spans the width, the

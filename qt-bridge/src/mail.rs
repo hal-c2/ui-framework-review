@@ -247,7 +247,10 @@ impl Mail {
             Ok(store) => self.store = store,
             Err(e) => {
                 eprintln!("{e}");
-                std::process::exit(1);
+                // Main.qml quits with 1 through the event loop: exiting the process here, with
+                // the render thread still drawing, crashes it on the way out.
+                self.store_failed();
+                return;
             }
         }
         self.requery();
@@ -413,6 +416,9 @@ impl Mail {
     fn html_changed(&mut self);
     #[qsignal]
     fn language_changed(&mut self);
+    /// The store could not be read; the reason is on stderr.
+    #[qsignal]
+    fn store_failed(&mut self);
 
     fn get_folder(&self) -> i32 {
         self.folder
@@ -481,7 +487,8 @@ impl Mail {
         self.language_changed();
     }
 
-    /// Waits for the store main() started reading; Main.qml calls it once the window is made.
+    /// Waits for the store main() started reading; Main.qml calls it once the window has
+    /// swapped its first frame, so the rows never come before the window.
     /// A thread handle needs the object QML made, so this cannot happen in `default`.
     #[qslot]
     fn start(&mut self) {
