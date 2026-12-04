@@ -113,8 +113,10 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   when it does not fit), short type (JPEG, PDF, ICS…) and size, so the type and size never clip (SPEC §4); the
   full MIME type is in the card's semantics label. The size is counted from the encoded part without decoding
   it (`_decodedSize` in `lib/mail/parse.dart`): base64 gives three bytes per four digits, counted up to the
-  first `=`, where enough_mail's decoder ends the data even when more digits follow (`TQ==AAAA` is one byte);
-  7bit, 8bit and binary are the body's length; quoted-printable is decoded to be measured.
+  first `=`, where enough_mail's decoder ends the data even when more digits follow (`TQ==AAAA` is one byte),
+  and zero when a tail of two or three digits has its last digit's unused bits set (`TR==`): dart:convert
+  rejects the whole data then and enough_mail gives no bytes; 7bit, 8bit and binary are the body's length;
+  quoted-printable is decoded to be measured.
   `test/attachment_size_test.dart` checks the count against the decoded length. Natively Save writes to
   `MAIL_SAVE_DIR`, Open writes a temporary copy and opens it with url_launcher (the desktop's handler); on the
   web Save is a download and Open a blob URL in a new tab.
@@ -124,14 +126,17 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   a query word matches the ids whose word it is, or whose word it begins (the last word), or contains (Japanese);
   ranking as SPEC §3. Subject and sender words go in as each head is read; the bodies go in after the first
   frame. Natively a few isolates (half the cores, at most four) each read a batch of 512 bodies, parse them and
-  put their words in a vocabulary of the batch's own (a segment), in the list's order. Before the list shows,
+  put their words in a vocabulary of the batch's own (a segment), in the list's order: each Inbox row's newest
+  message, then the rest of its conversation newest first, row by row (`listOrder`). Before the list shows,
   only the bodies the Inbox's first 64 rows show are read, and never more than one batch (512): each row's
   newest message (its snippet) first, then the rest of each row's conversation (its paperclip), newest first,
   in every folder. A conversation longer than that has the rest of its bodies read after the first frame, at
   the head of the queue (`firstBodies` in `lib/mail/load_io.dart`; `test/first_bodies_test.dart` reads one
-  Inbox conversation of 1 300 messages). A row on screen whose conversation was cut short still finds its
-  paperclip by reading the bodies it lacks when it is built, as every row does on the web. A query matches each segment's vocabulary. On the web the bodies
-  go into one vocabulary 8 ms at a time between frames. A query typed before the index is complete answers as soon
+  Inbox conversation of 1 300 messages). A row's paperclip counts only the bodies already read, so drawing a
+  row reads none for it: a conversation whose attachment is in a body not read yet shows its paperclip after
+  the first frame, when the reading behind the list gets there (`Store.attachmentsFound`, after each batch;
+  on the web after each 8 ms slice). `test/background_bodies_test.dart` checks both. A query matches each
+  segment's vocabulary. On the web the bodies go into one vocabulary 8 ms at a time between frames. A query typed before the index is complete answers as soon
   as it is. No debounce: every key answers.
 - **Store reading** (native, `lib/mail/load_io.dart`): the folders are listed with `Directory.list`, then the
   headers (each file read to its first blank line) and the bodies are read in `Isolate.run` workers that the UI
@@ -185,6 +190,9 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   end of that work (Session, re-check): showing rows from the first batch is what the review asked of this entry,
   and the window answers 1–2 s sooner than when every body was parsed first (n6).
 - DECISION: `dart analyze` ran outside capped: it writes no build output.
+- DECISION: a row's paperclip may appear after the first frame (natively and on the web). Reading every body
+  of a long conversation to draw its row put hundreds of synchronous reads in the first frame (788 for one
+  conversation of 1 300 messages). SPEC §2 says which rows carry the mark, not by which frame.
 - DECISION: an attachment card names its type by a short label from the MIME type (`typeLabel`: JPEG, PNG, PDF,
   ICS, ZIP, else the subtype upper-cased) rather than the MIME type itself: `image/jpeg · 50.3 KB` does not fit
   a 160 px card beside a long name, and SPEC's rule is that nothing is cut off. The full MIME type is spoken.
