@@ -10,6 +10,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRegularExpression>
+#include <QTextDocument>
 #include <QTimeZone>
 #include <QTranslator>
 #include <QtConcurrent/QtConcurrentRun>
@@ -331,20 +332,23 @@ void Mail::updateHtml() {
     if (hasHtml) filtered = filter(m_body.html, m_loadRemote, cidUrl, remoteUrl);
     m_blocked = filtered.blocked;
     const int request = ++m_htmlRequest;
-    // Another message's body never shows under this one's header; this one's stays until the
-    // new fit replaces it (Load images, a flag change).
-    if (m_htmlMessage != m_openMessage || !hasHtml) m_html.clear();
+    // Another message's body never shows under this one's header, nor remote images once they
+    // are blocked again (the newsletter opened anew); otherwise this one's body stays until the
+    // new fit replaces it (Load images, the language).
+    if (m_htmlMessage != m_openMessage || !hasHtml || (m_htmlRemote && !m_loadRemote)) {
+        m_html.clear();
+        m_htmlRemote = false;
+    }
     m_htmlMessage = m_openMessage;
+    m_nextFit.reset();
     emit htmlChanged();
     if (!hasHtml) return;
-    auto *watcher = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, request] {
-        watcher->deleteLater();
-        if (request != m_htmlRequest) return; // a later open or reload asked again
-        m_html = watcher->result();
-        emit htmlChanged();
-    });
-    watcher->setFuture(QtConcurrent::run(fitToWidth, filtered.doc, HtmlWidth));
+    Fit fit{std::move(filtered.doc), request, m_loadRemote};
+    // One fit at a time: a request made while one runs waits, and a newer one replaces it.
+    if (m_fitting)
+        m_nextFit = std::move(fit);
+    else
+        startFit(std::move(fit));
 #else
     Sanitized s;
     if (hasHtml) s = sanitize(m_body.html, m_loadRemote, cidUrl, HtmlWidth, remoteUrl);
@@ -353,6 +357,29 @@ void Mail::updateHtml() {
     emit htmlChanged();
 #endif
 }
+
+#if QT_CONFIG(thread)
+void Mail::startFit(Fit fit) {
+    m_fitting = true;
+    auto *watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this,
+            [this, watcher, request = fit.request, remote = fit.remote] {
+                watcher->deleteLater();
+                m_fitting = false;
+                if (request == m_htmlRequest) {
+                    m_html = watcher->result();
+                    m_htmlRemote = remote;
+                    emit htmlChanged();
+                }
+                if (m_nextFit) {
+                    Fit next = std::move(*m_nextFit);
+                    m_nextFit.reset();
+                    startFit(std::move(next));
+                }
+            });
+    watcher->setFuture(QtConcurrent::run(fitToWidth, std::move(fit.doc), HtmlWidth));
+}
+#endif
 
 // Load images fetches the remote images itself and shows them through image://mail/remote/
 // once all of them are in: Qt 6.12's Text fetches its own but does not repaint when they arrive

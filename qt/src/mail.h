@@ -8,7 +8,10 @@
 #include <QQmlEngine>
 #include <QVariant>
 
+#include <optional>
+
 class QNetworkAccessManager;
+class QTextDocument;
 
 // The open folder's conversations, one row each (SPEC §2 "The list row", §3).
 class ConversationModel : public QAbstractListModel {
@@ -130,6 +133,14 @@ signals:
 
 private:
     void loaded(const Loaded &l);
+#if QT_CONFIG(thread)
+    struct Fit {
+        std::shared_ptr<QTextDocument> doc; // filtered, waiting to be fitted (sanitize.h)
+        int request = 0;
+        bool remote = false; // its remote images load
+    };
+    void startFit(Fit fit);
+#endif
     void requery();
     void refreshOpen();
     void updateHtml();
@@ -157,8 +168,13 @@ private:
     QSet<QString> m_waiting;
     QNetworkAccessManager *m_net = nullptr;
     QString m_html;
-    int m_htmlMessage = -1; // whose body m_html is
-    int m_htmlRequest = 0;  // the latest fit asked of the pool (updateHtml)
+#if QT_CONFIG(thread)
+    int m_htmlMessage = -1;       // whose body m_html is
+    bool m_htmlRemote = false;    // whether m_html shows remote images
+    int m_htmlRequest = 0;        // the latest fit asked of the pool (updateHtml)
+    bool m_fitting = false;       // one fit is on the pool
+    std::optional<Fit> m_nextFit; // the newest request while it runs
+#endif
     int m_blocked = 0;
     QString m_language = QStringLiteral("en");
 };
