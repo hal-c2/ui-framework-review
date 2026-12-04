@@ -80,6 +80,10 @@ public:
     // Starts reading the store before QML loads; the engine retranslates on a language change.
     static bool start(QQmlEngine *engine, const QString &store, QString *error);
     static mail::Store &store();
+#ifdef Q_OS_WASM
+    // The page has written the store's files (qt-wasm/index.html): read them, and the rows arrive.
+    static void storeArrived();
+#endif
     struct Loaded {
         std::shared_ptr<mail::Store> store; // null when it could not be read
         QString error;

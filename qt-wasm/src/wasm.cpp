@@ -1,4 +1,5 @@
 #include "wasm.h"
+#include "mail.h"
 #include "sanitize.h"
 
 #include <QDir>
@@ -7,6 +8,7 @@
 #include <QGuiApplication>
 #include <QUrl>
 
+#include <emscripten/bind.h>
 #include <emscripten/val.h>
 
 using emscripten::val;
@@ -14,7 +16,8 @@ using emscripten::val;
 namespace wasm {
 
 void setUp() {
-    // index.html wrote store/<Folder>.mbox and store/flags.json here before main ran.
+    // index.html writes store/<Folder>.mbox and store/flags.json here after main has run, then
+    // calls storeArrived (below).
     qputenv("MAIL_STORE", "/store");
     qputenv("MAIL_DRAFTS_DIR", "/store/Drafts");
 
@@ -65,3 +68,8 @@ void open(const QString &mime, const QByteArray &bytes) {
 }
 
 } // namespace wasm
+
+// index.html, once it has written the store's files: Mail reads them and the rows arrive.
+EMSCRIPTEN_BINDINGS(inbox) {
+    emscripten::function("storeArrived", &Mail::storeArrived);
+}
