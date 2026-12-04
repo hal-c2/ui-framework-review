@@ -21,10 +21,14 @@ async fn read_in_worker() -> Option<Store> {
     let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
         w.terminate();
         let parts: js_sys::Array = e.data().unchecked_into();
-        let index = js_sys::Uint8Array::new(&parts.get(0)).to_vec();
-        let mboxes = (1..parts.length()).map(|i| Arc::new(js_sys::Uint8Array::new(&parts.get(i)).to_vec())).collect();
+        // The views the worker transferred, copied into wasm once.
+        let views: Option<Vec<js_sys::Uint8Array>> = parts.iter().map(|p| p.dyn_into().ok()).collect();
+        let store = views.and_then(|views| {
+            let (index, mboxes) = views.split_first()?;
+            store::wire::decode(&index.to_vec(), mboxes.iter().map(|m| Arc::new(m.to_vec())).collect())
+        });
         if let Some(tx) = t.take() {
-            let _ = tx.send(store::wire::decode(&index, mboxes));
+            let _ = tx.send(store);
         }
     });
     let w = worker.clone();

@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mail</title>
 <link data-trunk rel="rust" data-cargo-no-default-features data-wasm-opt="3" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
-<!-- The store is read and parsed in a web worker, trunk's worker target (src/bin/store-worker.rs). -->
-<link data-trunk rel="rust" data-bin="store-worker" data-type="worker" data-loader-shim data-cargo-no-default-features data-cargo-features="web-worker" data-wasm-opt="3" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
+<!-- The store is read and parsed in a web worker, trunk's worker target (src/bin/store-worker.rs). Its
+     loader (web/store-worker_loader.js, which web.rs starts) is trunk's loader shim plus a catch, so
+     a failed worker load reaches the page. -->
+<link data-trunk rel="rust" data-bin="store-worker" data-type="worker" data-cargo-no-default-features data-cargo-features="web-worker" data-wasm-opt="3" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
+<link data-trunk rel="copy-file" href="web/store-worker_loader.js">
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
 canvas { display: block; width: 100%; height: 100%; }
