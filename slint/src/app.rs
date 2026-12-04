@@ -18,7 +18,7 @@ use crate::{AppWindow, Block as UiBlock, Card, Earlier, Errors, Fmt, Mark, Motio
 
 const ME: (&str, &str) = ("Ada Okafor", "ada@example.com");
 
-/// Where the platform keeps things: native writes files, the web keeps drafts in memory.
+/// Where the platform keeps things: native writes files, the web keeps drafts in localStorage.
 pub struct Platform {
     pub drafts_dir: Option<std::path::PathBuf>,
     pub save: fn(&str, &[u8]),
@@ -825,6 +825,8 @@ impl Ctx {
                 eprintln!("mail: could not write the draft: {e}");
             }
         }
+        #[cfg(target_arch = "wasm32")]
+        crate::web::keep_draft(&file, &raw);
         s.store.add(store::DRAFTS, file, raw);
         drop(s);
         self.push_counts();
