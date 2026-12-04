@@ -162,7 +162,7 @@
    "entries": [
     "solid"
    ],
-   "text": "Opening a message parses nothing: the start-up workers keep each message's body and parts. The Chromium idle CPU is V8's garbage collector finishing after the session, with nothing of the app's running (traced; solid/NOTES.md)."
+   "text": "Opening a message parses nothing: the start-up workers keep each message's body and parts, and a saved draft, the one message parsed on the main thread, is parsed once when it is saved. The Chromium idle CPU is V8's garbage collector finishing after the session, with nothing of the app's running (traced; solid/NOTES.md)."
   },
   {
    "where": "web",
@@ -170,7 +170,7 @@
     "declare",
     "declare-canvas"
    ],
-   "text": "Search runs once typing pauses for 150 ms (SPEC §3) and reuses unchanged rows; only the canvas build hides the HTML body under dialogs. PageDown's long frames and the memory are Declare's: its rich-text row lines mark each recycled row as touched, so the virtualised Table keeps every row it has built (traced; declare/NOTES.md)."
+   "text": "Search runs once typing pauses for 150 ms (SPEC §3) and reuses unchanged rows; only the canvas build hides the HTML body under dialogs. PageDown's long frames and the memory are Declare's: its rich-text row lines mark each recycled row as touched, so the virtualised Table keeps every row it has built (traced; declare/NOTES.md). The app's own row cache keeps a record per conversation either way; with only the row line's touch exempted, the same session stays at 447 MB, against 1 739 MB without (spot check)."
   },
   {
    "where": "web",

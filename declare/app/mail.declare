@@ -457,10 +457,19 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         app.query = ""
         app.searched = ""
         },
+    // ArrowDown inside the pause: the list takes the typed query now, without waiting.
+    searchNow() {
+        app.searchWait?.cancel()
+        app.searched = app.query
+        },
     // debounce: end
 
     firstRow() {
-        const rows = listData.value?.rows ?? []
+        // ArrowDown within 150 ms of an edit selects from what the typed query finds, not from
+        // the results before it: the search runs now, and its rows are read straight from it.
+        const typed = app.searched != app.query
+        app.searchNow()
+        const rows = typed ? rowsFor(app.rev, app.folder, app.searched, app.lang).rows : listData.value?.rows ?? []
         if (rows.length == 0) return
         this.list.commit([rows[0]])
         this.list.scrollTo(0)

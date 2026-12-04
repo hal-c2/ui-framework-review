@@ -93,5 +93,14 @@ await test("Escape clears at once and drops the pending wait", async (app, step)
   assert.equal(app.searched, "", "the dropped wait never writes");
 });
 
+await test("ArrowDown inside the pause searches the typed query now, and the wait never writes again", async (app, step) => {
+  app.searchTyped("ab"); step(40);
+  app.searchNow(); settle();
+  assert.equal(app.searched, "ab", "searched at once");
+  app.searched = "x"; settle();     // a later write would show here
+  step(500);
+  assert.equal(app.searched, "x", "the dropped wait never writes");
+});
+
 console.log(`debounce: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
