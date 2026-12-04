@@ -5,7 +5,9 @@
 // 1. order: the canvas's first WebGL draw call comes before the first store request, the app's
 //    first-frame signal comes before it too, and the store arrives (Mail.storeArrived is called).
 // 2. error: flags.json is answered 503 once (a route in this script; the server is untouched).
-//    The app is told (Mail.storeFailed, with the URL and status), the list's Retry is clicked,
+//    The first attempt's mbox requests are held unanswered, so they are still open when flags.json
+//    fails: the page must cancel them before it tells the app (no second download beside a dying
+//    one). The app is told (Mail.storeFailed, with the URL and status), the list's Retry is clicked,
 //    the store is fetched again and arrives.
 // With an out dir, it saves a picture after each part. Exit 0 only when both parts pass.
 import { spawn } from "node:child_process";
@@ -115,7 +117,13 @@ try {
   }
   {
     const page = await open();
-    let refused = 0;
+    let refused = 0, retried = false;
+    const aborted = [];
+    page.on("requestfailed", (r) => {
+      if (r.url().endsWith(".mbox") && /ERR_ABORTED/.test(r.failure()?.errorText ?? "")) aborted.push(r.url());
+    });
+    // Held, never answered: only the page's own cancel ends them.
+    await page.route("**/store/*.mbox", (route) => (retried ? route.fallback() : undefined));
     await page.route("**/store/flags.json", (route) => {
       if (refused++ === 0) return route.fulfill({ status: 503, body: "busy" });
       return route.fallback();
@@ -127,10 +135,12 @@ try {
         `Mail.storeFailed says which request failed ("${s.failed[0]}")`);
       check(s.arrived === 0, "nothing arrives while flags.json fails");
       await page.waitForTimeout(1500);
+      check(aborted.length === 4, `the failed attempt cancels its four open mbox requests (${aborted.length} cancelled)`);
       if (out) await page.screenshot({ path: path.join(out, "2-store-error.png") });
       // Retry is centred under the message in the list: SPEC §2 puts the list at x 220–700, from
       // y 88 (under its header) to 800, so its centre is (460, 444); the 32 px button sits below
       // a one-line message (about 19 px) and 12 px of spacing, centred on (460, 460).
+      retried = true;
       await page.mouse.click(460, 460);
       if (await until(page, () => window.__order.arrived > 0, "the store arrives after Retry")) {
         const t = await state(page);
