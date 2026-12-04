@@ -4,8 +4,8 @@
       "step": "a web worker fetches the four mbox files and flags.json beside the page, parses them, and transfers the index and the bytes",
       "file": "iced/src/bin/store-worker.rs",
       "lines": [
-        11,
-        32
+        15,
+        47
       ]
     },
     {
@@ -13,7 +13,7 @@
       "file": "iced/src/platform.rs",
       "lines": [
         91,
-        139
+        143
       ]
     },
     {
@@ -90,8 +90,8 @@
       "step": "Save is a download, Open a new tab",
       "file": "iced/src/platform.rs",
       "lines": [
-        147,
-        164
+        151,
+        168
       ]
     }
   ],

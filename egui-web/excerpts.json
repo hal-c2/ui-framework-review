@@ -4,8 +4,8 @@
       "step": "a web worker fetches the four mbox files and flags.json beside the page, parses them, and transfers the index and the bytes",
       "file": "egui/src/bin/store-worker.rs",
       "lines": [
-        11,
-        32
+        15,
+        47
       ]
     },
     {
@@ -13,7 +13,7 @@
       "file": "egui/src/platform.rs",
       "lines": [
         76,
-        124
+        128
       ]
     },
     {
@@ -72,8 +72,8 @@
       "step": "remote images are served beside the page under store/remote/",
       "file": "egui/src/platform.rs",
       "lines": [
-        157,
-        166
+        161,
+        170
       ]
     },
     {
@@ -98,8 +98,8 @@
       "step": "Save is a download, Open a new tab, both from a Blob URL",
       "file": "egui/src/platform.rs",
       "lines": [
-        131,
-        149
+        135,
+        153
       ]
     }
   ],
@@ -124,8 +124,8 @@
       "step": "a draft saved in the browser stays in memory",
       "file": "egui/src/platform.rs",
       "lines": [
-        126,
-        129
+        130,
+        133
       ]
     }
   ]
