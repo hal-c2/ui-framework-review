@@ -28,7 +28,7 @@ node harness/web/server.mjs builds/solid 8900 --store $S/review3/corpus-large
 **How the store loads**
 - `mbox.ts` is a small named mboxrd reader. It splits each `.mbox` on `From ` lines and removes one `>` from quoted `>From ` lines.
 - At start-up, workers parse every message with postal-mime and send back a summary. Each worker takes byte-balanced slices of up to 500 messages or 4 MB, and there are as many workers as cores, up to 12.
-- The workers send back each message's body too: whether it has HTML, the HTML and plain text, To and Cc, and every MIME part with its name, type, `cid` and bytes (`Body`, `mail.ts`). The part bytes cross as transferred `ArrayBuffer`s, and the rest is structured-cloned. So opening a message parses nothing: `opened.ts` builds its `cid:` map and attachment cards from the kept parts, and Reply quotes the kept text. Once the slices are in, the main thread lets the mbox bytes go.
+- The workers send back each message's body too: whether it has HTML, the HTML and plain text, To and Cc, and the parts opening it needs: each attachment, and each part with a Content-ID, with its name, type, `cid` and bytes (`Body`, `mail.ts`). Other inline parts are not kept. The part bytes cross as transferred `ArrayBuffer`s, and the rest is structured-cloned. So opening a message parses nothing: `opened.ts` builds its `cid:` map and attachment cards from the kept parts, and Reply quotes the kept text. Once the slices are in, the main thread lets the mbox bytes go.
 - A saved draft is the one message parsed on the main thread, once, when it is saved, so it joins the kept bodies.
 
 **What postal-mime handled**
@@ -114,7 +114,7 @@ The probe is `$S/fix-targets/ufr-remeasure/flutterjs/b/probe/idle-trace.mjs`. It
 
 ## Opening without parsing (FAIRNESS B26, A/B 2026-12-04)
 
-Before, the workers sent back summaries only, and opening a message parsed it again with postal-mime on the main thread. Now the workers send each message's body and parts with its summary (`Body`, `mail.ts`), and opening reads those.
+Before, the workers sent back summaries only, and opening a message parsed it again with postal-mime on the main thread. Now the workers send each message's body, attachments and Content-ID parts with its summary (`Body`, `mail.ts`), and opening reads those.
 
 **What keeping them costs, measured before the change** (`probe/keep-cost.mjs` on the large store, 1 run, load about 186):
 - 12 012 messages; 113 MB of mbox. The kept bodies are 5.1 M characters of HTML, 3.5 M of text and 70.7 MB of parts.
@@ -146,7 +146,7 @@ Before, the workers sent back summaries only, and opening a message parsed it ag
 
 ## DECISIONs
 
-- DECISION: postal-mime runs in a pool of up to 12 workers at start-up, with an in-memory `Blob`. The workers keep every message's parsed body and parts, and the main thread parses none of them (FAIRNESS B26; it replaces "the main thread parses only the message being opened"). The other way the brief named, parsing the opened message in a worker, was not needed: see "Opening without parsing" for the A/B. Opening settled sooner in both rounds and the first answer was no slower; the price is 24–28 MiB more PSS at idle.
+- DECISION: postal-mime runs in a pool of up to 12 workers at start-up, with an in-memory `Blob`. The workers keep every message's parsed body, attachments and Content-ID parts, and the main thread parses none of them (FAIRNESS B26; it replaces "the main thread parses only the message being opened"). The other way the brief named, parsing the opened message in a worker, was not needed: see "Opening without parsing" for the A/B. Opening settled sooner in both rounds and the first answer was no slower; the price is 24–28 MiB more PSS at idle.
 - DECISION: earlier messages in a thread are 36 px rows that expand to plain text in place.
 - DECISION: Cc sits in the To row, behind a "Cc" link, so the pinned To, error, Subject and Body boxes stay where they are.
 - DECISION: the expanded message is the newest one in the thread outside Drafts, so a saved reply draft does not replace it.
