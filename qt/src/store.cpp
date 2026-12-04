@@ -72,8 +72,10 @@ struct Store::Parsed {
     QStringList words[3];
 };
 
-// KMime caches charsets in shared state without a lock (parsing on several threads crashed
-// in KMime::cachedCharset), so every KMime call holds this; the word work around it runs in parallel.
+// KMime and KCodecs keep their charset caches in shared lists without a lock (parsing on several
+// threads crashed in KMime::cachedCharset). Header parsing reaches them and Content::parse() parses
+// every header, so parsing holds this; reading the parsed message after that touches only its own
+// object and runs unlocked, in parallel with the other threads' parsing.
 static QRecursiveMutex kmimeLock;
 
 static QByteArray readFile(const QString &path) {
@@ -158,7 +160,6 @@ static Store::Parsed readMessage(const Source &src, const QByteArray &lf) {
     msg.length = src.length;
     auto m = parse(lf);
     if (!m) return p;
-    QMutexLocker lock(&kmimeLock);
     const KMime::Message *cm = m.get();
     if (auto *h = cm->messageID()) msg.mid = bracketed(h->identifier());
     if (auto *h = cm->references())
@@ -175,7 +176,6 @@ static Store::Parsed readMessage(const Source &src, const QByteArray &lf) {
     for (KMime::Content *c : leaves(m.get()))
         if (isAttachment(c)) msg.hasAttachments = true;
     m.reset();
-    lock.unlock();
     msg.snippet = snippet(text);
     p.words[0] = uniqueWords(msg.subject);
     p.words[1] = uniqueWords(msg.from.name + u' ' + msg.from.address);
@@ -251,6 +251,17 @@ bool Store::open(const QString &dir, QString *error) {
         add(std::move(p));
     }
     return true;
+}
+
+void Store::adopt(Store &&other) {
+    m_msgs = std::move(other.m_msgs);
+    for (int f = 0; f < FolderCount; ++f) m_mbox[f] = std::move(other.m_mbox[f]);
+    m_threads = std::move(other.m_threads);
+    m_ids = std::move(other.m_ids);
+    m_dict = std::move(other.m_dict);
+    m_base.clear();
+    QMutexLocker lock(&m_cacheLock);
+    m_cache.clear();
 }
 
 bool Store::readMboxes(const QString &dir) {
