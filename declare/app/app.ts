@@ -119,17 +119,26 @@ function hslNumber(h: number, s = 0.45, l = 0.42): number {
   return (f(0) << 16) | (f(8) << 8) | f(4);
 }
 
+// Each conversation keeps its row record while what the row shows is unchanged, so the
+// Table's identity match (the `id` convention, then ===; guide/16-collections.md "Record
+// identity") finds the same object and nothing under that row wakes. A new search, a flag
+// or a language makes new records only for the rows it changes.
+const rowCache = new Map<string, { key: string; row: Row }>();
+
 function rowOf(c: Conversation, q: string[], lang: string): Row {
   const m = c.newest;
+  const unread = c.here.some((x) => !x.seen);
+  const starred = c.here.some((x) => x.flagged);
+  const attach = c.thread.some((x) => x.attachments.length > 0);
+  const key = `${lang}\u0000${q.join("\u0000")}\u0000${m.file}\u0000${c.thread.length}\u0000${+unread}${+starred}${+attach}`;
+  const kept = rowCache.get(c.id);
+  if (kept?.key === key) return kept.row;
   const sender = m.from.name || m.from.address;
   const subject = stripPrefix(m.subject);
   const s1 = marked(sender, q);
   const s2 = marked(subject, q);
-  const unread = c.here.some((x) => !x.seen);
-  const starred = c.here.some((x) => x.flagged);
-  const attach = c.thread.some((x) => x.attachments.length > 0);
   const states = [unread ? tr(lang, "unread") : "", starred ? tr(lang, "starred") : "", attach ? tr(lang, "attachmentMark") : ""];
-  return {
+  const row: Row = {
     id: c.id,
     sender,
     senderHtml: s1.html,
@@ -148,6 +157,8 @@ function rowOf(c: Conversation, q: string[], lang: string): Row {
     snippetRtl: direction(m.snippet) === "rtl",
     label: [sender, subject, ...states.filter(Boolean)].join(", "),
   };
+  rowCache.set(c.id, { key, row });
+  return row;
 }
 
 /** The open folder's conversations, searched and ranked, as the list's dataset. */

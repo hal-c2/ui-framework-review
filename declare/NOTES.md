@@ -15,6 +15,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 ```
 
 - `./build.sh canvas` writes `../builds/declare-canvas` from the same source, `./build.sh both` writes both.
+- The page module `host.ts` is bundled once per build with `--define:CANVAS=false` (this build) or `true` (the canvas build), so only the canvas build hides the HTML island under dialogs (below).
 - No `--canvas` and no `--isolate` for this entry.
 - `node test/search-cases.mjs <store> small|large` runs the search cases against the app's own store and search code.
 
@@ -28,13 +29,13 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 ## MIME: postal-mime, in a worker pool
 
 - `mbox.ts` is a small named mboxrd reader. It splits on `From ` lines and removes one `>` from quoted `>From ` lines.
-- At start-up a pool of workers (`mime-worker.js`) parses every message with postal-mime and sends back a summary, in byte-balanced slices. Opening a message parses it again, in full, on the main thread.
+- At start-up a pool of workers (`mime-worker.js`) parses every message with postal-mime and sends back a summary, in byte-balanced slices. Opening a message parses it again, in full, on the main thread. The Solid entry keeps the workers' parts instead (`../solid/NOTES.md`, FAIRNESS B26); this entry was not changed that way (DECISION below).
 - What postal-mime handled: UTF-8 and ISO-8859-1 bodies, quoted-printable and base64, RFC 2047 headers (Q and B), `format=flowed` with `delsp`, multipart/alternative, multipart/related (`cid:` parts) and multipart/mixed attachments, address lists.
 - What it didn't do: no mbox (our reader). It does not say which text parts a message really has, so `mail.ts` reads its internal `textTypes` set (a private field). It joins parts through `new Blob(chunks).arrayBuffer()`, which in Chromium costs a browser-process round trip per read, so the worker replaces `Blob` with an in-memory class.
 
 ## HTML
 
-- **Means:** a DOMIsland (Declare's embedding mechanism) whose element the page module `host.ts` fills with `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc>`, no `allow-scripts`. The island provides two values, `doc` (the sanitised document) and `label` (the frame's accessible name), and the frame follows them.
+- **Means:** a DOMIsland (Declare's embedding mechanism) whose element the page module `host.ts` fills with `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc>`, no `allow-scripts`. The island provides `doc` (the sanitised document), `label` (the frame's accessible name) and `covered` (whether Settings, the image preview or the card Menu is `shown`). The frame follows `doc` and `label`. Only the canvas build follows `covered`; the DOM renderer stacks the island under Dialogs and Menus, so here the body stays visible behind them.
 - **Sanitiser:** DOMPurify first, over the whole document, with forms, inputs, frames, objects, `base`, `meta` and `link` forbidden, and `srcset`, `action`, `formaction` removed. The frame then gets its own CSP: `default-src 'none'`, inline styles, images from `data:` and `blob:` only, and `store/remote/` after Load images.
 - **Renders:** tables, inline CSS and `<style>`, background colours, `dir`/RTL, `cid:` images as blob URLs from the message's parts, links (open a new tab).
 - **Does not render:** remote images until Load images (then only through `store/remote/`), web fonts (CSP), CSS `url()` backgrounds (replaced with `none`), forms, frames, scripts and `on*` handlers (removed), `javascript:` links (href removed). On the hostile message none of `<script>`, `onload=`, `<form>`, `<iframe>` or `javascript:` reaches the `srcdoc`.
@@ -42,7 +43,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 
 ## The rest
 
-- **Search:** a scan with no debounce, as SPEC §3. Small 28/28 and large 28/28 against `corpus/search.py` (`test/search-cases.mjs`, 12 012 messages read in 2.4 s in Node), with no differences in row fields. The highlight is a `Mark` view inside the row's text (`tagViews`).
+- **Search:** a scan, run once typing pauses for 150 ms (SPEC §3 allows a debounce of at most 150 ms). The field holds `query`, and its `commit` handler sets `searched` 150 ms later through `afterDelay`, as guide/22-time.md writes a debounce. That happens only if the text is still the same then. The list, its order line and the selection's neighbour read `searched`, and Escape clears both. Rows are reused by id: `rowOf` keeps each conversation's row record while what it shows (language, query terms, newest message, thread length, flags) is unchanged. The Table then matches the same object (the `id` convention, then `===`, guide/16-collections.md "Record identity"), and nothing under that row wakes. Small 28/28 and large 28/28 against `corpus/search.py` (`test/search-cases.mjs`, 12 012 messages read in 2.4 s in Node), with no differences in row fields. The highlight is a `Mark` view inside the row's text (`tagViews`).
 - **List:** the library `Table` with `MailRow [ datapath = :rows[], virtualize = true ]`, 72 px rows, exposed as `option` rows (40 on a fresh load). A new query or folder scrolls it to the top.
 - **i18n:** a plain catalogue (en, ja) in `i18n.ts`; dates, numbers and sizes through `Intl`.
 - **Motion:** the library's Floating/Dialog springs; with reduced motion (the setting or `prefers-reduced-motion`) the dialog's scale is overridden so it only fades.
@@ -64,6 +65,27 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 **What is still slow, and why.**
 1. **Fixed:** `rowsFor` rebuilds every result row on each key, and each row's date made new `Intl` formatters. `format.ts` now keeps one per language and options. The first key, "q", on a fresh load: 360 ms (was 1 262 ms), and `Intl` no longer shows in its profile.
 2. **The library's behaviour:** Declare's `Table` keeps every row view it has built, and the app has no handle to release them. After 200 PageDowns the first key "q" took 7 958 ms (at a load average of 62), 4 003 ms of it in the browser's native `remove`, replacing the dataset under the 2 000-odd retained rows. That is why "search" in the session, which comes after "2000 rows down", still lags 3.6 s. It is not the app's code and it is not fixed here.
+3. **Fixed:** search waits for a 150 ms pause in typing, and an unchanged row keeps its record, so a key no longer rebuilds every result row (FAIRNESS B27).
+
+### Where "2000 rows down" goes (FAIRNESS B27, attributed 2026-12-04)
+
+The probes and their output are in `$S/fix-targets/ufr-remeasure/flutterjs/b/probe/` and `…/results/attr/`. They ran on the committed build before this change, 1 run each, at load averages of 140–230 on 32 cores. They are spot checks, not the published numbers.
+
+- **The rows are kept because of Declare's rich text.** The rows are not ours to keep.
+  - The row's two lines are `HTMLText [ maxLines = 1 ]`, the documented way to put a `Mark` view in text (`tagViews`).
+  - `RichText.$rebuild` ends with a plain `this.layout = stack` (`upstream/runtime/src/rich-text.ts:1555`). In a replicated row that write counts as the author's touch and marks the row *diverged* (`attributes.ts:638`). The windowed reconciler keeps diverged rows alive (`attributes.ts:1320`).
+  - Every row line rebuilds after it is armed: on its first width change (`$relayout` always rebuilds with `maxLines > 0`), and on each record a recycled row gets.
+  - Evidence 1: a copy of the build that records each divergence saw 226 marks in 10 PageDowns, all on `layout` from `$rebuild ← $relayout ← rewidth` (`probe/diverge.mjs`).
+  - Evidence 2: a copy that exempts only that write keeps 43 option rows after 200 PageDowns, against 2 011 (`declare-exempt.rows.json`, `declare-before.rows.json`). The unpatched build holds 48 268 elements.
+- **Memory.** PSS grows with the kept rows: 482 MB after "open row 0", 1 739 MB after 200 PageDowns. With the exemption it stays at 447 MB. On canvas it was 1 745 MB, against 542 MB with the exemption. That is the published 1.9 GB.
+- **Long frames.** A Chromium trace with the V8 sampler over the 200 PageDowns (`declare-before.attr.json`) found:
+  - The main thread was busy for the whole step.
+  - In the tasks over 50 ms, the largest costs were script (113 s self, under tracing), forced layout (66 s) and paint and compositing (about 20 s).
+  - The top functions are Declare's rich text measuring itself: `richMetrics` (`dom-rich.ts:112`; it reads `offsetHeight` and `getClientRects` on each new line) and the DOM backend's `insertBefore`/`appendChild`. Each forced layout costs more as the kept rows grow.
+  - The app's own functions (`rowOf`, `rowsFor`, the open-message code) are not in the top 25.
+  - On canvas, with the exemption, the last 100 PageDowns took 6.0 s instead of 71.9 s.
+- **What is ours:** nothing found in the PageDown path. Every key moves the selection and opens the next message, as SPEC says.
+- **Not changed, and why:** the row lines could be plain `Text` with no highlight, which would dodge the rebuild. That would make the port worse than the framework's documented highlight, only to avoid a library defect. It is written up as a draft in `$S/leads/upstream-reports/declare.md` (item 1, "Cause") and not filed.
 
 ## Screenshots
 
@@ -76,7 +98,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 ## What is missing from SPEC
 
 - The theme switch has no cross-fade (optional in the SPEC).
-- Search lag after a deep scroll is far over budget, for the library reason above.
+- Search lag after a deep scroll is far over budget, for the library reason above (its cause is traced in "Where 2000 rows down goes").
 
 ## DECISIONs
 
@@ -87,7 +109,10 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 - DECISION: i18n is a plain catalogue in `i18n.ts`, not a library.
 - DECISION: HTML mail is a DOMIsland holding a sandboxed iframe, mounted by the page module `host.ts`, as Declare's embedding guide describes.
 - DECISION: the search highlight is a `Mark` view through `tagViews`.
-- DECISION: search is a scan with no debounce.
+- DECISION: search waits for a 150 ms pause in typing (`afterDelay` in the field's `commit`, guide/22-time.md), the most SPEC §3 allows. The field shows each key at once, and Escape clears at once. (FAIRNESS B27; it replaces "a scan with no debounce".)
+- DECISION: a row keeps its record while what it shows is unchanged (`rowOf`'s cache, keyed by conversation id), so the Table's id-then-identity match reuses the row as Declare's collections guide describes. (FAIRNESS B27.)
+- DECISION: the PageDown long frames and the memory are Declare's (rich text marks recycled rows as touched, above). The row lines stay `HTMLText` with the `Mark` highlight. A draft line is in `$S/leads/upstream-reports/declare.md`, and nothing is filed upstream.
+- DECISION: opening a message still parses it on the main thread here. The brief's B26 work was Solid's (`../solid/NOTES.md`); this entry's open path was left as it was.
 - DECISION: earlier messages in a thread are 36 px rows that expand in place.
 - DECISION: Cc sits in the To row behind a "Cc" link, so the pinned boxes stay where they are.
 - DECISION: icons are `corpus/icons`, through `Icon` subclasses or tinted `Image`s.
@@ -101,6 +126,10 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 - DECISION: ArrowDown in search moves focus to the list a frame later; Return in search opens the selection.
 - DECISION: toolbar buttons use 12 px labels to fit the pinned 80 px.
 - DECISION: Intl formatters are made once per language and options (`format.ts`), not once per row.
-- DECISION: the HTML island is hidden while Settings, the image preview or the card Menu is `shown`. The canvas build needs it (`../declare-canvas/NOTES.md`); the DOM build shares the source and does the same, so its message body blanks while one of them is open.
+- DECISION: only the canvas build hides the HTML island while Settings, the image preview or the card Menu is `shown` (FAIRNESS B27).
+  - The program provides `covered`, and the page module `host.ts` sets the island's `visibility` from it when built with `CANVAS=true`.
+  - The canvas renderer sets the island's `display` every frame, so the page uses `visibility`.
+  - The program itself does not know which renderer draws it, as Declare's renderer guide has it.
+  - In the DOM build the body stays visible behind a dialog, where the DOM renderer stacks it.
 - DECISION: the Menu-over-HTML pictures use a copy of the small store with one HTML message carrying a PDF, because no corpus message has both.
 - DECISION: one source for the DOM and canvas entries (`build.sh dom|canvas|both`).

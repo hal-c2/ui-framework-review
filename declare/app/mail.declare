@@ -217,7 +217,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             app.ready = true
             })
         },
-    trackChanges = ["folder", "query", "lang"],
+    trackChanges = ["folder", "searched", "lang"],
     onChange(e: ChangeEvent) {
         if (e.changed.some((c) => c.name != "lang")) this.list.scrollTo(0)
         setDocument(app.lang, tr(app.lang, "app.title"))
@@ -228,7 +228,8 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
     rev: number = 0,              // bumped by every change to the messages
     ready: boolean = false,
     folder: string = "Inbox",
-    query: string = "",
+    query: string = "",           // what the search field holds
+    searched: string = "",        // what the list is searched for: query, once typing pauses 150 ms
     selId: string = "",
     openId: string = "",
     openRev: number = 0,          // bumped when the open message has been parsed
@@ -237,7 +238,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
     loadImages: boolean = false,
 
     listData: Dataset [ schema = [ rows[]: Row, total: number ],
-        contents = { rowsFor(app.rev, app.folder, app.query, app.lang) } ],
+        contents = { rowsFor(app.rev, app.folder, app.searched, app.lang) } ],
     total: number = { app.listData.value?.total ?? 0 },
     selRow: Row? = { app.selId == "" ? null : (app.listData.value?.rows ?? []).find((r) => r.id == app.selId) ?? null },
 
@@ -320,7 +321,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
     leaveNext: string = "",
     archive() {
         if (folder != "Inbox" || selId == "" || leaveId != "") return
-        leaveNext = neighbour(rev, folder, query, selId)
+        leaveNext = neighbour(rev, folder, searched, selId)
         leaveId = selId
         leaveT = 1
         leave.start()
@@ -425,9 +426,14 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             placeholder = { tr(app.lang, "search.placeholder") },
             value = { app.query },
             commitOn = "each",
-            commit(t: string) { app.query = t },
+            // The list follows once typing pauses (guide/22-time.md, afterDelay); SPEC §3
+            // allows up to 150 ms.
+            commit(t: string) {
+                app.query = t
+                afterDelay(150, () => { if (app.query == t) app.searched = t })
+                },
             onKeyDown(e: KeyEvent) {
-                if (e.key == "Escape") app.query = ""
+                if (e.key == "Escape") { app.query = ""; app.searched = "" }
                 else if (e.key == "ArrowDown") app.firstRow()
                 // Return before the list has taken focus (it moves a frame later) opens the row
                 else if (e.key == "Enter" && app.selId != "") app.openSelected()
@@ -458,7 +464,7 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
             text = { countText(app.lang, app.total) } ],
         by: Text [ x = { app.listW - 180 }, y = 9, width = 164, textAlign = right, fontSize = 11.5, wrap = false,
             textColor = { provided("theme").textMuted },
-            text = { tr(app.lang, app.query.trim() == "" ? "order.newest" : "order.relevance") } ]
+            text = { tr(app.lang, app.searched.trim() == "" ? "order.newest" : "order.relevance") } ]
         ],
 
     list: Table [ x = 220, y = 88, width = { app.listW }, height = { app.height - 88 },
@@ -565,15 +571,17 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
                 EarlierRow [ datapath = :rows[] ] ],
             mail: DOMIsland [ slot = "mail", width = { app.paneW - 40 },
                 height = { Math.max(app.bodyBottom - app.bodyTop - app.msgView.body.earlier.height - 8, 320) },
-                // The island is an overlay above every canvas layer (guide/24-renderers.md), so it
-                // steps aside while a Floating that can open over it is shown.
-                visible = { app.hasHtmlBody && app.view == "html" && !app.dialog.shown && !app.preview.shown && !app.cardMenu.shown },
+                visible = { app.hasHtmlBody && app.view == "html" },
                 fill = { provided("theme").sheet },
                 stroke = { app.darkUI ? Stroke(1, provided("theme").line) : null },
                 accessibilityLabel = { tr(app.lang, "body") },
-                provides = ["doc", "label"],
+                // On the canvas renderer the island is an overlay above every canvas layer
+                // (guide/24-renderers.md), so the page hides it while a Floating that can open
+                // over it is shown (`covered`, host.ts); the DOM renderer stacks them itself.
+                provides = ["doc", "label", "covered"],
                 doc: string = { app.hasHtmlBody ? frameFor(app.openRev, app.loadImages) : "" },
-                label: string = { tr(app.lang, "body") } ],
+                label: string = { tr(app.lang, "body") },
+                covered: boolean = { app.dialog.shown || app.preview.shown || app.cardMenu.shown } ],
             plainText: View [ width = { app.paneW - 40 }, datapath = { app.plain.value },
                 visible = { !app.hasHtmlBody || app.view == "plain" },
                 accessibilityRole = region,
