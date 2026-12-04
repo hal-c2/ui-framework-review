@@ -5,7 +5,9 @@
   "scripts": {
     "build": "./build.sh",
     "test:search": "node test/search-cases.mjs",
-    "test:debounce": "node test/debounce.mjs"
+    "test:debounce": "node test/debounce.mjs",
+    "test:rows": "node test/rows.mjs",
+    "test:arrowdown": "node test/arrowdown.mjs"
   },
   "dependencies": {
     "dompurify": "3.5.0",

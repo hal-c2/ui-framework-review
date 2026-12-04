@@ -471,6 +471,10 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         app.searchNow()
         const rows = typed ? rowsFor(app.rev, app.folder, app.searched, app.lang).rows : listData.value?.rows ?? []
         if (rows.length == 0) return
+        // The keyboard stands on the row it selects, so Return in the list opens it and the next
+        // ArrowDown moves on from it (Table: a program moving the keyboard sets both).
+        this.list.activeIndex = 0
+        this.list.activeItem = rows[0]
         this.list.commit([rows[0]])
         this.list.scrollTo(0)
         // Focus moves on the next frame: moved inside the keydown, the browser's own
@@ -493,7 +497,9 @@ App [ fill = { provided("theme").background }, textColor = { provided("theme").t
         accessibilityLabel = { tr(app.lang, "conversations") },
         datapath = { app.listData.value },
         selects = "single",
-        selectedItem = { app.selRow },
+        // The app owns the selection (selId), so the Table's own value is derived down from it:
+        // its rows read `selected` (and aria-selected) from `selection`, never from selectedItem.
+        selection = { app.selRow == null ? null : [app.selRow] },
         commit(sel: array) { app.select(sel != null && sel.length > 0 ? sel[0] : null) },
         rowClick(i: number, m: object, toggle: boolean, range: boolean) {
             super.rowClick(i, m, toggle, range)
