@@ -1,8 +1,8 @@
 // The native store: the `.eml` files under $MAIL_STORE (SPEC §1), read in a few isolates (`Isolate.run`)
 // that the UI isolate awaits. Every message's header section is read before the list shows, with the
-// bodies of the Inbox's first rows. The other bodies follow in the list's order while it is up. An
-// isolate reads a batch of bodies and splits them into words of a vocabulary of its own (a segment of the
-// search index), so the UI isolate takes each batch in without touching a word.
+// bodies the Inbox's first rows show, one batch at most. The other bodies follow in the list's order while
+// it is up. An isolate reads a batch of bodies and splits them into words of a vocabulary of its own (a
+// segment of the search index), so the UI isolate takes each batch in without touching a word.
 //
 // Inside an isolate the files are read with dart:io's synchronous calls: the isolate has nothing else to
 // do meanwhile, and each asynchronous call is a round trip to dart:io's threads and back, which on a busy
@@ -25,6 +25,9 @@ const _batch = 512;
 
 /// The Inbox rows whose bodies are read before the list shows: more than one window of rows.
 const _firstRows = 64;
+
+/// The most bodies read before the list shows, whatever the first rows' conversations hold: one batch.
+const _firstBodies = _batch;
 
 Future<List<(String, String)>> _files(String dir) async {
   final files = <(String, String)>[];
@@ -113,8 +116,28 @@ List<Mail> _listOrder(Store store) {
   return out;
 }
 
+/// The bodies the Inbox's first [rows] rows show, at most [limit] of them: each row's newest message (its
+/// snippet) first, then the rest of each row's conversation (its attachment mark), newest first, row by
+/// row. A conversation spans folders, and one can hold thousands of messages; whatever does not fit is
+/// read after the first frame, with the other bodies.
+List<Mail> firstBodies(Store store, {int rows = _firstRows, int limit = _firstBodies}) {
+  final first = store.conversations('Inbox').take(rows).toList();
+  final out = <Mail>{};
+  for (final row in first) {
+    if (out.length == limit) return out.toList();
+    out.add(row.newest);
+  }
+  for (final row in first) {
+    for (final m in store.thread(row.id).reversed) {
+      if (out.length == limit) return out.toList();
+      out.add(m);
+    }
+  }
+  return out.toList();
+}
+
 /// The store: every message's headers, and the bodies of the Inbox's first [_firstRows] rows (the rows'
-/// snippets and attachment marks). [indexDirectory] adds the other bodies.
+/// snippets and attachment marks), at most [_firstBodies] of them. [indexDirectory] adds the other bodies.
 Future<Store> fromDirectory(String dir) async {
   final flagsFile = File('$dir/flags.json');
   final flags = await flagsFile.exists()
@@ -128,9 +151,7 @@ Future<Store> fromDirectory(String dir) async {
     final file = '$folder/$name';
     store.add(folder, file, '$dir/$file', heads[k], [...?(flags[file] as List?)?.cast<String>()]);
   }
-  final first = <Mail>{
-    for (final row in store.conversations('Inbox').take(_firstRows)) ...row.thread,
-  }.toList();
+  final first = firstBodies(store);
   await _index(store, first, (first.length / _workers).ceil());
   return store;
 }
