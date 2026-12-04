@@ -13,7 +13,7 @@
       "file": "iced/src/platform.rs",
       "lines": [
         91,
-        132
+        139
       ]
     },
     {
@@ -56,8 +56,8 @@
       "step": "sanitise with ammonia",
       "file": "iced/src/mail.rs",
       "lines": [
-        716,
-        727
+        721,
+        732
       ]
     },
     {
@@ -90,8 +90,8 @@
       "step": "Save is a download, Open a new tab",
       "file": "iced/src/platform.rs",
       "lines": [
-        140,
-        157
+        147,
+        164
       ]
     }
   ],
@@ -100,8 +100,8 @@
       "step": "the four rules (SPEC §5)",
       "file": "iced/src/mail.rs",
       "lines": [
-        840,
-        855
+        845,
+        860
       ]
     },
     {
