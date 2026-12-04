@@ -8,16 +8,26 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::thread::JoinHandle;
 
 use mail_parser::{MessageParser, MessagePart};
 use mailstore::{DRAFTS, FOLDERS, INBOX, Row, Store, ToError};
-use qtbridge::{QListModel, QListModelBase, QModelItem, qobject};
+use qtbridge::{QListModel, QListModelBase, QModelItem, QmlObject, qobject};
 use serde_json::{Value, json};
 
 use crate::{fit, images, text};
 
-/// The store main() opened, handed to the singleton when QML makes it.
-pub static LOADED: Mutex<Option<(Store, PathBuf)>> = Mutex::new(None);
+/// The thread reading the store main() named, and the store's directory, until `Mail::start` waits for it.
+static READING: Mutex<Option<(JoinHandle<Result<Store, String>>, PathBuf)>> = Mutex::new(None);
+
+/// Starts reading the store on a thread, before the QML loads.
+pub fn read_store(dir: PathBuf) {
+    let at = dir.clone();
+    let reader = std::thread::spawn(move || {
+        Store::open(&at).map_err(|e| format!("could not open the store {}: {e}", at.display()))
+    });
+    *READING.lock().unwrap() = Some((reader, dir));
+}
 
 /// The HTML text's width: the 540 px body less the sheet's 12 px insets (SPEC §2, MessageView.qml).
 const HTML_WIDTH: f64 = 516.0;
@@ -54,6 +64,8 @@ pub struct Mail {
     items: Vec<OnceCell<Item>>,
     /// The rows a reset installs: QListModelBase::reset calls reset_unnotified between its signals.
     pending: Option<(Vec<Row>, Vec<String>)>,
+    /// The rows pushes add, last first: QListModelBase::push calls insert_unnotified between its signals.
+    incoming: Vec<Row>,
     words: Vec<String>,
     folder: i32,
     query: String,
@@ -72,16 +84,16 @@ pub struct Mail {
 
 impl Default for Mail {
     fn default() -> Self {
-        let (store, dir) = LOADED.lock().unwrap().take().expect("the store is opened before the QML");
-        let (rows, words) = store.search(INBOX, "");
-        let items = rows.iter().map(|_| OnceCell::new()).collect();
+        // Empty until the store is read (Mail::start).
+        let dir = READING.lock().unwrap().as_ref().map(|(_, dir)| dir.clone()).expect("main() names the store");
         Mail {
-            store,
+            store: Store::default(),
             dir,
-            rows,
-            items,
+            rows: Vec::new(),
+            items: Vec::new(),
             pending: None,
-            words,
+            incoming: Vec::new(),
+            words: Vec::new(),
             folder: INBOX as i32,
             query: String::new(),
             selected: String::new(),
@@ -120,6 +132,12 @@ impl QListModel for Mail {
     fn remove_unnotified(&mut self, index: usize) -> Item {
         self.rows.remove(index);
         self.items.remove(index).take().unwrap_or_default()
+    }
+    fn insert_unnotified(&mut self, index: usize, _value: Item) {
+        // The roles are made when the view first asks for them, so the pushed item is a placeholder.
+        let row = self.incoming.pop().expect("a row for every push");
+        self.rows.insert(index, row);
+        self.items.insert(index, OnceCell::new());
     }
     fn reset_unnotified(&mut self) {
         if let Some((rows, words)) = self.pending.take() {
@@ -179,11 +197,61 @@ impl Mail {
     }
 
     fn requery(&mut self) {
-        let folder = self.folder as usize;
-        self.pending = Some(self.store.search(folder, &self.query));
-        self.reset();
+        let (rows, words) = self.store.search(self.folder as usize, &self.query);
+        // QListModelBase moves one row per signal, so a list that is mostly new rows (or mostly
+        // gone ones) is a reset: there is little to keep, and thousands of single-row signals
+        // would cost more than one reset.
+        let kept = self.rows.len().min(rows.len());
+        if kept == 0 || self.rows.len().abs_diff(rows.len()) > kept {
+            self.pending = Some((rows, words));
+            self.reset();
+        } else {
+            self.replace_rows(rows, words);
+        }
         self.rows_changed();
         self.selected_changed(); // the selection follows the conversation (SPEC §3)
+    }
+
+    /// Puts `rows` in the list with row signals rather than a reset: rows past
+    /// the new end are popped, kept rows the view has read are set again when
+    /// they changed (or all of them, when the marks did), and the new ones are
+    /// pushed. A view keeps the delegates it has instead of rebuilding every one per key.
+    fn replace_rows(&mut self, rows: Vec<Row>, words: Vec<String>) {
+        let marks = words != self.words;
+        self.words = words;
+        while self.rows.len() > rows.len() {
+            self.pop();
+        }
+        let mut rows = rows.into_iter();
+        for i in 0..self.rows.len() {
+            let row = rows.next().expect("at least as many new rows as kept ones");
+            let was = &self.rows[i];
+            let same = was.conversation == row.conversation
+                && was.newest == row.newest
+                && was.here == row.here
+                && was.thread == row.thread;
+            self.rows[i] = row;
+            if (marks || !same) && self.items[i].get().is_some() {
+                self.changed(i);
+            }
+        }
+        self.incoming = rows.rev().collect();
+        while !self.incoming.is_empty() {
+            self.push(Item::default());
+        }
+    }
+
+    /// Takes the store `read_store` read: the rows arrive.
+    fn loaded(&mut self, read: Result<Store, String>) {
+        match read {
+            Ok(store) => self.store = store,
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
+        self.requery();
+        self.counts_changed();
     }
 
     fn refresh_open(&mut self) {
@@ -411,6 +479,18 @@ impl Mail {
             self.refresh_open();
         }
         self.language_changed();
+    }
+
+    /// Waits for the store main() started reading; Main.qml calls it once the window is made.
+    /// A thread handle needs the object QML made, so this cannot happen in `default`.
+    #[qslot]
+    fn start(&mut self) {
+        let Some((reader, _)) = READING.lock().unwrap().take() else { return };
+        let handle = self.get_thread_handle();
+        std::thread::spawn(move || {
+            let read = reader.join().unwrap_or_else(|_| Err("the store reader panicked".into()));
+            handle.invoke_mut(move |mail| mail.loaded(read));
+        });
     }
 
     #[qslot]

@@ -12,6 +12,15 @@
 > the composer resets its scroll through the ScrollView's Flickable, search marks are measured by a
 > hidden TextInput (over the flat mark pairs), and Accessible sits on the dialogs' content items. The
 > 6.11 reduced-motion fix is not needed on 6.12.
+>
+> **2026-12-04 (FAIRNESS B3 and the async read):** qt-bridge built again from `main` plus this
+> change (rustc 1.98.1, `cargo build --release`, through capped with a 125 GB floor). This build
+> reads the store off the GUI thread and changes the rows of a search in place. The pictures in
+> `screenshots/qt-bridge/` were taken again off-screen by `harness/shots/native.py` (sway sandbox,
+> small store, load 98.9; spot check). "Load images" shows the newsletter's banner and charts in
+> light and dark. The store's tests pass: 9 unit tests and 7 case tests, small and large 28/28.
+> The §9 numbers above are still from the build before afb49f2. The review measures this
+> build again; the numbers are not changed here.
 
 ## Versions
 
@@ -107,6 +116,14 @@ Plain text runs through `text::plain_blocks`:
 | RTL | `dir=` is kept by the sanitiser. QTextDocument picks direction per paragraph from the text. |
 | Links | `onLinkActivated` → `Mail.openLink`. It opens http, https and mailto only, through `xdg-open`, because there is no QDesktopServices binding. |
 
+**Open heavy HTML (FAIRNESS B5).** Here the fit is a scan of declared widths over the
+sanitiser's output (`src/fit.rs`) and lays nothing out. The qt entry's probe layouts, which
+dominated its step when profiled (`qt/NOTES.md`, "Where open heavy HTML goes"), are not part
+of this entry. What remains is the Rust sanitiser, the scan, and Text's own parse and layout of
+the result. That last part is the same Qt rich-text cost as the qt entry's: 7 + 20 ms for the
+large store's newsletter, a spot check at load 101.7. This entry's step was not profiled on its
+own in this lane, and nothing here goes upstream.
+
 ## Sanitiser
 
 The sanitiser is `mailstore::sanitize` (ammonia 4.2.5):
@@ -136,15 +153,17 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 
 - The qt entry's `ListView` with fixed 64 px rows, over `model: Mail`.
 - `Mail` is itself the `QListModel`.
-- It keeps the folder's `mailstore::Row`s, plus one `OnceCell<Item>` per row, filled the first time `get()` is called. So only the rows the ListView asks for are formatted (date, snippet, initials, marks). On the large store, a reset costs one `search`, not one item per conversation.
-- `QListModelBase` provides set, remove and reset:
-  - a requery is a reset;
+- It keeps the folder's `mailstore::Row`s, plus one `OnceCell<Item>` per row, filled the first time `get()` is called. So only the rows the ListView asks for are formatted (date, snippet, initials, marks).
+- `QListModelBase` provides set, push, insert, pop, remove and reset (docs.rs/qtbridge 0.4.1):
+  - a search changes rows in place: `pop` for the rows past the new count, `changed` for each kept row whose conversation, date or marks changed and that the view has read, and `push` for the new rows past the old count (FAIRNESS B2). `push` goes through the model's `insert_unnotified`, which takes the next row from the requery's queue and leaves its `Item` to be made on first `get()`;
+  - a search or folder change that adds or removes more rows than it keeps is a reset, and so are the first rows after the store arrives: Qt Bridge's model API moves one row per signal (there is no range insert), so thousands of single-row signals would cost more than one reset of a list that is mostly new;
   - archive is a remove;
   - star, read and language changes are `set` on that row.
 
 ## Search
 
 - `Mail.query` → `Store::search(folder, query)`. That returns the rows ranked by `corpus/search.py`'s score, plus the query words.
+- The shared store indexes every message's words once after reading: each word is an id into one sorted vocabulary, as the qt entry's store does, so a query word is looked up there (a prefix is a range of it) and a search compares ids instead of rescanning text (FAIRNESS B2).
 - `Mail.searching` is "the query has words".
 - Highlights use `marks_utf16` against the subject and sender. They are flattened to `[start, end, …]` because a QModelItem role holds lists of numbers, not lists of pairs. Marked.qml reads the pairs.
 
@@ -206,6 +225,7 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
   - `Mail.icon` and `import Inbox` (Icon);
   - `Qt.uiLanguage` and a Connections block (Main);
   - one comment (Theme).
+- **No start hook for a `#[qobject]`.** The store is read on a thread that `main` starts before the QML loads (`mail::read_store`). Qt Bridge's documented way back to the GUI thread is `QmlObject::get_thread_handle`, which must be called on the Qt thread for an object living there, and `QThreadHandle::invoke_mut` (docs.rs/qtbridge 0.4.1). `Default` runs before the object is attached, so Main.qml's `Component.onCompleted` calls the `start` slot, which takes the handle and starts a thread that joins the reader and invokes `loaded` on the GUI thread. The window shows with an empty list; the rows arrive after it.
 - **Width fit in Rust.** It works on the sanitised HTML, so it has to parse html5ever's serialisation without a DOM. The scan is quote-aware.
 
 ## What is missing
@@ -220,6 +240,9 @@ The entry does not add a second sanitiser. `fit.rs` only rewrites numbers inside
 - `<style>` blocks are dropped (by the sanitiser, for every entry).
 
 ## DECISIONs
+
+- DECISION: the store is read on a thread of our own; its result reaches `Mail` through `QThreadHandle::invoke_mut`, taken in a `start` slot that Main.qml calls on `Component.onCompleted` (FAIRNESS: idiomatic async reading). It used to be read in `main` before the QML loaded. A store that cannot be read prints why and exits 1, now after the window shows.
+- DECISION: a search changes rows in place with `pop`/`changed`/`push` instead of `reset` (FAIRNESS B2), unless it adds or removes more rows than it keeps; then it resets, as every search did before. A new row's `Item` stays unmade until the view reads it, as before.
 
 - DECISION: the app fills its window. The panes are anchored: the top bar spans the width, the
   folder column (220) and the list keep their widths, the message pane and the composer take the
