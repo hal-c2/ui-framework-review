@@ -2823,7 +2823,7 @@
     "way": "The sanitised HTML is inlined into the page (dangerous_inner_html) in a sheet div, because Blitz has no iframe",
     "sanitiser": "ammonia 4.2.5, configured in the shared mail-core crate",
     "renders": [
-     "tables, inline CSS, background colours, right-to-left and cid: images, as far as Blitz claims (never seen, because the window stays white)"
+     "tables, inline CSS, background colours, right-to-left and cid: images, as far as Blitz claims (never seen: a message opens from a list row, and Blitz 0.2 draws no rows)"
     ],
     "does_not": [
      "web fonts",
@@ -2831,14 +2831,14 @@
     ]
    },
    "compile_mode": "Rust compiled to a native binary; there is no JavaScript or webview, and Blitz draws the DOM itself.",
-   "summary": "The same Dioxus code as the web entry, built for the Blitz renderer, which has no web view. It builds, starts and runs the whole session, but in the off-screen sandbox its window only ever shows white.",
+   "summary": "The same Dioxus code as the web entry, built for the Blitz renderer, which has no web view. It builds, starts and runs the whole session. In the off-screen sandbox it draws the app's frame but no rows of the list, which a cut-down repro puts down to Blitz 0.2 (Blitz main paints them), so its steps could not be measured.",
    "missing": [
-    "Everything visible: the window never shows anything but white, on software GL and on the GPU alike, so there is no screenshot and no step changes a frame",
+    "Everything after the list: Blitz 0.2 draws the frame but no list rows, so no message opens, no step could be measured and there are no screenshots",
     "The dark theme could not be checked"
    ],
    "notes": "dioxus-native/NOTES.md",
    "screenshots_from": null,
-   "screenshots_note": "none: in the off-screen sandbox the window never shows anything but white, on software GL and on the GPU alike (dioxus-native/NOTES.md:5, :46)"
+   "screenshots_note": "none: in the off-screen sandbox Blitz 0.2 draws the app's frame but no list rows (round 3: only white); see dioxus-native/NOTES.md, Re-measure lane"
   },
   {
    "id": "sycamore",
