@@ -139,6 +139,38 @@ fn a_custom_property_that_reaches_an_image_elsewhere_is_a_url() {
     assert!(s.html.contains(r#"--x: "store/remote/b.gif""#), "{}", s.html);
 }
 
+#[test]
+fn a_name_reused_in_unrelated_rules_is_decided_per_declaration() {
+    let html = r#"<style>
+.label::before { --value: "https://example.org/help"; content: var(--value); }
+.hero { --value: "http://localhost:8737/remote/hero.png"; background-image: image-set(var(--value)); }
+</style>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (1, 1), "one image, not two: {}", s.html);
+    assert!(s.html.contains(r#"--value: "https://example.org/help""#), "the label stays: {}", s.html);
+    assert!(!s.html.contains("hero.png"), "{}", s.html);
+    let s = sanitise(&opened(html), true, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (1, 0), "{}", s.html);
+    assert!(s.html.contains(r#"--value: "https://example.org/help""#), "{}", s.html);
+    assert!(s.html.contains(r#"--value: "store/remote/hero.png""#), "{}", s.html);
+}
+
+#[test]
+fn a_declaration_that_may_reach_text_or_an_image_stays_for_the_frame_policy() {
+    // `.x` does not use its `--v`; the message puts `--v` into both text and
+    // an image, so which one `.x`'s value reaches is not known here.
+    let html = r#"<style>
+.x { --v: "https://tracker.example/t.gif"; }
+.t { content: var(--v); }
+.i { background-image: image-set(var(--v)); }
+</style>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (0, 0), "{}", s.html);
+    assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif""#), "{}", s.html);
+    // The frame refuses it if it does become an image.
+    assert_eq!(img_src(&srcdoc(&s, true, Some("http://127.0.0.1:8080/app/store/remote/"))), ["data:", "http://127.0.0.1:8080/app/store/remote/"]);
+}
+
 /// The sources a frame's policy lets images load from.
 fn img_src(doc: &str) -> Vec<&str> {
     let at = doc.find("img-src ").expect("an img-src directive") + "img-src ".len();
