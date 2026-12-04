@@ -86,11 +86,11 @@ Spot checks on the shared machine, not published numbers: one-minute load 201 to
 
 So a frame drawn between the next step's start and its click counts as this step's lag but in the next step's frames, and a frame after the next click counts in the next step only. The three gpui sessions show each case for "plain" and "html":
 
-- `sess2-gpu`: "plain" has a 65.5 ms lag and 0 frames; "html" has 1 frame and no lag. The plain answer landed in that gap.
+- `sess2-gpu`: "plain" has a 65.5 ms lag and 0 frames; "html" has 1 frame and no lag. A changed frame landed in that gap; the timings place it there by timestamp alone, not by what it showed.
 - `sess-sw4`: "plain" has no lag and 0 frames; "html" has 1 frame, 6.6 ms after its click.
 - `sess2-sw-4`: "plain" has no lag and 0 frames; "html" has a 67.5 ms lag and 0 frames (its frame came after the next step started).
 
-No picture was kept in these sessions, so what those frames showed is known only from the probe above, which drew the plain body.
+No picture was kept in these sessions, so what those frames showed is not known. The probe above, a separate run, drew the plain body at that step; it suggests the gap frame was the plain answer but does not confirm it.
 
 Two things follow, for every native entry alike:
 
