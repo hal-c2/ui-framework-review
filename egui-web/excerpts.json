@@ -1,19 +1,27 @@
 {
   "list": [
     {
-      "step": "fetch the four folders' mbox files and flags.json beside the page, then parse",
+      "step": "a web worker fetches the four mbox files and flags.json beside the page, parses them, and transfers the index and the bytes",
+      "file": "egui/src/bin/store-worker.rs",
+      "lines": [
+        11,
+        32
+      ]
+    },
+    {
+      "step": "the page starts the worker and decodes the index it posts; it parses nothing",
       "file": "egui/src/platform.rs",
       "lines": [
-        79,
-        109
+        76,
+        117
       ]
     },
     {
       "step": "one mbox per folder through mail-parser's mbox iterator; message k is Folder/k.eml",
       "file": "egui/src/mail.rs",
       "lines": [
-        335,
-        351
+        351,
+        367
       ]
     },
     {
@@ -38,8 +46,8 @@
       "step": "query words become vocabulary ranges",
       "file": "egui/src/mail.rs",
       "lines": [
-        395,
-        417
+        411,
+        433
       ]
     }
   ],
@@ -48,8 +56,8 @@
       "step": "sanitise with ammonia",
       "file": "egui/src/mail.rs",
       "lines": [
-        646,
-        657
+        716,
+        727
       ]
     },
     {
@@ -64,8 +72,8 @@
       "step": "remote images are served beside the page under store/remote/",
       "file": "egui/src/platform.rs",
       "lines": [
-        142,
-        151
+        150,
+        159
       ]
     },
     {
@@ -90,8 +98,8 @@
       "step": "Save is a download, Open a new tab, both from a Blob URL",
       "file": "egui/src/platform.rs",
       "lines": [
-        116,
-        134
+        124,
+        142
       ]
     }
   ],
@@ -100,8 +108,8 @@
       "step": "the four rules (SPEC §5)",
       "file": "egui/src/mail.rs",
       "lines": [
-        770,
-        785
+        840,
+        855
       ]
     },
     {
@@ -116,8 +124,8 @@
       "step": "a draft saved in the browser stays in memory",
       "file": "egui/src/platform.rs",
       "lines": [
-        111,
-        114
+        119,
+        122
       ]
     }
   ]
