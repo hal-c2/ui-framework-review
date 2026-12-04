@@ -37,7 +37,7 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
 ## Means
 
 - **MIME**: mail-parser 1.0.2 through `mail-core`: the web build splits the mboxrd files (`Store::add_mbox`),
-  desktop and native read the `.eml` files (`Store::load_dir`). A message is parsed in full only when opened
+  desktop and native read the `.eml` files (`Store::load_dir`, parsed on up to 16 threads, off the UI thread). A message is parsed in full only when opened
   (`mail::open`); attachments are its parts, decoded by mail-parser.
 - **HTML**: `mail::sanitise` runs ammonia, then `mail::srcdoc` wraps the result in a page with a CSP
   (`default-src 'none'; img-src data:` — plus `http: https:` after Load images; `style-src 'unsafe-inline'`),

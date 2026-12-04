@@ -42,7 +42,7 @@ LJOS_UI=$S/review3/ljos-ui LJOS=$S/fix-targets/review-3/ljos/release/ljos APPS=<
 - Driven: 31 % CPU.
 - The session runs to its end. Every step has lag and settle except:
   - step 1 "open row 0": one frame, no lag. The click comes 1 s after start, while `Store::load_dir` is still
-    reading the 12 000 `.eml` files on its thread.
+    reading the 12 000 `.eml` files on its thread (round 3; the re-measure lane below finds the pace too).
   - step 24 "to cleared" (BackSpace): no frame. Step 23 (Ctrl+A) gets a frame but selects nothing, and step 25
     then appends to the To that was never cleared, with 1 036 ms of lag.
   - A probe (`$S/tmp/r3-L4.ZWVW/probe-keys/`) sent the same keys through wtype and they were lost too; that was
@@ -73,10 +73,52 @@ Attachments are data URLs, because the bytes live in Rust and the webview is han
   `value` written back after `oninput` overwrote newer keys. The fields became uncontrolled (`initial_value`).
 - Idle CPU stays at 11 %, and the cause is inside WebKitGTK; the app runs no timers when idle.
 
+## Re-measure lane (2026-12-04)
+
+Spot checks off-screen in the headless sway sandbox, not the published numbers; each gives its load
+(`cat /proc/loadavg`). Evidence under `$S/fix-targets/ufr-remeasure/rustnative/evidence/dioxus-desktop/`.
+
+### "japanese" shows no frame: the session's pace
+
+`harness/shots/probe.py dioxus-desktop theme archive` plays the session to "theme" and then grabs every
+changed picture of the window up to "archive".
+- At the session's own pace (80 ms between clicks), on software GL (`probe-japanese-base/`, load 126) and on
+  the GPU (`probe-japanese-base-gpu/`, load 181), the clicks all land. The final picture is in Japanese, the dialog is
+  closed and the conversation is archived. But no picture ever shows the settings dialog: the theme's 150 ms
+  cross-fade (SPEC allows it) is still being painted when "settings", "japanese" and "close settings" arrive, and
+  WebKitGTK shows the dialog's 150 ms fade-in to nobody before it is closed again. The Japanese text first appears
+  in the frames that follow "archive", which the bench credits to "archive".
+- With 700 ms between the same four clicks (`probe-japanese-slow/`, load 172, session file `session-slow-settings.json`
+  beside it), the dialog fades in over about 250 ms (`0000048…0000280-settings.png`), and the Japanese labels are
+  on screen 69 ms after the click (`0000799-japanese.png`).
+
+So the input is not lost and the entry has nothing to fix: it is the 80 ms pace against WebKitGTK's frame rate,
+the same thing seen in gpui's and egui's empty steps (the pace note that PR #18 adds to
+`harness/caveats3.json`).
+
+### The store is read on up to 16 threads; step 1 "open row 0"
+
+`Store::load_dir` (dioxus/mail, shared by desktop and native) read and parsed the 12 000 `.eml` files one
+after another on one thread. It now parses them on up to 16 threads, as the other Rust entries'
+`Store::open_dir` does, and adds them in file order, so ids, conversations and the list are as before. The
+read stays where it was, off the UI's path: `use_future` awaits `platform::load`, which runs `load_dir` on a
+thread of its own and answers through a oneshot channel (`dioxus/src/main.rs:236`, `platform.rs:47-57`), so the
+window still shows first.
+- The search check's own timer for `load_dir` (`dioxus/mail/tests/search.rs` with `MAIL_LARGE` = the large
+  store), the commit before (built from `git archive 49a760d^`) and after, run alternately three times each
+  at load 98–105 (`loaddir-ab/runs.txt`): before 893 ms (the first run, files not yet cached), 265 and 260 ms;
+  after 248, 183 and 164 ms. So about 1.5× faster once the files are cached; both read off the UI's path.
+- At the session's pace, step 1 "open row 0" still shows no frame, but no longer because the store is
+  unread. `harness/shots/probe.py dioxus-desktop settle "2000 rows down"` (load 93, `probe-open-row0-new/`) has the
+  rows on screen when the click comes at 1 030 ms, and the reading pane drawn at 1 190 ms, after the next step's
+  first PageDown (1 080 ms), which the bench credits with it. The binary before the change
+  (`probe-open-row0-base/`, same load) also had its rows up by then at this load and drew the pane at 1 213 ms;
+  round 3's no-frame step 1 came at a higher load, when the one-thread read was still running at 1 s.
+
 ## Missing from SPEC
 
-- Step 1's settle: the store is not loaded 1 s after start. `load_dir` reads and parses each file in turn;
-  doing that in parallel would shorten it, but it is untried.
+- Step 1's settle: the opened conversation is drawn about 160 ms after the click, after the next step's first
+  key (above), so the step has no frame of its own at the session's pace.
 - Idle CPU above 0 % (SPEC wants nothing to run when idle).
 - The settles of steps 23–25 (above): not yet told apart from the bench's key delivery.
 
