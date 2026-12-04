@@ -109,8 +109,12 @@ mod imp {
         let (w, d) = (worker.clone(), done.clone());
         let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
             w.terminate();
-            let parts: js_sys::Array = e.data().unchecked_into();
-            // The views the worker transferred, copied into wasm once.
+            // The views the worker transferred, copied into wasm once. Anything but an array is
+            // the worker saying a store file could not be read.
+            let parts = e.data().dyn_into::<js_sys::Array>().unwrap_or_else(|data| {
+                web_sys::console::error_2(&"store worker failed".into(), &data);
+                js_sys::Array::new()
+            });
             let (Ok(index), Ok(blob)) =
                 (parts.get(0).dyn_into::<js_sys::Uint8Array>(), parts.get(1).dyn_into::<js_sys::Uint8Array>())
             else {
