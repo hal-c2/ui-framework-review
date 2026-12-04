@@ -118,24 +118,43 @@ class Attachment {
   bool get isImage => type.top == MediaToptype.image;
 }
 
-bool _isBase64Digit(int c) =>
-    (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39) || c == 0x2B || c == 0x2F;
+/// A base64 digit's six bits; -1 for anything else (line breaks, `=`).
+int _base64Value(int c) => switch (c) {
+  >= 0x41 && <= 0x5A => c - 0x41,
+  >= 0x61 && <= 0x7A => c - 0x61 + 26,
+  >= 0x30 && <= 0x39 => c - 0x30 + 52,
+  0x2B => 62,
+  0x2F => 63,
+  _ => -1,
+};
 
 /// What [MimePart.decodeContentBinary] would return the length of, without decoding: base64 gives three
 /// bytes for every four digits, counted up to the first `=` (enough_mail's decoder ends the data there,
 /// even when more digits follow) and skipping line breaks; 7bit, 8bit and binary are the body as it is.
 /// Null for anything else (quoted-printable), which is decoded to be measured.
+///
+/// A tail of two or three digits is padded and handed to dart:convert, which rejects the whole data when
+/// the last digit's unused bits are not zero (`TR==`); enough_mail then returns no bytes, so neither does
+/// the count. A single trailing digit encodes nothing and is dropped.
 int? _decodedSize(MimePart part) {
   final data = part.mimeData;
   if (data is! BinaryMimeData || data.headersList == null) return null;
   final bytes = data.data;
   switch (part.getHeaderValue('content-transfer-encoding')?.trim().toLowerCase()) {
     case 'base64':
-      var digits = 0;
+      var digits = 0, last = 0;
       for (var i = bytes.length - data.bodySize; i < bytes.length && bytes[i] != 0x3D; i++) {
-        if (_isBase64Digit(bytes[i])) digits++;
+        final v = _base64Value(bytes[i]);
+        if (v < 0) continue;
+        digits++;
+        last = v;
       }
-      return digits * 3 ~/ 4;
+      final unused = switch (digits % 4) {
+        2 => 0x0F,
+        3 => 0x03,
+        _ => 0,
+      };
+      return (last & unused) != 0 ? 0 : digits * 3 ~/ 4;
     case null || '7bit' || '8bit' || 'binary':
       return data.bodySize;
     default:
