@@ -44,16 +44,16 @@
       "step": "egui's own virtual list: only the visible 72 px rows are laid out",
       "file": "egui/src/views.rs",
       "lines": [
-        468,
-        482
+        469,
+        483
       ]
     },
     {
       "step": "a row's drawn fields: sender, date, subject, snippet, marks",
       "file": "egui/src/views.rs",
       "lines": [
-        857,
-        931
+        858,
+        932
       ]
     }
   ],
@@ -70,8 +70,8 @@
       "step": "store the query and refresh the rows",
       "file": "egui/src/app.rs",
       "lines": [
-        164,
-        170
+        170,
+        176
       ]
     },
     {
@@ -144,32 +144,32 @@
       "step": "a span's style: bold family, colour, background, italic, code, strike, link",
       "file": "egui/src/views.rs",
       "lines": [
-        1058,
-        1081
+        1059,
+        1082
       ]
     },
     {
       "step": "draw a line: text, hand-placed RTL, cid: image, remote image or its blocked box",
       "file": "egui/src/views.rs",
       "lines": [
-        1095,
-        1156
+        1096,
+        1157
       ]
     },
     {
       "step": "the white sheet, or the plain text",
       "file": "egui/src/views.rs",
       "lines": [
-        1036,
-        1056
+        1037,
+        1057
       ]
     },
     {
       "step": "cid: images registered with egui's byte loader when a message opens",
       "file": "egui/src/app.rs",
       "lines": [
-        451,
-        480
+        457,
+        486
       ]
     }
   ],
@@ -186,32 +186,32 @@
       "step": "image attachments become loader URIs for thumbnails",
       "file": "egui/src/app.rs",
       "lines": [
-        464,
-        479
+        470,
+        485
       ]
     },
     {
       "step": "the card strip: thumbnail or file icon, middle-elided name, kind and size, Open and Save",
       "file": "egui/src/views.rs",
       "lines": [
-        1222,
-        1274
+        1223,
+        1275
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "egui/src/views.rs",
       "lines": [
-        1209,
-        1220
+        1210,
+        1221
       ]
     },
     {
       "step": "the image preview overlay",
       "file": "egui/src/views.rs",
       "lines": [
-        730,
-        769
+        731,
+        770
       ]
     },
     {
@@ -244,16 +244,16 @@
       "step": "every frame re-validates the fields and shows each field's message",
       "file": "egui/src/views.rs",
       "lines": [
-        656,
-        688
+        657,
+        689
       ]
     },
     {
       "step": "Save is enabled only when the form is valid",
       "file": "egui/src/views.rs",
       "lines": [
-        715,
-        727
+        716,
+        728
       ]
     },
     {
@@ -268,8 +268,8 @@
       "step": "save: the next free number in Drafts, written to MAIL_DRAFTS_DIR",
       "file": "egui/src/app.rs",
       "lines": [
-        406,
-        430
+        412,
+        436
       ]
     },
     {

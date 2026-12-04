@@ -28,8 +28,8 @@
       "step": "the visible rows between two spacers",
       "file": "iced/src/view.rs",
       "lines": [
-        289,
-        321
+        292,
+        324
       ]
     }
   ],
@@ -72,8 +72,8 @@
       "step": "a line as one rich_text",
       "file": "iced/src/view.rs",
       "lines": [
-        594,
-        635
+        597,
+        638
       ]
     }
   ],
@@ -82,8 +82,8 @@
       "step": "the card strip",
       "file": "iced/src/view.rs",
       "lines": [
-        637,
-        680
+        640,
+        683
       ]
     },
     {
@@ -108,8 +108,8 @@
       "step": "Save validates again, then writes the draft",
       "file": "iced/src/app.rs",
       "lines": [
-        791,
-        822
+        797,
+        828
       ]
     }
   ]

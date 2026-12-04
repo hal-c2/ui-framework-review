@@ -44,16 +44,16 @@
       "step": "no lazy list in Iced: the visible rows between two spacers, and the archived row's ghost",
       "file": "iced/src/view.rs",
       "lines": [
-        289,
-        321
+        292,
+        324
       ]
     },
     {
       "step": "a row's drawn fields",
       "file": "iced/src/view.rs",
       "lines": [
-        323,
-        392
+        326,
+        395
       ]
     }
   ],
@@ -70,8 +70,8 @@
       "step": "store the query and refresh",
       "file": "iced/src/app.rs",
       "lines": [
-        284,
-        291
+        287,
+        294
       ]
     },
     {
@@ -144,24 +144,24 @@
       "step": "a line: one rich_text, RTL lines shrunk and placed at the right (to_end); images cid:, remote, or a blocked box",
       "file": "iced/src/view.rs",
       "lines": [
-        594,
-        635
+        597,
+        638
       ]
     },
     {
       "step": "a span's style",
       "file": "iced/src/view.rs",
       "lines": [
-        887,
-        908
+        890,
+        911
       ]
     },
     {
       "step": "fetch remote images on Load images",
       "file": "iced/src/app.rs",
       "lines": [
-        662,
-        675
+        668,
+        681
       ]
     }
   ],
@@ -178,24 +178,24 @@
       "step": "the card strip",
       "file": "iced/src/view.rs",
       "lines": [
-        637,
-        680
+        640,
+        683
       ]
     },
     {
       "step": "file icons from MIME type and extension",
       "file": "iced/src/view.rs",
       "lines": [
-        990,
-        1007
+        991,
+        1008
       ]
     },
     {
       "step": "the image preview layer",
       "file": "iced/src/view.rs",
       "lines": [
-        851,
-        866
+        854,
+        869
       ]
     },
     {
@@ -228,16 +228,16 @@
       "step": "the composer re-validates on every view and shows each field's message",
       "file": "iced/src/view.rs",
       "lines": [
-        682,
-        777
+        685,
+        780
       ]
     },
     {
       "step": "Save validates again, then writes the draft",
       "file": "iced/src/app.rs",
       "lines": [
-        791,
-        822
+        797,
+        828
       ]
     },
     {
