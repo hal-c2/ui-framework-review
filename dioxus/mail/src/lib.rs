@@ -818,7 +818,7 @@ fn css_url(
 pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
     let mut edits = Vec::new();
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, false, &mut edits).is_err() {
+    if css_walk(&mut p, Strings::Text, &mut edits).is_err() {
         return String::new();
     }
     let mut out = String::with_capacity(css.len());
@@ -842,14 +842,36 @@ pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
 /// (start, end, url, whether the edit replaces a whole `url(…)`).
 type CssEdit = (usize, usize, String, bool);
 
+/// What a quoted string stands for where the walk is.
+#[derive(Clone, Copy, PartialEq)]
+enum Strings {
+    /// Text, as in `content: "…"`.
+    Text,
+    /// A URL: inside `image-set()`, `image()` and `cross-fade()`, including
+    /// a `var()` fallback there.
+    Image,
+    /// Maybe a URL: a custom property's value, which `var()` can put into
+    /// an `image-set()` the walk cannot follow. Strings that look like a URL
+    /// are taken as one.
+    Custom,
+}
+
+fn looks_like_url(s: &str) -> bool {
+    let s = s.trim().to_ascii_lowercase();
+    ["http:", "https:", "//", "cid:"].iter().any(|p| s.starts_with(p))
+}
+
 fn css_walk<'i>(
     p: &mut cssparser::Parser<'i>,
-    image: bool,
+    strings: Strings,
     edits: &mut Vec<CssEdit>,
 ) -> Result<(), cssparser::ParseError<()>> {
     use cssparser::Token as T;
     // `@import "…"` names a stylesheet with a bare string, no `url(`.
     let mut import = false;
+    // `--name:` seen; its value runs to the next `;`.
+    let mut custom_name = false;
+    let mut custom = false;
     loop {
         let start = p.position().byte_index();
         let tok = match p.next_including_whitespace_and_comments() {
@@ -857,11 +879,21 @@ fn css_walk<'i>(
             Err(_) => return Ok(()),
         };
         let after_import = std::mem::take(&mut import);
+        let after_name = std::mem::take(&mut custom_name);
+        let here = if custom && strings == Strings::Text { Strings::Custom } else { strings };
         match tok {
-            T::WhiteSpace(_) | T::Comment(_) => import = after_import,
+            T::WhiteSpace(_) | T::Comment(_) => {
+                import = after_import;
+                custom_name = after_name;
+            }
             T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
+            T::Ident(ref name) if name.starts_with("--") => custom_name = true,
+            T::Colon if after_name => custom = true,
+            T::Semicolon => custom = false,
             T::UnquotedUrl(u) => edits.push((start, p.position().byte_index(), u.to_string(), true)),
-            T::QuotedString(s) if image || after_import => {
+            T::QuotedString(s)
+                if here == Strings::Image || after_import || (here == Strings::Custom && looks_like_url(&s)) =>
+            {
                 edits.push((start, p.position().byte_index(), s.to_string(), false))
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
@@ -882,13 +914,25 @@ fn css_walk<'i>(
             }
             T::Function(name) => {
                 // Strings stand for URLs in image-set(), image() and
-                // cross-fade().
+                // cross-fade(), and in what they nest (a `var()` fallback),
+                // except a `type("image/png")`.
                 let lower = name.to_ascii_lowercase();
-                let image = lower.contains("image") || lower.contains("cross-fade");
-                p.parse_nested_block(|p| css_walk(p, image, edits))?;
+                let inner = if lower.contains("image") || lower.contains("cross-fade") {
+                    Strings::Image
+                } else if lower == "type" {
+                    Strings::Text
+                } else {
+                    here
+                };
+                p.parse_nested_block(|p| css_walk(p, inner, edits))?;
             }
-            T::ParenthesisBlock | T::SquareBracketBlock | T::CurlyBracketBlock => {
-                p.parse_nested_block(|p| css_walk(p, image, edits))?;
+            T::CurlyBracketBlock => {
+                // A rule's declarations, or a custom property's `{…}` value.
+                let inner = if here == Strings::Custom { here } else { strings };
+                p.parse_nested_block(|p| css_walk(p, inner, edits))?;
+            }
+            T::ParenthesisBlock | T::SquareBracketBlock => {
+                p.parse_nested_block(|p| css_walk(p, here, edits))?;
             }
             _ => {}
         }

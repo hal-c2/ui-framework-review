@@ -102,3 +102,16 @@ fn an_import_by_bare_string_is_blocked_like_a_url() {
     assert!(s.html.contains("store/remote/t.css"), "{}", s.html);
     assert!(!s.html.contains("s.css"), "{}", s.html);
 }
+
+#[test]
+fn strings_that_var_can_put_into_an_image_set_are_urls() {
+    let html = r#"<style>
+.a { background-image: image-set(var(--missing, "https://tracker.example/a.gif") 1x type("image/png")); }
+.b { --x: "https://tracker.example/b.gif"; --label: "Inbox"; background-image: image-set(var(--x)); content: var(--label); }
+</style><div style='--y:"//cdn.example/c.gif";background-image:image-set(var(--y))'>x</div>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (3, 3), "{}", s.html);
+    assert_eq!(hosts(&s.html), Vec::<&str>::new(), "{}", s.html);
+    assert!(s.html.contains(r#"type("image/png")"#), "type() is not a URL: {}", s.html);
+    assert!(s.html.contains(r#"--label: "Inbox""#), "text in a custom property stays: {}", s.html);
+}
