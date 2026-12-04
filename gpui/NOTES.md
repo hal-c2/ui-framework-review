@@ -72,17 +72,30 @@ The same as `../egui/NOTES.md`. `platform::load` runs `Store::open_dir` on GPUI'
 
 ## Re-measure lane (2026-12-04)
 
-Spot checks on the shared machine, not published numbers: one-minute load 228 to 286 while they ran. Sessions with `harness/native/run.sh` (ROUNDS=1, the large store) in this lane's `evidence/gpui/sess2-sw-4/` and `sess2-gpu/`; single steps replayed with the lane's step probe in `probe-plain/` and `probe-to/`.
+Spot checks on the shared machine, not published numbers: one-minute load 201 to 286 while they ran (`sess-sw4` 201 to 234, the two `sess2-` runs 228 to 286). Sessions with `harness/native/run.sh` (ROUNDS=1, the large store) in this lane's `evidence/gpui/sess-sw4/`, `sess2-sw-4/` and `sess2-gpu/`; single steps replayed with the lane's step probe in `probe-plain/` and `probe-to/`.
 
-- **"plain" draws.** Replayed alone, the click on "plain" draws the plain-text body (`probe-plain/0000084-plain-or-html.png`), and each key typed into To draws (`probe-to/`, one picture per key). GPUI is not dropping these frames.
+- **"plain" draws.** Replayed alone with the step probe (`harness/shots/probe.py`), the click on "plain" draws the plain-text body: the first changed picture, `probe-plain/0000084-plain-or-html.png`, was asked for 84 ms after the step started, about 53 ms after the press (31.3 ms in `probe-plain/inputs.txt`; the "html" click came at 112.6 ms, while that picture was being grabbed, and the body in it is still the plain one). The probe's grabs take CPU of their own, so this is not a lag. Each key typed into To draws too (`probe-to/`, one picture per key). GPUI is not dropping these frames.
 - **Idle wakeups.** About 60 of the ~66 idle wakeups a second are GPUI's: on X11 every window gets a calloop timer at the monitor's refresh rate that calls `window.refresh()` whether or not anything changed (gpui-pre 0.3.14, `src/linux/x11/client.rs`, `start_refresh_loop`). Nothing is drawn when nothing is dirty, so it costs 0.33 % of one core and no frames. It is the framework's; written up as a draft for GPUI, not changed here.
 
 ### The session's pace
 
-The session sends its inputs 80 ms apart (49.5 ms after a click), whatever the app has drawn. Two things follow, for every native entry alike:
+`ljos bench` sends every native entry's inputs at a fixed pace, whatever the app has drawn: a step lasts 80 ms an input by default (`KEY_EVERY`; the PageDown step sets 33 ms). A key is sent at its step's start; a click's press comes about 31 ms in and its release 40 ms later. The report then bounds a step two ways (`ljos_bench::session::timings`):
 
-- A step's frames are counted from its input to the next step's input. When an answer lands after the next input, its frame is credited to the next step. In `sess2-sw-4` "plain" shows 0 frames and the next step, "html", shows 1 frame 6.6 ms after its click: the plain body.
-- "focus to" is a click on the composer's To field 80 ms after "reply" opens the composer. When the composer has not been laid out by then, the click lands on what was there before, and Ctrl+A, BackSpace and the 28 typed keys reach no field. The saved draft shows it: in three gpui sessions (`sess-sw4`, `sess2-sw-4`, `sess2-gpu`) the draft kept the reply's To (`Þórður Ólafsson <thordur@example.org>`) and the body typed after it; egui under the same load kept it in one session of three. When the click lands, To holds the typed `"Nia Mensah" <nia@example.org>`.
+- Its frames, and the intervals between them, are counted from the step's start to the next step's start: about 49 ms after a click.
+- Its lag and settle are measured from its inputs' own timestamps and run to the next step's first input: when that step is a click, about 31 ms after it starts.
+
+So a frame drawn between the next step's start and its click counts as this step's lag but in the next step's frames, and a frame after the next click counts in the next step only. The three gpui sessions show each case for "plain" and "html":
+
+- `sess2-gpu`: "plain" has a 65.5 ms lag and 0 frames; "html" has 1 frame and no lag. The plain answer landed in that gap.
+- `sess-sw4`: "plain" has no lag and 0 frames; "html" has 1 frame, 6.6 ms after its click.
+- `sess2-sw-4`: "plain" has no lag and 0 frames; "html" has a 67.5 ms lag and 0 frames (its frame came after the next step started).
+
+No picture was kept in these sessions, so what those frames showed is known only from the probe above, which drew the plain body.
+
+Two things follow, for every native entry alike:
+
+- A step can show no frame while the app drew its answer, which is then counted in the next step's frames.
+- "focus to" is a click on the composer's To field 80 ms after "reply" opens the composer. When the composer has not been laid out by then, the click lands on what was there before, and Ctrl+A, BackSpace and the 28 typed keys reach no field. The saved draft shows it: in three gpui sessions (`sess-sw4`, `sess2-sw-4`, `sess2-gpu`; drafts kept beside them in the lane's `evidence/gpui/`) the draft kept the reply's To (`Þórður Ólafsson <thordur@example.org>`) and the body typed after it; egui under the same load kept it in one session of three. When the click lands, To holds the typed `"Nia Mensah" <nia@example.org>`.
 
 So the published "0 frames" for "plain" and "to typed" is the session's pace under load, not GPUI failing to draw. The session was not changed (that would move every entry's numbers); the note is in `harness/caveats3.json`.
 
