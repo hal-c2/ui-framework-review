@@ -864,17 +864,21 @@ fn css_url(
 /// as a browser would, so escapes and comments cannot hide a `url(`; CSS
 /// nested too deep to walk is dropped whole.
 pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
-    let mut vars = ImageVars::default();
-    vars.scan(css);
+    let mut vars = VarUses::default();
+    vars.scan(css, true);
     css_urls_in(css, &vars.close(), f)
 }
 
-/// [`css_urls`], with `image_vars` the custom properties whose value can
-/// reach an image function anywhere in the message ([`ImageVars`]).
-fn css_urls_in(css: &str, image_vars: &HashSet<String>, f: &dyn Fn(&str) -> Option<String>) -> String {
+/// [`css_urls`], with `vars` what `var()` does with each custom property
+/// over the whole message ([`VarUses`]).
+fn css_urls_in(css: &str, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>) -> String {
     let mut edits = Vec::new();
+    // A style attribute's text is one declaration block; a stylesheet's top
+    // level holds no declarations, so its block is empty.
+    let mut top = VarUses::default();
+    top.scan(css, false);
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, Strings::Text, None, image_vars, &mut edits).is_err() {
+    if css_walk(&mut p, Strings::Text, None, &Block { here: &top, message: vars }, &mut edits).is_err() {
         return String::new();
     }
     let mut out = String::with_capacity(css.len());
@@ -907,42 +911,109 @@ enum Strings {
     /// a `var()` fallback there.
     Image,
     /// Maybe a URL: a custom property's value. Strings that look like a URL
-    /// are taken as one when `var()` puts the property into an image function
-    /// somewhere in the message ([`ImageVars`]); otherwise they are text
+    /// are taken as one when `var()` puts that declaration into an image
+    /// function ([`Block::is_image`]); otherwise they are text
     /// (`content: var(--label)`) and stay as written.
     Custom,
 }
 
-/// Which custom properties' values `var()` can put into `image-set()`,
-/// `image()` or `cross-fade()`, over every stylesheet and style attribute of
-/// a message (a property set in one is used in another), following one
-/// property's value into another's (`--a: var(--b)`). What this cannot see
-/// (escaped or computed names) the frame's image policy still refuses
-/// ([`srcdoc`]); this decides only what is counted and proxied.
+/// What `var()` does with custom properties in some CSS: one declaration
+/// block's own (`.a { … }`, a style attribute), or a whole message's.
 #[derive(Default)]
-struct ImageVars {
-    /// Put into an image function directly.
+struct VarUses {
+    /// Put into an image function (`image-set(var(--x))`), in a property's
+    /// value or in a custom property's.
     image: HashSet<String>,
-    /// For each custom property, the ones its own value uses.
+    /// Put into anything else outside a custom property (`content: var(--x)`).
+    text: HashSet<String>,
+    /// For each custom property declared, the ones its own value uses.
     uses: HashMap<String, HashSet<String>>,
 }
 
-impl ImageVars {
-    fn scan(&mut self, css: &str) {
+/// Over every stylesheet and style attribute of a message (a property set
+/// in one is used in another), and following one property's value into
+/// another's (`--a: var(--b)`): the custom properties `var()` puts into an
+/// image somewhere, and those it puts into text somewhere. What this cannot
+/// see (escaped or computed names) the frame's image policy still refuses
+/// ([`srcdoc`]); this decides only what is counted and proxied.
+struct MessageVars {
+    image: HashSet<String>,
+    text: HashSet<String>,
+}
+
+impl VarUses {
+    /// `nested`: also read the rules nested in `css` (a whole stylesheet),
+    /// rather than only the block's own declarations.
+    fn scan(&mut self, css: &str, nested: bool) {
         let mut p = cssparser::Parser::new(css);
-        let _ = vars_walk(&mut p, false, None, self);
+        let _ = vars_walk(&mut p, false, None, nested, self);
     }
 
-    fn close(mut self) -> HashSet<String> {
-        let mut todo: Vec<String> = self.image.iter().cloned().collect();
-        while let Some(a) = todo.pop() {
-            for b in self.uses.remove(&a).unwrap_or_default() {
-                if self.image.insert(b.clone()) {
-                    todo.push(b);
+    fn scan_parser(&mut self, p: &mut cssparser::Parser<'_>) {
+        let _ = vars_walk(p, false, None, false, self);
+    }
+
+    fn close(self) -> MessageVars {
+        let closure = |mut set: HashSet<String>| {
+            let mut todo: Vec<String> = set.iter().cloned().collect();
+            while let Some(a) = todo.pop() {
+                for b in self.uses.get(&a).into_iter().flatten() {
+                    if set.insert(b.clone()) {
+                        todo.push(b.clone());
+                    }
                 }
             }
+            set
+        };
+        MessageVars { image: closure(self.image.clone()), text: closure(self.text.clone()) }
+    }
+}
+
+/// The declaration block the walk is in, and the message around it.
+struct Block<'a> {
+    here: &'a VarUses,
+    message: &'a MessageVars,
+}
+
+impl Block<'_> {
+    /// Whether this block's declaration of `name` is an image's URL. The
+    /// block's own uses decide first (`.hero { --v: "…"; background:
+    /// image-set(var(--v)) }`), so a name reused for text in another rule
+    /// does not change it. A declaration its block does not use is one
+    /// when the message puts the name into images and never into text;
+    /// where it does both, which declaration reaches which element is not
+    /// known here, so the string stays and the frame's policy refuses
+    /// whatever image it turns out to be.
+    fn is_image(&self, name: &str) -> bool {
+        self.decide(name, &mut HashSet::new()).unwrap_or_else(|| {
+            self.message.image.contains(name) && !self.message.text.contains(name)
+        })
+    }
+
+    /// `Some` when the block's own uses decide `name`.
+    fn decide(&self, name: &str, seen: &mut HashSet<String>) -> Option<bool> {
+        if self.here.image.contains(name) {
+            return Some(true);
         }
-        self.image
+        if !seen.insert(name.to_string()) {
+            return None;
+        }
+        let mut used = None;
+        for (user, names) in &self.here.uses {
+            if user != name && names.contains(name) {
+                let user_is = self.decide(user, seen).unwrap_or_else(|| {
+                    self.message.image.contains(user) && !self.message.text.contains(user)
+                });
+                if user_is {
+                    return Some(true);
+                }
+                used = Some(false);
+            }
+        }
+        if self.here.text.contains(name) {
+            return Some(false);
+        }
+        used
     }
 }
 
@@ -950,7 +1021,8 @@ fn vars_walk<'i>(
     p: &mut cssparser::Parser<'i>,
     image: bool,
     prop: Option<&str>,
-    v: &mut ImageVars,
+    nested: bool,
+    v: &mut VarUses,
 ) -> Result<(), cssparser::ParseError<()>> {
     use cssparser::Token as T;
     let mut custom_name: Option<String> = None;
@@ -965,7 +1037,10 @@ fn vars_walk<'i>(
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => custom_name = after_name,
             T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
-            T::Colon if after_name.is_some() => custom = after_name,
+            T::Colon if after_name.is_some() => {
+                v.uses.entry(after_name.clone().unwrap_or_default()).or_default();
+                custom = after_name;
+            }
             T::Semicolon => custom = None,
             T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
                 p.parse_nested_block(|p| {
@@ -974,22 +1049,31 @@ fn vars_walk<'i>(
                             if image {
                                 v.image.insert(name.to_string());
                             }
-                            if let Some(at) = &at {
-                                v.uses.entry(at.clone()).or_default().insert(name.to_string());
+                            match &at {
+                                Some(at) => {
+                                    v.uses.entry(at.clone()).or_default().insert(name.to_string());
+                                }
+                                None if !image => {
+                                    v.text.insert(name.to_string());
+                                }
+                                None => {}
                             }
                         }
                     }
                     // The fallback, which can hold its own `var()`.
-                    vars_walk(p, image, at.as_deref(), v)
+                    vars_walk(p, image, at.as_deref(), nested, v)
                 })?;
             }
             T::Function(ref name) => {
                 let lower = name.to_ascii_lowercase();
                 let inner = (image || lower.contains("image") || lower.contains("cross-fade")) && lower != "type";
-                p.parse_nested_block(|p| vars_walk(p, inner, at.as_deref(), v))?;
+                p.parse_nested_block(|p| vars_walk(p, inner, at.as_deref(), nested, v))?;
             }
+            // A nested rule's declarations are its own block, unless this is
+            // a custom property's `{…}` value.
+            T::CurlyBracketBlock if !nested && at.is_none() => {}
             T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| vars_walk(p, image, at.as_deref(), v))?;
+                p.parse_nested_block(|p| vars_walk(p, image, at.as_deref(), nested, v))?;
             }
             _ => {}
         }
@@ -1005,7 +1089,7 @@ fn css_walk<'i>(
     p: &mut cssparser::Parser<'i>,
     strings: Strings,
     prop: Option<&str>,
-    image_vars: &HashSet<String>,
+    block: &Block<'_>,
     edits: &mut Vec<CssEdit>,
 ) -> Result<(), cssparser::ParseError<()>> {
     use cssparser::Token as T;
@@ -1025,7 +1109,7 @@ fn css_walk<'i>(
         let here = if custom.is_some() && strings == Strings::Text { Strings::Custom } else { strings };
         // The custom property whose value this is, if any.
         let at = custom.clone().or_else(|| prop.map(str::to_string));
-        let feeds_image = at.as_ref().is_some_and(|n| image_vars.contains(n));
+        let feeds_image = here == Strings::Custom && at.as_ref().is_some_and(|n| block.is_image(n));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => {
                 import = after_import;
@@ -1039,7 +1123,7 @@ fn css_walk<'i>(
             T::QuotedString(s)
                 if here == Strings::Image
                     || after_import
-                    || (here == Strings::Custom && feeds_image && looks_like_url(&s)) =>
+                    || (feeds_image && looks_like_url(&s)) =>
             {
                 edits.push((start, p.position().byte_index(), s.to_string(), false))
             }
@@ -1071,15 +1155,24 @@ fn css_walk<'i>(
                 } else {
                     here
                 };
-                p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), image_vars, edits))?;
+                p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), block, edits))?;
+            }
+            T::CurlyBracketBlock if here == Strings::Custom => {
+                // A custom property's `{…}` value.
+                p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
             }
             T::CurlyBracketBlock => {
-                // A rule's declarations, or a custom property's `{…}` value.
-                let inner = if here == Strings::Custom { here } else { strings };
-                p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), image_vars, edits))?;
+                // A rule's declarations: a block of their own, read first.
+                p.parse_nested_block(|p| {
+                    let start = p.state();
+                    let mut here = VarUses::default();
+                    here.scan_parser(p);
+                    p.reset(&start);
+                    css_walk(p, strings, at.as_deref(), &Block { here: &here, message: block.message }, edits)
+                })?;
             }
             T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), image_vars, edits))?;
+                p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
             }
             _ => {}
         }
@@ -1255,14 +1348,14 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
     // filter, with the style blocks: a custom property set in one can be put
     // into an image in another, so all of them are read first.
     let spans = style_spans(&clean);
-    let mut vars = ImageVars::default();
+    let mut vars = VarUses::default();
     for &(start, end, attr) in &spans {
         let css = &clean[start..end];
-        vars.scan(&if attr { attr_text(css) } else { Cow::Borrowed(css) });
+        vars.scan(&if attr { attr_text(css) } else { Cow::Borrowed(css) }, true);
     }
-    let image_vars = vars.close();
+    let vars = vars.close();
     let clean = restyle(&clean, &spans, &|css| {
-        css_urls_in(css, &image_vars, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
+        css_urls_in(css, &vars, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
     });
     Sanitised {
         html: clean,
