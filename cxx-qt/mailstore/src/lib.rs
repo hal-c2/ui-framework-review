@@ -2,8 +2,9 @@
 //! `flags.json` in, conversations, search, bodies, sanitised HTML and
 //! drafts out. `corpus/search.py` is the reference it must agree with.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use mail_parser::{HeaderName, MessageParser, MessagePart};
 use rayon::prelude::*;
@@ -90,7 +91,10 @@ pub struct Message {
     pub attachments: Vec<Attachment>,
     pub seen: bool,
     pub flagged: bool,
+    /// Subject, sender and body words as parsed, until the store indexes them.
     fields: [Vec<String>; 3],
+    /// The same words as sorted, distinct ids into the store's vocabulary.
+    words: [Vec<u32>; 3],
 }
 
 impl Message {
@@ -101,18 +105,29 @@ impl Message {
 
     /// The query's score for this message, or `None` when a word matches
     /// none of its fields (search.py `score`).
-    pub fn score(&self, q: &[String]) -> Option<u32> {
+    fn score(&self, q: &[Matcher]) -> Option<u32> {
         let mut total = 0;
-        for (i, qw) in q.iter().enumerate() {
-            let last = i + 1 == q.len();
-            let cjk = text::is_cjk_word(qw);
-            let best = (0..3)
-                .filter(|&f| self.fields[f].iter().any(|w| text::matches(qw, w, last, cjk)))
-                .map(|f| WEIGHT[f])
-                .max()?;
-            total += best;
+        for m in q {
+            total += (0..3).filter(|&f| m.hits(&self.words[f])).map(|f| WEIGHT[f]).max()?;
         }
         Some(total)
+    }
+}
+
+/// The vocabulary ids one query word matches, worked out once per query.
+struct Matcher {
+    /// The ids of the sorted vocabulary a prefix (or the exact word) takes: they are adjacent.
+    range: std::ops::Range<u32>,
+    /// Any other id it matches: CJK words (which match inside words) and
+    /// words added after the store was opened, which are not in sorted order.
+    other: Vec<bool>,
+}
+
+impl Matcher {
+    fn hits(&self, ids: &[u32]) -> bool {
+        let from = ids.partition_point(|&id| id < self.range.start);
+        ids.get(from).is_some_and(|&id| id < self.range.end)
+            || (!self.other.is_empty() && ids.iter().any(|&id| self.other.get(id as usize).copied().unwrap_or(false)))
     }
 }
 
@@ -134,6 +149,12 @@ pub struct Row {
 pub struct Store {
     pub messages: Vec<Message>,
     threads: HashMap<String, Vec<usize>>,
+    /// Every distinct search word: sorted up to `sorted`, then the words later drafts brought.
+    vocab: Vec<String>,
+    sorted: usize,
+    /// Each folder's conversations, newest first, made on first use and
+    /// dropped when a message moves or arrives.
+    base: [OnceLock<Vec<Row>>; FOLDERS.len()],
 }
 
 /// Leaf parts in Python's `walk()` order, descending into `message/rfc822`.
@@ -257,6 +278,7 @@ fn parse(folder: usize, path: &Path, raw: &[u8], flags: &[String]) -> Result<Mes
         seen: flags.iter().any(|f| f == "seen"),
         flagged: flags.iter().any(|f| f == "flagged"),
         fields,
+        words: Default::default(),
     })
 }
 
@@ -305,18 +327,96 @@ impl Store {
                 parse(*f, p, &read(p)?, flags.get(&key).unwrap_or(&none))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let mut store = Store { messages, threads: HashMap::new() };
+        let mut store = Store { messages, ..Store::default() };
+        store.index();
         for i in 0..store.messages.len() {
             store.threads.entry(store.messages[i].root.clone()).or_default().push(i);
         }
         Ok(store)
     }
 
-    fn push(&mut self, m: Message) -> usize {
+    /// The search index, as the qt entry keeps it: one sorted vocabulary,
+    /// and each message's fields as sorted ids into it, so a query word is
+    /// looked up once in the vocabulary, not compared with every word of
+    /// every message.
+    fn index(&mut self) {
+        let mut set: HashSet<&str> = HashSet::new();
+        for m in &self.messages {
+            for f in &m.fields {
+                set.extend(f.iter().map(String::as_str));
+            }
+        }
+        let mut vocab: Vec<String> = set.into_iter().map(str::to_string).collect();
+        vocab.sort_unstable();
+        self.messages.par_iter_mut().for_each(|m| {
+            m.words = std::mem::take(&mut m.fields).map(|f| {
+                let mut ids: Vec<u32> =
+                    f.iter().map(|w| vocab.binary_search(w).expect("the vocabulary holds every word") as u32).collect();
+                ids.sort_unstable();
+                ids.dedup();
+                ids
+            });
+        });
+        self.sorted = vocab.len();
+        self.vocab = vocab;
+    }
+
+    /// A word's id, adding it after the sorted part when it is new.
+    fn word_id(&mut self, w: &str) -> u32 {
+        if let Ok(i) = self.vocab[..self.sorted].binary_search_by(|v| v.as_str().cmp(w)) {
+            return i as u32;
+        }
+        if let Some(i) = self.vocab[self.sorted..].iter().position(|v| v == w) {
+            return (self.sorted + i) as u32;
+        }
+        self.vocab.push(w.to_string());
+        (self.vocab.len() - 1) as u32
+    }
+
+    fn push(&mut self, mut m: Message) -> usize {
+        m.words = std::mem::take(&mut m.fields).map(|f| {
+            let mut ids: Vec<u32> = f.iter().map(|w| self.word_id(w)).collect();
+            ids.sort_unstable();
+            ids.dedup();
+            ids
+        });
         let i = self.messages.len();
         self.threads.entry(m.root.clone()).or_default().push(i);
         self.messages.push(m);
+        self.base = Default::default();
         i
+    }
+
+    /// What each query word matches in the vocabulary (search.py `matches`:
+    /// a CJK word inside any word, the last word as a prefix, the others whole).
+    fn matchers(&self, q: &[String]) -> Vec<Matcher> {
+        let sorted = &self.vocab[..self.sorted];
+        q.iter()
+            .enumerate()
+            .map(|(i, qw)| {
+                let last = i + 1 == q.len();
+                let cjk = text::is_cjk_word(qw);
+                let (range, scan_from) = if cjk {
+                    (0..0, 0)
+                } else {
+                    let start = sorted.partition_point(|v| v.as_str() < qw.as_str());
+                    let end = if last {
+                        start + sorted[start..].partition_point(|v| v.starts_with(qw.as_str()))
+                    } else {
+                        start + usize::from(sorted.get(start).is_some_and(|v| v == qw))
+                    };
+                    (start as u32..end as u32, self.sorted)
+                };
+                let mut other = Vec::new();
+                if self.vocab[scan_from..].iter().any(|w| text::matches(qw, w, last, cjk)) {
+                    other = vec![false; self.vocab.len()];
+                    for (id, w) in self.vocab.iter().enumerate().skip(scan_from) {
+                        other[id] = text::matches(qw, w, last, cjk);
+                    }
+                }
+                Matcher { range, other }
+            })
+            .collect()
     }
 
     fn newer(&self, a: usize, b: usize) -> bool {
@@ -337,25 +437,33 @@ impl Store {
 
     /// The folder's conversations, newest first, ties by conversation id.
     pub fn conversations(&self, folder: usize) -> Vec<Row> {
-        let mut rows: Vec<Row> = self.threads.iter().filter_map(|(r, t)| self.row(r, t, folder)).collect();
-        rows.sort_by(|a, b| a.conversation.cmp(&b.conversation));
-        rows.sort_by(|a, b| self.messages[b.newest].date.cmp(&self.messages[a.newest].date));
-        rows
+        self.base(folder).to_vec()
+    }
+
+    fn base(&self, folder: usize) -> &[Row] {
+        let Some(cell) = self.base.get(folder) else { return &[] };
+        cell.get_or_init(|| {
+            let mut rows: Vec<Row> = self.threads.iter().filter_map(|(r, t)| self.row(r, t, folder)).collect();
+            rows.sort_by(|a, b| a.conversation.cmp(&b.conversation));
+            rows.sort_by(|a, b| self.messages[b.newest].date.cmp(&self.messages[a.newest].date));
+            rows
+        })
     }
 
     /// The folder's conversations matching `query`, best first, and the
     /// query's words. With no words, every row and no score.
     pub fn search(&self, folder: usize, query: &str) -> (Vec<Row>, Vec<String>) {
-        let rows = self.conversations(folder);
         let q = words(query);
         if q.is_empty() {
-            return (rows, q);
+            return (self.conversations(folder), q);
         }
-        let mut hits: Vec<Row> = rows
-            .into_iter()
-            .filter_map(|mut r| {
-                r.score = r.here.iter().filter_map(|&i| self.messages[i].score(&q)).max();
-                r.score.is_some().then_some(r)
+        let matchers = self.matchers(&q);
+        let mut hits: Vec<Row> = self
+            .base(folder)
+            .iter()
+            .filter_map(|r| {
+                let score = r.here.iter().filter_map(|&i| self.messages[i].score(&matchers)).max()?;
+                Some(Row { score: Some(score), ..r.clone() })
             })
             .collect();
         hits.sort_by(|a, b| b.score.cmp(&a.score));
@@ -458,6 +566,9 @@ impl Store {
                 self.messages[i].folder = ARCHIVE;
                 n += 1;
             }
+        }
+        if n > 0 {
+            self.base = Default::default();
         }
         n
     }
