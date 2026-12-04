@@ -231,7 +231,8 @@ impl App {
             remote: HashMap::new(),
             now,
         };
-        let load = Task::future(platform::load()).map(|s| Message::Loaded(Shared(Arc::new(Mutex::new(s)))));
+        // iced's way to run asynchronous work: the store is read off the UI thread and arrives as a message.
+        let load = Task::perform(platform::load(), |s| Message::Loaded(Shared(Arc::new(Mutex::new(s)))));
         (app, Task::batch([load, iced::system::theme().map(Message::SystemTheme)]))
     }
 
