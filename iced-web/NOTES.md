@@ -16,7 +16,7 @@ node harness/web/server.mjs builds/iced-web 8841 --store $S/review3/corpus-large
 node harness/web/session.mjs --url http://127.0.0.1:8841/ --browser chromium --repeat 1 --name iced-web --canvas --out iced-web.session.json
 ```
 
-- `index.html` has a second `rel="rust"` link (FAIRNESS B11, a change to the build): the `store-worker` binary as trunk's worker target (`data-bin="store-worker" data-type="worker" data-loader-shim data-cargo-features="web-worker"`), and the app's link names its binary (`data-bin="mail-iced"`), since the crate now has two. The same `trunk build` builds both, and the dist gains `store-worker.js`, `store-worker_bg.wasm` and `store-worker_loader.js` (trunk names a worker's files without a hash). The binary needs the `web-worker` feature, so native builds never see it.
+- `index.html` has a second `rel="rust"` link (FAIRNESS B11, a change to the build): the `store-worker` binary as trunk's worker target (`data-bin="store-worker" data-type="worker" data-cargo-features="web-worker"`), with its loader `web/store-worker_loader.js` copied beside it (`rel="copy-file"`), and the app's link names its binary (`data-bin="mail-iced"`), since the crate now has two. The same `trunk build` builds both, and the dist gains `store-worker.js` and `store-worker_bg.wasm` (trunk names a worker's files without a hash) and the loader. The binary needs the `web-worker` feature, so native builds never see it.
 - **Harness entry:** `iced-web/apps.json`: dist `{repo}/builds/iced-web`, `--canvas`, no `--isolate`. `harness/web/run.sh` already lists iced-web among its canvas entries.
 - The page loads everything from `./`, so the dist works from any path.
 
@@ -74,7 +74,8 @@ In the lane's `shots/iced-web/` (not committed): inbox, newsletter-blocked, news
 - DECISION: one crate with `iced`; this entry keeps only notes, its code list and excerpts.
 - DECISION: the old `builds/iced-web/` dist was removed, since it showed round 2's app, not the mail reader.
 - DECISION: fonts are embedded in the wasm, since iced loads fonts before the first frame.
-- DECISION: the store worker is a plain `web_sys::Worker` started on trunk's worker target (its `data-loader-shim`), as trunk's own worker example does, not gloo-worker: gloo-worker's codecs serialise into a copy and cannot transfer a buffer, and the messages are 113 MB on the large store.
+- DECISION: the store worker is a plain `web_sys::Worker` started on trunk's worker target, as trunk's own worker example does, not gloo-worker: gloo-worker's codecs serialise into a copy and cannot transfer a buffer, and the messages are 113 MB on the large store.
+- DECISION: the worker's loader is our own file, trunk's loader shim (`importScripts` then `wasm_bindgen(…)`) plus a `catch` that rethrows outside the promise. The shim drops the promise, so a failed load of the worker's wasm fired no `error` event on the page and the page waited for a store forever. Rethrown, it fires one, and the page falls back to an empty store.
 - DECISION: the worker sends one buffer of all the messages' bytes, not ranges of the mboxes: mail-parser's mbox iterator unescapes `>From ` lines, so a message's bytes are not a range of its mbox.
 - DECISION: images are still decoded when their message opens, for their thumbnails; every other attachment waits for Open or Save.
 - DECISION: the italic and monospace faces are subsets like the others (`make-fonts.mjs --italic-mono`), about 87 KB and 70 KB, not whole faces.
