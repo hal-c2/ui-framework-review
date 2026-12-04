@@ -275,7 +275,10 @@ impl App {
             .padding(Padding { left: 15.0, right: 16.0, ..Default::default() });
         let body: El<'_> = match &self.store {
             None => container(label("…", 14.0, SANS, p.muted)).center_x(Fill).padding(24).into(),
-            Some(_) if n == 0 && self.anim.is_none() => container(label(t!("empty"), 14.0, SANS, p.muted)).center_x(Fill).padding(24).into(),
+            Some(_) if n == 0 && self.anim.is_none() => {
+                let say = if self.load_failed { t!("load.failed") } else { t!("empty") };
+                container(label(say, 14.0, SANS, p.muted)).center_x(Fill).padding(24).into()
+            }
             Some(s) => self.rows_view(s, &p),
         };
         let ring = self.focus == Focus::List;

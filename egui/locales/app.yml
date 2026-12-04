@@ -10,6 +10,7 @@ count.other: { en: "%{n} conversations", ja: "%{n} 件の会話" }
 order.newest: { en: Newest first, ja: 新しい順 }
 order.relevance: { en: Best match, ja: 関連度順 }
 empty: { en: No conversations match, ja: 一致する会話はありません }
+load.failed: { en: Could not read the mail, ja: メールを読めませんでした }
 select: { en: Select a conversation, ja: 会話を選択してください }
 action.reply: { en: Reply, ja: 返信 }
 action.archive: { en: Archive, ja: アーカイブ }

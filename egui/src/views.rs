@@ -433,7 +433,8 @@ impl App {
             return;
         };
         if n == 0 && self.anim.is_none() {
-            ui.painter().text(body.center(), Align2::CENTER_CENTER, t!("empty"), FontId::proportional(14.0), p.muted);
+            let say = if self.load_failed { t!("load.failed") } else { t!("empty") };
+            ui.painter().text(body.center(), Align2::CENTER_CENTER, say, FontId::proportional(14.0), p.muted);
             return;
         }
 

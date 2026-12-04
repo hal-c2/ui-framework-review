@@ -86,9 +86,14 @@ pub struct RowAnim {
     pub serial: u32,
 }
 
+/// Filled once by the loader: the store, or `None` when it could not be read.
+pub type Slot = Arc<Mutex<Option<Option<Store>>>>;
+
 pub struct App {
     pub store: Option<Store>,
-    pub slot: Arc<Mutex<Option<Store>>>,
+    pub slot: Slot,
+    /// The loader answered without a store: the list says the mail could not be read.
+    pub load_failed: bool,
     pub folder: usize,
     pub search: String,
     pub query: Query,
@@ -115,10 +120,11 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(slot: Arc<Mutex<Option<Store>>>, reduce: bool) -> Self {
+    pub fn new(slot: Slot, reduce: bool) -> Self {
         App {
             store: None,
             slot,
+            load_failed: false,
             folder: INBOX,
             search: String::new(),
             query: Query::default(),
@@ -147,11 +153,11 @@ impl App {
     /// Takes the store once its loader has filled the slot (the loader asks for a repaint).
     pub fn poll_store(&mut self) {
         if self.store.is_none() {
-            let taken = self.slot.lock().unwrap().take();
-            if taken.is_some() {
-                self.store = taken;
-                self.refresh();
-            }
+            let Some(taken) = self.slot.lock().unwrap().take() else { return };
+            // With no store the app still runs on an empty one, so drafts and settings work.
+            self.load_failed = taken.is_none();
+            self.store = Some(taken.unwrap_or_else(|| Store::open_mbox(&Default::default(), &Default::default())));
+            self.refresh();
         }
     }
 

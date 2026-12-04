@@ -97,7 +97,7 @@ mod imp {
         read_in_worker(move |s| {
             let _ = tx.send(s);
         });
-        Some(rx.await.ok().flatten().unwrap_or_else(|| Store::open_mbox(&Default::default(), &Default::default())))
+        rx.await.ok().flatten()
     }
 
     fn read_in_worker(done: impl 'static + FnOnce(Option<Store>)) {

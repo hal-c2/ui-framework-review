@@ -1,6 +1,6 @@
 //! What differs between the desktop and the browser: where the store comes from, where drafts
 //! and saved attachments go, the system's reduced-motion setting and remote image URLs.
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use crate::mail::{Raw, Store};
 
@@ -14,11 +14,11 @@ mod imp {
     }
 
     /// Reads `$MAIL_STORE` on a thread; the first frames show the empty list meanwhile.
-    pub fn load(ctx: &egui::Context, slot: Arc<Mutex<Option<Store>>>) {
+    pub fn load(ctx: &egui::Context, slot: crate::app::Slot) {
         let ctx = ctx.clone();
         std::thread::spawn(move || {
             let s = Store::open_dir(&store_dir());
-            *slot.lock().unwrap() = Some(s);
+            *slot.lock().unwrap() = Some(Some(s));
             ctx.request_repaint();
         });
     }
@@ -77,10 +77,10 @@ mod imp {
     /// it fetches the four mbox files and flags.json beside the page, parses and indexes them, and
     /// posts the index and the message bytes, so the page's thread only copies one buffer in
     /// (FAIRNESS B11). The first frames show the empty list meanwhile.
-    pub fn load(ctx: &egui::Context, slot: Arc<Mutex<Option<Store>>>) {
+    pub fn load(ctx: &egui::Context, slot: crate::app::Slot) {
         let ctx = ctx.clone();
         read_in_worker(move |s| {
-            *slot.lock().unwrap() = Some(s.unwrap_or_else(|| Store::open_mbox(&Default::default(), &Default::default())));
+            *slot.lock().unwrap() = Some(s);
             ctx.request_repaint();
         });
     }
