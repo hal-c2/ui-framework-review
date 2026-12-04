@@ -60,16 +60,16 @@
       "step": "ListView virtualises the 72 px rows",
       "file": "slint/ui/main.slint",
       "lines": [
-        336,
-        353
+        344,
+        361
       ]
     },
     {
       "step": "re-run the query and tell the model to reset",
       "file": "slint/src/app.rs",
       "lines": [
-        364,
-        385
+        370,
+        391
       ]
     }
   ],
@@ -78,16 +78,16 @@
       "step": "every edit searches, with no debounce",
       "file": "slint/ui/main.slint",
       "lines": [
-        193,
-        194
+        201,
+        202
       ]
     },
     {
       "step": "store the query and refresh",
       "file": "slint/src/app.rs",
       "lines": [
-        928,
-        932
+        946,
+        950
       ]
     },
     {
@@ -176,16 +176,16 @@
       "step": "blocks become UI rows: cid: images, remote images after Load images",
       "file": "slint/src/app.rs",
       "lines": [
-        480,
-        534
+        486,
+        540
       ]
     },
     {
       "step": "fetch remote images on Load images",
       "file": "slint/src/app.rs",
       "lines": [
-        647,
-        678
+        653,
+        684
       ]
     },
     {
@@ -200,8 +200,8 @@
       "step": "only http(s) and mailto links open",
       "file": "slint/src/app.rs",
       "lines": [
-        984,
-        989
+        1002,
+        1007
       ]
     }
   ],
@@ -218,32 +218,32 @@
       "step": "cards: icon, kind and size",
       "file": "slint/src/app.rs",
       "lines": [
-        308,
-        338
+        314,
+        344
       ]
     },
     {
       "step": "thumbnails decode on a thread, off the UI thread",
       "file": "slint/src/app.rs",
       "lines": [
-        853,
-        864
+        871,
+        882
       ]
     },
     {
       "step": "the card strip",
       "file": "slint/ui/main.slint",
       "lines": [
-        590,
-        608
+        598,
+        616
       ]
     },
     {
       "step": "preview, open and save",
       "file": "slint/src/app.rs",
       "lines": [
-        961,
-        983
+        979,
+        1001
       ]
     }
   ],
@@ -268,48 +268,48 @@
       "step": "a pure callback re-validates on every keystroke",
       "file": "slint/ui/main.slint",
       "lines": [
-        95,
-        98
+        102,
+        105
       ]
     },
     {
       "step": "Rust answers the validate callback",
       "file": "slint/src/app.rs",
       "lines": [
-        990,
-        990
+        1008,
+        1008
       ]
     },
     {
       "step": "the messages under each field",
       "file": "slint/ui/main.slint",
       "lines": [
-        646,
-        649
+        654,
+        657
       ]
     },
     {
       "step": "Save draft is enabled only when the form is valid",
       "file": "slint/ui/main.slint",
       "lines": [
-        725,
-        737
+        734,
+        750
       ]
     },
     {
       "step": "the draft as RFC 5322, written by mail-builder",
       "file": "slint/src/app.rs",
       "lines": [
-        276,
-        295
+        281,
+        301
       ]
     },
     {
       "step": "save: the draft goes to MAIL_DRAFTS_DIR and into Drafts",
       "file": "slint/src/app.rs",
       "lines": [
-        820,
-        830
+        826,
+        847
       ]
     }
   ]
