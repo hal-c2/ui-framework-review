@@ -113,7 +113,7 @@
    "entries": [
     "flutter"
    ],
-   "text": "Start-up, peak memory and session CPU include the entry indexing every body at start in 16 isolates, each with its own heap; the window shows rows before that ends. Its wheel p95 (about twice the others') is not explained."
+   "text": "The entry shows the list before it has read every body, then reads the rest in a few isolates for search. Its idle CPU therefore includes the end of that reading: the harness's idle window starts once the window has drawn nothing new for 300 ms, before any driving, and on a loaded machine the reading reaches into it (5–15 % of a core in spot checks at load 157–182; untouched, the entry uses no CPU from 5 s after start; flutter/NOTES.md). Before this change it parsed every body at start in up to 16 isolates, with a later first answering frame and a higher peak."
   },
   {
    "where": "web",
