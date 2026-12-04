@@ -49,6 +49,38 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
 - Search agreement (`flutter test`, `test/search_test.dart`, `test/mbox_test.dart`): small eml 28/28, small mbox
   28/28, large eml 28/28, large mbox 28/28.
 
+### Re-check after the store reading change (UFR-REMEASURE, 2026-12-04)
+
+Spot checks, not the published numbers: the machine was shared and loaded far beyond its 32 cores, so every
+number below gives the one-minute load of its own run. `harness/native/run.sh` with ROUNDS=3 (session) and
+ROUNDS=1 (scroll), the rounds' order rotated, release bundles, the large store, off-screen sway. `sync` is this
+entry as committed; `async` the same loader with dart:io's asynchronous reads inside the isolates; `base` the
+entry before (every body parsed at start in up to 16 isolates); `stock` is `async` with a plain
+`ListView.builder` (no `itemExtentBuilder`); `seg4` is `async` with the bodies cut into one segment per isolate.
+
+| Session (n6), per round | sync | async | base |
+|---|---|---|---|
+| load | 182 / 182 / 179 | 213 / 208 / 170 | 227 / 180 / 171 |
+| first frame (ms) | 1590 / 1943 / 1479 | 1498 / 5833 / 2962 | 1899 / 3147 / 3158 |
+| first answering frame (ms) | 1781 / 2106 / 1887 | 1642 / — / 3117 | 2760 / 3284 / 4142 |
+| peak memory (MiB, cgroup) | 223 / 482 / 407 | 225 / 510 / 385 | 401 / 745 / 543 |
+| idle CPU (% of a core) | 7.50 / 5.38 / 12.1 | 27.9 / 0.00 / 35.5 | 0.02 / 0.01 / 0.02 |
+| idle wakeups (/s) | 142 / 136 / 225 | 1474 / 0 / 1425 | 0 / 0 / 0 |
+
+- `async` round 1 found no answering frame and drove nothing (CPU while driven about 0); it is kept as a failed
+  run, and so is `seg4` round 1 of the run before (n5, load 165), which failed the same way.
+- n5 (ROUNDS=3, load 140–232): `async` idle CPU 11.6 / 21.4 / 22.7 %, `stock` 5.7 / 19.8 / 22.3 %, `seg4`
+  14.2 / failed / 26.9 %, `base` 0.02 % in each round.
+- Scroll (n7, one round, load 157–224): 95th percentile frame interval while driven `sync` 75.4 ms, `stock`
+  183 ms, `base` 257 ms; input-to-frame p95 62.6 / 131 / 214 ms. Idle CPU before the scroll 14.7 / 30.1 / 0.02 %.
+- The harness's idle window is the 10 s after the window has drawn nothing new for 300 ms, before it drives
+  anything. `base` parsed every body before its first answering frame; the entry now shows the list first and
+  reads the other bodies after, so the window catches the end of that work (the reading isolates' threads end
+  inside it: 90 threads when settled, 80 after). Untouched, `sync` uses no CPU from 5 s after start, even at load
+  234–270 (the process's CPU per second from /proc, the app started and left alone, one run). With asynchronous reads inside the isolates each read was a round
+  trip to dart:io's threads and back; at these loads that kept the isolates going through most of the window
+  (DartWorker 7 400–13 900 wakeups in its 10 s, n5 and n6, against 275–1 053 with synchronous reads).
+
 ## Means
 
 - **HTML, native** (fwfh core turns the sanitised DOM into widgets, a sliver of the message's scroll view, on a
@@ -83,8 +115,15 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
 - **Search**: an index. Each message keeps the ids of its words (subject, sender, body) in a shared vocabulary;
   a query word matches the ids whose word it is, or whose word it begins (the last word), or contains (Japanese);
   ranking as SPEC §3. Subject and sender words go in as each head is read; the bodies go in after the first
-  frame, 8 ms at a time between frames (natively the bodies are parsed in up to 16 isolates first). A query typed
-  before the index is complete answers as soon as it is. No debounce: every key answers.
+  frame. Natively a few isolates (half the cores, at most four) each read a batch of 512 bodies, parse them and
+  put their words in a vocabulary of the batch's own (a segment), in the list's order; the bodies of the Inbox's
+  first 64 rows are read before the list shows. A query matches each segment's vocabulary. On the web the bodies
+  go into one vocabulary 8 ms at a time between frames. A query typed before the index is complete answers as soon
+  as it is. No debounce: every key answers.
+- **Store reading** (native, `lib/mail/load_io.dart`): the folders are listed with `Directory.list`, then the
+  headers (each file read to its first blank line) and the bodies are read in `Isolate.run` workers that the UI
+  isolate awaits, so the UI isolate reads no store file at start. Opening a message reads that one file on the UI
+  isolate. The web fetches the store with `fetch` and `await` (`lib/app/platform_web.dart`).
 - **i18n**: `flutter gen-l10n` from `lib/l10n/app_en.arb` and `app_ja.arb` (plurals and placeholders in ICU
   form, the strings as SPEC's table), class `Strings`. Numbers, dates and sizes through intl.
 - **Fonts**: every style names Noto Sans with Noto Sans CJK JP, Noto Sans Arabic and Noto Color Emoji as
@@ -115,8 +154,23 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
 - DECISION: the HTML sheet stays white in dark mode (mail is written for white), framed by the theme's border.
 - DECISION: search indexes at start-up, after the first frame, and does not debounce; a query typed before the
   index is complete waits for it.
-- DECISION: natively the bodies are parsed in up to 16 isolates (`Isolate.run`), then indexed on the UI isolate
-  8 ms at a time; on the web there are no isolates and the bodies are parsed in the same slices.
+- DECISION: natively the store is read in at most four `Isolate.run` workers (half the cores), not up to 16:
+  the isolates share the app's heap, and 16 holding their share of 12 000 parsed bodies at once put the peak at
+  400–890 MiB in the runs above. Each worker hands back a finished segment of the index, so the UI isolate only
+  stores references. On the web there are no isolates and the bodies are parsed 8 ms at a time between frames.
+- DECISION: inside the isolates the files are read with dart:io's synchronous calls (`readSync`,
+  `readAsBytesSync`), while the UI isolate awaits `Isolate.run`. An isolate there has nothing else to do, and
+  the asynchronous calls kept the isolates busy into the harness's idle window on a loaded machine (Session,
+  re-check). dart:io's asynchronous API is still what the UI isolate uses (the directory listing, `flags.json`).
+- DECISION: opening a message reads its one file with `readAsBytesSync` on the UI isolate: it is a single small
+  read, and the pane needs it in the frame that opens it.
+- DECISION: the list keeps `ListView.builder` with `itemExtentBuilder`. A plain `ListView.builder` (`stock`
+  above) scrolled no better. Frame interval p95 while scrolling, `stock` against the entry: 183 ms against
+  75.4 ms (n7, load 157–224); in two earlier one-round runs against `async`, 101.6 ms against 107.1 ms (load
+  106–118, within noise) and 123.8 ms against 40.9 ms (load 107–120). It also loses the shrinking archived row.
+- DECISION: the bodies are still read after the list shows, although the harness's idle window then includes the
+  end of that work (Session, re-check): showing rows from the first batch is what the review asked of this entry,
+  and the window answers 1–2 s sooner than when every body was parsed first (n6).
 - DECISION: `dart analyze` ran outside capped: it writes no build output.
 - DECISION: an attachment card names its type by a short label from the MIME type (`typeLabel`: JPEG, PNG, PDF,
   ICS, ZIP, else the subtype upper-cased) rather than the MIME type itself: `image/jpeg · 50.3 KB` does not fit
@@ -140,8 +194,9 @@ about 85 during the run. Report: `report.md` / `report.json` of that run (paths 
   not the app; not settled here.
 - Steps 1, 7, 8, 11, 12, 16, 23 and 33 report no lag: the session sends a step 80 ms after the one before, and
   at load 85 this run's frames took p50 71 ms, so their change lands in the next step's slot. At a lower load
-  (the smoke run) 7, 8, 11, 12, 16, 23 and 33 settled. Step 1 (open row 0) answers in no run: the click lands
-  while the bodies are still being indexed for search.
+  (the smoke run) 7, 8, 11, 12, 16, 23 and 33 settled. Step 1 (open row 0) showed no change of its own in the
+  re-check's runs (load 170–227) except once for `base`; its change landed in step 2's slot (step 2's lag
+  366–525 ms for `sync`).
 - The HTML sheet stays white in dark mode (DECISION above).
 
 ## Source reading
