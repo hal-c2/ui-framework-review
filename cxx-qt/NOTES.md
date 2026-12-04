@@ -260,7 +260,10 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
   second thread joins it and hands the store over with
   `qt_thread().queue(…)`, which runs the closure on the GUI thread
   (CXX-Qt book, "Threading"; docs.rs/cxx-qt 0.10 `CxxQtThread::queue`). The
-  window shows with an empty list and the rows arrive after it.
+  window shows with an empty list and the rows arrive after it: a store read
+  before the first frame waits for it. `inbox_load_main` (cpp/glue.cpp)
+  connects the window's first `QQuickWindow::frameSwapped` once, queued to the
+  GUI thread, to `inbox_first_frame` (Rust), which lets the hand-over go.
 
 ## What is missing
 
@@ -291,7 +294,8 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
   right; a narrower one cuts a fixed-width newsletter, as before.
 - DECISION: the store is read on a thread of our own and handed to the GUI thread with
   `qt_thread().queue`, CXX-Qt's documented way to reach a QObject from another thread
-  (`impl cxx_qt::Threading for Mail`). The window shows first; the rows arrive after.
+  (`impl cxx_qt::Threading for Mail`). The window shows first; the rows arrive after its
+  first frame, also when the store is read sooner (review of #22: the qt entry's order).
   It used to be read in `main` before the QML loaded (FAIRNESS: idiomatic async reading).
 - DECISION: the store cannot be read → the queued closure prints why and exits 1, as before,
   only now after the window has shown.
