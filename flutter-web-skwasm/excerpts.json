@@ -52,16 +52,16 @@
       "step": "add a message: subject and sender words, its thread",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        105,
-        121
+        115,
+        131
       ]
     },
     {
       "step": "group a folder into conversations, newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        152,
-        174
+        178,
+        200
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "index every body, 8 ms at a time",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        128,
-        142
+        155,
+        168
       ]
     },
     {
@@ -134,24 +134,24 @@
       "step": "which vocabulary words a query word matches",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        76,
-        88
+        82,
+        94
       ]
     },
     {
       "step": "score each conversation (subject 4, sender 2, body 1), rank, ties newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        176,
-        222
+        202,
+        253
       ]
     },
     {
       "step": "the ranges to mark in a text",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        228,
-        248
+        259,
+        279
       ]
     },
     {
@@ -176,8 +176,8 @@
       "step": "parse the newest message: text, HTML, attachments",
       "file": "flutter/lib/mail/parse.dart",
       "lines": [
-        116,
-        157
+        145,
+        186
       ]
     },
     {
@@ -247,11 +247,11 @@
       ]
     },
     {
-      "step": "collect them with their decoded names, bytes decoded when first asked",
+      "step": "collect them with their decoded names; the size counted from the encoded part, the bytes decoded when Open, Save or a preview asks",
       "file": "flutter/lib/mail/parse.dart",
       "lines": [
         106,
-        136
+        165
       ]
     },
     {

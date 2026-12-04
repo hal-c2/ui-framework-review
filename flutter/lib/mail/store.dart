@@ -23,7 +23,10 @@ class Mail {
   final Set<String> flags;
   final Int32List subjectIds, senderIds;
   Body? _body;
+
+  /// The ids of the body's words in [_bodyWords], once the body is in the search index.
   Int32List? _bodyIds;
+  Vocabulary? _bodyWords;
 
   /// Read the first time a row or the pane asks, unless the index got there first.
   Body get body => _body ??= parseBody(_store.bytes(source));
@@ -55,7 +58,10 @@ class Conversation {
   String get subject => bareSubject(newest.head.subject);
 }
 
-/// Every word the store holds, once; messages keep the ids of their words.
+/// A set of words, each once; messages keep the ids of their words. The store has one for subjects and
+/// senders, and the bodies' words come in segments: one vocabulary per batch of bodies, made where that
+/// batch was read (natively, in an isolate), so taking a batch into the index costs the UI isolate no
+/// work per word.
 class Vocabulary {
   final _ids = <String, int>{};
   final words = <String>[];
@@ -94,6 +100,10 @@ class Store {
   /// A loaded message's bytes, from its [Mail.source].
   final Uint8List Function(Source) bytes;
   final vocabulary = Vocabulary();
+
+  /// The bodies' words: [_local] for the bodies read here, then every segment [put] brought.
+  final _local = Vocabulary();
+  late final _segments = [_local];
   final mails = <Mail>[];
   final _threads = <String, List<Mail>>{};
   final _indexed = Completer<void>();
@@ -122,17 +132,33 @@ class Store {
 
   void _indexBody(Mail mail, Body? body) {
     if (body != null) mail._body ??= body;
-    mail._bodyIds = vocabulary.ids(words(mail.body.text));
+    mail._bodyIds = _local.ids(words(mail.body.text));
+    mail._bodyWords = _local;
   }
 
-  /// Puts every body into the search index, 8 ms at a time so frames keep coming while it runs (the
-  /// list is up before it starts). [parsed] gives the i-th message's body where the caller read the
-  /// bodies elsewhere (natively, in isolates); any other is read here.
-  Future<void> index({Body? Function(int i)? parsed}) async {
+  /// Whether [mail]'s body is in the search index.
+  bool inIndex(Mail mail) => mail._bodyIds != null;
+
+  /// A segment into the index: the [bodies] of [batch], read elsewhere (natively, in an isolate), with
+  /// the [ids] of each one's words in [segment]. Only references change hands here.
+  void put(List<Mail> batch, List<Body> bodies, Vocabulary segment, List<Int32List> ids) {
+    _segments.add(segment);
+    for (var i = 0; i < batch.length; i++) {
+      final mail = batch[i];
+      mail._body ??= bodies[i];
+      if (mail._bodyIds != null) continue;
+      mail._bodyIds = ids[i];
+      mail._bodyWords = segment;
+    }
+  }
+
+  /// Puts every body not in the index yet into it, 8 ms at a time so frames keep coming while it runs
+  /// (the list is up before it starts): on the web every body, natively only drafts saved meanwhile.
+  Future<void> index() async {
     final all = [...mails];
     final slice = Stopwatch()..start();
     for (var i = 0; i < all.length; i++) {
-      if (all[i]._bodyIds == null) _indexBody(all[i], parsed?.call(i));
+      if (all[i]._bodyIds == null) _indexBody(all[i], null);
       if (slice.elapsedMilliseconds >= 8) {
         await Future<void>.delayed(Duration.zero);
         slice.reset();
@@ -180,6 +206,9 @@ class Store {
     final q = words(query);
     if (q.isEmpty) return rows;
     final match = [for (var i = 0; i < q.length; i++) vocabulary.matching(q[i], i == q.length - 1)];
+    final bodyMatch = {
+      for (final segment in _segments) segment: [for (var i = 0; i < q.length; i++) segment.matching(q[i], i == q.length - 1)],
+    };
     bool any(Int32List ids, Uint8List m) {
       for (final id in ids) {
         if (m[id] != 0) return true;
@@ -188,13 +217,15 @@ class Store {
     }
 
     int? score(Mail mail) {
+      final inBody = bodyMatch[mail._bodyWords];
       var total = 0;
-      for (final m in match) {
+      for (var k = 0; k < match.length; k++) {
+        final m = match[k];
         final best = any(mail.subjectIds, m)
             ? 4
             : any(mail.senderIds, m)
             ? 2
-            : any(mail._bodyIds ?? Int32List(0), m)
+            : inBody != null && any(mail._bodyIds!, inBody[k])
             ? 1
             : 0;
         if (best == 0) return null;
