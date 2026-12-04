@@ -1148,9 +1148,12 @@ mod tests {
             "",
         ]
         .join("\r\n");
-        // The fixture is one a default parser decodes when the message opens: the inner file shows.
-        let eager = MessageParser::default().parse(raw.as_bytes()).expect("message");
-        assert!(eager.root().parts().any(|p| p.attachment_name() == Some("inner.txt")));
+        // The fixture is one a default parser decodes when the message opens: the inner file shows
+        // among every message's parts (`root().parts()` leaves nested messages out). The view's
+        // parser leaves it one opaque part.
+        let inner_named = |m: &mail_parser::Message| m.parts().any(|p| p.attachment_name() == Some("inner.txt"));
+        assert!(inner_named(&MessageParser::default().parse(raw.as_bytes()).expect("message")));
+        assert!(!inner_named(&view_parser().parse(raw.as_bytes()).expect("message")));
 
         let body = open(raw.as_bytes());
         assert_eq!(body.text.trim(), "Forwarded.");
