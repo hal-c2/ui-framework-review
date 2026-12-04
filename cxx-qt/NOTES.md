@@ -12,6 +12,16 @@ the composer resets its scroll through the ScrollView's Flickable, search marks 
 hidden TextInput, and Accessible sits on the dialogs' content items. The 6.11 reduced-motion fix is
 not needed on 6.12.
 
+**2026-12-04 (FAIRNESS B3 and the async read):** cxx-qt built again from `main` plus this
+change (rustc 1.98.1, `cargo build --release`, through capped with a 125 GB floor). This build
+reads the store off the GUI thread and changes the rows of a search in place. The pictures in
+`screenshots/cxx-qt/` were taken again off-screen by `harness/shots/native.py` (sway sandbox,
+small store, load 98.9; spot check). "Load images" shows the newsletter's banner and charts in
+light and dark. The store's tests pass: 9 unit tests and 7 case tests, small and large 28/28.
+The app's `cargo test` passes: 5 tests.
+The §9 numbers above are still from the build before afb49f2. The review measures this
+build again; the numbers are not changed here.
+
 ## Versions, licence, build and run
 
 - **Framework:** CXX-Qt **0.10.0** (KDAB): `cxx-qt`, `cxx-qt-lib` (features
@@ -98,6 +108,14 @@ they do in the qt entry (`survey-*`, `inbox-*` shots).
   - RTL: `dir="rtl"` is kept by the sanitiser and the subset honours it on blocks.
   - Links: `onLinkActivated` → `Mail.openLink`, which opens only `http`, `https` and `mailto` through `QDesktopServices`.
 
+**Open heavy HTML (FAIRNESS B5).** Here the fit is a scan of declared widths over the
+sanitiser's output (`src/fit.rs`) and lays nothing out. The qt entry's probe layouts, which
+dominated its step when profiled (`qt/NOTES.md`, "Where open heavy HTML goes"), are not part
+of this entry. What remains is the Rust sanitiser, the scan, and Text's own parse and layout of
+the result. That last part is the same Qt rich-text cost as the qt entry's: 7 + 20 ms for the
+large store's newsletter, a spot check at load 101.7. This entry's step was not profiled on its
+own in this lane, and nothing here goes upstream.
+
 ## Sanitiser
 
 The shared `mailstore::sanitize` uses **ammonia 4.2.5**, with an explicit
@@ -136,9 +154,16 @@ Qt Quick `ListView` over the `Mail` model, with fixed 64 px rows and
 
 ## Search
 
-`Mail.query` → `set_query` → `requery` → `Store::search`, which uses the
-shared store's in-memory word index. The model is reset after each search.
-There is no debounce, as in the qt entry.
+`Mail.query` → `set_query` → `requery` → `Store::search`. The shared store indexes every
+message's words once, after reading the store: each word is an id into one sorted vocabulary, as
+the qt entry's store does. A query word is looked up in that vocabulary (a prefix is a range of
+it), so a search compares ids and never rescans the text (FAIRNESS B2). A folder's unsearched
+list is made once and kept until a message moves or arrives.
+
+The model is not reset after a search. `replace_rows` removes the rows past the new count, sends
+one `dataChanged` over the kept rows whose conversation, date or marks changed, and inserts the
+rows past the old count, so the ListView keeps its delegates. There is no debounce, as in the qt
+entry.
 
 ## Icons
 
@@ -229,6 +254,13 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
 - **The image provider runs on Qt's image threads**, so the store lives in a
   process-wide `RwLock` and not in the QObject. The provider reads it while
   the model writes flags.
+- **The store is read off the GUI thread.** `main` starts a thread reading it
+  (`bridge::read_store`) before the QML loads. The `Mail` singleton is made
+  by the engine, so its `cxx_qt::Initialize` hook takes the reader, and a
+  second thread joins it and hands the store over with
+  `qt_thread().queue(…)`, which runs the closure on the GUI thread
+  (CXX-Qt book, "Threading"; docs.rs/cxx-qt 0.10 `CxxQtThread::queue`). The
+  window shows with an empty list and the rows arrive after it.
 
 ## What is missing
 
@@ -257,6 +289,14 @@ The singleton `Mail` is registered through `#[qml_element]` and `#[qml_singleton
   accessible name), and Star and Mark unread move up beside them.
 - DECISION: the HTML fit-to-width pass still scales to 516 px. A wider pane leaves room at the
   right; a narrower one cuts a fixed-width newsletter, as before.
+- DECISION: the store is read on a thread of our own and handed to the GUI thread with
+  `qt_thread().queue`, CXX-Qt's documented way to reach a QObject from another thread
+  (`impl cxx_qt::Threading for Mail`). The window shows first; the rows arrive after.
+  It used to be read in `main` before the QML loaded (FAIRNESS: idiomatic async reading).
+- DECISION: the store cannot be read → the queued closure prints why and exits 1, as before,
+  only now after the window has shown.
+- DECISION: a search changes rows in place (remove, `dataChanged`, insert) instead of resetting
+  the model; `#[inherit]` declares `beginInsertRows`/`endInsertRows` for it (FAIRNESS B2).
 - DECISION: the Settings dialog is centred in the window (`anchors.centerIn: Overlay.overlay`).
 - DECISION: the `Mail` singleton is the `QAbstractListModel` itself
   (`#[qml_singleton]` with `#[base = QAbstractListModel]`). The only QML change

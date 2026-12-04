@@ -64,6 +64,10 @@ pub mod qobject {
         type Mail = super::MailRust;
     }
 
+    // The store is read on a thread and handed to `Mail` on the Qt thread.
+    impl cxx_qt::Threading for Mail {}
+    impl cxx_qt::Initialize for Mail {}
+
     extern "RustQt" {
         #[qsignal]
         #[cxx_name = "queryChanged"]
@@ -155,11 +159,11 @@ pub mod qobject {
         #[cxx_name = "endRemoveRows"]
         unsafe fn end_remove_rows(self: Pin<&mut Mail>);
         #[inherit]
-        #[cxx_name = "beginResetModel"]
-        unsafe fn begin_reset_model(self: Pin<&mut Mail>);
+        #[cxx_name = "beginInsertRows"]
+        unsafe fn begin_insert_rows(self: Pin<&mut Mail>, parent: &QModelIndex, first: i32, last: i32);
         #[inherit]
-        #[cxx_name = "endResetModel"]
-        unsafe fn end_reset_model(self: Pin<&mut Mail>);
+        #[cxx_name = "endInsertRows"]
+        unsafe fn end_insert_rows(self: Pin<&mut Mail>);
         #[inherit]
         fn index(self: &Mail, row: i32, column: i32, parent: &QModelIndex) -> QModelIndex;
         #[inherit]
@@ -170,24 +174,47 @@ pub mod qobject {
 }
 
 use crate::fit;
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant, QModelIndex, QString, QVariant, QVector};
 use mailstore::{Row, Store, ToError};
 use std::cell::OnceCell;
 use std::path::PathBuf;
 use std::pin::Pin;
-use std::sync::{OnceLock, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{LazyLock, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::thread::JoinHandle;
 
-/// The store, opened before the QML loads. The image provider reads it from
-/// the engine's image threads, so it is shared, not owned by `Mail`.
-pub static STORE: OnceLock<RwLock<Store>> = OnceLock::new();
+/// The store: empty until `Mail` takes the one `read_store` read. The image
+/// provider reads it from the engine's image threads, so it is shared, not
+/// owned by `Mail`.
+static STORE: LazyLock<RwLock<Store>> = LazyLock::new(Default::default);
+
+/// The thread reading the store, until `Mail` waits for it.
+static READING: Mutex<Option<JoinHandle<Result<Store, String>>>> = Mutex::new(None);
 
 fn store() -> RwLockReadGuard<'static, Store> {
-    STORE.get().expect("store opened before the QML").read().unwrap_or_else(|e| e.into_inner())
+    STORE.read().unwrap_or_else(|e| e.into_inner())
 }
 
 fn store_mut() -> RwLockWriteGuard<'static, Store> {
-    STORE.get().expect("store opened before the QML").write().unwrap_or_else(|e| e.into_inner())
+    STORE.write().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Starts reading the store on a thread, before the QML loads.
+pub fn read_store(dir: PathBuf) {
+    let reader = std::thread::spawn(move || Store::open(&dir).map_err(|e| format!("{}: {e}", dir.display())));
+    *READING.lock().unwrap_or_else(|e| e.into_inner()) = Some(reader);
+}
+
+impl cxx_qt::Initialize for qobject::Mail {
+    fn initialize(self: Pin<&mut Self>) {
+        let Some(reader) = READING.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let read = reader.join().unwrap_or_else(|_| Err("the store reader panicked".into()));
+            // Fails only once Mail is gone, when the app is closing.
+            let _ = qt.queue(move |mail| mail.loaded(read));
+        });
+    }
 }
 
 static QM_EN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/inbox_en.qm"));
@@ -510,20 +537,74 @@ impl qobject::Mail {
         self.changed_row(row as i32);
     }
 
+    /// Takes the store `read_store` read: the rows arrive.
+    fn loaded(mut self: Pin<&mut Self>, read: Result<Store, String>) {
+        let read = match read {
+            Ok(read) => read,
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        };
+        let n = read.messages.len();
+        *store_mut() = read;
+        self.as_mut().rust_mut().snippets = (0..n).map(|_| OnceCell::new()).collect();
+        self.as_mut().requery();
+        self.emit_counts();
+    }
+
     fn requery(mut self: Pin<&mut Self>) {
         let q = self.query.to_string();
         let (rows, words) = store().search(self.folder as usize, &q);
-        unsafe { self.as_mut().begin_reset_model() };
+        let marks = words != self.words;
+        self.as_mut().rust_mut().words = words;
+        self.as_mut().replace_rows(rows, marks);
         {
             let mut r = self.as_mut().rust_mut();
-            r.count = rows.len() as i32;
-            r.searching = !words.is_empty();
-            r.rows = rows;
-            r.words = words;
+            r.count = r.rows.len() as i32;
+            r.searching = !r.words.is_empty();
         }
-        unsafe { self.as_mut().end_reset_model() };
         self.as_mut().rows_changed();
         self.emit_selected();
+    }
+
+    /// Puts `rows` in the list with row signals rather than a reset: rows past
+    /// the new end are removed, kept rows that changed (or all of them, when the
+    /// marks did) are reported changed, and the new ones are inserted. A view
+    /// keeps the delegates it has instead of rebuilding every one per key.
+    fn replace_rows(mut self: Pin<&mut Self>, mut rows: Vec<Row>, marks: bool) {
+        let root = QModelIndex::default();
+        let (old, new) = (self.rows.len(), rows.len());
+        if new < old {
+            unsafe { self.as_mut().begin_remove_rows(&root, new as i32, old as i32 - 1) };
+            self.as_mut().rust_mut().rows.truncate(new);
+            unsafe { self.as_mut().end_remove_rows() };
+        }
+        let added = rows.split_off(old.min(new));
+        let mut changed: Option<(usize, usize)> = None;
+        {
+            let mut r = self.as_mut().rust_mut();
+            for (i, row) in rows.into_iter().enumerate() {
+                let was = &r.rows[i];
+                let same = was.conversation == row.conversation
+                    && was.newest == row.newest
+                    && was.here == row.here
+                    && was.thread == row.thread;
+                if marks || !same {
+                    changed = Some(changed.map_or((i, i), |(first, _)| (first, i)));
+                }
+                r.rows[i] = row;
+            }
+        }
+        if let Some((first, last)) = changed {
+            let (a, b) = (self.index(first as i32, 0, &root), self.index(last as i32, 0, &root));
+            self.as_mut().data_changed(&a, &b, &QVector::default());
+        }
+        if new > old {
+            unsafe { self.as_mut().begin_insert_rows(&root, old as i32, new as i32 - 1) };
+            self.as_mut().rust_mut().rows.extend(added);
+            unsafe { self.as_mut().end_insert_rows() };
+        }
     }
 
     fn set_folder(mut self: Pin<&mut Self>, folder: i32) {
