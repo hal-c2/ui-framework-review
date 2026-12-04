@@ -47,33 +47,41 @@ async fn read_in_worker() -> Option<Store> {
     rx.await.ok().flatten()
 }
 
-/// Saved drafts are kept in the page's localStorage under this prefix and their file name
-/// (`Drafts/00004.eml`), so they outlive a reload (FAIRNESS B12).
+/// Saved drafts are kept in the page's localStorage under this prefix and their id, so they
+/// outlive a reload (FAIRNESS B12).
 const DRAFTS: &str = "mail-draft:";
 
 fn local_storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok().flatten()
 }
 
-pub fn keep_draft(file: &str, raw: &[u8]) {
-    let kept = local_storage().map(|s| s.set_item(&format!("{DRAFTS}{file}"), &String::from_utf8_lossy(raw)));
-    if !matches!(kept, Some(Ok(()))) {
-        web_sys::console::warn_1(&"mail: the draft is kept in memory only (no localStorage)".into());
-    }
+/// A draft's storage key and Message-ID part. The page's other tabs share its localStorage and
+/// can count to the same file number, so the id is the time (fixed-width hex, so keys sort in
+/// the order they were saved) and 64 random bits.
+pub fn draft_id() -> String {
+    let r = || (js_sys::Math::random() * 4_294_967_296.0) as u32;
+    format!("{:012x}-{:08x}{:08x}", js_sys::Date::now() as u64, r(), r())
 }
 
-/// The drafts an earlier visit kept, in file order.
-fn kept_drafts() -> Vec<(String, Vec<u8>)> {
+/// Keeps the draft in localStorage; the error is the browser's (no storage, quota, refused).
+pub fn keep_draft(id: &str, raw: &[u8]) -> Result<(), wasm_bindgen::JsValue> {
+    let s = local_storage().ok_or_else(|| wasm_bindgen::JsValue::from_str("no localStorage"))?;
+    s.set_item(&format!("{DRAFTS}{id}"), &String::from_utf8_lossy(raw))
+}
+
+/// The drafts this page's earlier visits and other tabs kept, in the order they were saved.
+fn kept_drafts() -> Vec<Vec<u8>> {
     let Some(s) = local_storage() else { return Vec::new() };
     let mut out: Vec<(String, Vec<u8>)> = (0..s.length().unwrap_or(0))
         .filter_map(|i| s.key(i).ok().flatten())
+        .filter(|k| k.starts_with(DRAFTS))
         .filter_map(|k| {
-            let file = k.strip_prefix(DRAFTS)?.to_string();
-            Some((file, s.get_item(&k).ok().flatten()?.into_bytes()))
+            let raw = s.get_item(&k).ok().flatten()?.into_bytes();
+            Some((k, raw))
         })
         .collect();
     out.sort();
-    out
+    out.into_iter().map(|(_, raw)| raw).collect()
 }
 
 fn blob_url(mime: &str, data: &[u8]) -> Option<String> {
@@ -144,11 +152,13 @@ pub fn main() {
             let _ = page.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
         }
         on_resize.forget();
-        let mut store = read_in_worker().await.unwrap_or_else(Store::empty);
-        for (file, raw) in kept_drafts() {
-            if !store.msgs.iter().any(|m| m.file == file) {
-                store.add(store::DRAFTS, file, raw);
-            }
+        let read = read_in_worker().await;
+        ui.set_load_failed(read.is_none());
+        let mut store = read.unwrap_or_else(Store::empty);
+        // Numbered after the store's own drafts, in the order they were saved.
+        for raw in kept_drafts() {
+            let file = format!("Drafts/{:05}.eml", app::next_draft_number(&store));
+            store.add(store::DRAFTS, file, raw);
         }
         app::set_store(store);
         // The window lives as long as the page.

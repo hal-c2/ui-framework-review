@@ -59,6 +59,14 @@ msgid "Conversations"
 msgstr "Conversations"
 
 msgctxt "MailWindow"
+msgid "Could not read the mail"
+msgstr "Could not read the mail"
+
+msgctxt "MailWindow"
+msgid "Could not save the draft"
+msgstr "Could not save the draft"
+
+msgctxt "MailWindow"
 msgid "Dark"
 msgstr "Dark"
 

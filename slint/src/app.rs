@@ -273,12 +273,18 @@ fn quote_name(name: &str) -> String {
     if name.chars().any(|c| ",;<>\"@".contains(c)) { format!("\"{}\"", name.replace('"', "")) } else { name.to_string() }
 }
 
-/// The draft as RFC 5322 (mail-builder picks quoted-printable where the text needs it).
-pub fn draft(to: &str, cc: &str, subject: &str, body: &str, reply_mid: Option<&str>, refs: &[String], n: usize) -> Vec<u8> {
+/// The number the next draft's file takes: one past the highest `Drafts/NNNNN.eml`.
+pub fn next_draft_number(store: &Store) -> usize {
+    store.msgs.iter().filter(|m| m.folder == store::DRAFTS).filter_map(|m| m.file.trim_start_matches("Drafts/").trim_end_matches(".eml").parse::<usize>().ok()).max().unwrap_or(0) + 1
+}
+
+/// The draft as RFC 5322 (mail-builder picks quoted-printable where the text needs it). `id` makes
+/// its Message-ID unique: the file number natively, a random one on the web (`web::draft_id`).
+pub fn draft(to: &str, cc: &str, subject: &str, body: &str, reply_mid: Option<&str>, refs: &[String], id: &str) -> Vec<u8> {
     let addrs = |list: &str| -> Vec<(String, String)> { entries(list).iter().filter_map(|e| parse_entry(e)).collect() };
     let unbracket = |s: &str| s.trim_start_matches('<').trim_end_matches('>').to_string();
     let mut b = mail_builder::MessageBuilder::new()
-        .message_id(format!("draft-{NOW}-{n}@example.com"))
+        .message_id(format!("draft-{NOW}-{id}@example.com"))
         .from(ME)
         .to(addrs(to))
         .subject(subject.to_string())
@@ -804,20 +810,27 @@ impl Ctx {
         ui.set_composing(true);
     }
 
-    fn save_draft(&self, to: &str, cc: &str, subject: &str, body: &str) {
+    /// True once the draft is kept; false leaves the composer open (the web's storage refused it).
+    fn save_draft(&self, to: &str, cc: &str, subject: &str, body: &str) -> bool {
         if validate(to, cc, subject, body) != Errors::default() {
-            return;
+            return false;
         }
         let mut s = self.state.borrow_mut();
         // Adding a message renumbers the threads: keep a message of the selected one.
         let selected_msg = s.selected.map(|t| s.store.threads[t as usize].msgs[0]);
-        let reply = s.reply_to.take();
+        let reply = s.reply_to;
         let (mid, refs) = match reply {
             Some(i) => (Some(s.store.msgs[i].mid.clone()), s.store.references_for_reply(i)),
             None => (None, Vec::new()),
         };
-        let n = s.store.msgs.iter().filter(|m| m.folder == store::DRAFTS).filter_map(|m| m.file.trim_start_matches("Drafts/").trim_end_matches(".eml").parse::<usize>().ok()).max().unwrap_or(0) + 1;
-        let raw = draft(to, cc, subject, body, mid.as_deref(), &refs, n);
+        let n = next_draft_number(&s.store);
+        // Two tabs of the web build can both count to the same n, so there a draft is known by a
+        // random id (its storage key and Message-ID); natively the file number is unique.
+        #[cfg(target_arch = "wasm32")]
+        let id = crate::web::draft_id();
+        #[cfg(not(target_arch = "wasm32"))]
+        let id = n.to_string();
+        let raw = draft(to, cc, subject, body, mid.as_deref(), &refs, &id);
         let file = format!("Drafts/{n:05}.eml");
         if let Some(dir) = &s.platform.drafts_dir {
             let _ = std::fs::create_dir_all(dir);
@@ -826,7 +839,11 @@ impl Ctx {
             }
         }
         #[cfg(target_arch = "wasm32")]
-        crate::web::keep_draft(&file, &raw);
+        if let Err(e) = crate::web::keep_draft(&id, &raw) {
+            web_sys::console::error_2(&"mail: could not keep the draft".into(), &e);
+            return false;
+        }
+        s.reply_to = None;
         s.store.add(store::DRAFTS, file, raw);
         drop(s);
         self.push_counts();
@@ -842,6 +859,7 @@ impl Ctx {
         drop(s);
         self.refresh(false);
         self.push_open();
+        true
     }
 
     fn relabel(&self) {

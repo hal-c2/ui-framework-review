@@ -23,6 +23,8 @@ JA = {
     "Unread": "未読", "Has attachments": "添付ファイルあり", "Starred": "スター付き", "Conversations": "会話",
     "Image preview": "画像のプレビュー", "Folders": "フォルダ", "Theme switch": "テーマの切り替え",
     "Earlier message": "以前のメッセージ", "Attachments": "添付ファイル",
+    # Not in SPEC §6's table: the web build's storage and store failures.
+    "Could not save the draft": "下書きを保存できませんでした", "Could not read the mail": "メールを読めませんでした",
 }
 PLURAL_JA = {"{0} conversation": "{0} 件の会話"}
 
