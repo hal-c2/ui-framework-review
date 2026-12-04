@@ -96,10 +96,10 @@ void setImageProxy(const QString &from, const QString &to) {
     proxyTo = to;
 }
 
-Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QString(const QString &)> &cidUrl,
-                   qreal fitWidth, const std::function<QString(const QString &)> &remoteUrl) {
-    Sanitized out;
-    QTextDocument doc;
+static int filterInto(QTextDocument &doc, const QString &html, bool loadRemote,
+                      const std::function<QString(const QString &)> &cidUrl,
+                      const std::function<QString(const QString &)> &remoteUrl) {
+    int blocked = 0;
     doc.setHtml(html);
     // Collected first: changing a format merges fragments under a live iterator.
     QList<std::tuple<int, int, QTextCharFormat>> edits;
@@ -124,7 +124,7 @@ Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QSt
                         if (name.isEmpty()) name = blank(image);
                     } else {
                         name = blank(image);
-                        ++out.blocked;
+                        ++blocked;
                     }
                 } else {
                     name = blank(image); // data:, file: and relative URLs read nothing
@@ -155,16 +155,32 @@ Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QSt
         cursor.setPosition(position + length, QTextCursor::KeepAnchor);
         cursor.setCharFormat(format);
     }
+    return blocked;
+}
+
+Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QString(const QString &)> &cidUrl,
+                   qreal fitWidth, const std::function<QString(const QString &)> &remoteUrl) {
+    Sanitized out;
+    QTextDocument doc;
+    out.blocked = filterInto(doc, html, loadRemote, cidUrl, remoteUrl);
     if (fitWidth > 0) fit(doc, fitWidth);
     out.html = doc.toHtml();
     return out;
 }
 
-QString fitToWidth(const QString &html, qreal width) {
-    QTextDocument doc;
-    doc.setHtml(html);
-    fit(doc, width);
-    return doc.toHtml();
+Filtered filter(const QString &html, bool loadRemote, const std::function<QString(const QString &)> &cidUrl,
+                const std::function<QString(const QString &)> &remoteUrl) {
+    Filtered out;
+    out.doc = std::make_shared<QTextDocument>();
+    out.blocked = filterInto(*out.doc, html, loadRemote, cidUrl, remoteUrl);
+    // No thread owns it from here, so another may lay it out and delete it.
+    out.doc->moveToThread(nullptr);
+    return out;
+}
+
+QString fitToWidth(const std::shared_ptr<QTextDocument> &doc, qreal width) {
+    fit(*doc, width);
+    return doc->toHtml();
 }
 
 } // namespace mail
