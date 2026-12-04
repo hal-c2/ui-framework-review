@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mail</title>
 <!-- egui-web: the same crate as the native entry, built by trunk (see NOTES.md). -->
-<link data-trunk rel="rust" data-wasm-opt="3" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
+<link data-trunk rel="rust" data-bin="mail-egui" data-wasm-opt="3" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
+<!-- The store is read in a dedicated worker (FAIRNESS B11): trunk's worker target, with its
+     loader shim (store-worker_loader.js), which platform.rs starts. -->
+<link data-trunk rel="rust" data-bin="store-worker" data-type="worker" data-loader-shim data-cargo-features="web-worker" data-wasm-opt="3" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
 <link data-trunk rel="copy-dir" href="web/fonts" data-target-path="fonts">
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #f8f9fb; }

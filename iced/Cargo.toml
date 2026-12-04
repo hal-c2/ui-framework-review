@@ -7,6 +7,15 @@ publish = false
 
 # One crate for both entries: `iced` (native: wgpu, with iced's tiny-skia fallback when no GPU
 # adapter is found; Wayland) and `iced-web` (wasm32 built by trunk; wgpu on WebGL2).
+# The web build's store worker (FAIRNESS B11); trunk builds it with this feature (index.html).
+[[bin]]
+name = "store-worker"
+path = "src/bin/store-worker.rs"
+required-features = ["web-worker"]
+
+[features]
+web-worker = []
+
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 mail-parser = "1.0"
@@ -26,9 +35,13 @@ iced = { version = "0.14", features = ["image-without-codecs", "svg", "advanced"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 iced = { version = "0.14", default-features = false, features = ["wgpu", "webgl", "crisp", "web-colors", "image-without-codecs", "svg", "advanced"] }
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlAnchorElement", "Blob", "Url", "Location", "MediaQueryList"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlAnchorElement", "Blob", "Url", "Location", "MediaQueryList", "Worker", "MessageEvent", "DedicatedWorkerGlobalScope", "console"] }
 js-sys = "0.3"
 console_error_panic_hook = "0.1"
+wasm-bindgen-futures = "0.4"
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+bincode = "1"
 
 [profile.release]
 opt-level = 3

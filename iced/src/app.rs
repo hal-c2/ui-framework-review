@@ -579,7 +579,7 @@ impl App {
             Message::SaveFile(k) | Message::OpenFile(k) => {
                 let open = matches!(m, Message::OpenFile(_));
                 if let Some(at) = self.opened.as_ref().and_then(|o| o.views.get(&o.newest())).and_then(|v| v.body.attachments.get(k)) {
-                    platform::save_file(&at.name, &at.data, open);
+                    platform::save_file(&at.name, &at.data(), open);
                 }
             }
             Message::To(v) => {
@@ -833,7 +833,7 @@ fn quote(l: &(usize, String, bool)) -> String {
 pub fn view(bytes: &[u8]) -> View {
     let body = mail::open(bytes);
     let cid = body.cid.iter().filter_map(|(id, data)| Some((id.clone(), img(data)?))).collect();
-    let att = body.attachments.iter().map(|a| if a.is_image() { img(&a.data) } else { None }).collect();
+    let att = body.attachments.iter().map(|a| if a.is_image() { img(&a.data()) } else { None }).collect();
     let html = body.html.as_deref().map(|h| rich::lines(&mail::sanitize(h))).unwrap_or_default();
     let remote = html
         .iter()
