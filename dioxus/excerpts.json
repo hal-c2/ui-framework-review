@@ -4,8 +4,8 @@
       "step": "fetch the flags sidecar and every folder's mbox at once (web)",
       "file": "dioxus/src/platform.rs",
       "lines": [
-        22,
-        45
+        37,
+        60
       ]
     },
     {
@@ -73,7 +73,7 @@
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
         763,
-        845
+        1360
       ]
     },
     {
@@ -98,8 +98,8 @@
       "step": "attachment bytes as a blob URL, revoked when dropped",
       "file": "dioxus/src/platform.rs",
       "lines": [
-        59,
-        89
+        74,
+        104
       ]
     },
     {
@@ -124,8 +124,8 @@
       "step": "To required and each address valid, subject and body limits",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1016,
-        1056
+        1531,
+        1571
       ]
     },
     {

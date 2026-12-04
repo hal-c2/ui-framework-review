@@ -4,8 +4,8 @@
       "step": "read the .eml files under MAIL_STORE on a thread of its own",
       "file": "dioxus/src/platform.rs",
       "lines": [
-        47,
-        57
+        62,
+        72
       ]
     },
     {
@@ -73,7 +73,7 @@
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
         763,
-        845
+        1360
       ]
     },
     {
@@ -98,8 +98,8 @@
       "step": "attachment bytes as a data URL (the webview cannot see blobs made elsewhere)",
       "file": "dioxus/src/platform.rs",
       "lines": [
-        84,
-        89
+        99,
+        104
       ]
     },
     {
@@ -124,8 +124,8 @@
       "step": "To required and each address valid, subject and body limits",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1016,
-        1056
+        1531,
+        1571
       ]
     },
     {

@@ -4,8 +4,8 @@
       "step": "fetch flags.json and the four mbox files, parse them with mail-core (mail-parser)",
       "file": "sycamore/src/platform.rs",
       "lines": [
-        23,
-        37
+        31,
+        45
       ]
     },
     {
@@ -146,8 +146,8 @@
       "step": "blob URL, Save as a download, Open in a new tab",
       "file": "sycamore/src/platform.rs",
       "lines": [
-        39,
-        82
+        47,
+        90
       ]
     }
   ],
