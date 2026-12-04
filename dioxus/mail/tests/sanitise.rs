@@ -115,3 +115,33 @@ fn strings_that_var_can_put_into_an_image_set_are_urls() {
     assert!(s.html.contains(r#"type("image/png")"#), "type() is not a URL: {}", s.html);
     assert!(s.html.contains(r#"--label: "Inbox""#), "text in a custom property stays: {}", s.html);
 }
+
+/// The sources a frame's policy lets images load from.
+fn img_src(doc: &str) -> Vec<&str> {
+    let at = doc.find("img-src ").expect("an img-src directive") + "img-src ".len();
+    doc[at..].split(';').next().unwrap().split_whitespace().collect()
+}
+
+#[test]
+fn a_loaded_frame_takes_images_from_the_store_proxy_only() {
+    const PROXY: &str = "http://app.test:8080/web/store/remote/";
+    let html = r#"<style>.b { --x: "https://tracker.example/b.gif"; background-image: image-set(var(--x)); }</style>"#;
+    let s = sanitise(&opened(html), true, Remote::StoreProxy);
+    assert_eq!(hosts(&s.html), Vec::<&str>::new(), "{}", s.html);
+    assert_eq!(img_src(&srcdoc(&s, true, Some(PROXY))), ["data:", PROXY]);
+    // A URL the sanitiser did not see still cannot leave: the browser is told
+    // to refuse every image source but the proxy.
+    let missed = Sanitised { html: html.to_string(), blocked: 0, remote: 0 };
+    let doc = srcdoc(&missed, true, Some(PROXY));
+    assert_eq!(img_src(&doc), ["data:", PROXY], "{doc}");
+    assert!(doc.contains("default-src 'none'"), "{doc}");
+    assert_eq!(img_src(&srcdoc(&s, false, Some(PROXY))), ["data:"]);
+    assert_eq!(img_src(&srcdoc(&s, true, None)), ["data:", "http:", "https:", "*"]);
+}
+
+#[test]
+fn the_proxy_source_cannot_widen_the_policy() {
+    let s = Sanitised { html: String::new(), blocked: 0, remote: 0 };
+    let doc = srcdoc(&s, true, Some("http://h:1/a;b,c d\"e/store/remote/?q=1;x#f"));
+    assert_eq!(img_src(&doc), ["data:", "http://h:1/a%3Bb%2Cc%20d%22e/store/remote/"], "{doc}");
+}

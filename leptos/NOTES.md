@@ -38,7 +38,8 @@ the store, search, sanitising and drafts.
 - **HTML**: mail-core sanitises the message, then it is shown as `srcdoc` in
   `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer">`, with no
   allow-scripts and no allow-same-origin. The frame's CSP is `default-src 'none'; img-src data:` until
-  "Load images" (then remote images too); `style-src 'unsafe-inline'`.
+  "Load images", then also the page's own `store/remote/` and nothing else (`platform::image_proxy`), so a URL
+  the sanitiser missed is refused; `style-src 'unsafe-inline'`.
   - Renders: layout tables (cellpadding, cellspacing, border); inline `style`; `<style>` blocks; `bgcolor` and
     CSS background colours; `<center>` and `<font>`; `cid:` images, inlined as data URLs; RTL through `dir`;
     links, which open in a new tab (`target=_blank`, `rel="noopener noreferrer"`, popups escape the sandbox).

@@ -110,7 +110,7 @@ fn View(p: &ViewProps) -> Html {
                         let (srcdoc, remote) = match &o.html {
                             Some(_) => {
                                 let s = mail::sanitise(&o, *images, Remote::StoreProxy);
-                                (mail::srcdoc(&s, *images), s.remote)
+                                (mail::srcdoc(&s, *images, platform::image_proxy().as_deref()), s.remote)
                             }
                             None => (String::new(), 0),
                         };

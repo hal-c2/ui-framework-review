@@ -1110,8 +1110,18 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
 /// The page shown in the sandboxed frame: the sanitised HTML on a white
 /// sheet, with a policy that loads nothing but images (and only inline ones
 /// until "Load images").
-pub fn srcdoc(s: &Sanitised, loaded: bool) -> String {
-    let img = if loaded { "data: http: https: *" } else { "data:" };
+///
+/// `proxy` is the absolute URL `store/remote/` resolves to in the page, for
+/// [`Remote::StoreProxy`]: once loaded, images may then come from there and
+/// nowhere else, so a URL the sanitiser could not see (one CSS puts together
+/// only at computed-value time, say) is refused by the browser instead of
+/// fetched from its host. `None` ([`Remote::Direct`]) allows any host.
+pub fn srcdoc(s: &Sanitised, loaded: bool, proxy: Option<&str>) -> String {
+    let img = match (loaded, proxy) {
+        (false, _) => "data:".to_string(),
+        (true, None) => "data: http: https: *".to_string(),
+        (true, Some(p)) => format!("data: {}", csp_path(p)),
+    };
     format!(
         "<!doctype html><html><head><meta charset=\"utf-8\">\
 <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src {img}; style-src 'unsafe-inline'\">\
@@ -1120,6 +1130,24 @@ pub fn srcdoc(s: &Sanitised, loaded: bool) -> String {
 </head><body>{}</body></html>",
         s.html
     )
+}
+
+/// `url` as a CSP source expression that matches it and the paths under it:
+/// no query or fragment, and the characters the policy's grammar would read
+/// as separators (or that would end the attribute it sits in) escaped.
+fn csp_path(url: &str) -> String {
+    let url = url.split(['?', '#']).next().unwrap_or("");
+    let mut out = String::with_capacity(url.len());
+    for c in url.chars() {
+        match c {
+            ';' | ',' | '"' | '\'' | '<' | '>' | '&' => out.push_str(&format!("%{:02X}", c as u32)),
+            c if c.is_ascii_whitespace() || c.is_ascii_control() => {
+                out.push_str(&format!("%{:02X}", c as u32))
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------- plain text

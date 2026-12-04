@@ -41,7 +41,9 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
   desktop and native read the `.eml` files (`Store::load_dir`, parsed on up to 16 threads, off the UI thread). A message is parsed in full only when opened
   (`mail::open`); attachments are its parts, decoded by mail-parser.
 - **HTML**: `mail::sanitise` runs ammonia, then `mail::srcdoc` wraps the result in a page with a CSP
-  (`default-src 'none'; img-src data:` — plus `http: https:` after Load images; `style-src 'unsafe-inline'`),
+  (`default-src 'none'; img-src data:` — after Load images plus the page's own `store/remote/` on the web
+  (`platform::image_proxy`), so a URL the sanitiser missed is refused by the browser, and `http: https:` on
+  desktop; `style-src 'unsafe-inline'`),
   `<base target=_blank>` and a white sheet. It shows in `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc=…>`:
   no `allow-scripts`, no `allow-same-origin`.
   - Renders: layout tables (cellpadding/cellspacing/border/width/align/valign/bgcolor kept), inline CSS (`style`
