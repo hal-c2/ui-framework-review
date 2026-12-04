@@ -4,6 +4,7 @@
     "../iced/src/app.rs",
     "../iced/src/mail.rs",
     "../iced/src/platform.rs",
+    "../iced/src/bin/store-worker.rs",
     "../iced/src/rich.rs",
     "../iced/src/theme.rs",
     "../iced/src/view.rs",

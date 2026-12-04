@@ -73,8 +73,6 @@
    "where": "web",
    "entries": [
     "slint-wasm",
-    "egui-web",
-    "iced-web",
     "flutter-web-canvaskit",
     "flutter-web-skwasm"
    ],
@@ -99,7 +97,7 @@
    "entries": [
     "egui-web"
    ],
-   "text": "Idle CPU (about 3 %) was not traced: it may be eframe's repaint loop or a focused field's caret."
+   "text": "Idle CPU (about 3 %) is eframe's web runner, which asks for an animation frame after every frame whether or not anything changed (eframe 0.37 web/events.rs, paint_and_schedule); with nothing focused the entry paints nothing (egui-web/NOTES.md, FAIRNESS B15)."
   },
   {
    "where": "native",
@@ -171,13 +169,6 @@
     "declare-canvas"
    ],
    "text": "Search rebuilds every result row on each key, with no debounce, and the DOM build hides the HTML body under dialogs as only the canvas build needs; PageDown's long frames and the memory were not attributed."
-  },
-  {
-   "where": "web",
-   "entries": [
-    "iced-web"
-   ],
-   "text": "The entry ships no italic or monospace faces, so those runs fall back to the regular face."
   },
   {
    "where": "web",

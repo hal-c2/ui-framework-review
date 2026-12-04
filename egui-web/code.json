@@ -4,6 +4,7 @@
     "../egui/src/app.rs",
     "../egui/src/mail.rs",
     "../egui/src/platform.rs",
+    "../egui/src/bin/store-worker.rs",
     "../egui/src/rich.rs",
     "../egui/src/theme.rs",
     "../egui/src/views.rs",

@@ -35,6 +35,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/iced/release/mail-ice
 The same as `../egui/NOTES.md`:
 - `Store::open_dir` parses the `.eml` files on up to 16 threads, run from an iced `Task` (`platform::load`).
 - The web build reads the mbox files through mail-parser's mbox iterator (`Store::open_mbox`).
+- An opened message's attachments are not decoded until Open, Save or the preview asks for one (`Attachment::data`); the size is `decoded_len`, counted without decoding. Images are decoded at open, for their thumbnails (FAIRNESS B11, shared with the web build).
 - Threading, `format=flowed` and the HTML search text are our own.
 
 ## HTML
