@@ -29,7 +29,7 @@
    "entries": [
     "gpui-x11"
    ],
-   "text": "gpui runs as an X11 client under XWayland in the sandbox (its Wayland backend panics on the bench's virtual keyboard, gpui/NOTES.md). After sway sizes the window, XWayland drops the first button press, so \"open row 0\", the session's first click, shows no frame. \"plain\" and \"to typed\" showing no frame is the session's pace (the note on the 80 ms pace): replayed alone, gpui draws both (gpui/NOTES.md, \"Re-measure lane\"). About 60 of its idle wakeups a second are GPUI's X11 refresh timer, which draws nothing when nothing changed."
+   "text": "gpui runs as an X11 client under XWayland in the sandbox (its Wayland backend panics on the bench's virtual keyboard, gpui/NOTES.md). After sway sizes the window, XWayland drops the first button press, so \"open row 0\", the session's first click, shows no frame. \"plain\" and \"to typed\" showing no frame may be the session's pace (the note on the 80 ms pace), not an established cause: a separate probe run drew the plain body at that step, and in three gpui sessions the saved draft kept the reply's To, so the \"focus to\" click had missed and \"to typed\" reached no field (gpui/NOTES.md, \"Re-measure lane\"). About 60 of its idle wakeups a second are GPUI's X11 refresh timer, which draws nothing when nothing changed."
   },
   {
    "where": "web",
