@@ -28,9 +28,10 @@ const rows = (page) =>
       selected: o.getAttribute("aria-selected") === "true",
     })),
   );
-const browser = await chromium.launch();
+let browser = null;
 let failed = 0;
 try {
+  browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: W, height: H }, locale: "en-US" })).newPage();
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.getByRole("option").first().waitFor({ timeout: 60000 });
@@ -65,8 +66,8 @@ try {
     await page.waitForTimeout(500);
   }
 } finally {
-  await browser.close();
-  server.kill();
+  // The server stops even when Chromium did not start or did not close.
+  try { await browser?.close(); } finally { server.kill(); }
 }
 console.log(failed ? `arrowdown: ${failed} failed` : "arrowdown: all passed");
 process.exit(failed ? 1 : 0);
