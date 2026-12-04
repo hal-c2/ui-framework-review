@@ -176,6 +176,8 @@ pub struct Overlay {
 
 pub struct App {
     pub store: Option<Store>,
+    /// The loader answered without a store: the list says the mail could not be read.
+    pub load_failed: bool,
     pub folder: usize,
     pub search: String,
     pub query: Query,
@@ -209,6 +211,7 @@ impl App {
         let now = Instant::now();
         let app = App {
             store: None,
+            load_failed: false,
             folder: INBOX,
             search: String::new(),
             query: Query::default(),
@@ -509,7 +512,10 @@ impl App {
     pub fn update(&mut self, m: Message) -> Task<Message> {
         match m {
             Message::Loaded(shared) => {
-                self.store = shared.0.lock().unwrap().take();
+                let taken = shared.0.lock().unwrap().take();
+                // With no store the app still runs on an empty one, so drafts and settings work.
+                self.load_failed = taken.is_none();
+                self.store = Some(taken.unwrap_or_else(|| Store::open_mbox(&Default::default(), &Default::default())));
                 self.refresh();
             }
             Message::SystemTheme(mode) => self.system_dark = mode == iced::theme::Mode::Dark,
