@@ -87,6 +87,7 @@
 - wheel: p50 16.7, p95 66.7, max 1 099.9 ms, px_per_notch 0. The session's wheel run starts
   1 500 ms after the load event, and on this store the rows appear about 1 254 ms after it, with
   the mbox parse still running; one check once rows were up gave 100 px per notch.
+  FAIRNESS B24: until the list's opaque background (`.list` in dioxus/assets/mail.css), Chromium scrolled the list on the main thread at scale 1 and repainted it each notch (a Chrome trace shows `SCROLL_MAIN_THREAD` on 10–24 frames of the wheel run; 0 since), part of this p95; the next re-measure supersedes it.
 
 ## DECISIONs
 
