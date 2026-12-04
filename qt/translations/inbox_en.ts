@@ -100,6 +100,11 @@
         <source>No conversations match</source>
         <translation type="unfinished" />
     </message>
+    <message>
+        <location filename="../qml/ConversationList.qml" line="124" />
+        <source>Retry</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 <context>
     <name>ConversationRow</name>

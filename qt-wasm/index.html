@@ -35,26 +35,55 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
 <script>
 // The window comes first: the fonts go into Emscripten's in-memory file system before main runs
 // (src/wasm.cpp registers them, and the first frame draws with them), then main shows the window
-// with an empty store. SPEC §1: the store is one mbox per folder plus flags.json from store/ next
-// to the page; it is fetched after main, written into the same file system, and the app reads it
-// when Mail.storeArrived is called (src/wasm.cpp).
+// with an empty store. The store is fetched once that window has drawn: qtLoad settles when main
+// has run, while the first frame is still queued, so the app calls firstFrame after it (src/wasm.cpp).
+// SPEC §1: the store is one mbox per folder plus flags.json from store/ next to the page; it is
+// written into the same file system, and the app reads it when Mail.storeArrived is called. A
+// failed request goes to Mail.storeFailed: the list says why, and its Retry calls fetchStore again.
 const folders = ["Inbox", "Sent", "Archive", "Drafts"];
 const fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSansArabic-Regular.ttf",
   "NotoSansJP-Regular.ttf", "NotoColorEmoji.ttf"];
+// An optional file may be absent (404); any other failure, or a network error, is a failure.
 const get = async (url, optional) => {
-  const r = await fetch(url);
+  let r;
+  try {
+    r = await fetch(url);
+  } catch (e) {
+    throw new Error(`${url}: ${e.message}`);
+  }
   if (!r.ok) {
-    if (optional) return null;
-    throw new Error(`${url}: ${r.status}`);
+    if (optional && r.status === 404) return null;
+    throw new Error(`${url}: HTTP ${r.status}`);
   }
   return new Uint8Array(await r.arrayBuffer());
 };
+let app;
+const fetchStore = async () => {
+  let store;
+  try {
+    store = await Promise.all([
+      ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
+      (async () => ["/store/flags.json", await get("store/flags.json")])(),
+    ]);
+  } catch (e) {
+    console.error(e);
+    app.storeFailed(e.message);
+    return;
+  }
+  // The app reads each mbox once and deletes it, so no second copy stays in the heap.
+  for (const [p, bytes] of store) if (bytes) app.FS.writeFile(p, bytes);
+  app.storeArrived();
+};
 (async () => {
   let faces = await Promise.all(fonts.map(async (f) => [`/fonts/${f}`, await get(`fonts/${f}`)]));
-  let app;
+  let drawn;
+  const firstFrame = new Promise((resolve) => (drawn = resolve));
   await qtLoad({
     preRun: [(m) => {
       app = m;
+      // What src/wasm.cpp calls back: after the first frame, and from the list's Retry.
+      m.firstFrame = drawn;
+      m.fetchStore = fetchStore;
       for (const d of ["/store", "/fonts"]) m.FS.mkdir(d);
       for (const [p, bytes] of faces) m.FS.writeFile(p, bytes);
       faces = null;
@@ -65,14 +94,8 @@ const get = async (url, optional) => {
       onExit: (e) => console.error("inbox exited", e.code, e.text ?? ""),
     },
   });
-  // qtLoad settles once main has run (app.exec() unwinds rather than returning the instance).
-  const store = await Promise.all([
-    ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true)]),
-    ["/store/flags.json", await get("store/flags.json")],
-  ]);
-  // The app reads each mbox once and deletes it, so no second copy stays in the heap.
-  for (const [p, bytes] of store) if (bytes) app.FS.writeFile(p, bytes);
-  app.storeArrived();
+  await firstFrame;
+  await fetchStore();
 })().catch((e) => console.error(e));
 </script>
 </body>

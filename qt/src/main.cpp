@@ -44,6 +44,9 @@ int main(int argc, char **argv) {
             mail->shown();
     });
 #endif
+#ifdef Q_OS_WASM
+    wasm::signalFirstFrame(engine);
+#endif
     engine.loadFromModule("Inbox", "Main");
     return app.exec();
 }

@@ -9,6 +9,7 @@
 #include <QVariant>
 
 #include <optional>
+#include <string>
 
 class QNetworkAccessManager;
 class QTextDocument;
@@ -73,6 +74,9 @@ class Mail : public QObject {
     Q_PROPERTY(QString html READ html NOTIFY htmlChanged)
     Q_PROPERTY(int blocked READ blocked NOTIFY htmlChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+    // Why the store could not be loaded; empty while it loads and once it has. Only a page sets it
+    // (Q_OS_WASM): on the desktop a store that cannot be read ends the app (main.cpp).
+    Q_PROPERTY(QString storeError READ storeError NOTIFY storeErrorChanged)
 
 public:
     explicit Mail(QObject *parent = nullptr);
@@ -83,6 +87,8 @@ public:
 #ifdef Q_OS_WASM
     // The page has written the store's files (qt-wasm/index.html): read them, and the rows arrive.
     static void storeArrived();
+    // The page could not fetch the store (qt-wasm/index.html): the list says why and offers Retry.
+    static void storeFailed(const std::string &why);
 #endif
     struct Loaded {
         std::shared_ptr<mail::Store> store; // null when it could not be read
@@ -107,6 +113,7 @@ public:
     int blocked() const { return m_blocked; }
     QString language() const { return m_language; }
     void setLanguage(const QString &language);
+    QString storeError() const { return m_storeError; }
 
     Q_INVOKABLE void select(int row);
     Q_INVOKABLE void open(int row);
@@ -123,6 +130,8 @@ public:
     Q_INVOKABLE QString saveAttachment(int k);
     Q_INVOKABLE void openAttachment(int k);
     Q_INVOKABLE void openLink(const QString &url);
+    // Fetches the store again after storeError (a page only).
+    Q_INVOKABLE void retryStore();
 
 public slots:
     // The window has swapped its first frame (main.cpp): the store's rows may come in now.
@@ -138,6 +147,7 @@ signals:
     void flagsChanged();
     void htmlChanged();
     void languageChanged();
+    void storeErrorChanged();
 
 private:
     void loaded(const Loaded &l);
@@ -149,6 +159,7 @@ private:
     };
     void startFit(Fit fit);
 #endif
+    void setStoreError(const QString &error);
     void requery();
     void refreshOpen();
     void updateHtml();
@@ -188,4 +199,5 @@ private:
     std::optional<Loaded> m_early;
     int m_blocked = 0;
     QString m_language = QStringLiteral("en");
+    QString m_storeError;
 };
