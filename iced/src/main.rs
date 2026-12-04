@@ -65,11 +65,15 @@ fn main() -> iced::Result {
 #[cfg(target_arch = "wasm32")]
 fn main() -> iced::Result {
     console_error_panic_hook::set_once();
-    // The browser has no system fonts for Iced: the subsets the page ships are embedded.
+    // The browser has no system fonts for Iced: the subsets the page ships are embedded. Italic
+    // spans take Noto Sans Italic and code spans `Font::MONOSPACE`, which cosmic-text names
+    // Noto Sans Mono (FAIRNESS B28).
     application()
         .font(&include_bytes!("../web/fonts/NotoSans-mail.ttf")[..])
         .font(&include_bytes!("../web/fonts/NotoSans-SemiBold-mail.ttf")[..])
         .font(&include_bytes!("../web/fonts/NotoSans-Bold-mail.ttf")[..])
+        .font(&include_bytes!("../web/fonts/NotoSans-Italic-mail.ttf")[..])
+        .font(&include_bytes!("../web/fonts/NotoSansMono-mail.ttf")[..])
         .font(&include_bytes!("../web/fonts/NotoSansJP-mail.ttf")[..])
         .font(&include_bytes!("../web/fonts/NotoSansArabic-mail.ttf")[..])
         .run()

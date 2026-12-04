@@ -1,4 +1,4 @@
-// node web/make-fonts.mjs <subset-font package dir> <out dir> <text files…>
+// node web/make-fonts.mjs [--italic-mono] <subset-font package dir> <out dir> <text files…>
 //
 // A canvas has no system fonts, so egui-web fetches subsets of the faces the native build reads
 // from /usr/share/fonts. The corpus generator holds every non-ASCII character a store can contain
@@ -7,11 +7,17 @@
 //
 //   node web/make-fonts.mjs $S/compare/web-fonts/tool/node_modules/subset-font web/fonts \
 //     ../corpus/generate.py locales/app.yml src/*.rs
+//
+// --italic-mono also makes Noto Sans Italic and Noto Sans Mono, for a renderer that draws italic
+// and code spans in their own faces (iced-web, FAIRNESS B28; its fonts are made into
+// ../iced/web/fonts with the same text files).
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 
-const [tool, outDir, ...files] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const italicMono = argv[0] === "--italic-mono";
+const [tool, outDir, ...files] = italicMono ? argv.slice(1) : argv;
 const subsetFont = createRequire(import.meta.url)(path.resolve(tool));
 const chars = new Set();
 for (const f of files) for (const c of fs.readFileSync(f, "utf8")) chars.add(c);
@@ -50,6 +56,10 @@ const faces = [
   [fs.readFileSync(`${noto}/NotoSansArabic-Regular.ttf`), "NotoSansArabic-mail.ttf"],
   [face0(fs.readFileSync("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc")), "NotoSansJP-mail.ttf"],
 ];
+if (italicMono) {
+  faces.push([fs.readFileSync(`${noto}/NotoSans-Italic.ttf`), "NotoSans-Italic-mail.ttf"]);
+  faces.push([fs.readFileSync(`${noto}/NotoSansMono-Regular.ttf`), "NotoSansMono-mail.ttf"]);
+}
 fs.mkdirSync(outDir, { recursive: true });
 for (const [font, name] of faces) {
   const sub = await subsetFont(font, text, { targetFormat: "truetype" });
