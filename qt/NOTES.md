@@ -279,6 +279,8 @@ mbox files only (a directory of symlinks to them) **28/28**.
   `Qt::SingleShotConnection`, queued to the GUI thread from the render thread) calls
   `Mail::shown`. A store that cannot be read logs and exits 1 from there too, after the first
   frame. cxx-qt and qt-bridge hold their stores the same way.
+- `Mail.storeError` and the list's Retry under it are for `qt-wasm`, whose store comes over the
+  network; the desktop never sets it.
 - DECISION: bodies are parsed again when a message opens; start-up keeps headers and words only.
 - DECISION: Cc sits above To in the composer: §2 pins To at y 112–148 and Subject at 176–212.
 - DECISION: no search debounce; the index is built at start-up.

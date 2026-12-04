@@ -1,12 +1,13 @@
 # Mail in Qt Quick for WebAssembly: implementation notes
 
 **Status, 2026-12-04: rebuilt, run and checked.** `builds/qt-wasm/` is this build of the mail app,
-8.5 MB (8 477 996 bytes) against the 25 MB limit. The page now draws its window before it fetches the
-store, and the build is `MinSizeRel` at `-Oz` plus `wasm-opt` (FAIRNESS B6, below). Search agreement
-in the page (`check.sh`) agrees 28/28 on both sets. In headless Chromium on the large store the window
-showed with an empty list before the first mbox request, and the rows arrived once the mboxes were in.
-The §9 session (`session.mjs --canvas`, one run) went through every step. All of this ran as a spot
-check on a loaded machine (load 85 to 137), not as a measurement.
+8.5 MB (8 486 237 bytes) against the 25 MB limit. The page draws its window before it fetches the
+store (it waits for the app's first frame), a failed store request shows in the list with Retry,
+and the build is `MinSizeRel` at `-Oz` plus `wasm-opt` (FAIRNESS B6, below). `check.sh` agrees
+28/28 on both sets, and its order check passes: the first WebGL draw comes before the first store
+request, and a 503 for flags.json shows in the list until Retry brings the store in. The §9 session
+(`session.mjs --canvas`, one run, large store) went through every step. All of this ran as a spot
+check on a loaded machine (load 151 to 233), not as a measurement.
 
 ## What it is
 
@@ -40,7 +41,7 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   with `IN_CAPPED=1` when the caller's script already holds a slot.
 - `build.sh` writes the following:
   - `inbox.js` and `qtloader.js`;
-  - `inbox.wasm.gz` (7 599 126 bytes, gzip -9; the raw wasm is 21 487 729 bytes before `wasm-opt`, 21 474 862
+  - `inbox.wasm.gz` (7 605 365 bytes, gzip -9; the raw wasm is 21 501 448 bytes before `wasm-opt`, 21 488 567
     after; the `Release` build's gzip was 7 752 515 bytes). The extra `wasm-opt` pass saves only
     about 13 KB because emcc's link already runs `wasm-opt` at the link's `-Oz`. It is passed
     the wasm features by hand (bulk memory, sign-ext, mutable globals, non-trapping float-to-int)
@@ -57,13 +58,24 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
 
 - **Store: the window first, the rows after (FAIRNESS B6).** `index.html` fetches only the
   fonts before `main` runs, because the first frame draws with them. `main` shows the window with
-  an empty list. Then the page fetches `store/<Folder>.mbox` and `store/flags.json` (SPEC §1),
+  an empty list. `qtLoad`'s promise settles once `main` has run, but the first frame is still
+  queued then, so the page waits for the app's own signal: on the window's first `frameSwapped`,
+  `src/wasm.cpp` calls the page's `firstFrame` (set on the module in `preRun`). Only then does
+  the page fetch `store/<Folder>.mbox` and `store/flags.json` (SPEC §1),
   the web's own way to read a file asynchronously, writes them into Emscripten's in-memory file
   system and calls `Module.storeArrived()` (an Embind function, `src/wasm.cpp`). That posts the
   read to Qt's event loop like any other event, and the rows arrive. Until this change the page
   fetched the whole store before `main`, so nothing showed until the 110 MB had come in.
   `Store::readMboxes` reads each mbox once and deletes the file, so only one copy stays in the
   heap. Bodies are spans into that buffer, parsed when a message opens.
+- **A store that does not come.** The window is already open when the store is fetched, so a
+  failed request must show there. A missing mbox (404) is an empty folder, as before. Any other
+  failure (flags.json or an mbox answered 503, a network error) goes to `Mail.storeFailed` with
+  the request and its status; the list then shows that line in the error colour with a Retry
+  button, which fetches the whole store again. SPEC names no store error, so the line is the
+  request and status as the leptos entry shows its load error, and only "Retry" is translated
+  (再試行). On the page a store the app cannot read shows the same way instead of exiting, which
+  would leave a dead canvas. The desktop entry is unchanged: it never sets `storeError`.
 - **Parsing.** Single-threaded. The kit has no threads (`QT_CONFIG(thread)` is off), so the
   desktop's `QtConcurrent::run` and `blockingMapped` give way to a plain loop on the one thread
   (`qt/src/store.cpp`, `qt/src/mail.cpp`). The read happens after the window is up, not before.
@@ -113,24 +125,18 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   - The HTML body sits on a white sheet in dark, as on the desktop.
   - In the first build, the Japanese dates read "11 16日" because the font subset had no 月. That
     is fixed in this build (see `chars.py`).
-- **Session** (`session-large.json`): `server.mjs builds/qt-wasm 8833 --store corpus-large
-  --isolate`, then `session.mjs --browser chromium --canvas --repeat 1`, one run. Idle CPU is
-  0.25 % and PSS 333 MiB. Every step with input settles. In detail:
-  - **2000 rows down.** Settles 34 s after the first key. The 200 PageDowns are sent over 6.6 s,
-    with 173 long frames, so the list falls about 27 s behind.
-  - **Open heavy HTML / load images.** Lag 5.8 s and 5.7 s: Qt's rich-text layout of the
-    newsletter, on one thread.
-  - **Search.** "quarterly report" settles 3.3 s after the first key, about 2 s after the last.
-  - **Preview closed: nothing happened in this run.** Escape did not close the image preview:
-    `Popup.CloseOnEscape` needs the popup to have active focus, and `ImagePreview.qml` did not
-    take it. So "reply" only closed the popup, the To and body steps changed nothing, and "save
-    draft" clicked the attachment strip. The steps from "theme" to "archive" ran as written.
-    `session-large.json` is from that build.
-
-    Fixed since: the preview takes focus when it opens and gives it back when it closes. Walked
-    again step by step on this build with pictures (small store): Escape closes the preview,
-    "reply" opens the composer, and typing goes into To. The session itself is re-measured by the
-    review, not here.
+- **Session** (`session-large.json`, the build in `builds/qt-wasm/`): `server.mjs builds/qt-wasm
+  8833 --store corpus-large --isolate`, then `session.mjs --browser chromium --canvas --repeat 1`,
+  one run, at load 151 to 233 (a spot check, not the published number). First paint 3.2 s, first
+  answering frame 10.3 s, the store complete (75.5 MB). Every step with input settles; idle CPU is
+  0.36 % and PSS 331 MiB. In detail:
+  - **2000 rows down.** Settles 2.5 s after the first key, with 213 long frames.
+  - **Open heavy HTML / load images.** Lag 0.46 s and 0.25 s; plain and back to HTML 1.4 s and
+    1.2 s: Qt's rich-text layout of the newsletter, on one thread.
+  - **Search.** "quarterly report" settles 0.8 s after the first key.
+  - **Preview closed.** Escape closes the image preview (it takes focus when it opens and gives
+    it back when it closes; an earlier build did not, and its session skipped "reply" to "save
+    draft"). In this run every step from "reply" to "save draft" changed the window.
 - **Search agreement.** Small: 28/28 cases agree, summary agrees. Large: 28/28 cases agree,
   summary agrees (12 012 messages loaded in 1.1 s in the page). `check.sh` builds the qt entry's
   `searchcheck` for this kit and runs it in a page (`check/index.html`) the way the app runs:
@@ -141,6 +147,13 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   ```
   S=$S LARGE=$S/review3/corpus-large PLAYWRIGHT=<playwright module> qt-wasm/check.sh [small] [large]
   ```
+- **Order and store error** (`order-check.mjs`, run by `check.sh` after the search check, on
+  the packaged `builds/qt-wasm/` and the small store, served by `server.mjs --isolate`):
+  - the canvas's first WebGL draw call, and the app's first-frame signal, come before the first
+    store request, and the store arrives;
+  - with flags.json answered 503 once (a route in the check, not in the server), the app is
+    told `store/flags.json: HTTP 503`, the list's Retry fetches the store again, and it arrives.
+  It saves a picture of each state with `ORDER_OUT=<dir>`.
 
 ## Accessibility (FAIRNESS B8)
 
@@ -183,6 +196,12 @@ user, and pressing it would still not expose the rows.
 
 ## DECISIONs
 
+- DECISION (review of #23): the page starts the store's requests on the app's first
+  `frameSwapped`, not when `qtLoad` settles: the frame is still queued then.
+- DECISION (review of #23): a failed store request shows the request and its status in the list
+  with a Retry button; a 404 mbox stays an empty folder. Only "Retry" is translated, as SPEC has
+  no key for a store error.
+
 - DECISION (B6): the fonts are fetched before `main`, the store after it: the first frame needs
   the fonts, and nothing else in the window needs the store.
 - DECISION (B6): the page keeps serving `inbox.wasm.gz` and inflating it with
@@ -212,5 +231,5 @@ user, and pressing it would still not expose the rows.
   rather than a second checker.
 - DECISION: the session report is kept here as `session-large.json`. The pictures stay out of
   the repository, because the site takes its own.
-- DECISION: `check.sh` and `check/` are not counted in `code.json`: they test the entry, they are
-  not the entry.
+- DECISION: `check.sh`, `check/` and `order-check.mjs` are not counted in `code.json`: they test
+  the entry, they are not the entry.
