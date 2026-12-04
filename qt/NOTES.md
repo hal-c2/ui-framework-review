@@ -145,7 +145,10 @@ DECISION: the fit runs on a pool thread (`QtConcurrent::run(mail::fitToWidth, â€
 The filter stays on the GUI thread. It takes 4 ms, and it starts the remote image fetches that
 `Mail` owns. The header draws on open, and the body follows when its fit is through. A later
 open or reload drops an older fit's result. Another message's body is cleared at once, and the
-same message's body stays until the new fit replaces it. The output is the same HTML as
+same message's body stays until the new fit replaces it. The filter's document goes to the pool
+as it is (`mail::filter` moves it to no thread, `QObject::moveToThread(nullptr)`), not as HTML to
+parse again: Qt's HTML does not come back the same through `toHtml` and `setHtml`, so a first
+version that re-parsed it fitted a slightly different document. The output is the same HTML as
 filtering and fitting in one go (`htmlcost` checks it). qt-wasm has no threads and fits in
 place, as before.
 

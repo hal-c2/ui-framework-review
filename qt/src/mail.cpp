@@ -311,29 +311,25 @@ void Mail::refreshOpen() {
 static constexpr qreal HtmlWidth = 516;
 
 void Mail::updateHtml() {
-    Sanitized s;
     m_waiting.clear();
     const bool hasHtml = m_openMessage >= 0 && !m_body.html.isNull();
+    const int msg = m_openMessage;
+    const QList<Part> inlineParts = m_body.inlineParts;
+    const auto cidUrl = [msg, &inlineParts](const QString &cid) {
+        for (const Part &p : inlineParts)
+            if (p.cid == cid) return QStringLiteral("image://mail/part/%1/%2").arg(msg).arg(p.leaf);
+        return QString();
+    };
+    const auto remoteUrl = [this](const QString &url) { return remoteImage(url); };
 #if QT_CONFIG(thread)
     // Fitting lays the mail out twice to measure it, most of the cost of opening a newsletter
     // (FAIRNESS B5, qt/NOTES.md). A pool thread does that, as Qt's docs on rich text and threads
     // suggest, and the body arrives when it is through. The filter stays here: it is quick and
-    // starts the remote image fetches this object owns.
-    constexpr qreal fitHere = 0;
-#else
-    constexpr qreal fitHere = HtmlWidth;
-#endif
-    if (hasHtml) {
-        const int msg = m_openMessage;
-        const QList<Part> inlineParts = m_body.inlineParts;
-        s = sanitize(m_body.html, m_loadRemote, [msg, &inlineParts](const QString &cid) {
-            for (const Part &p : inlineParts)
-                if (p.cid == cid) return QStringLiteral("image://mail/part/%1/%2").arg(msg).arg(p.leaf);
-            return QString();
-        }, fitHere, [this](const QString &url) { return remoteImage(url); });
-    }
-    m_blocked = s.blocked;
-#if QT_CONFIG(thread)
+    // starts the remote image fetches this object owns. Its document goes to the pool as it is,
+    // so the body is the same HTML as filtering and fitting in one go.
+    Filtered filtered;
+    if (hasHtml) filtered = filter(m_body.html, m_loadRemote, cidUrl, remoteUrl);
+    m_blocked = filtered.blocked;
     const int request = ++m_htmlRequest;
     // Another message's body never shows under this one's header; this one's stays until the
     // new fit replaces it (Load images, a flag change).
@@ -348,8 +344,11 @@ void Mail::updateHtml() {
         m_html = watcher->result();
         emit htmlChanged();
     });
-    watcher->setFuture(QtConcurrent::run(fitToWidth, s.html, HtmlWidth));
+    watcher->setFuture(QtConcurrent::run(fitToWidth, filtered.doc, HtmlWidth));
 #else
+    Sanitized s;
+    if (hasHtml) s = sanitize(m_body.html, m_loadRemote, cidUrl, HtmlWidth, remoteUrl);
+    m_blocked = s.blocked;
     m_html = s.html;
     emit htmlChanged();
 #endif
