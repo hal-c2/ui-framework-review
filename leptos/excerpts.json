@@ -4,8 +4,8 @@
       "step": "fetch every folder's mbox and flags.json together",
       "file": "leptos/src/platform.rs",
       "lines": [
-        22,
-        37
+        30,
+        45
       ]
     },
     {
@@ -192,16 +192,16 @@
       "step": "sanitise with ammonia: links, cid: and remote images, CSS url()",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        782,
-        830
+        1253,
+        1317
       ]
     },
     {
       "step": "the frame document with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        835,
-        845
+        1328,
+        1360
       ]
     },
     {
@@ -232,8 +232,8 @@
       "step": "Plain: paragraphs with quote depth and links",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        856,
-        892
+        1371,
+        1407
       ]
     },
     {
@@ -266,8 +266,8 @@
       "step": "blob URLs, revoked when dropped",
       "file": "leptos/src/platform.rs",
       "lines": [
-        39,
-        59
+        47,
+        67
       ]
     },
     {
@@ -290,8 +290,8 @@
       "step": "Open and Save",
       "file": "leptos/src/platform.rs",
       "lines": [
-        61,
-        84
+        69,
+        92
       ]
     },
     {
@@ -316,24 +316,24 @@
       "step": "the reply's fields",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1001,
-        1014
+        1516,
+        1529
       ]
     },
     {
       "step": "address rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1023,
-        1045
+        1538,
+        1560
       ]
     },
     {
       "step": "length rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1050,
-        1056
+        1565,
+        1571
       ]
     },
     {
@@ -364,8 +364,8 @@
       "step": "the draft's RFC 5322 bytes",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1068,
-        1094
+        1583,
+        1609
       ]
     }
   ]

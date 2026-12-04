@@ -4,8 +4,8 @@
       "step": "fetch the flags sidecar and every folder's mbox at once",
       "file": "yew/src/platform.rs",
       "lines": [
-        23,
-        38
+        31,
+        46
       ]
     },
     {
@@ -176,16 +176,16 @@
       "step": "ammonia: no scripts, handlers, forms or frames; cid: inlined; remote images held or proxied",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        782,
-        830
+        1253,
+        1317
       ]
     },
     {
       "step": "the frame document with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        835,
-        845
+        1328,
+        1360
       ]
     },
     {
@@ -208,8 +208,8 @@
       "step": "plain text to paragraphs, quote depth and links",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        856,
-        869
+        1371,
+        1384
       ]
     }
   ],
@@ -226,8 +226,8 @@
       "step": "a blob URL revoked when dropped",
       "file": "yew/src/platform.rs",
       "lines": [
-        40,
-        60
+        48,
+        68
       ]
     },
     {
@@ -250,8 +250,8 @@
       "step": "Open and Save",
       "file": "yew/src/platform.rs",
       "lines": [
-        62,
-        85
+        70,
+        93
       ]
     },
     {
@@ -276,16 +276,16 @@
       "step": "reply fields from the original",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1001,
-        1014
+        1516,
+        1529
       ]
     },
     {
       "step": "address rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1036,
-        1045
+        1551,
+        1560
       ]
     },
     {
@@ -316,8 +316,8 @@
       "step": "the draft's RFC 5322 bytes (mail-builder)",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1068,
-        1094
+        1583,
+        1609
       ]
     }
   ]
