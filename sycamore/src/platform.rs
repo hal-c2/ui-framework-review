@@ -8,6 +8,14 @@ use wasm_bindgen::JsCast;
 /// Remote images go through the server's `store/remote/` proxy, never straight to the network.
 pub const REMOTE: Remote = Remote::StoreProxy;
 
+/// The absolute URL `store/remote/` resolves to inside the message frame (a
+/// srcdoc frame resolves against the page's URL, the page having no
+/// `<base>`): the one place its policy lets loaded images come from.
+pub fn image_proxy() -> Option<String> {
+    let base = web_sys::window()?.document()?.url().ok()?;
+    web_sys::Url::new_with_base("store/remote/", &base).ok().map(|u| u.href())
+}
+
 pub async fn sleep(ms: u32) {
     gloo_timers::future::TimeoutFuture::new(ms).await
 }

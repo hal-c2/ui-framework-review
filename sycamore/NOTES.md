@@ -32,8 +32,9 @@
 - **MIME**: mail-parser 1.0.2 through mail-core; drafts written with mail-builder 2.0.1.
 - **HTML**: the sanitised HTML goes in a sandboxed `<iframe srcdoc>` (`sandbox="allow-popups
   allow-popups-to-escape-sandbox"`, no scripts, no same origin, `referrerpolicy=no-referrer`) on
-  a white sheet, with a CSP of `default-src 'none'; img-src data:` (plus `http: https:` once
-  "Load images" is pressed) and `style-src 'unsafe-inline'`. The browser renders it, so layout
+  a white sheet, with a CSP of `default-src 'none'; img-src data:` (plus the page's own
+  `store/remote/`, `platform::image_proxy`, once "Load images" is pressed, so a URL the sanitiser
+  missed is refused) and `style-src 'unsafe-inline'`. The browser renders it, so layout
   tables, `bgcolor`/background colours, inline `style`, `<style>` blocks, `<font>`/`<center>`
   and `dir=rtl` all render. `cid:` images are inlined as data URLs from the message's parts.
   Links get `target=_blank rel="noopener noreferrer"` and open in a new tab. Remote images are an

@@ -99,7 +99,7 @@ fn doc(st: St, id: u32, images: bool) -> Doc {
     let (srcdoc, remote) = match &o.html {
         Some(_) => {
             let s = mail::sanitise(&o, images, platform::REMOTE);
-            (mail::srcdoc(&s, images), s.remote)
+            (mail::srcdoc(&s, images, platform::image_proxy().as_deref()), s.remote)
         }
         None => (String::new(), 0),
     };

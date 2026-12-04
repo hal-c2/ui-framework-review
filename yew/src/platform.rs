@@ -20,6 +20,14 @@ async fn fetch(url: &str) -> Result<Vec<u8>, String> {
     r.binary().await.map_err(|e| format!("{url}: {e}"))
 }
 
+/// The absolute URL `store/remote/` resolves to inside the message frame (a
+/// srcdoc frame resolves against the page's URL, the page having no
+/// `<base>`): the one place its policy lets loaded images come from.
+pub fn image_proxy() -> Option<String> {
+    let base = web_sys::window()?.document()?.url().ok()?;
+    web_sys::Url::new_with_base("store/remote/", &base).ok().map(|u| u.href())
+}
+
 /// The store as the web entries read it (SPEC §1): every folder's mbox and the flags sidecar.
 pub async fn load() -> Result<Store, String> {
     let (flags, inbox, sent, archive, drafts) = futures::join!(

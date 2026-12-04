@@ -939,7 +939,7 @@ fn View(thread: u32) -> Element {
 /// the sanitised markup in its own DOM (see NOTES.md).
 #[cfg(not(feature = "native"))]
 fn shown_html(s: &mail::Sanitised, images: bool) -> String {
-    mail::srcdoc(s, images)
+    mail::srcdoc(s, images, platform::image_proxy().as_deref())
 }
 
 #[cfg(feature = "native")]

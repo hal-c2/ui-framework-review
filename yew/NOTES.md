@@ -44,7 +44,9 @@ and sign-ext features that rustc 1.98 emits.
 - **HTML**: mail-core's ammonia sanitiser, written into a sandboxed `<iframe srcdoc>`. The sandbox allows only
   `allow-popups allow-popups-to-escape-sandbox` (with `referrerpolicy="no-referrer"`), so no script runs: the
   session's only console errors are six "Blocked script execution in 'about:srcdoc'" lines. The
-  frame's CSP is `default-src 'none'; img-src …; style-src 'unsafe-inline'`.
+  frame's CSP is `default-src 'none'; img-src data:; style-src 'unsafe-inline'`, and after Load images
+  `img-src` adds the page's own `store/remote/` and nothing else (`platform::image_proxy`), so a URL the
+  sanitiser missed is refused by the browser.
   - It renders:
     - layout tables, with `cellpadding`, `cellspacing`, `border`, `width`, `align`, `valign` and `bgcolor` kept
     - inline `style` attributes and `<style>` blocks
