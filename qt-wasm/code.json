@@ -32,5 +32,5 @@
     "src/wasm.h",
     "index.html"
   ],
-  "note": "The qt entry's C++ and QML (without its two check tools), which this entry builds unchanged but for Q_OS_WASM branches, plus src/wasm.cpp and index.html. Not counted: CMakeLists.txt, build.sh, kf.sh and the font tools (fonts.mjs, emoji.py, chars.py), which only build it, and check.sh with check/, which only test it."
+  "note": "The qt entry's C++ and QML (without its two check tools), which this entry builds unchanged but for Q_OS_WASM branches, plus src/wasm.cpp and index.html. Not counted: CMakeLists.txt, build.sh, kf.sh and the font tools (fonts.mjs, emoji.py, chars.py), which only build it, and check.sh with check/ and order-check.mjs, which only test it."
 }
