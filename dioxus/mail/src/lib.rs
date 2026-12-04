@@ -1001,14 +1001,15 @@ fn style_blocks(html: &str, f: &dyn Fn(&str) -> String) -> String {
 /// CSS `url()` included.
 pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
     let html = o.html.as_deref().unwrap_or("");
-    let inline: HashMap<String, String> =
-        o.inline.iter().map(|(k, (t, b))| (k.clone(), data_url(t, b))).collect();
+    // One copy of each inlined image's data URL, shared by the attribute
+    // callback and the style-block pass.
+    let inline: Arc<HashMap<String, String>> =
+        Arc::new(o.inline.iter().map(|(k, (t, b))| (k.clone(), data_url(t, b))).collect());
     let blocked = Arc::new(AtomicUsize::new(0));
     let seen = Arc::new(AtomicUsize::new(0));
     let (b2, s2) = (blocked.clone(), seen.clone());
     let (b3, s3) = (blocked.clone(), seen.clone());
     let inline2 = inline.clone();
-    let inline3 = inline.clone();
     let mut builder = ammonia::Builder::default();
     builder
         .add_tags(["style", "center", "font"])
@@ -1030,7 +1031,7 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
                 return Some(value.into());
             }
             if let Some(cid) = value.strip_prefix("cid:") {
-                return inline.get(cid).map(|u| u.clone().into());
+                return inline2.get(cid).map(|u| u.clone().into());
             }
             if value.starts_with("http://") || value.starts_with("https://") {
                 s2.fetch_add(1, Ordering::Relaxed);
@@ -1049,7 +1050,7 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
         });
     let clean = builder.clean(html).to_string();
     let clean = style_blocks(&clean, &|css| {
-        css_urls(css, &|u| css_url(u, load, remote, &inline3, &blocked, &seen))
+        css_urls(css, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
     });
     Sanitised {
         html: clean,
