@@ -3,11 +3,11 @@
 // the open folder's rows and the search from it.
 import { createMemo, createRoot, createSignal, flush } from "solid-js";
 import { badAddress, draftMessage, hasAddress } from "./draft.ts";
-import { fileName, messageBytes } from "./folder.ts";
+import { fileName } from "./folder.ts";
 import { longDate } from "./format.ts";
 import { lang, t } from "./i18n.ts";
 import type { Loaded } from "./loader.ts";
-import { type Folder, FOLDERS, parse, summarise } from "./mail.ts";
+import { type Body, bodyOf, type Folder, FOLDERS, parse, summarise } from "./mail.ts";
 import { type Conversation, conversations, type Msg, search, threads } from "./search.ts";
 import { stripPrefix, words } from "./text.ts";
 
@@ -22,9 +22,9 @@ export interface Compose {
 }
 
 export const app = createRoot(() => {
-  let store: Loaded | undefined;
   let msgs: Msg[] = [];
-  const drafts = new Map<string, Uint8Array>();
+  /** what opening each message shows, by its file: the worker pass's, and my drafts' */
+  let bodies = new Map<string, Body>();
   const [ready, setReady] = createSignal(false);
   const [rev, setRev] = createSignal(0);
   const touch = () => setRev((r) => r + 1);
@@ -68,7 +68,7 @@ export const app = createRoot(() => {
   });
 
   async function load(loaded: Loaded) {
-    store = loaded;
+    bodies = loaded.bodies;
     msgs = loaded.summaries.map((s) => {
       const f = loaded.flags[s.file] ?? [];
       return { ...s, folder: s.home, seen: f.includes("seen"), flagged: f.includes("flagged") };
@@ -77,12 +77,7 @@ export const app = createRoot(() => {
     setReady(true);
   }
 
-  function raw(m: Msg): Uint8Array {
-    const draft = drafts.get(m.file);
-    if (draft) return draft;
-    const f = store!.folders[m.home];
-    return messageBytes(f.bytes, f.ranges[Number(m.file.slice(-9, -4)) - 1]);
-  }
+  const body = (m: Msg): Body => bodies.get(m.file)!;
 
   const inFolder = (id: string) => byRoot().get(id)?.filter((m) => m.folder === folder()) ?? [];
 
@@ -136,14 +131,14 @@ export const app = createRoot(() => {
   function startReply(m: Msg) {
     const name = m.from.name || m.from.address;
     const subject = `Re: ${stripPrefix(m.subject)}`;
-    const quoted = parse(raw(m)).then(({ text }) => text);
-    setCompose({ to: m.from.name ? `${m.from.name} <${m.from.address}>` : m.from.address, cc: "", subject, body: "", replyTo: m });
-    quoted.then((text) => {
-      const c = compose();
-      if (!c || c.replyTo !== m) return;
-      const head = t("compose.wrote", { date: longDate(m.date, lang()), name });
-      const lines = text.replace(/\n+$/, "").split("\n").map((l) => (l ? `> ${l}` : ">"));
-      setCompose({ ...c, body: `\n${head}\n${lines.join("\n")}\n` });
+    const head = t("compose.wrote", { date: longDate(m.date, lang()), name });
+    const lines = body(m).text.replace(/\n+$/, "").split("\n").map((l) => (l ? `> ${l}` : ">"));
+    setCompose({
+      to: m.from.name ? `${m.from.name} <${m.from.address}>` : m.from.address,
+      cc: "",
+      subject,
+      body: `\n${head}\n${lines.join("\n")}\n`,
+      replyTo: m,
     });
   }
 
@@ -176,15 +171,17 @@ export const app = createRoot(() => {
       draftMessage({ ...c, inReplyTo: c.replyTo.mid, references: c.replyTo.references, seq }),
     );
     const file = fileName("Drafts", seq);
-    drafts.set(file, bytes);
-    const s = summarise("Drafts", file, await parse(bytes));
+    // A draft is a few KB of text: parsing it here keeps one reader for every message.
+    const parsed = await parse(bytes);
+    bodies.set(file, bodyOf(parsed));
+    const s = summarise("Drafts", file, parsed);
     msgs.push({ ...s, folder: "Drafts", seen: true, flagged: false });
     setCompose(null);
     touch();
   }
 
   return {
-    ready, load, raw, folder, query, setQuery, queryWords, rows, selectedId, setSelectedId, selectedIndex,
+    ready, load, body, folder, query, setQuery, queryWords, rows, selectedId, setSelectedId, selectedIndex,
     openId, thread, shown, counts, open, toggleRead, toggleStar, archive, archived, leaving,
     compose, setCompose, startReply, reply, errors, canSave, saveDraft,
     themeMode, setThemeMode, theme, reduce, setReduce,

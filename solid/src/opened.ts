@@ -1,7 +1,8 @@
-// The open message, parsed in full: its HTML, text and attachments, the object URLs
-// made from its parts, and the view's own switches (HTML or Plain, Load images).
+// The open message: its body as the worker pass kept it (HTML, text, parts), the
+// object URLs made from its parts, and the view's own switches (HTML or Plain,
+// Load images). Opening parses nothing.
 import { createEffect, createMemo, createRoot, createSignal } from "solid-js";
-import { isAttachment, type Parsed, parse } from "./mail.ts";
+import type { Body } from "./mail.ts";
 import { frameDocument } from "./sanitise.ts";
 import type { Msg } from "./search.ts";
 import { app } from "./state.ts";
@@ -16,7 +17,7 @@ export interface Part {
 
 export interface Open {
   msg: Msg;
-  parsed: Parsed;
+  body: Body;
   attachments: Part[];
   cid: Map<string, string>;
 }
@@ -33,36 +34,31 @@ export const opened = createRoot(() => {
       setCurrent(null);
       return;
     }
-    let live = true;
     const urls: string[] = [];
     const url = (bytes: ArrayBuffer, type: string) => {
       const u = URL.createObjectURL(new Blob([bytes], { type }));
       urls.push(u);
       return u;
     };
-    parse(app.raw(msg)).then((parsed) => {
-      if (!live) return;
-      const cid = new Map<string, string>();
-      const attachments: Part[] = [];
-      for (const a of parsed.email.attachments) {
-        const bytes = a.content as ArrayBuffer;
-        if (a.contentId) cid.set(a.contentId.replace(/^<|>$/g, ""), url(bytes, a.mimeType));
-        if (isAttachment(a)) {
-          attachments.push({ name: a.filename ?? "", type: a.mimeType, size: bytes.byteLength, bytes, url: url(bytes, a.mimeType) });
-        }
+    const body = app.body(msg);
+    const cid = new Map<string, string>();
+    const attachments: Part[] = [];
+    for (const p of body.parts) {
+      if (p.cid) cid.set(p.cid, url(p.bytes, p.type));
+      if (p.attachment) {
+        attachments.push({ name: p.name, type: p.type, size: p.bytes.byteLength, bytes: p.bytes, url: url(p.bytes, p.type) });
       }
-      setCurrent({ msg, parsed, attachments, cid });
-    });
+    }
+    setCurrent({ msg, body, attachments, cid });
     return () => {
-      live = false;
       for (const u of urls) URL.revokeObjectURL(u);
     };
   });
 
   const frame = createMemo(() => {
     const c = current();
-    if (!c?.parsed.hasHtml) return undefined;
-    return frameDocument(c.parsed.email.html ?? "", c.cid, loadImages());
+    if (!c?.body.hasHtml) return undefined;
+    return frameDocument(c.body.html, c.cid, loadImages());
   });
 
   return { current, view, setView, loadImages, setLoadImages, frame };
