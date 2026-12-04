@@ -13,55 +13,55 @@
       "file": "slint/src/web.rs",
       "lines": [
         13,
-        44
+        48
       ]
     },
     {
       "step": "the window shows over an empty store inside Slint's event loop; the worker's store and the kept drafts replace it",
       "file": "slint/src/web.rs",
       "lines": [
-        115,
-        155
+        119,
+        159
       ]
     },
     {
       "step": "one mbox per folder becomes the store's items, in the .eml files' order",
       "file": "slint/src/store.rs",
       "lines": [
-        442,
-        453
+        443,
+        454
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        372,
-        406
+        373,
+        407
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        324,
-        364
+        325,
+        365
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        455,
-        507
+        456,
+        508
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        539,
-        566
+        540,
+        567
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        568,
-        625
+        569,
+        626
       ]
     },
     {
@@ -235,7 +235,7 @@
       "file": "slint/src/store.rs",
       "lines": [
         209,
-        299
+        300
       ]
     },
     {
@@ -340,8 +340,8 @@
       "step": "a saved draft is kept in localStorage and comes back after a reload",
       "file": "slint/src/web.rs",
       "lines": [
-        46,
-        73
+        50,
+        77
       ]
     }
   ]
