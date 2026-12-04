@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPEC §3's agreement check for this build: the qt entry's searchcheck (its store.cpp and
 # text.cpp, the code the app runs) built with the same kit and run in headless Chromium over
-# every case of corpus/search-cases.json, both sets; then order-check.mjs on the packaged page.
+# every case of corpus/search-cases.json, both sets; then store-write-check.mjs and order-check.mjs
+# on the packaged page.
 # build.sh has configured $BUILD and packaged builds/qt-wasm first.
 #   S=<scratch> LARGE=<large store> qt-wasm/check.sh [small] [large]
 #   PLAYWRIGHT   the playwright module (default: harness/web's node_modules)
@@ -31,6 +32,8 @@ for set in "${sets[@]}"; do
   esac
   node "$HERE/check/searchcheck.mjs" "$CHECK" "$set" "$store" 8831 || rc=1
 done
+# The page's fetchStore when a write into the file system fails (store-write-check.mjs).
+node "$HERE/store-write-check.mjs" "$HERE/../builds/qt-wasm/index.html" || rc=1
 # The packaged page: its first frame comes before the store's requests, and a failed request
 # shows in the window with a Retry that works (order-check.mjs).
 node "$HERE/order-check.mjs" "$HERE/../builds/qt-wasm" "$HERE/../corpus/small" 8832 ${ORDER_OUT:+"$ORDER_OUT"} || rc=1

@@ -1,6 +1,6 @@
 {
   "list": [
-    {"step": "After the window's first frame, the page fetches each folder's mbox and flags.json, writes them into MEMFS and calls Mail.storeArrived (or Mail.storeFailed)", "file": "qt-wasm/index.html", "lines": [64, 104]},
+    {"step": "After the window's first frame, the page fetches each folder's mbox and flags.json, writes them into MEMFS and calls Mail.storeArrived (or Mail.storeFailed)", "file": "qt-wasm/index.html", "lines": [65, 114]},
     {"step": "The window's first frameSwapped calls Mail::shown (the same connection on every Qt build)", "file": "qt/src/main.cpp", "lines": [35, 45]},
     {"step": "Mail::shown tells the page, which then fetches the store", "file": "qt/src/mail.cpp", "lines": [186, 199]},
     {"step": "The page's own functions the app calls: firstFrame, and fetchStore for Retry", "file": "qt-wasm/src/wasm.cpp", "lines": [43, 51]},
