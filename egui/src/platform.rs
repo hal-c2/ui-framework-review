@@ -70,42 +70,50 @@ mod imp {
 #[cfg(target_arch = "wasm32")]
 mod imp {
     use super::*;
-    use wasm_bindgen::JsCast as _;
+    use std::{cell::Cell, rc::Rc};
+    use wasm_bindgen::{JsCast as _, JsValue};
 
-    fn fetch(path: String, done: impl 'static + Send + FnOnce(Vec<u8>)) {
-        ehttp::fetch(ehttp::Request::get(path), move |r| done(r.ok().filter(|r| r.ok).map(|r| r.bytes).unwrap_or_default()));
+    /// Reads the store in a dedicated worker (`src/bin/store-worker.rs`, a trunk worker target):
+    /// it fetches the four mbox files and flags.json beside the page, parses and indexes them, and
+    /// posts the index and the message bytes, so the page's thread only copies one buffer in
+    /// (FAIRNESS B11). The first frames show the empty list meanwhile.
+    pub fn load(ctx: &egui::Context, slot: Arc<Mutex<Option<Store>>>) {
+        let ctx = ctx.clone();
+        read_in_worker(move |s| {
+            *slot.lock().unwrap() = Some(s.unwrap_or_else(|| Store::open_mbox(&Default::default(), &Default::default())));
+            ctx.request_repaint();
+        });
     }
 
-    /// Fetches the four mbox files and flags.json beside the page, then parses them.
-    pub fn load(ctx: &egui::Context, slot: Arc<Mutex<Option<Store>>>) {
-        let parts: Arc<Mutex<(Vec<Option<Vec<u8>>>, Option<Vec<u8>>)>> = Arc::new(Mutex::new((vec![None, None, None, None], None)));
-        let finish = {
-            let ctx = ctx.clone();
-            let parts = parts.clone();
-            move || {
-                let mut p = parts.lock().unwrap();
-                if p.1.is_none() || p.0.iter().any(Option::is_none) {
-                    return;
-                }
-                let mboxes: [Vec<u8>; 4] = std::array::from_fn(|k| p.0[k].take().unwrap());
-                let flags = crate::mail::parse_flags(&p.1.take().unwrap());
-                *slot.lock().unwrap() = Some(Store::open_mbox(&mboxes, &flags));
-                ctx.request_repaint();
-            }
+    fn read_in_worker(done: impl 'static + FnOnce(Option<Store>)) {
+        use wasm_bindgen::closure::Closure;
+        let done = Rc::new(Cell::new(Some(done)));
+        let Ok(worker) = web_sys::Worker::new("./store-worker_loader.js") else {
+            return (done.take().unwrap())(None);
         };
-        let finish = Arc::new(finish);
-        for (k, name) in crate::mail::FOLDERS.iter().enumerate() {
-            let (parts, finish) = (parts.clone(), finish.clone());
-            fetch(format!("store/{name}.mbox"), move |b| {
-                parts.lock().unwrap().0[k] = Some(b);
-                finish();
-            });
-        }
-        let (parts, finish) = (parts.clone(), finish.clone());
-        fetch("store/flags.json".into(), move |b| {
-            parts.lock().unwrap().1 = Some(b);
-            finish();
+        let (w, d) = (worker.clone(), done.clone());
+        let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
+            w.terminate();
+            let parts: js_sys::Array = e.data().unchecked_into();
+            let index = js_sys::Uint8Array::new(&parts.get(0)).to_vec();
+            let blob = Arc::new(js_sys::Uint8Array::new(&parts.get(1)).to_vec());
+            if let Some(done) = d.take() {
+                done(crate::mail::wire::decode(&index, blob));
+            }
         });
+        let w = worker.clone();
+        let on_error = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
+            web_sys::console::error_2(&"store worker failed".into(), &e);
+            w.terminate();
+            if let Some(done) = done.take() {
+                done(None);
+            }
+        });
+        worker.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
+        worker.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+        // One store per page: the two handlers live as long as it.
+        on_message.forget();
+        on_error.forget();
     }
 
     /// A draft saved in the browser stays in memory (SPEC §1).

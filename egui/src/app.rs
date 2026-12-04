@@ -244,7 +244,7 @@ impl App {
             Act::SaveFile(k) | Act::OpenFile(k) => {
                 let open = matches!(a, Act::OpenFile(_));
                 if let Some(at) = self.opened.as_ref().and_then(|o| o.views.get(&o.newest())).and_then(|v| v.body.attachments.get(k)) {
-                    crate::platform::save_file(&at.name, &at.data, open);
+                    crate::platform::save_file(&at.name, &at.data(), open);
                 }
             }
             Act::SaveDraft => self.save_draft(ctx),
@@ -466,10 +466,10 @@ pub fn view(ctx: &egui::Context, msg: usize, bytes: &[u8]) -> View {
         .iter()
         .enumerate()
         .map(|(k, a)| {
-            let u = if a.is_image() { image_uri(&format!("bytes://m{msg}/att{k}"), &a.data) } else { None };
+            let u = if a.is_image() { image_uri(&format!("bytes://m{msg}/att{k}"), &a.data()) } else { None };
             match u {
                 Some(u) => {
-                    ctx.include_bytes(u.clone(), egui::load::Bytes::Shared(a.data.clone()));
+                    ctx.include_bytes(u.clone(), egui::load::Bytes::Shared(a.data()));
                     uris.push(u.clone());
                     u
                 }

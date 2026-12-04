@@ -85,16 +85,50 @@ mod imp {
 #[cfg(target_arch = "wasm32")]
 mod imp {
     use super::*;
-    use wasm_bindgen::JsCast as _;
+    use std::{cell::Cell, rc::Rc};
+    use wasm_bindgen::{JsCast as _, JsValue};
 
-    /// Fetches the four mbox files and flags.json beside the page, then parses them.
+    /// Reads the store in a dedicated worker (`src/bin/store-worker.rs`, a trunk worker target):
+    /// it fetches the four mbox files and flags.json beside the page, parses and indexes them, and
+    /// posts the index and the message bytes, so the page's thread only copies one buffer in
+    /// (FAIRNESS B11). The answer comes back over a channel, as `fetch`'s does.
     pub async fn load() -> Option<Store> {
-        let mut mboxes: [Vec<u8>; 4] = Default::default();
-        for (k, name) in crate::mail::FOLDERS.iter().enumerate() {
-            mboxes[k] = fetch(format!("store/{name}.mbox")).await.unwrap_or_default();
-        }
-        let flags = crate::mail::parse_flags(&fetch("store/flags.json".into()).await.unwrap_or_default());
-        Some(Store::open_mbox(&mboxes, &flags))
+        let (tx, rx) = oneshot::channel();
+        read_in_worker(move |s| {
+            let _ = tx.send(s);
+        });
+        Some(rx.await.ok().flatten().unwrap_or_else(|| Store::open_mbox(&Default::default(), &Default::default())))
+    }
+
+    fn read_in_worker(done: impl 'static + FnOnce(Option<Store>)) {
+        use wasm_bindgen::closure::Closure;
+        let done = Rc::new(Cell::new(Some(done)));
+        let Ok(worker) = web_sys::Worker::new("./store-worker_loader.js") else {
+            return (done.take().unwrap())(None);
+        };
+        let (w, d) = (worker.clone(), done.clone());
+        let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
+            w.terminate();
+            let parts: js_sys::Array = e.data().unchecked_into();
+            let index = js_sys::Uint8Array::new(&parts.get(0)).to_vec();
+            let blob = Arc::new(js_sys::Uint8Array::new(&parts.get(1)).to_vec());
+            if let Some(done) = d.take() {
+                done(crate::mail::wire::decode(&index, blob));
+            }
+        });
+        let w = worker.clone();
+        let on_error = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
+            web_sys::console::error_2(&"store worker failed".into(), &e);
+            w.terminate();
+            if let Some(done) = done.take() {
+                done(None);
+            }
+        });
+        worker.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
+        worker.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+        // One store per page: the two handlers live as long as it.
+        on_message.forget();
+        on_error.forget();
     }
 
     /// A draft saved in the browser stays in memory (SPEC §1).

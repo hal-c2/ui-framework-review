@@ -17,6 +17,7 @@ pub const ME: (&str, &str) = ("Ada Okafor", "ada@example.com");
 const WEIGHT: [u32; 3] = [4, 2, 1]; // subject, sender, body
 
 #[derive(Clone, Debug, Default)]
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Person {
     pub name: String,
     pub addr: String,
@@ -29,6 +30,7 @@ impl Person {
 }
 
 /// One message's list and search data. The body is parsed again when it is opened.
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Msg {
     pub folder: usize,
     pub file: String,
@@ -44,15 +46,26 @@ pub struct Msg {
     pub attachments: bool,
     pub seen: bool,
     pub flagged: bool,
+    // The web worker hands the bytes over apart from the index (`wire`).
+    #[cfg_attr(target_arch = "wasm32", serde(skip))]
     pub raw: Raw,
     words: [Box<[u32]>; 3],
 }
 
-/// Where a message's bytes are: a file (native) or memory (web, drafts).
+/// Where a message's bytes are: a file (native), memory of their own (drafts), or a range of
+/// the buffer the web worker handed over with the whole store.
 #[derive(Clone)]
 pub enum Raw {
     File(std::path::PathBuf),
     Bytes(Arc<[u8]>),
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    Shared(Arc<Vec<u8>>, Range<usize>),
+}
+
+impl Default for Raw {
+    fn default() -> Raw {
+        Raw::Bytes(Arc::from([]))
+    }
 }
 
 impl Raw {
@@ -60,10 +73,12 @@ impl Raw {
         match self {
             Raw::File(p) => std::fs::read(p).unwrap_or_default(),
             Raw::Bytes(b) => b.to_vec(),
+            Raw::Shared(b, r) => b[r.clone()].to_vec(),
         }
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Conv {
     pub root: String,
     pub msgs: Vec<usize>,
@@ -77,6 +92,7 @@ pub struct Row {
     pub score: u32,
 }
 
+#[cfg_attr(target_arch = "wasm32", derive(serde::Serialize, serde::Deserialize))]
 pub struct Store {
     pub msgs: Vec<Msg>,
     pub convs: Vec<Conv>,
@@ -509,6 +525,42 @@ impl Store {
     }
 }
 
+/// The store as the web build's worker hands it to the page (FAIRNESS B11): the index with the
+/// message bytes left out, in bincode, and every message's bytes end to end in one buffer, so
+/// the page copies one buffer instead of parsing anything.
+#[cfg(target_arch = "wasm32")]
+pub mod wire {
+    use super::{Raw, Store};
+    use std::sync::Arc;
+
+    pub fn encode(store: &Store) -> (Vec<u8>, Vec<u8>) {
+        let raw = |r: &Raw| -> Vec<u8> {
+            match r {
+                Raw::Bytes(b) => b.to_vec(),
+                Raw::Shared(b, r) => b[r.clone()].to_vec(),
+                Raw::File(_) => Vec::new(),
+            }
+        };
+        let mut blob = Vec::new();
+        let mut ends = Vec::with_capacity(store.msgs.len());
+        for m in &store.msgs {
+            blob.extend_from_slice(&raw(&m.raw));
+            ends.push(blob.len());
+        }
+        (bincode::serialize(&(store, ends)).unwrap_or_default(), blob)
+    }
+
+    pub fn decode(index: &[u8], blob: Arc<Vec<u8>>) -> Option<Store> {
+        let (mut store, ends): (Store, Vec<usize>) = bincode::deserialize(index).ok()?;
+        let mut start = 0;
+        for (m, end) in store.msgs.iter_mut().zip(ends) {
+            m.raw = Raw::Shared(blob.clone(), start..end);
+            start = end;
+        }
+        Some(store)
+    }
+}
+
 /// Removes `Re:` / `Fwd:` / `AW:` prefixes (SPEC §2), with the space around them.
 pub fn strip_prefix(subject: &str) -> &str {
     let mut s = subject;
@@ -539,12 +591,27 @@ pub struct Attachment {
     pub name: String,
     pub mime: String,
     pub size: usize,
-    pub data: Arc<[u8]>,
+    /// An image is decoded when its message opens, for its thumbnail. Any other file stays
+    /// transfer-encoded in the message until Open or Save asks for it (FAIRNESS B11).
+    image: Option<Arc<[u8]>>,
+    message: Arc<[u8]>,
+    part: mail_parser::PartId,
 }
 
 impl Attachment {
     pub fn is_image(&self) -> bool {
         self.mime.starts_with("image/")
+    }
+
+    /// The file's bytes, decoded now unless it is an image.
+    pub fn data(&self) -> Arc<[u8]> {
+        if let Some(d) = &self.image {
+            return d.clone();
+        }
+        MessageParser::default()
+            .parse(&self.message[..])
+            .and_then(|m| m.part(self.part).map(|p| Arc::from(p.decoded().into_owned())))
+            .unwrap_or_else(|| Arc::from([]))
     }
 }
 
@@ -561,21 +628,24 @@ pub fn open(bytes: &[u8]) -> Body {
     let mut body = Body { text: String::new(), flowed: false, html: None, cid: HashMap::new(), attachments: Vec::new() };
     let Some(m) = MessageParser::default().parse(bytes) else { return body };
     body.text = body_text(&m);
+    let mut message: Option<Arc<[u8]>> = None;
     for part in m.root().parts() {
         if part.is_multipart() {
             continue;
         }
         if is_attachment(&part) {
-            let data: Arc<[u8]> = part.decoded().into_owned().into();
             let mime = part
                 .content_type()
                 .map(|c| format!("{}/{}", c.ctype(), c.subtype().unwrap_or("")).to_ascii_lowercase())
                 .unwrap_or_else(|| "application/octet-stream".into());
+            let image = mime.starts_with("image/").then(|| Arc::from(part.decoded().into_owned()));
             body.attachments.push(Attachment {
                 name: part.attachment_name().unwrap_or("attachment").to_string(),
                 mime,
-                size: data.len(),
-                data,
+                size: part.decoded_len(),
+                image,
+                message: message.get_or_insert_with(|| Arc::from(bytes)).clone(),
+                part: part.id(),
             });
         } else if let Some(id) = part.content_id() {
             body.cid.insert(id.trim_matches(['<', '>']).to_string(), part.decoded().into_owned().into());
