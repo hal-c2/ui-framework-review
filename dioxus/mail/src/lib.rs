@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -816,9 +816,17 @@ fn css_url(
 /// as a browser would, so escapes and comments cannot hide a `url(`; CSS
 /// nested too deep to walk is dropped whole.
 pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
+    let mut vars = ImageVars::default();
+    vars.scan(css);
+    css_urls_in(css, &vars.close(), f)
+}
+
+/// [`css_urls`], with `image_vars` the custom properties whose value can
+/// reach an image function anywhere in the message ([`ImageVars`]).
+fn css_urls_in(css: &str, image_vars: &HashSet<String>, f: &dyn Fn(&str) -> Option<String>) -> String {
     let mut edits = Vec::new();
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, Strings::Text, &mut edits).is_err() {
+    if css_walk(&mut p, Strings::Text, None, image_vars, &mut edits).is_err() {
         return String::new();
     }
     let mut out = String::with_capacity(css.len());
@@ -850,10 +858,94 @@ enum Strings {
     /// A URL: inside `image-set()`, `image()` and `cross-fade()`, including
     /// a `var()` fallback there.
     Image,
-    /// Maybe a URL: a custom property's value, which `var()` can put into
-    /// an `image-set()` the walk cannot follow. Strings that look like a URL
-    /// are taken as one.
+    /// Maybe a URL: a custom property's value. Strings that look like a URL
+    /// are taken as one when `var()` puts the property into an image function
+    /// somewhere in the message ([`ImageVars`]); otherwise they are text
+    /// (`content: var(--label)`) and stay as written.
     Custom,
+}
+
+/// Which custom properties' values `var()` can put into `image-set()`,
+/// `image()` or `cross-fade()`, over every stylesheet and style attribute of
+/// a message (a property set in one is used in another), following one
+/// property's value into another's (`--a: var(--b)`). What this cannot see
+/// (escaped or computed names) the frame's image policy still refuses
+/// ([`srcdoc`]); this decides only what is counted and proxied.
+#[derive(Default)]
+struct ImageVars {
+    /// Put into an image function directly.
+    image: HashSet<String>,
+    /// For each custom property, the ones its own value uses.
+    uses: HashMap<String, HashSet<String>>,
+}
+
+impl ImageVars {
+    fn scan(&mut self, css: &str) {
+        let mut p = cssparser::Parser::new(css);
+        let _ = vars_walk(&mut p, false, None, self);
+    }
+
+    fn close(mut self) -> HashSet<String> {
+        let mut todo: Vec<String> = self.image.iter().cloned().collect();
+        while let Some(a) = todo.pop() {
+            for b in self.uses.remove(&a).unwrap_or_default() {
+                if self.image.insert(b.clone()) {
+                    todo.push(b);
+                }
+            }
+        }
+        self.image
+    }
+}
+
+fn vars_walk<'i>(
+    p: &mut cssparser::Parser<'i>,
+    image: bool,
+    prop: Option<&str>,
+    v: &mut ImageVars,
+) -> Result<(), cssparser::ParseError<()>> {
+    use cssparser::Token as T;
+    let mut custom_name: Option<String> = None;
+    let mut custom: Option<String> = None;
+    loop {
+        let tok = match p.next_including_whitespace_and_comments() {
+            Ok(t) => t.clone(),
+            Err(_) => return Ok(()),
+        };
+        let after_name = custom_name.take();
+        let at = custom.clone().or_else(|| prop.map(str::to_string));
+        match tok {
+            T::WhiteSpace(_) | T::Comment(_) => custom_name = after_name,
+            T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
+            T::Colon if after_name.is_some() => custom = after_name,
+            T::Semicolon => custom = None,
+            T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
+                p.parse_nested_block(|p| {
+                    if let Ok(T::Ident(name)) = p.next().cloned() {
+                        if name.starts_with("--") {
+                            if image {
+                                v.image.insert(name.to_string());
+                            }
+                            if let Some(at) = &at {
+                                v.uses.entry(at.clone()).or_default().insert(name.to_string());
+                            }
+                        }
+                    }
+                    // The fallback, which can hold its own `var()`.
+                    vars_walk(p, image, at.as_deref(), v)
+                })?;
+            }
+            T::Function(ref name) => {
+                let lower = name.to_ascii_lowercase();
+                let inner = (image || lower.contains("image") || lower.contains("cross-fade")) && lower != "type";
+                p.parse_nested_block(|p| vars_walk(p, inner, at.as_deref(), v))?;
+            }
+            T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
+                p.parse_nested_block(|p| vars_walk(p, image, at.as_deref(), v))?;
+            }
+            _ => {}
+        }
+    }
 }
 
 fn looks_like_url(s: &str) -> bool {
@@ -864,14 +956,16 @@ fn looks_like_url(s: &str) -> bool {
 fn css_walk<'i>(
     p: &mut cssparser::Parser<'i>,
     strings: Strings,
+    prop: Option<&str>,
+    image_vars: &HashSet<String>,
     edits: &mut Vec<CssEdit>,
 ) -> Result<(), cssparser::ParseError<()>> {
     use cssparser::Token as T;
     // `@import "…"` names a stylesheet with a bare string, no `url(`.
     let mut import = false;
     // `--name:` seen; its value runs to the next `;`.
-    let mut custom_name = false;
-    let mut custom = false;
+    let mut custom_name: Option<String> = None;
+    let mut custom: Option<String> = None;
     loop {
         let start = p.position().byte_index();
         let tok = match p.next_including_whitespace_and_comments() {
@@ -880,19 +974,24 @@ fn css_walk<'i>(
         };
         let after_import = std::mem::take(&mut import);
         let after_name = std::mem::take(&mut custom_name);
-        let here = if custom && strings == Strings::Text { Strings::Custom } else { strings };
+        let here = if custom.is_some() && strings == Strings::Text { Strings::Custom } else { strings };
+        // The custom property whose value this is, if any.
+        let at = custom.clone().or_else(|| prop.map(str::to_string));
+        let feeds_image = at.as_ref().is_some_and(|n| image_vars.contains(n));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => {
                 import = after_import;
                 custom_name = after_name;
             }
             T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
-            T::Ident(ref name) if name.starts_with("--") => custom_name = true,
-            T::Colon if after_name => custom = true,
-            T::Semicolon => custom = false,
+            T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
+            T::Colon if after_name.is_some() => custom = after_name,
+            T::Semicolon => custom = None,
             T::UnquotedUrl(u) => edits.push((start, p.position().byte_index(), u.to_string(), true)),
             T::QuotedString(s)
-                if here == Strings::Image || after_import || (here == Strings::Custom && looks_like_url(&s)) =>
+                if here == Strings::Image
+                    || after_import
+                    || (here == Strings::Custom && feeds_image && looks_like_url(&s)) =>
             {
                 edits.push((start, p.position().byte_index(), s.to_string(), false))
             }
@@ -924,15 +1023,15 @@ fn css_walk<'i>(
                 } else {
                     here
                 };
-                p.parse_nested_block(|p| css_walk(p, inner, edits))?;
+                p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), image_vars, edits))?;
             }
             T::CurlyBracketBlock => {
                 // A rule's declarations, or a custom property's `{…}` value.
                 let inner = if here == Strings::Custom { here } else { strings };
-                p.parse_nested_block(|p| css_walk(p, inner, edits))?;
+                p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), image_vars, edits))?;
             }
             T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| css_walk(p, here, edits))?;
+                p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), image_vars, edits))?;
             }
             _ => {}
         }
@@ -959,15 +1058,16 @@ fn css_string(s: &str, out: &mut String) {
     out.push('"');
 }
 
-/// `html`, as ammonia serialised it, with the text of every `<style>`
-/// element passed through `f`. In that output a `<` outside a tag is always
-/// escaped, attribute values are double-quoted with `"` escaped, comments are
-/// gone and `<style>` is the only raw-text element, so a plain scan finds
-/// every block.
-fn style_blocks(html: &str, f: &dyn Fn(&str) -> String) -> String {
+/// The CSS in `html`, as ammonia serialised it: the text of every `<style>`
+/// element and the value of every `style` attribute, as byte ranges in
+/// order, each with whether it is an attribute (whose `&`, `"`, `<`, `>` and
+/// no-break spaces are character references). In that output a `<` outside
+/// a tag is always escaped, attribute values are double-quoted with `"`
+/// escaped, comments are gone and `<style>` is the only raw-text element, so
+/// a plain scan finds every one.
+fn style_spans(html: &str) -> Vec<(usize, usize, bool)> {
     let b = html.as_bytes();
-    let mut out = String::with_capacity(html.len());
-    let mut at = 0;
+    let mut spans = Vec::new();
     let mut i = 0;
     while let Some(lt) = html[i..].find('<').map(|k| i + k) {
         let mut j = lt + 1;
@@ -980,16 +1080,74 @@ fn style_blocks(html: &str, f: &dyn Fn(&str) -> String) -> String {
         }
         let tag = &html[lt + 1..j];
         let name_end = tag.find(|c: char| c.is_ascii_whitespace() || c == '/').unwrap_or(tag.len());
+        if !tag.starts_with('/') {
+            // name="value" pairs after the tag's name.
+            let mut k = name_end;
+            let t = tag.as_bytes();
+            while k < t.len() {
+                while k < t.len() && (t[k].is_ascii_whitespace() || t[k] == b'/') {
+                    k += 1;
+                }
+                let n0 = k;
+                while k < t.len() && !t[k].is_ascii_whitespace() && t[k] != b'=' && t[k] != b'/' {
+                    k += 1;
+                }
+                let name = &tag[n0..k];
+                if k + 1 < t.len() && t[k] == b'=' && t[k + 1] == b'"' {
+                    let v0 = k + 2;
+                    let v1 = tag[v0..].find('"').map_or(t.len(), |e| v0 + e);
+                    if name.eq_ignore_ascii_case("style") {
+                        spans.push((lt + 1 + v0, lt + 1 + v1, true));
+                    }
+                    k = v1 + 1;
+                } else if n0 == k {
+                    k += 1;
+                }
+            }
+        }
         if !tag[..name_end].eq_ignore_ascii_case("style") || j >= b.len() {
             i = j.min(b.len());
             continue;
         }
         let body = j + 1;
         let close = html[body..].find("</style>").map(|k| body + k).unwrap_or(html.len());
-        out.push_str(&html[at..body]);
-        out.push_str(&f(&html[body..close]));
-        at = close;
+        spans.push((body, close, false));
         i = close;
+    }
+    spans
+}
+
+/// An attribute value as html5ever serialises it, and back.
+fn attr_text(v: &str) -> Cow<'_, str> {
+    if !v.contains('&') {
+        return Cow::Borrowed(v);
+    }
+    Cow::Owned(v.replace("&quot;", "\"").replace("&nbsp;", "\u{a0}").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&"))
+}
+
+fn attr_value(v: &str) -> String {
+    v.replace('&', "&amp;").replace('\u{a0}', "&nbsp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// `html` with each of `spans`' CSS passed through `f`.
+fn restyle(html: &str, spans: &[(usize, usize, bool)], f: &dyn Fn(&str) -> String) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut at = 0;
+    for &(start, end, attr) in spans {
+        out.push_str(&html[at..start]);
+        let css = &html[start..end];
+        if attr {
+            let text = attr_text(css);
+            let to = f(&text);
+            if to == *text {
+                out.push_str(css);
+            } else {
+                out.push_str(&attr_value(&to));
+            }
+        } else {
+            out.push_str(&f(css));
+        }
+        at = end;
     }
     out.push_str(&html[at..]);
     out
@@ -1008,7 +1166,6 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
     let blocked = Arc::new(AtomicUsize::new(0));
     let seen = Arc::new(AtomicUsize::new(0));
     let (b2, s2) = (blocked.clone(), seen.clone());
-    let (b3, s3) = (blocked.clone(), seen.clone());
     let inline2 = inline.clone();
     let mut builder = ammonia::Builder::default();
     builder
@@ -1024,9 +1181,6 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
         .link_rel(Some("noopener noreferrer"))
         .set_tag_attribute_value("a", "target", "_blank")
         .attribute_filter(move |el, attr, value| {
-            if attr == "style" {
-                return Some(css_urls(value, &|u| css_url(u, load, remote, &inline2, &b3, &s3)).into());
-            }
             if el != "img" || attr != "src" {
                 return Some(value.into());
             }
@@ -1049,8 +1203,18 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
             Some(value.into())
         });
     let clean = builder.clean(html).to_string();
-    let clean = style_blocks(&clean, &|css| {
-        css_urls(css, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
+    // Style attributes are rewritten here rather than in the attribute
+    // filter, with the style blocks: a custom property set in one can be put
+    // into an image in another, so all of them are read first.
+    let spans = style_spans(&clean);
+    let mut vars = ImageVars::default();
+    for &(start, end, attr) in &spans {
+        let css = &clean[start..end];
+        vars.scan(&if attr { attr_text(css) } else { Cow::Borrowed(css) });
+    }
+    let image_vars = vars.close();
+    let clean = restyle(&clean, &spans, &|css| {
+        css_urls_in(css, &image_vars, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
     });
     Sanitised {
         html: clean,
