@@ -23405,12 +23405,16 @@ if(!(l instanceof A.mC)||l.b==null)return null
 s=l.y
 r=a.hl("content-transfer-encoding".toLowerCase())
 q=r==null?null:B.d.bC(r).toLowerCase()
-if("base64"===q){for(r=s.length,p=r-l.x,o=0;p<r;++p){n=s[p]
+if("base64"===q){r=s.length
+p=r-l.x
+o=0
+for(;;){if(!(p<r&&s[p]!==61))break
+n=s[p]
 m=!0
 if(!(n>=65&&n<=90))if(!(n>=97&&n<=122))n=n>=48&&n<=57||n===43||n===47
 else n=m
 else n=m
-if(n)++o}return B.h.cV(o*3,4)}if(q==null||"7bit"===q||"8bit"===q||"binary"===q)return l.x
+if(n)++o;++p}return B.h.cV(o*3,4)}if(q==null||"7bit"===q||"8bit"===q||"binary"===q)return l.x
 return null},
 aUD(a){var s,r,q,p,o,n,m,l,k,j,i,h=null,g=A.aFB(a),f=A.c([],t.lv)
 for(s=new A.i0(A.aE1(g).a()),r=h,q=r;s.p();){p=s.b
