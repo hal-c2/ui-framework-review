@@ -60,6 +60,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/egui/release/mail-egu
   - sender, recipients, date, threading ids, snippet, attachment flag and flags;
   - the word ids of subject, sender and body in one sorted vocabulary (`Store::build`).
 - The raw bytes are not kept natively. A message is read and parsed again (`mail::open`) when it is opened.
+- An opened message's attachments are not decoded until Open, Save or the preview asks for one (`Attachment::data`); the size is `decoded_len`, counted without decoding. Images are decoded at open, for their thumbnails (FAIRNESS B11, shared with the web build).
 
 **What mail-parser handled**
 - RFC 2047 headers and charsets.
