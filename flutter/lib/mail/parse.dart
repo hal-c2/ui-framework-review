@@ -109,8 +109,37 @@ class Attachment {
   final String name;
   final MediaType type;
   final MimePart part;
+
+  /// The decoded bytes, decoded the first time Open, Save or an image's preview asks for them.
   late final Uint8List bytes = part.decodeContentBinary() ?? Uint8List(0);
+
+  /// The decoded size, counted from the encoded part, so a card shows it without decoding the part.
+  late final int size = _decodedSize(part) ?? bytes.length;
   bool get isImage => type.top == MediaToptype.image;
+}
+
+bool _isBase64Digit(int c) =>
+    (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39) || c == 0x2B || c == 0x2F;
+
+/// What [MimePart.decodeContentBinary] would return the length of, without decoding: base64 gives three
+/// bytes for every four digits (line breaks and `=` padding are not digits); 7bit, 8bit and binary are
+/// the body as it is. Null for anything else (quoted-printable), which is decoded to be measured.
+int? _decodedSize(MimePart part) {
+  final data = part.mimeData;
+  if (data is! BinaryMimeData || data.headersList == null) return null;
+  final bytes = data.data;
+  switch (part.getHeaderValue('content-transfer-encoding')?.trim().toLowerCase()) {
+    case 'base64':
+      var digits = 0;
+      for (var i = bytes.length - data.bodySize; i < bytes.length; i++) {
+        if (_isBase64Digit(bytes[i])) digits++;
+      }
+      return digits * 3 ~/ 4;
+    case null || '7bit' || '8bit' || 'binary':
+      return data.bodySize;
+    default:
+      return null;
+  }
 }
 
 /// What the message view shows of one message.
