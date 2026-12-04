@@ -12,32 +12,32 @@
       "step": "parse every .eml with mail-parser, on up to 16 threads",
       "file": "iced/src/mail.rs",
       "lines": [
-        296,
-        333
+        312,
+        349
       ]
     },
     {
       "step": "a message's summary: sender, date, threading ids, snippet, search words",
       "file": "iced/src/mail.rs",
       "lines": [
-        246,
-        280
+        262,
+        296
       ]
     },
     {
       "step": "one sorted vocabulary; group into threads",
       "file": "iced/src/mail.rs",
       "lines": [
-        353,
-        388
+        369,
+        404
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "iced/src/mail.rs",
       "lines": [
-        429,
-        462
+        445,
+        478
       ]
     },
     {
@@ -78,24 +78,24 @@
       "step": "words, and CJK substrings",
       "file": "iced/src/mail.rs",
       "lines": [
-        90,
-        128
+        106,
+        144
       ]
     },
     {
       "step": "query words become vocabulary ranges",
       "file": "iced/src/mail.rs",
       "lines": [
-        395,
-        417
+        411,
+        433
       ]
     },
     {
       "step": "rank",
       "file": "iced/src/mail.rs",
       "lines": [
-        419,
-        427
+        435,
+        443
       ]
     },
     {
@@ -120,16 +120,16 @@
       "step": "pick the HTML part, cid: parts and attachments with mail-parser",
       "file": "iced/src/mail.rs",
       "lines": [
-        560,
-        592
+        627,
+        662
       ]
     },
     {
       "step": "sanitise with ammonia",
       "file": "iced/src/mail.rs",
       "lines": [
-        646,
-        657
+        716,
+        727
       ]
     },
     {
@@ -170,8 +170,8 @@
       "step": "the attachment and inline parts mail-parser finds",
       "file": "iced/src/mail.rs",
       "lines": [
-        560,
-        592
+        627,
+        662
       ]
     },
     {
@@ -212,16 +212,16 @@
       "step": "split one address",
       "file": "iced/src/mail.rs",
       "lines": [
-        753,
-        768
+        823,
+        838
       ]
     },
     {
       "step": "the four rules (SPEC §5)",
       "file": "iced/src/mail.rs",
       "lines": [
-        770,
-        785
+        840,
+        855
       ]
     },
     {
@@ -244,8 +244,8 @@
       "step": "the draft as RFC 5322, written by mail-builder",
       "file": "iced/src/mail.rs",
       "lines": [
-        787,
-        809
+        857,
+        879
       ]
     }
   ]
