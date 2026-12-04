@@ -17,12 +17,13 @@ fn main() {
         eprintln!("set MAIL_STORE to the corpus directory");
         std::process::exit(1);
     };
-    // The window shows first; the store is read on a thread and `Mail` takes it on the Qt
-    // thread when it is read (mail.rs, `Mail::start`).
-    mail::read_store(dir);
     // Qt Bridge has no style API; the qt entry calls QQuickStyle::setStyle("Basic").
-    // SAFETY: nothing else runs yet, so no other thread reads the environment.
+    // SAFETY: no other thread runs yet, so none reads the environment. The store's reader
+    // starts below, after this.
     unsafe { std::env::set_var("QT_QUICK_CONTROLS_STYLE", "Basic") };
+    // The window shows first; the store is read on a thread and `Mail` takes it on the Qt
+    // thread once the window has drawn (mail.rs, `Mail::start`).
+    mail::read_store(dir);
     let mut app = QApp::new();
     assert!(qresource::register_bytes(RESOURCES), "could not register the QML resources");
     let code = app
