@@ -48,11 +48,13 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
     `cid:` images (rewritten to data URLs from the message's parts), RTL (`dir` kept; the list's rows are `dir=auto`),
     links (open a new tab, `rel=noopener noreferrer`).
   - Can't render: web fonts (`<link>` is removed and the CSP has no `font-src`; text falls back to Noto Sans),
-    external stylesheets, scripts and event handlers, forms, iframes/objects/embeds; CSS `url()` backgrounds stay
-    blocked until Load images.
+    external stylesheets, scripts and event handlers, forms, iframes/objects/embeds; remote CSS `url()` images
+    (in `style` attributes and `<style>` blocks, `image-set()` included) before Load images.
   - Remote images: blocked (a placeholder box) until Load images; then the web build rewrites them to
     `store/remote/<name>` (`Remote::StoreProxy`); desktop and native load them directly from the corpus's
-    remote server (`Remote::Direct`).
+    remote server (`Remote::Direct`). CSS `url()` follows the same rule (`mail::css_urls`, cssparser's
+    tokenizer, so escapes cannot hide one): counted and blanked before Load images, `store/remote/<name>` after
+    it, and dropped when the proxy does not serve the host (tests/sanitise.rs).
 - **Sanitiser**: ammonia 4.2.5, the allow-list in `mail::sanitise` (tags and attributes above; `title`, `iframe`,
   `noscript`, `template`, `object` dropped with their content; ammonia's default URL schemes plus `cid`, which
   is then rewritten to a data URL; `rel=noopener noreferrer` on links).

@@ -741,6 +741,7 @@ version = "0.1.0"
 dependencies = [
  "ammonia",
  "crc32fast",
+ "cssparser",
  "html5ever",
  "mail-builder",
  "mail-parser",

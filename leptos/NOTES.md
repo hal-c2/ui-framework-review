@@ -43,12 +43,12 @@ the store, search, sanitising and drafts.
     links, which open in a new tab (`target=_blank`, `rel="noopener noreferrer"`, popups escape the sandbox).
   - Can't render: web fonts (`font-src` falls under `default-src 'none'`, so text falls back to the system
     fonts); external stylesheets (`<link>` is stripped); scripts, event handlers, forms, frames, `<object>`;
-    remote CSS `url()` backgrounds before Load images, and after it they load directly rather than through
-    `store/remote/` (the sanitiser rewrites only `<img src>`).
+    remote CSS `url()` images before Load images.
   - The frame fills the pane (`.sheet iframe` is 100 % tall) and scrolls on its own. Without scripts the parent
     can't read the content height, so the frame is not sized to its content.
 - **Remote images**: blank boxes of the declared size until "Load images", then fetched through `store/remote/`
-  (`Remote::StoreProxy`), as a mail service's image proxy would.
+  (`Remote::StoreProxy`), as a mail service's image proxy would. CSS `url()` in `style` attributes and `<style>`
+  blocks goes the same way (mail-core `css_urls`); a host the proxy does not serve is dropped, not fetched.
 - **Attachments**: image previews and Open/Save use blob URLs made from the decoded parts (`platform::ObjUrl`,
   revoked when dropped). Save is a download; Open opens a new tab.
 - **Virtualisation**: a hand-written windowed list. Rows are 72 px tall; the list renders the rows in view plus 4

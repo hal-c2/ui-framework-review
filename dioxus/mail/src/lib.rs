@@ -824,9 +824,180 @@ pub enum Remote {
     StoreProxy,
 }
 
+/// What a CSS `url()` (or an image string in `image-set()` and the like)
+/// becomes, by the same rules as `<img src>`: `cid:` inlined, remote
+/// counted and blocked until loaded, then through the store's image proxy.
+/// A remote URL the proxy does not serve, and anything that is neither
+/// remote, `cid:` nor `data:`, is dropped rather than fetched from its host.
+fn css_url(
+    url: &str,
+    load: bool,
+    remote: Remote,
+    inline: &HashMap<String, String>,
+    blocked: &AtomicUsize,
+    seen: &AtomicUsize,
+) -> Option<String> {
+    let url = url.trim();
+    let lower = url.to_ascii_lowercase();
+    if lower.starts_with("data:") {
+        return Some(url.to_string());
+    }
+    if lower.starts_with("cid:") {
+        return inline.get(&url[4..]).cloned();
+    }
+    if !(lower.starts_with("http://") || lower.starts_with("https://") || url.starts_with("//")) {
+        return None;
+    }
+    seen.fetch_add(1, Ordering::Relaxed);
+    if !load {
+        blocked.fetch_add(1, Ordering::Relaxed);
+        return None;
+    }
+    match remote {
+        Remote::Direct => Some(url.to_string()),
+        Remote::StoreProxy => url.strip_prefix(REMOTE_PREFIX).map(|name| format!("store/remote/{name}")),
+    }
+}
+
+/// `css` with every URL it could fetch an image from replaced by what `f`
+/// makes of it, `url("data:,")` (nothing) where `f` gives none. Tokenised
+/// as a browser would, so escapes and comments cannot hide a `url(`; CSS
+/// nested too deep to walk is dropped whole.
+pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
+    let mut edits = Vec::new();
+    let mut p = cssparser::Parser::new(css);
+    if css_walk(&mut p, false, &mut edits).is_err() {
+        return String::new();
+    }
+    let mut out = String::with_capacity(css.len());
+    let mut at = 0;
+    for (start, end, url, whole) in edits {
+        out.push_str(&css[at..start]);
+        let to = f(&url).unwrap_or_else(|| "data:,".into());
+        if whole {
+            out.push_str("url(");
+        }
+        css_string(&to, &mut out);
+        if whole {
+            out.push(')');
+        }
+        at = end;
+    }
+    out.push_str(&css[at..]);
+    out
+}
+
+/// (start, end, url, whether the edit replaces a whole `url(…)`).
+type CssEdit = (usize, usize, String, bool);
+
+fn css_walk<'i>(
+    p: &mut cssparser::Parser<'i>,
+    image: bool,
+    edits: &mut Vec<CssEdit>,
+) -> Result<(), cssparser::ParseError<()>> {
+    use cssparser::Token as T;
+    loop {
+        let start = p.position().byte_index();
+        let tok = match p.next_including_whitespace_and_comments() {
+            Ok(t) => t.clone(),
+            Err(_) => return Ok(()),
+        };
+        match tok {
+            T::UnquotedUrl(u) => edits.push((start, p.position().byte_index(), u.to_string(), true)),
+            T::QuotedString(s) if image => {
+                edits.push((start, p.position().byte_index(), s.to_string(), false))
+            }
+            T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
+                // `url("…")` and `src("…")`: the first string is the URL;
+                // anything after it is a modifier the browser ignores here.
+                let url = p.parse_nested_block(|p| {
+                    let mut url = String::new();
+                    while let Ok(t) = p.next() {
+                        if let T::QuotedString(s) = t {
+                            if url.is_empty() {
+                                url = s.to_string();
+                            }
+                        }
+                    }
+                    Ok::<_, cssparser::ParseError<()>>(url)
+                })?;
+                edits.push((start, p.position().byte_index(), url, true));
+            }
+            T::Function(name) => {
+                // Strings stand for URLs in image-set(), image() and
+                // cross-fade().
+                let lower = name.to_ascii_lowercase();
+                let image = lower.contains("image") || lower.contains("cross-fade");
+                p.parse_nested_block(|p| css_walk(p, image, edits))?;
+            }
+            T::ParenthesisBlock | T::SquareBracketBlock | T::CurlyBracketBlock => {
+                p.parse_nested_block(|p| css_walk(p, image, edits))?;
+            }
+            _ => {}
+        }
+    }
+}
+
+/// A CSS string that is safe both in a style attribute and inside a raw
+/// `<style>` element: `<` and `>` are escaped, so an unescaped URL cannot
+/// close the element it sits in.
+fn css_string(s: &str, out: &mut String) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '<' | '>' | '\u{0}'..='\u{1f}' | '\u{7f}' => {
+                out.push_str(&format!("\\{:x} ", c as u32));
+            }
+            _ => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+/// `html`, as ammonia serialised it, with the text of every `<style>`
+/// element passed through `f`. In that output a `<` outside a tag is always
+/// escaped, attribute values are double-quoted with `"` escaped, comments are
+/// gone and `<style>` is the only raw-text element, so a plain scan finds
+/// every block.
+fn style_blocks(html: &str, f: &dyn Fn(&str) -> String) -> String {
+    let b = html.as_bytes();
+    let mut out = String::with_capacity(html.len());
+    let mut at = 0;
+    let mut i = 0;
+    while let Some(lt) = html[i..].find('<').map(|k| i + k) {
+        let mut j = lt + 1;
+        let mut quoted = false;
+        while j < b.len() && (quoted || b[j] != b'>') {
+            if b[j] == b'"' {
+                quoted = !quoted;
+            }
+            j += 1;
+        }
+        let tag = &html[lt + 1..j];
+        let name_end = tag.find(|c: char| c.is_ascii_whitespace() || c == '/').unwrap_or(tag.len());
+        if !tag[..name_end].eq_ignore_ascii_case("style") || j >= b.len() {
+            i = j.min(b.len());
+            continue;
+        }
+        let body = j + 1;
+        let close = html[body..].find("</style>").map(|k| body + k).unwrap_or(html.len());
+        out.push_str(&html[at..body]);
+        out.push_str(&f(&html[body..close]));
+        at = close;
+        i = close;
+    }
+    out.push_str(&html[at..]);
+    out
+}
+
 /// ammonia, configured for mail: layout tables, inline styles and `<style>`
 /// blocks kept, scripts, handlers, forms, frames and `javascript:` dropped;
-/// `cid:` images inlined as data URLs; remote images blank until loaded.
+/// `cid:` images inlined as data URLs; remote images blank until loaded,
+/// CSS `url()` included.
 pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
     let html = o.html.as_deref().unwrap_or("");
     let inline: HashMap<String, String> =
@@ -834,6 +1005,9 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
     let blocked = Arc::new(AtomicUsize::new(0));
     let seen = Arc::new(AtomicUsize::new(0));
     let (b2, s2) = (blocked.clone(), seen.clone());
+    let (b3, s3) = (blocked.clone(), seen.clone());
+    let inline2 = inline.clone();
+    let inline3 = inline.clone();
     let mut builder = ammonia::Builder::default();
     builder
         .add_tags(["style", "center", "font"])
@@ -848,6 +1022,9 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
         .link_rel(Some("noopener noreferrer"))
         .set_tag_attribute_value("a", "target", "_blank")
         .attribute_filter(move |el, attr, value| {
+            if attr == "style" {
+                return Some(css_urls(value, &|u| css_url(u, load, remote, &inline2, &b3, &s3)).into());
+            }
             if el != "img" || attr != "src" {
                 return Some(value.into());
             }
@@ -870,6 +1047,9 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
             Some(value.into())
         });
     let clean = builder.clean(html).to_string();
+    let clean = style_blocks(&clean, &|css| {
+        css_urls(css, &|u| css_url(u, load, remote, &inline3, &blocked, &seen))
+    });
     Sanitised {
         html: clean,
         blocked: blocked.load(Ordering::Relaxed),
