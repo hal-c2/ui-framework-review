@@ -528,24 +528,24 @@ impl Store {
         }
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);
         let chunk = inputs.len().div_ceil(threads).max(1);
-        let parts: Vec<std::io::Result<Vec<Parsed>>> = std::thread::scope(|s| {
-            let jobs: Vec<_> = inputs
-                .chunks(chunk)
-                .map(|part| {
-                    let flags = &flags;
-                    s.spawn(move || {
-                        let mut out = Vec::with_capacity(part.len());
-                        for (f, key) in part {
-                            let raw = std::fs::read(dir.join(key))?;
-                            let fl = flags.get(key).map(Vec::as_slice).unwrap_or(&[]);
-                            out.extend(Parsed::new(*f, key.clone(), raw, fl));
-                        }
-                        Ok(out)
-                    })
-                })
-                .collect();
-            jobs.into_iter().map(|j| j.join().expect("a store reader panicked")).collect()
-        });
+        // A reader the OS refuses to start is the load's error, as an unreadable file is: the
+        // scope joins the readers already started before `?` returns it.
+        let parts = std::thread::scope(|s| -> std::io::Result<Vec<std::io::Result<Vec<Parsed>>>> {
+            let mut jobs = Vec::new();
+            for part in inputs.chunks(chunk) {
+                let flags = &flags;
+                jobs.push(std::thread::Builder::new().spawn_scoped(s, move || {
+                    let mut out = Vec::with_capacity(part.len());
+                    for (f, key) in part {
+                        let raw = std::fs::read(dir.join(key))?;
+                        let fl = flags.get(key).map(Vec::as_slice).unwrap_or(&[]);
+                        out.extend(Parsed::new(*f, key.clone(), raw, fl));
+                    }
+                    Ok(out)
+                })?);
+            }
+            Ok(jobs.into_iter().map(|j| j.join().expect("a store reader panicked")).collect())
+        })?;
         let mut store = Store::default();
         for part in parts {
             for p in part? {
