@@ -122,8 +122,9 @@ bool _isBase64Digit(int c) =>
     (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39) || c == 0x2B || c == 0x2F;
 
 /// What [MimePart.decodeContentBinary] would return the length of, without decoding: base64 gives three
-/// bytes for every four digits (line breaks and `=` padding are not digits); 7bit, 8bit and binary are
-/// the body as it is. Null for anything else (quoted-printable), which is decoded to be measured.
+/// bytes for every four digits, counted up to the first `=` (enough_mail's decoder ends the data there,
+/// even when more digits follow) and skipping line breaks; 7bit, 8bit and binary are the body as it is.
+/// Null for anything else (quoted-printable), which is decoded to be measured.
 int? _decodedSize(MimePart part) {
   final data = part.mimeData;
   if (data is! BinaryMimeData || data.headersList == null) return null;
@@ -131,7 +132,7 @@ int? _decodedSize(MimePart part) {
   switch (part.getHeaderValue('content-transfer-encoding')?.trim().toLowerCase()) {
     case 'base64':
       var digits = 0;
-      for (var i = bytes.length - data.bodySize; i < bytes.length; i++) {
+      for (var i = bytes.length - data.bodySize; i < bytes.length && bytes[i] != 0x3D; i++) {
         if (_isBase64Digit(bytes[i])) digits++;
       }
       return digits * 3 ~/ 4;
