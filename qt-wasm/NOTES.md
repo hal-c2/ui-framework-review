@@ -41,7 +41,7 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   with `IN_CAPPED=1` when the caller's script already holds a slot.
 - `build.sh` writes the following:
   - `inbox.js` and `qtloader.js`;
-  - `inbox.wasm.gz` (7 605 365 bytes, gzip -9; the raw wasm is 21 501 448 bytes before `wasm-opt`, 21 488 567
+  - `inbox.wasm.gz` (7 606 157 bytes, gzip -9; the raw wasm is 21 502 525 bytes before `wasm-opt`, 21 489 644
     after; the `Release` build's gzip was 7 752 515 bytes). The extra `wasm-opt` pass saves only
     about 13 KB because emcc's link already runs `wasm-opt` at the link's `-Oz`. It is passed
     the wasm features by hand (bulk memory, sign-ext, mutable globals, non-trapping float-to-int)
