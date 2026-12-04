@@ -9,6 +9,7 @@
 
 // Called once before QML loads: the Basic style, image://mail, exit(1) when Main fails.
 void inbox_glue_init(QQmlApplicationEngine &engine);
+// Loads Main; once its window has swapped its first frame, the store's rows may come in.
 void inbox_load_main(QQmlApplicationEngine &engine);
 // The default locale and the catalogue (.qm bytes) for "en" or "ja"; retranslates.
 void inbox_set_language(rust::Str language, rust::Slice<const std::uint8_t> qm);

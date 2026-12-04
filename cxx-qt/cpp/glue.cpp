@@ -10,6 +10,7 @@
 #include <QtGui/QImage>
 #include <QtGui/QPainter>
 #include <QtQuick/QQuickImageProvider>
+#include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
 #include <QtSvg/QSvgRenderer>
 
@@ -17,6 +18,8 @@
 // image id, and an icon's SVG text.
 rust::Vec<std::uint8_t> inbox_image_bytes(rust::Str kind, std::size_t message, rust::Str key) noexcept;
 rust::String inbox_icon_svg(rust::Str name) noexcept;
+// The window has swapped its first frame: the store's rows may come in (src/bridge.rs).
+void inbox_first_frame() noexcept;
 
 namespace {
 
@@ -85,7 +88,18 @@ void inbox_glue_init(QQmlApplicationEngine &engine) {
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
 }
 
-void inbox_load_main(QQmlApplicationEngine &engine) { engine.loadFromModule("Inbox", "Main"); }
+void inbox_load_main(QQmlApplicationEngine &engine) {
+    // Window first, rows after. frameSwapped may come from the render thread; the window lives
+    // on this one, so the call is queued here.
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &engine, [](QObject *root) {
+        if (auto *window = qobject_cast<QQuickWindow *>(root))
+            QObject::connect(window, &QQuickWindow::frameSwapped, window, [] { inbox_first_frame(); },
+                             Qt::SingleShotConnection);
+        else
+            inbox_first_frame();
+    });
+    engine.loadFromModule("Inbox", "Main");
+}
 
 void inbox_set_language(rust::Str language, rust::Slice<const std::uint8_t> qm) {
     const bool ja = std::string_view(language.data(), language.size()) == "ja";

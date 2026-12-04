@@ -36,10 +36,11 @@ pub mod qobject {
         fn inbox_open_file(path: &QString);
     }
 
-    // What the C++ image provider asks Rust for.
+    // What the C++ image provider asks Rust for, and what glue.cpp tells it.
     extern "Rust" {
         fn inbox_image_bytes(kind: &str, message: usize, key: &str) -> Vec<u8>;
         fn inbox_icon_svg(name: &str) -> String;
+        fn inbox_first_frame();
     }
 
     extern "RustQt" {
@@ -211,9 +212,40 @@ impl cxx_qt::Initialize for qobject::Mail {
         let qt = self.qt_thread();
         std::thread::spawn(move || {
             let read = reader.join().unwrap_or_else(|_| Err("the store reader panicked".into()));
-            // Fails only once Mail is gone, when the app is closing.
-            let _ = qt.queue(move |mail| mail.loaded(read));
+            // Window first, rows after: a store read before the first frame waits for it.
+            after_first_frame(move || {
+                // Fails only once Mail is gone, when the app is closing.
+                let _ = qt.queue(move |mail| mail.loaded(read));
+            });
         });
+    }
+}
+
+/// Whether the window has swapped its first frame; until it has, what waits for it.
+enum FirstFrame {
+    Waiting(Option<Box<dyn FnOnce() + Send>>),
+    Shown,
+}
+
+static FIRST_FRAME: Mutex<FirstFrame> = Mutex::new(FirstFrame::Waiting(None));
+
+/// Runs `then` once the window has swapped its first frame: now, if it has.
+fn after_first_frame(then: impl FnOnce() + Send + 'static) {
+    let mut frame = FIRST_FRAME.lock().unwrap_or_else(|e| e.into_inner());
+    match &mut *frame {
+        FirstFrame::Waiting(waiting) => *waiting = Some(Box::new(then)),
+        FirstFrame::Shown => {
+            drop(frame);
+            then();
+        }
+    }
+}
+
+/// glue.cpp, on the Qt thread, once the window has swapped its first frame.
+fn inbox_first_frame() {
+    let was = std::mem::replace(&mut *FIRST_FRAME.lock().unwrap_or_else(|e| e.into_inner()), FirstFrame::Shown);
+    if let FirstFrame::Waiting(Some(then)) = was {
+        then();
     }
 }
 
