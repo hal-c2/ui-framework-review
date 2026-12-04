@@ -77,6 +77,7 @@ The probes and their output are in `$S/fix-targets/ufr-remeasure/flutterjs/b/pro
   - Every row line rebuilds after it is armed: on its first width change (`$relayout` always rebuilds with `maxLines > 0`), and on each record a recycled row gets.
   - Evidence 1: a copy of the build that records each divergence saw 226 marks in 10 PageDowns, all on `layout` from `$rebuild ← $relayout ← rewidth` (`probe/diverge.mjs`).
   - Evidence 2: a copy that exempts only that write keeps 43 option rows after 200 PageDowns, against 2 011 (`declare-exempt.rows.json`, `declare-before.rows.json`). The unpatched build holds 48 268 elements.
+  - Evidence 3: this change's build (rows kept by id, the 150 ms debounce) still keeps 2 011 option rows and 48 343 elements after 200 PageDowns, at a load average of 160 (`declare-after.rows.json`). Reusing a row record does not touch what the Table retains.
 - **Memory.** PSS grows with the kept rows: 482 MB after "open row 0", 1 739 MB after 200 PageDowns. With the exemption it stays at 447 MB. On canvas it was 1 745 MB, against 542 MB with the exemption. That is the published 1.9 GB.
 - **Long frames.** A Chromium trace with the V8 sampler over the 200 PageDowns (`declare-before.attr.json`) found:
   - The main thread was busy for the whole step.
