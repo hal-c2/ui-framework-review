@@ -73,7 +73,10 @@ class Store {
 public:
     Store();
     ~Store();
+    // Reads the store. It touches nothing shared, so it may run on any thread.
     bool open(const QString &dir, QString *error);
+    // Takes what `other` read, on the thread that reads this store.
+    void adopt(Store &&other);
 
     qsizetype size() const { return m_msgs.size(); }
     const Message &at(int i) const { return m_msgs[i]; }
