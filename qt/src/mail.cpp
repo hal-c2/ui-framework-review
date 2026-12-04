@@ -124,6 +124,12 @@ Store &Mail::store() {
 // The store being read (see Mail::start), until Mail takes it.
 static std::optional<QFuture<Mail::Loaded>> s_loading;
 
+#ifdef Q_OS_WASM
+static QString s_dir;
+static Mail *s_mail = nullptr;
+static bool s_arrived = false; // before Mail was made
+#endif
+
 static Mail::Loaded readStore(const QString &dir) {
     Mail::Loaded l;
     l.store = std::make_shared<Store>();
@@ -139,6 +145,12 @@ bool Mail::start(QQmlEngine *engine, const QString &dir, QString *error) {
     // rows arrive when Mail takes it over through a QFutureWatcher, once the window's first
     // frame is up (Mail::shown).
     s_loading = QtConcurrent::run(readStore, dir);
+    Q_UNUSED(error);
+    return true;
+#elif defined(Q_OS_WASM)
+    // This kit has no threads. The page writes the store's files once the window is up, then
+    // calls storeArrived (qt-wasm/src/wasm.cpp), and the store is read there.
+    s_dir = dir;
     Q_UNUSED(error);
     return true;
 #else
@@ -163,6 +175,10 @@ Mail::Mail(QObject *parent) : QObject(parent), m_model(&store()) {
         });
         watcher->setFuture(*s_loading);
     }
+#ifdef Q_OS_WASM
+    s_mail = this;
+    if (s_arrived) loaded(readStore(s_dir));
+#endif
 }
 
 void Mail::shown() {
@@ -174,6 +190,21 @@ void Mail::shown() {
         loaded(l);
     }
 }
+
+#ifdef Q_OS_WASM
+void Mail::storeArrived() {
+    // From the page's script: run it from the event loop, as any other event.
+    QMetaObject::invokeMethod(
+        QCoreApplication::instance(),
+        [] {
+            if (s_mail)
+                s_mail->loaded(readStore(s_dir));
+            else
+                s_arrived = true;
+        },
+        Qt::QueuedConnection);
+}
+#endif
 
 void Mail::loaded(const Loaded &l) {
     if (!l.store) {

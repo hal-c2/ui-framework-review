@@ -2,8 +2,9 @@
 #include <QByteArray>
 #include <QString>
 
-// What a page does differently from a desktop (SPEC §1, §5): the store is files the page put in
-// Emscripten's in-memory file system, fonts come with the build, files go out through the browser.
+// What a page does differently from a desktop (SPEC §1, §5): the store is files the page puts in
+// Emscripten's in-memory file system once the window is up, fonts come with the build, files go
+// out through the browser.
 namespace wasm {
 
 // Before the store opens: MAIL_STORE and MAIL_DRAFTS_DIR, the fonts, the remote image proxy.
