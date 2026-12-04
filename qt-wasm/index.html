@@ -40,7 +40,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
 // src/wasm.cpp).
 // SPEC §1: the store is one mbox per folder plus flags.json from store/ next to the page; it is
 // written into the same file system, and the app reads it when Mail.storeArrived is called. A
-// failed request goes to Mail.storeFailed: the list says why, and its Retry calls fetchStore again.
+// failed request or write goes to Mail.storeFailed: the list says why, and its Retry calls
+// fetchStore again.
 const folders = ["Inbox", "Sent", "Archive", "Drafts"];
 const fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSansArabic-Regular.ttf",
   "NotoSansJP-Regular.ttf", "NotoColorEmoji.ttf"];
@@ -61,23 +62,32 @@ const get = async (url, optional, signal) => {
 let app;
 // One attempt's requests share an AbortController: when one fails, the others are cancelled
 // before the list offers Retry, so a retry never downloads the store beside a dying attempt.
+// Writing into the file system can fail as well (the heap may not grow): then every path the
+// attempt created, a half-written one too, is removed, so a retry starts from an empty /store.
 const fetchStore = async () => {
   const attempt = new AbortController();
   const { signal } = attempt;
-  let store;
+  const written = [];
   try {
-    store = await Promise.all([
+    const store = await Promise.all([
       ...folders.map(async (f) => [`/store/${f}.mbox`, await get(`store/${f}.mbox`, true, signal)]),
       (async () => ["/store/flags.json", await get("store/flags.json", false, signal)])(),
     ]);
+    // The app reads each mbox once and deletes it, so no second copy stays in the heap.
+    for (const [p, bytes] of store) {
+      if (!bytes) continue;
+      written.push(p);
+      app.FS.writeFile(p, bytes);
+    }
   } catch (e) {
     attempt.abort();
+    for (const p of written) {
+      try { app.FS.unlink(p); } catch {}
+    }
     console.error(e);
-    app.storeFailed(e.message);
+    app.storeFailed(String(e?.message ?? e));
     return;
   }
-  // The app reads each mbox once and deletes it, so no second copy stays in the heap.
-  for (const [p, bytes] of store) if (bytes) app.FS.writeFile(p, bytes);
   app.storeArrived();
 };
 (async () => {

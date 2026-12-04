@@ -71,8 +71,9 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   heap. Bodies are spans into that buffer, parsed when a message opens.
 - **A store that does not come.** The window is already open when the store is fetched, so a
   failed request must show there. A missing mbox (404) is an empty folder, as before. Any other
-  failure (flags.json or an mbox answered 503, a network error) goes to `Mail.storeFailed` with
-  the request and its status; the list then shows that line in the error colour with a Retry
+  failure (flags.json or an mbox answered 503, a network error, a write into the file system
+  that fails, after which the files that attempt wrote are removed) goes to `Mail.storeFailed`
+  with the request and its status, or the write's error; the list then shows that line in the error colour with a Retry
   button, which fetches the whole store again. SPEC names no store error, so the line is the
   request and status as the leptos entry shows its load error, and only "Retry" is translated
   (再試行). On the page a store the app cannot read shows the same way instead of exiting, which
@@ -155,6 +156,12 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   - with flags.json answered 503 once (a route in the check, not in the server), the app is
     told `store/flags.json: HTTP 503`, the list's Retry fetches the store again, and it arrives.
   It saves a picture of each state with `ORDER_OUT=<dir>`.
+- **A failed write** (`store-write-check.mjs`, run by `check.sh` before `order-check.mjs`): it
+  runs the page's own `fetchStore` from `index.html` in Node with a fake file system whose second
+  write fails half way. The attempt removes every file it wrote, the half-written one too, and
+  calls `storeFailed`, so the list offers Retry; the retry installs all five files and calls
+  `storeArrived` once. Before this change the write failure escaped `fetchStore`: the first
+  mailbox stayed installed and the app was never told.
 
 ## Accessibility (FAIRNESS B8)
 
