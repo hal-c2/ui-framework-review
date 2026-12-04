@@ -68,8 +68,12 @@ RFC 2047 words (`Subject`, `From`, `To`, `Cc` mailboxes), `multipart/alternative
 filenames, `Content-ID`, and
 the `format=flowed` parameter (read here, unwrapped by our own code). What it did not do for us:
 the files are CRLF and KMime wants LF (`KMime::CRLFtoLF` first); it caches charsets in shared
-state without a lock, so parsing on several threads crashed in `KMime::cachedCharset` and every
-KMime call holds one lock (the word work around it still runs on every core); and it has no mbox
+state without a lock, so parsing on several threads crashed in `KMime::cachedCharset`. Those
+caches (`KMime::cachedCharset`, `KCodecs::Codec`'s charset cache) are reached from header parsing
+and encoding, and `Content::parse()` parses every header, so start-up holds one lock around
+`setContent` + `parse()` only; reading the parsed headers, decoding the body text and walking the
+parts touch only that message's own objects and run unlocked on every core (FAIRNESS B4; until
+then the lock was held over all of it). Opening a message and saving a draft still hold it; and it has no mbox
 reader: `qt-wasm` reads the corpus's mboxrd files with our own splitter (store.cpp `mboxSpans`).
 
 ## HTML: Qt's rich text
@@ -117,6 +121,33 @@ arrived. From *open heavy HTML* the window drew no frame until that was through 
 0 frames up to *to typed*; eu-stack samples of the GUI thread all in `mail::scaleFrames` →
 `QTextDocumentLayout::doLayout`). Now 0.10 s blocked and 0.25 s with images, with the same
 output on all 5998 distinct HTML bodies of the large and small stores.
+
+**Where open heavy HTML goes (FAIRNESS B5).** The step was split off-screen, on the large store's
+newsletter (`htmlcost`: the entry's `sanitize`, then Qt's rich text on its result as the Text item
+gets it, 516 px, 14 px font). Spot check at load 101.7 on 32 cores, median of 21, ms:
+
+| part | blocked | remote |
+|---|---|---|
+| the entry's filter (`sanitize`, no fit) | 4.1 | 4.6 |
+| the entry's fit pass | 37.8 | 41.7 |
+| Qt rich text: parse the result | 7.1 | 8.0 |
+| Qt rich text: lay it out at 516 px | 20.0 | 21.5 |
+
+callgrind on the same program (3 runs, instruction counts, so load does not move them) puts
+the fit pass's two `QTextDocument::idealWidth` calls at 60 % of all instructions. That is the
+probe layouts: one before scaling and one to check the result fits. Text's own parse and
+layout (the part an upstream report would be about) is about 40 % of the step and does not
+dominate. So the cost is the entry's, and it stays here; nothing goes upstream.
+
+DECISION: the fit runs on a pool thread (`QtConcurrent::run(mail::fitToWidth, …)` and a
+`QFutureWatcher`, `Mail::updateHtml`), as Qt's docs on threads and rich text suggest
+(QTextDocument is reentrant, and a document is handed to another thread for processing).
+The filter stays on the GUI thread. It takes 4 ms, and it starts the remote image fetches that
+`Mail` owns. The header draws on open, and the body follows when its fit is through. A later
+open or reload drops an older fit's result. Another message's body is cleared at once, and the
+same message's body stays until the new fit replaces it. The output is the same HTML as
+filtering and fitting in one go (`htmlcost` checks it). qt-wasm has no threads and fits in
+place, as before.
 
 ## i18n
 
@@ -222,8 +253,14 @@ mbox files only (a directory of symlinks to them) **28/28**.
 - DECISION: *Load images* fetches the remote images with the app's `QNetworkAccessManager` and
   shows them through `image://mail/remote/<n>` when all have arrived (failures stay blank boxes);
   Qt's `Text` does not repaint the images it fetches itself.
-- DECISION: KMime is held under one lock; parsing is spread over all cores with
-  `QtConcurrent::blockingMapped`, single-threaded where Qt has no threads (wasm).
+- DECISION: KMime parsing (`setContent` + `parse()`) is held under one lock, the rest of reading a
+  message is not; parsing is spread over all cores with `QtConcurrent::blockingMapped`,
+  single-threaded where Qt has no threads (wasm).
+- DECISION: the window shows first, with an empty store. `Mail::start` reads the store on a pool
+  thread with `QtConcurrent::run` (the `blockingMapped` above runs inside it, off the GUI thread),
+  and `Mail` takes it over on the GUI thread when its `QFutureWatcher` reports `finished`, then
+  requeries: the rows arrive after the first frame. A store that cannot be read logs and exits 1
+  from there. It used to be read on the GUI thread before the QML loaded.
 - DECISION: bodies are parsed again when a message opens; start-up keeps headers and words only.
 - DECISION: Cc sits above To in the composer: §2 pins To at y 112–148 and Subject at 176–212.
 - DECISION: no search debounce; the index is built at start-up.

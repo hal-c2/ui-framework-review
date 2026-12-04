@@ -67,6 +67,28 @@ static void scaleImages(QTextDocument &doc, qreal f) {
     }
 }
 
+static void fit(QTextDocument &doc, qreal fitWidth) {
+    // Margins the scaling cannot reach (the document's own, text) keep a little over;
+    // three rounds bring every corpus mail within the width.
+    // The width is measured on a copy: once a document has a layout, every table and cell
+    // format set on it lays the whole document out again, which took the newsletters 2 s
+    // a pass on the GUI thread. `doc` never gets a layout, so its edits only record.
+    doc.setDocumentMargin(0);
+    const auto idealWidth = [&doc, fitWidth] {
+        const std::unique_ptr<QTextDocument> probe(doc.clone());
+        probe->setDocumentMargin(0);
+        probe->setTextWidth(fitWidth);
+        return probe->idealWidth();
+    };
+    qreal ideal = idealWidth();
+    for (int round = 0; round < 3 && ideal > fitWidth + 0.5; ++round) {
+        const qreal f = fitWidth / ideal;
+        scaleFrames(doc.rootFrame(), f);
+        scaleImages(doc, f);
+        ideal = idealWidth();
+    }
+}
+
 static QString proxyFrom, proxyTo;
 
 void setImageProxy(const QString &from, const QString &to) {
@@ -133,29 +155,16 @@ Sanitized sanitize(const QString &html, bool loadRemote, const std::function<QSt
         cursor.setPosition(position + length, QTextCursor::KeepAnchor);
         cursor.setCharFormat(format);
     }
-    if (fitWidth > 0) {
-        // Margins the scaling cannot reach (the document's own, text) keep a little over;
-        // three rounds bring every corpus mail within the width.
-        // The width is measured on a copy: once a document has a layout, every table and cell
-        // format set on it lays the whole document out again, which took the newsletters 2 s
-        // a pass on the GUI thread. `doc` never gets a layout, so its edits only record.
-        doc.setDocumentMargin(0);
-        const auto idealWidth = [&doc, fitWidth] {
-            const std::unique_ptr<QTextDocument> probe(doc.clone());
-            probe->setDocumentMargin(0);
-            probe->setTextWidth(fitWidth);
-            return probe->idealWidth();
-        };
-        qreal ideal = idealWidth();
-        for (int round = 0; round < 3 && ideal > fitWidth + 0.5; ++round) {
-            const qreal f = fitWidth / ideal;
-            scaleFrames(doc.rootFrame(), f);
-            scaleImages(doc, f);
-            ideal = idealWidth();
-        }
-    }
+    if (fitWidth > 0) fit(doc, fitWidth);
     out.html = doc.toHtml();
     return out;
+}
+
+QString fitToWidth(const QString &html, qreal width) {
+    QTextDocument doc;
+    doc.setHtml(html);
+    fit(doc, width);
+    return doc.toHtml();
 }
 
 } // namespace mail
