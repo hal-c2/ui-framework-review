@@ -87,13 +87,13 @@ class _Card extends StatelessWidget {
     final p = Palette.of(context);
     final s = Strings.of(context);
     final a = attachment;
-    final bytes = a.bytes;
-    final kind = '${typeLabel(a)} · ${size(bytes.length, locale)}';
+    // Only an image's preview decodes its part here; any other is decoded when Open or Save asks.
+    final kind = '${typeLabel(a)} · ${size(a.size, locale)}';
     final preview = a.isImage
         ? ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: Image.memory(
-              bytes,
+              a.bytes,
               width: 48,
               height: 48,
               fit: BoxFit.cover,
@@ -127,9 +127,9 @@ class _Card extends StatelessWidget {
                     if (!a.isImage)
                       Row(
                         children: [
-                          _Small(label: s.open, onTap: () => platform.openAttachment(a.name, a.type.text, bytes)),
+                          _Small(label: s.open, onTap: () => platform.openAttachment(a.name, a.type.text, a.bytes)),
                           const SizedBox(width: 4),
-                          _Small(label: s.save, onTap: () => platform.saveAttachment(a.name, bytes)),
+                          _Small(label: s.save, onTap: () => platform.saveAttachment(a.name, a.bytes)),
                         ],
                       ),
                   ],
@@ -141,7 +141,7 @@ class _Card extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: '${a.name}, ${a.type.text}, ${size(bytes.length, locale)}',
+      label: '${a.name}, ${a.type.text}, ${size(a.size, locale)}',
       button: a.isImage,
       child: card,
     );
