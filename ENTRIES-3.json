@@ -2831,9 +2831,9 @@
     ]
    },
    "compile_mode": "Rust compiled to a native binary; there is no JavaScript or webview, and Blitz draws the DOM itself.",
-   "summary": "The same Dioxus code as the web entry, built for the Blitz renderer, which has no web view. It builds, starts and runs the whole session. In the off-screen sandbox it draws the app's frame but no rows of the list, which a cut-down repro puts down to Blitz 0.2 (Blitz main paints them), so its steps could not be measured.",
+   "summary": "The same Dioxus code as the web entry, built for the Blitz renderer, which has no web view. It builds, starts and runs the whole session. In the off-screen sandbox, on Blitz 0.2, it draws the app's frame but no rows of the list, so the steps that need a row could not be measured and the others are unverified. A cut-down repro of the list's columns paints no rows on Blitz 0.2 either, and paints them as an example on Blitz main; the entry itself was not run on main.",
    "missing": [
-    "Everything after the list: Blitz 0.2 draws the frame but no list rows, so no message opens, no step could be measured and there are no screenshots",
+    "Everything after the list: Blitz 0.2 draws the frame but no list rows, so no message opens, the steps that need a row could not be measured, the steps on other controls (theme, settings, language) are unverified, and there are no screenshots",
     "The dark theme could not be checked"
    ],
    "notes": "dioxus-native/NOTES.md",

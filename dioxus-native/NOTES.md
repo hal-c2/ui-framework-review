@@ -4,8 +4,9 @@ The `dioxus` entry's code, built with `--features native`; this directory holds 
 (`apps.json`) and these notes. **Partial**: it builds, starts and runs the whole session. In round 3 its window
 showed only white in the off-screen sandbox. In the re-measure lane (2026-12-04, below) it draws the app's
 frame (sidebar, search field, list header with the count, reading pane toolbar) but no rows of the
-conversation list. Every step starts from the list, so the steps **could not be measured**: their numbers
-say nothing about Blitz.
+conversation list. The steps that open, show or act on a row **could not be measured**. The theme, settings,
+japanese and close settings steps use controls outside the list, and their outcomes are **unverified** (below).
+None of the step numbers say anything about Blitz.
 
 ## Versions, licences
 
@@ -68,7 +69,12 @@ sway tree, the app's log and the load.
   load 166): the window is no longer white. It draws the sidebar with its counts, the search field, the theme
   button, "6,099 conversations" and "Newest first", the reading pane's toolbar and "Select a conversation".
   The list below the header stays empty. Why round 3 saw only white was not found; it did not come back.
-- **The rows are Blitz's, in a cut-down repro** (`blitz-hello/src/bin/list*.rs` in the lane's folder, on the
+- **The session replay** (large store, `evidence/dioxus-native/sess-sw4/` beside `evidence/blitz/`, load 183, one run):
+  every step ran its inputs. The steps on controls outside the list were not checked: no picture was taken,
+  the theme step changed no frame, and settings, japanese and close settings each changed one or two frames
+  whose content nobody saw. So whether the dark theme, the settings sheet or the Japanese strings appeared
+  is unknown, and those steps' numbers are unverified, not measurements.
+- **A cut-down repro fails the same way on Blitz 0.2** (`blitz-hello/src/bin/list*.rs` in the lane's folder, on the
   entry's stack):
   - `list-repro/` (load 163): the entry's own list CSS (`.list` absolute with `overflow-y: auto;
     overflow-x: hidden`, a `position: relative` sizer of the full height, rows `position: absolute` placed
@@ -82,15 +88,17 @@ sway tree, the app's log and the load.
     without its height, no border or background, list.rs's column exactly). None of them paints a row.
     The result is the same on every run of a page (list2 again at load 126, `list2-repro-2/`), but which rule
     of the page decides it was not found.
-- **Blitz main paints all of it.** The same columns (list.rs's translateY list, its `overflow: visible`
+- **Blitz main paints the repro's columns.** The same columns (list.rs's translateY list, its `overflow: visible`
   variant and its normal-flow column, and list3's six) built as a local example on Blitz main 56fe76f18 with
-  the CPU renderer (`main-listcheck/`, load 114): every row is drawn, and `translateY` places each one.
+  the CPU renderer (`main-listcheck/`, load 114): every row of those columns is drawn, and `translateY` places
+  each one. The entry itself was not run on main (above), so whether main draws its list is not known.
 
-So the missing rows are Blitz 0.2's: in some pages it paints nothing inside `overflow` boxes, and it ignores
-`transform: translateY` on absolutely placed rows; main draws both. The entry writes its list the way the web
-and desktop renderers draw it, from one shared stylesheet, and no rule could be named that a native-only
-change would avoid. The steps can be measured once dioxus-native ships a Blitz with main's painting (0.3
-with Dioxus 0.8).
+So the rows go missing on Blitz 0.2, where the repro's pages fail too: in some it paints nothing inside
+`overflow` boxes, and it ignores `transform: translateY` on absolutely placed rows. The repro did not
+identify which rule of a page causes it, and only the repro's columns, not the entry, were tried on main.
+The entry writes its list the way the web and desktop renderers draw it, from one shared stylesheet, and no
+rule could be named that a native-only change would avoid. Whether the steps can be measured on a newer
+Blitz (0.3 with Dioxus 0.8) needs the entry run there.
 
 ## Means (what the code does here)
 
@@ -106,15 +114,17 @@ with Dioxus 0.8).
 
 ## Missing from SPEC
 
-Everything after the list: its rows are not drawn (above), so no message opens, no step can be measured,
-and there are no screenshots or dark theme check. The frame around the list is drawn.
+Everything after the list: its rows are not drawn (above), so no message opens and the steps that need a
+row cannot be measured. The steps on other controls (theme, settings, language) ran but are unverified, and
+there are no screenshots or dark theme check. The frame around the list is drawn.
 
 ## DECISIONs
 
 - DECISION: blitz-dom 0.2.4 is the newest stable release (dioxus-native 0.7.10 pins it). The 0.3 betas need the
   0.8 alphas of Dioxus, which the brief's "current release" excludes.
 - DECISION: time-boxed, per the brief. The entry is kept as partial, with the symptoms above.
-- DECISION (re-measure lane): the steps are recorded as "could not be measured" until Blitz paints the list.
+- DECISION (re-measure lane): the row steps are recorded as "could not be measured" and the steps on other
+  controls as "unverified" until Blitz paints the list.
   A real compositor session was not used, as the brief allows only the off-screen sandbox.
 - DECISION: the message HTML is inlined, not in an iframe, since Blitz has none.
 - DECISION: no source of its own: the `dioxus` entry's code; excerpts.json points at `dioxus/…` and code.json at `../dioxus/…`.

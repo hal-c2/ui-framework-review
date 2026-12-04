@@ -135,7 +135,7 @@
    "entries": [
     "dioxus-native"
    ],
-   "text": "The window stayed white in round 3's sandbox. In the re-measure lane it draws the app's frame but no rows of the list, so the steps, which all start from the list, could not be measured: their numbers say nothing about Blitz. A stock Blitz example draws in the same sandbox. A cut-down repro shows that Blitz 0.2 leaves the list's rows unpainted and ignores translateY, and that Blitz main paints them. Blitz 0.2 was measured (0.3 needs Dioxus 0.8 alphas)."
+   "text": "The window stayed white in round 3's sandbox. In the re-measure lane it draws the app's frame but no rows of the list, so the steps that open, show or act on a row could not be measured. The theme, settings, japanese and close settings steps use controls outside the list, and their outcomes are unverified: no picture was taken, and in the replay the theme step changed no frame. None of the entry's step numbers say anything about Blitz. A stock Blitz example draws in the same sandbox. On Blitz 0.2, a cut-down repro of the list's columns paints no rows and ignores translateY, without naming the rule that decides it; the same columns, built as an example on Blitz main, paint every row. The entry itself was not run on Blitz main. Blitz 0.2 was measured (0.3 needs Dioxus 0.8 alphas)."
   },
   {
    "where": "web",
