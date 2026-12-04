@@ -162,7 +162,7 @@
    "entries": [
     "solid"
    ],
-   "text": "Opening a message parses nothing: the start-up workers keep each message's body and parts, and a saved draft, the one message parsed on the main thread, is parsed once when it is saved. The Chromium idle CPU is V8's garbage collector finishing after the session, with nothing of the app's running (traced; solid/NOTES.md)."
+   "text": "Opening a message parses nothing: the start-up workers keep each message's body, attachments and Content-ID parts, and a saved draft, the one message parsed on the main thread, is parsed once when it is saved. The Chromium idle CPU is V8's garbage collector finishing after the session, with nothing of the app's running (traced; solid/NOTES.md)."
   },
   {
    "where": "web",
