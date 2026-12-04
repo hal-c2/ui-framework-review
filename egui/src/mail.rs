@@ -533,18 +533,20 @@ pub mod wire {
     use super::{Raw, Store};
     use std::sync::Arc;
 
+    /// A message's bytes where they already are: the blob is filled in one copy, sized once.
+    fn bytes(r: &Raw) -> &[u8] {
+        match r {
+            Raw::Bytes(b) => b,
+            Raw::Shared(b, r) => &b[r.clone()],
+            Raw::File(_) => &[],
+        }
+    }
+
     pub fn encode(store: &Store) -> (Vec<u8>, Vec<u8>) {
-        let raw = |r: &Raw| -> Vec<u8> {
-            match r {
-                Raw::Bytes(b) => b.to_vec(),
-                Raw::Shared(b, r) => b[r.clone()].to_vec(),
-                Raw::File(_) => Vec::new(),
-            }
-        };
-        let mut blob = Vec::new();
+        let mut blob = Vec::with_capacity(store.msgs.iter().map(|m| bytes(&m.raw).len()).sum());
         let mut ends = Vec::with_capacity(store.msgs.len());
         for m in &store.msgs {
-            blob.extend_from_slice(&raw(&m.raw));
+            blob.extend_from_slice(bytes(&m.raw));
             ends.push(blob.len());
         }
         (bincode::serialize(&(store, ends)).unwrap_or_default(), blob)
@@ -608,7 +610,7 @@ impl Attachment {
         if let Some(d) = &self.image {
             return d.clone();
         }
-        MessageParser::default()
+        view_parser()
             .parse(&self.message[..])
             .and_then(|m| m.part(self.part).map(|p| Arc::from(p.decoded().into_owned())))
             .unwrap_or_else(|| Arc::from([]))
@@ -624,9 +626,17 @@ pub struct Body {
     pub attachments: Vec<Attachment>,
 }
 
+/// The parser the message view and its attachments use. An attached message that is
+/// transfer-encoded (a forwarded `.eml` in base64, say) stays one opaque part: it is decoded on
+/// Open or Save like any other file (FAIRNESS B11), not when its message opens. `open` and
+/// `Attachment::data` must share it, so a part keeps its id between the two parses.
+fn view_parser() -> MessageParser {
+    MessageParser::new().max_encoded_nesting(0)
+}
+
 pub fn open(bytes: &[u8]) -> Body {
     let mut body = Body { text: String::new(), flowed: false, html: None, cid: HashMap::new(), attachments: Vec::new() };
-    let Some(m) = MessageParser::default().parse(bytes) else { return body };
+    let Some(m) = view_parser().parse(bytes) else { return body };
     body.text = body_text(&m);
     let mut message: Option<Arc<[u8]>> = None;
     for part in m.root().parts() {
@@ -1088,5 +1098,65 @@ mod tests {
         for ((name, data, size), (want_name, want_data)) in got.iter().zip(want) {
             assert_eq!((*name, data.as_slice(), *size), (want_name, want_data, want_data.len()));
         }
+    }
+
+    /// FAIRNESS B11: an attached message in base64 is one file, decoded on Open or Save, not when
+    /// the message holding it opens.
+    #[test]
+    fn an_encoded_attached_message_is_decoded_on_open_or_save() {
+        let inner = [
+            "From: c@example.com",
+            "Subject: inner",
+            "MIME-Version: 1.0",
+            "Content-Type: multipart/mixed; boundary=\"i\"",
+            "",
+            "--i",
+            "Content-Type: text/plain",
+            "",
+            "Inner.",
+            "--i",
+            "Content-Type: text/plain; name=\"inner.txt\"",
+            "Content-Disposition: attachment; filename=\"inner.txt\"",
+            "",
+            "nested",
+            "--i--",
+            "",
+        ]
+        .join("\r\n");
+        let raw = [
+            "From: a@example.com",
+            "To: b@example.com",
+            "Subject: forwarded",
+            "MIME-Version: 1.0",
+            "Content-Type: multipart/mixed; boundary=\"b\"",
+            "",
+            "--b",
+            "Content-Type: text/plain",
+            "",
+            "Forwarded.",
+            "--b",
+            "Content-Type: message/rfc822; name=\"fwd.eml\"",
+            "Content-Disposition: attachment; filename=\"fwd.eml\"",
+            "Content-Transfer-Encoding: base64",
+            "",
+            "RnJvbTogY0BleGFtcGxlLmNvbQ0KU3ViamVjdDogaW5uZXINCk1JTUUtVmVyc2lvbjogMS4wDQpD",
+            "b250ZW50LVR5cGU6IG11bHRpcGFydC9taXhlZDsgYm91bmRhcnk9ImkiDQoNCi0taQ0KQ29udGVu",
+            "dC1UeXBlOiB0ZXh0L3BsYWluDQoNCklubmVyLg0KLS1pDQpDb250ZW50LVR5cGU6IHRleHQvcGxh",
+            "aW47IG5hbWU9ImlubmVyLnR4dCINCkNvbnRlbnQtRGlzcG9zaXRpb246IGF0dGFjaG1lbnQ7IGZp",
+            "bGVuYW1lPSJpbm5lci50eHQiDQoNCm5lc3RlZA0KLS1pLS0NCg==",
+            "--b--",
+            "",
+        ]
+        .join("\r\n");
+        // The fixture is one a default parser decodes when the message opens: the inner file shows.
+        let eager = MessageParser::default().parse(raw.as_bytes()).expect("message");
+        assert!(eager.root().parts().any(|p| p.attachment_name() == Some("inner.txt")));
+
+        let body = open(raw.as_bytes());
+        assert_eq!(body.text.trim(), "Forwarded.");
+        let got: Vec<(&str, &str, usize)> =
+            body.attachments.iter().map(|a| (a.name.as_str(), a.mime.as_str(), a.size)).collect();
+        assert_eq!(got, [("fwd.eml", "message/rfc822", inner.len())]);
+        assert_eq!(&body.attachments[0].data()[..], inner.as_bytes());
     }
 }
