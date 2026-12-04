@@ -20,6 +20,13 @@ required-features = ["desktop"]
 [features]
 default = ["desktop"]
 desktop = []
+# The web build's store reader, a worker that trunk builds beside the page (index.html).
+web-worker = []
+
+[[bin]]
+name = "store-worker"
+path = "src/bin/store-worker.rs"
+required-features = ["web-worker"]
 
 [dependencies]
 # Slint's default features: winit backend, femtovg renderer (WebGL on the web), accessibility.
@@ -40,11 +47,12 @@ ehttp = "0.7"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Document", "HtmlAnchorElement", "Blob", "BlobPropertyBag", "Url", "Element", "HtmlElement", "EventTarget"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlAnchorElement", "Blob", "BlobPropertyBag", "Url", "Element", "HtmlElement", "EventTarget", "Worker", "MessageEvent", "DedicatedWorkerGlobalScope", "console"] }
 js-sys = "0.3"
 console_error_panic_hook = "0.1"
 getrandom = { version = "0.3", features = ["wasm_js"] }
 futures = { version = "0.3", default-features = false, features = ["alloc"] }
+bincode = "1"
 
 [build-dependencies]
 slint-build = "1.19.1"
