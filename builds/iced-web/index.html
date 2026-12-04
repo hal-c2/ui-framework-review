@@ -8,9 +8,9 @@
      canvas in place of #iced. -->
 
 <script type="module">
-import init, * as bindings from './mail-iced-66dc6783636a85a6.js';
+import init, * as bindings from './mail-iced-c3bbe010aef8646e.js';
 
-const wasm = await init({ module_or_path: './mail-iced-6eb4e0ac651190f9_bg.wasm' });
+const wasm = await init({ module_or_path: './mail-iced-a359d8ebc1cd53ae_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -19,14 +19,16 @@ window.wasmBindings = bindings;
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
-<!-- The store is read in a dedicated worker (FAIRNESS B11): trunk's worker target, with its
-     loader shim (store-worker_loader.js), which platform.rs starts. -->
+<!-- The store is read in a dedicated worker (FAIRNESS B11): trunk's worker target. Its loader
+     (web/store-worker_loader.js, which platform.rs starts) is trunk's loader shim plus a catch, so a
+     failed worker load reaches the page. -->
+
 
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #f8f9fb; }
 @media (prefers-color-scheme: dark) { html, body { background: #181a1e; } }
 canvas { display: block; width: 100%; height: 100%; outline: none; }
 </style>
-<link rel="modulepreload" href="./mail-iced-66dc6783636a85a6.js" crossorigin="anonymous" integrity="sha384-xwNXT7+wDImkpEGySmv0m1S7kzml+gxDAubIgPEjXt8EQySa9FZYLT2ov8qTS1SZ"><link rel="preload" href="./mail-iced-6eb4e0ac651190f9_bg.wasm" crossorigin="anonymous" integrity="sha384-JMKZXN/rWiQXUxsXv9fghBcMtGVyRgb7O3zFTrmNevyRQULoUrrB7aZoEwmloCwh" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./mail-iced-c3bbe010aef8646e.js" crossorigin="anonymous" integrity="sha384-XTKORnHFUJ6wxB0WwVS/ugKOSduNUz5ZmjFGU1Rhql8R7L5989xMIgq329chiv3F"><link rel="preload" href="./mail-iced-a359d8ebc1cd53ae_bg.wasm" crossorigin="anonymous" integrity="sha384-q44m11qNsI0yDJctTEjGxMZqTefdAEFh2MyimqGRfaV5tr8qkpgp8yWyEK6kYW40" as="fetch" type="application/wasm"></head>
 <body><div id="iced"></div></body>
 </html>
