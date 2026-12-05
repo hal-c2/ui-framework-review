@@ -120,16 +120,16 @@
       "step": "pick the HTML part, cid: parts and attachments with mail-parser",
       "file": "egui/src/mail.rs",
       "lines": [
-        627,
-        667
+        637,
+        677
       ]
     },
     {
       "step": "sanitise with ammonia, widened by mail's presentational attributes",
       "file": "egui/src/mail.rs",
       "lines": [
-        721,
-        732
+        731,
+        742
       ]
     },
     {
@@ -178,8 +178,8 @@
       "step": "the attachment and inline parts mail-parser finds",
       "file": "egui/src/mail.rs",
       "lines": [
-        627,
-        667
+        637,
+        677
       ]
     },
     {
@@ -228,16 +228,16 @@
       "step": "split one address: name <local@domain> or local@domain",
       "file": "egui/src/mail.rs",
       "lines": [
-        828,
-        843
+        838,
+        853
       ]
     },
     {
       "step": "the four rules (SPEC §5)",
       "file": "egui/src/mail.rs",
       "lines": [
-        845,
-        860
+        855,
+        870
       ]
     },
     {
@@ -260,8 +260,8 @@
       "step": "the draft as RFC 5322, written by mail-builder",
       "file": "egui/src/mail.rs",
       "lines": [
-        862,
-        884
+        872,
+        894
       ]
     },
     {
