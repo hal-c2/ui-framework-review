@@ -1,7 +1,8 @@
 //! The web build's store reader (FAIRNESS B11), a dedicated worker that trunk builds as a worker
 //! target (`data-type="worker"` in index.html): it fetches the four mbox files and flags.json
 //! beside the page, parses and indexes them with the store's own code, and posts the index and
-//! the mboxes as transferred buffers. The page's thread parses nothing.
+//! the mboxes as transferred buffers. The page's thread parses none of the store's mail, only
+//! the drafts kept in localStorage, which a worker cannot read.
 //!
 //! It takes `store.rs` by path rather than through the library, whose `web.rs` starts the app.
 //! Only the wasm build has a worker; a native build of every feature gets a `main` that says so.

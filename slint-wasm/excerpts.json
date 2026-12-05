@@ -4,12 +4,12 @@
       "step": "a web worker fetches the four mbox files and flags.json beside the page, parses them, and transfers the index and the mboxes",
       "file": "slint/src/bin/store-worker.rs",
       "lines": [
-        17,
-        163
+        18,
+        164
       ]
     },
     {
-      "step": "the page starts the worker and decodes the index it posts; it parses nothing",
+      "step": "the page starts the worker and decodes the index it posts; it parses no mail of the store's",
       "file": "slint/src/web.rs",
       "lines": [
         13,
@@ -20,48 +20,48 @@
       "step": "the window shows over an empty store inside Slint's event loop; the worker's store and the kept drafts replace it",
       "file": "slint/src/web.rs",
       "lines": [
-        134,
-        174
+        135,
+        175
       ]
     },
     {
       "step": "one mbox per folder becomes the store's items, in the .eml files' order",
       "file": "slint/src/store.rs",
       "lines": [
-        590,
-        601
+        689,
+        700
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        520,
-        554
+        619,
+        653
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        472,
-        512
+        571,
+        611
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        603,
-        655
+        702,
+        754
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        751,
-        778
+        850,
+        877
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        780,
-        837
+        879,
+        936
       ]
     },
     {
@@ -235,7 +235,7 @@
       "file": "slint/src/store.rs",
       "lines": [
         209,
-        447
+        546
       ]
     },
     {
@@ -341,7 +341,7 @@
       "file": "slint/src/web.rs",
       "lines": [
         57,
-        92
+        93
       ]
     }
   ]
