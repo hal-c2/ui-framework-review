@@ -984,10 +984,59 @@ struct VarUses {
     text: HashSet<String>,
     /// For each custom property declared, the ones its own value uses.
     uses: HashMap<String, HashSet<String>>,
-    /// For each rule's selector, the names its declaration blocks put into
-    /// an image ([`selector_key`]). Rules with one selector match the same
-    /// elements, so one's declaration reaches what another's uses do.
-    by_selector: HashMap<String, HashSet<String>>,
+    /// For each rule's selector ([`selector_key`]), what its declaration
+    /// blocks put into images and into text. Rules with one selector match
+    /// the same elements, so one's declaration reaches what another's uses
+    /// do, text as well as images.
+    by_selector: HashMap<String, Selected>,
+}
+
+/// What the rules with one selector put into images and into text, between
+/// them, and what each custom property they declare uses.
+#[derive(Default)]
+struct Selected {
+    image: HashSet<String>,
+    text: HashSet<String>,
+    uses: HashMap<String, HashSet<String>>,
+}
+
+impl Selected {
+    fn add(&mut self, o: &VarUses) {
+        self.image.extend(o.image.iter().cloned());
+        self.text.extend(o.text.iter().cloned());
+        for (k, v) in &o.uses {
+            self.uses.entry(k.clone()).or_default().extend(v.iter().cloned());
+        }
+    }
+
+    fn merge(&mut self, o: Selected) {
+        self.image.extend(o.image);
+        self.text.extend(o.text);
+        for (k, v) in o.uses {
+            self.uses.entry(k).or_default().extend(v);
+        }
+    }
+
+    /// Followed through the selector's own properties (`--w: var(--v);
+    /// content: var(--w)` puts `--v` into text too): they are declared on
+    /// the same elements, so they read each other.
+    fn close(self) -> Selected {
+        Selected { image: closure(self.image, &self.uses), text: closure(self.text, &self.uses), uses: self.uses }
+    }
+}
+
+/// `set` with every name that a name in it uses ([`VarUses::uses`]),
+/// however deep.
+fn closure(mut set: HashSet<String>, uses: &HashMap<String, HashSet<String>>) -> HashSet<String> {
+    let mut todo: Vec<String> = set.iter().cloned().collect();
+    while let Some(a) = todo.pop() {
+        for b in uses.get(&a).into_iter().flatten() {
+            if set.insert(b.clone()) {
+                todo.push(b.clone());
+            }
+        }
+    }
+    set
 }
 
 /// Over every stylesheet and style attribute of a message (a property set
@@ -1001,8 +1050,9 @@ struct MessageVars {
     text: HashSet<String>,
     /// In both: the names whose image uses go through a [`shadow`].
     both: HashSet<String>,
-    /// [`VarUses::by_selector`], over the whole message.
-    by_selector: HashMap<String, HashSet<String>>,
+    /// [`VarUses::by_selector`], over the whole message, each followed
+    /// through its selector's properties ([`Selected::close`]).
+    by_selector: HashMap<String, Selected>,
 }
 
 /// A rule's selector as written, its whitespace runs made one space, so the
@@ -1033,26 +1083,16 @@ impl VarUses {
             self.uses.entry(k).or_default().extend(v);
         }
         for (k, v) in o.by_selector {
-            self.by_selector.entry(k).or_default().extend(v);
+            self.by_selector.entry(k).or_default().merge(v);
         }
     }
 
     fn close(self) -> MessageVars {
-        let closure = |mut set: HashSet<String>| {
-            let mut todo: Vec<String> = set.iter().cloned().collect();
-            while let Some(a) = todo.pop() {
-                for b in self.uses.get(&a).into_iter().flatten() {
-                    if set.insert(b.clone()) {
-                        todo.push(b.clone());
-                    }
-                }
-            }
-            set
-        };
-        let image = closure(self.image.clone());
-        let text = closure(self.text.clone());
+        let image = closure(self.image, &self.uses);
+        let text = closure(self.text, &self.uses);
         let both = image.intersection(&text).cloned().collect();
-        MessageVars { image, text, both, by_selector: self.by_selector }
+        let by_selector = self.by_selector.into_iter().map(|(k, v)| (k, v.close())).collect();
+        MessageVars { image, text, both, by_selector }
     }
 }
 
@@ -1075,9 +1115,10 @@ impl std::ops::BitOrAssign for Reaches {
 struct Block<'a> {
     here: &'a VarUses,
     message: &'a MessageVars,
-    /// What the rules with this block's selector put into an image, over
-    /// the message ([`VarUses::by_selector`]); none for a style attribute.
-    same: Option<&'a HashSet<String>>,
+    /// What the rules with this block's selector put into images and into
+    /// text, over the message ([`VarUses::by_selector`]); none for a style
+    /// attribute.
+    same: Option<&'a Selected>,
     /// For each name, the properties declared here whose value uses it:
     /// `here.uses` turned round, once per block.
     users: HashMap<&'a str, Vec<&'a str>>,
@@ -1085,7 +1126,7 @@ struct Block<'a> {
 }
 
 impl<'a> Block<'a> {
-    fn new(here: &'a VarUses, message: &'a MessageVars, same: Option<&'a HashSet<String>>) -> Self {
+    fn new(here: &'a VarUses, message: &'a MessageVars, same: Option<&'a Selected>) -> Self {
         let mut users: HashMap<&str, Vec<&str>> = HashMap::new();
         for (user, names) in &here.uses {
             for name in names {
@@ -1098,8 +1139,9 @@ impl<'a> Block<'a> {
     }
 
     fn own(&self, name: &str) -> Reaches {
-        let image = self.here.image.contains(name) || self.same.is_some_and(|s| s.contains(name));
-        Reaches { image, text: self.here.text.contains(name) }
+        let image = self.here.image.contains(name) || self.same.is_some_and(|s| s.image.contains(name));
+        let text = self.here.text.contains(name) || self.same.is_some_and(|s| s.text.contains(name));
+        Reaches { image, text }
     }
 
     fn in_message(&self, name: &str) -> Reaches {
@@ -1107,8 +1149,9 @@ impl<'a> Block<'a> {
     }
 
     /// Where this block's declaration of `name` ends up. The block's own
-    /// uses, and the image uses of rules with its selector, decide first, directly or through the properties it declares
-    /// from `name` (`.hero { --v: "…"; background: image-set(var(--v)) }`),
+    /// uses, and the uses of rules with its selector, decide first, directly
+    /// or through the properties it declares from `name`
+    /// (`.hero { --v: "…"; background: image-set(var(--v)) }`),
     /// so a name reused in another rule does not change it. A declaration
     /// its block does not use reaches what the message puts the name into.
     /// Each name is worked out once per block, without recursion; a cycle
@@ -1243,8 +1286,8 @@ fn vars_walk<'i>(
                 let selector = selector_key(p.slice(rule..from));
                 let mut inner = VarUses::default();
                 p.parse_nested_block(|p| vars_walk(p, image, None, nested, &mut inner))?;
-                if !inner.image.is_empty() {
-                    v.by_selector.entry(selector).or_default().extend(inner.image.iter().cloned());
+                if !(inner.image.is_empty() && inner.text.is_empty()) {
+                    v.by_selector.entry(selector).or_default().add(&inner);
                 }
                 v.merge(inner);
                 rule = p.position();

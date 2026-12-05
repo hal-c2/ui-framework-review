@@ -187,6 +187,38 @@ fn a_string_that_is_both_text_and_an_image_stays_and_its_image_reads_a_rewritten
 }
 
 #[test]
+fn a_string_whose_text_is_in_another_rule_with_its_selector_stays() {
+    // Review 4809056856: the declaration and its image in one rule, the
+    // text in another rule with the same selector; and the text reached
+    // through a property that rule declares.
+    for (html, text) in [
+        (
+            r#"<style>.hero::before { --v: "http://localhost:8737/remote/hero.png"; background-image: image-set(var(--v)); } .hero::before { content: var(--v); }</style>"#,
+            ".hero::before { content: var(--v); }",
+        ),
+        (
+            r#"<style>.hero::before { --v: "http://localhost:8737/remote/hero.png"; background-image: image-set(var(--v)); } .hero::before { --w: var(--v); content: var(--w); }</style>"#,
+            ".hero::before { --w: var(--v); content: var(--w); }",
+        ),
+    ] {
+        for (load, image) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+            let s = sanitise(&opened(html), load, Remote::StoreProxy);
+            assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "load {load}: {}", s.html);
+            assert!(
+                s.html.contains(&format!(r#"--v: "http://localhost:8737/remote/hero.png";--mail-image--v: "{image}";"#)),
+                "load {load}: the text stays, the image reads the copy: {}",
+                s.html
+            );
+            assert!(s.html.contains("background-image: image-set(var(--mail-image--v)); }"), "load {load}: {}", s.html);
+            assert!(s.html.contains(text), "load {load}: {}", s.html);
+            if !load {
+                assert!(!s.html.contains("store/remote/"), "{}", s.html);
+            }
+        }
+    }
+}
+
+#[test]
 fn a_declaration_that_may_reach_text_or_an_image_keeps_its_text() {
     // `.x` does not use its `--v`; the message puts `--v` into both text and
     // an image. The string stays for `.t`, and `.i` reads the rewritten copy
