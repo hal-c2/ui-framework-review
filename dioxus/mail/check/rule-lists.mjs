@@ -2,13 +2,16 @@
 // which `@property` rules it takes to register, against Chromium.
 //
 // Generates seeded stylesheets (registrations, stray `;`, `<!--`, `}`,
-// at-rules with and without blocks, group rules nested two deep, rare
-// unbalanced input) behind one rule that reads them, has
+// at-rules with and without blocks, group rules nested two deep, conditions
+// in their preludes testing the names read (`@supports (--v: "…")`,
+// `@container style(--i: url(…))`, `@media (--w: 1)`), an image's
+// `type(var(--t))`, rare unbalanced input) behind one rule that reads them, has
 // `tests/rule_lists.rs` sanitise each, and loads both in Chromium:
 //
-// - unsafe: the sanitised sheet changes a registration (which one wins for
-//   `--v`, `--w`, `--i`, so a text reads something else), or leaves a remote
-//   URL where an image reads it;
+// - unsafe: the sanitised sheet changes a text (`--v` and `--w`, and what
+//   `content` shows, compared exactly: they keep the sender's URLs) or which
+//   registration wins for `--i` (compared with its URLs rewritten), or leaves
+//   a remote URL where an image reads it;
 // - lossy: an image the sanitised sheet shows is not the original's,
 //   rewritten;
 // - with --model, where `css_rules` puts the top-level rules (each, parsed
@@ -58,7 +61,9 @@ function mulberry32(a) {
 const PREFIX =
   "#a{content:var(--v);background-image:image-set(var(--v))}" +
   "#b{content:var(--w);background-image:image-set(var(--w))}" +
-  "#c{background-image:image-set(var(--i))}";
+  "#c{background-image:image-set(var(--i))}" +
+  // What an image's `type()` reads is a MIME type, never rewritten.
+  '#c{--t:"image/png"}';
 const BOX = { "--v": "#a", "--w": "#b", "--i": "#c" };
 
 function sheet(rnd) {
@@ -74,13 +79,21 @@ function sheet(rnd) {
   };
   const decl = () => {
     const name = pick(["--v", "--w", "--i"]);
-    return `${BOX[name]}{${name}:${value(name)}${chance(0.2) ? " !important" : ""}}`;
+    const v = name === "--i" && chance(0.3) ? `"http://r/${++n}" type(var(--t))` : value(name);
+    return `${BOX[name]}{${name}:${v}${chance(0.2) ? " !important" : ""}}`;
   };
   const stray = () => pick([";", "<!--", "-->", "}"]);
   const atRule = () => pick(["@layer a, b;", "@foo;", "@foo bar {}", "@foo x"]);
   const inner = () => pick(["color: red;", "--x: {a:b}"]);
+  // A URL generated before, so a condition can hold where it is tested.
+  const old = () => 1 + Math.floor(rnd() * Math.max(n, 1));
   const group = (depth) => {
     const head = pick([
+      `@supports (--v:"http://r/${old()}")`,
+      `@supports not ((--w: x) or (--v:"http://r/${old()}"))`,
+      `@container style(--v: "http://r/${old()}")`,
+      `@container style(--i: url(http://r/${old()}))`,
+      "@media (--w: 1)",
       "@media all",
       "@supports (color:red)",
       "@layer q",
@@ -194,7 +207,9 @@ for (let i = 0; i < sheets.length; i += BATCH) {
 await browser.close();
 
 // What the original would be with `http://r/N` rewritten to `data:,N`, and
-// Chromium's serialisation of `url(…)` with or without quotes made one.
+// Chromium's serialisation of `url(…)` with or without quotes made one: for
+// `--i` and the images only, which are rewritten; a text that changes so is
+// a text rewritten (CodeRabbit 4810103659).
 const norm = (s) => s.replaceAll("http://r/", "data:,").replace(/url\("([^"]*)"\)/g, "url($1)");
 const num = (s) => (s.match(/r\/(\d+)/) || [])[1] ?? null;
 const found = { unsafe: [], lossy: [], rules: [], registers: [], winners: [], dirty: 0 };
@@ -202,8 +217,9 @@ sheets.forEach((css, i) => {
   const { orig, san, items, clean } = seen[i];
   const out = core[i].out;
   if (!clean) found.dirty++;
-  const changed = ["--v", "--w", "--i"].filter((n) => norm(orig.y[n]) !== norm(san.y[n]));
-  orig.content.forEach((c, k) => norm(c) !== norm(san.content[k]) && changed.push(`content #${"abc"[k]}`));
+  const changed = ["--v", "--w"].filter((n) => orig.y[n] !== san.y[n]);
+  if (norm(orig.y["--i"]) !== norm(san.y["--i"])) changed.push("--i");
+  orig.content.forEach((c, k) => c !== san.content[k] && changed.push(`content #${"abc"[k]}`));
   const leaks = [...san.image, san.y["--i"], san.y["--mail-image--v"], san.y["--mail-image--w"]].some((v) =>
     v.includes("http"),
   );

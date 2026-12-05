@@ -1353,8 +1353,18 @@ enum List {
     /// their `{…}`. An `@property` here registers nothing.
     Block,
     /// What a function, `(…)`, `[…]` or a custom property's `{…}` holds: a
-    /// value, with no rules in it.
+    /// value, with no rules in it, and no declarations either: a `--v: …`
+    /// in a selector's `:is(…)` or in a custom property's `{…}` is a part of
+    /// what it is in.
     Value,
+    /// A `(…)` or a function in an at-rule's prelude, and what it nests: a
+    /// condition (`@supports (--v: "…")`, `@container style(--v: "…")`,
+    /// `@media (--v: 1)`). A `--v: …` in it tests a declaration and makes
+    /// none: its strings are taken as `--v`'s value, as the declarations a
+    /// style query compares them with are, so they are rewritten where
+    /// those are, but it gets no shadow (which would end the condition), and
+    /// what it reads with `var()` goes nowhere.
+    Condition,
 }
 
 impl List {
@@ -1383,7 +1393,14 @@ impl List {
 
     /// Whether declarations (`--v: …;`) are made here.
     fn declares(self) -> bool {
-        matches!(self, List::Scope | List::Block | List::Value)
+        matches!(self, List::Scope | List::Block)
+    }
+
+    /// What a `(…)`, `[…]`, function or custom property's `{…}` here holds,
+    /// `at` when its token is part of an at-rule's prelude: a condition there
+    /// and in one, a value anywhere else.
+    fn holds(self, at: bool) -> List {
+        if at || self == List::Condition { List::Condition } else { List::Value }
     }
 
     /// Whether its rules and declarations end at a `;` (a block's
@@ -1452,7 +1469,7 @@ impl Rules {
     fn step(&mut self, tok: &cssparser::Token<'_>, after: cssparser::SourcePosition) -> Step {
         use cssparser::Token as T;
         let blank = matches!(tok, T::WhiteSpace(_) | T::Comment(_));
-        if self.list == List::Value {
+        if matches!(self.list, List::Value | List::Condition) {
             return if matches!(tok, T::Semicolon) { Step::End } else { Step::Part };
         }
         match (self.item, tok) {
@@ -1527,6 +1544,8 @@ fn vars_walk<'i>(
             Err(_) => return Ok(()),
         };
         let step = rules.step(&tok, p.position());
+        // What a `(…)` or a function this token opens holds.
+        let nested = list.holds(rules.item == Item::At);
         let after_name = custom_name.take();
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         match tok {
@@ -1551,30 +1570,40 @@ fn vars_walk<'i>(
                         if name.starts_with("--") {
                             let name = name.to_string();
                             v.names.insert(name.clone());
-                            v.each(class, |u| {
-                                if image {
-                                    u.image.insert(name.clone());
-                                }
-                                match &at {
-                                    Some(at) => {
-                                        u.uses.entry(at.clone()).or_default().insert(name.clone());
+                            // A condition reads a value to test it, and puts
+                            // it nowhere.
+                            if nested != List::Condition {
+                                v.each(class, |u| {
+                                    if image {
+                                        u.image.insert(name.clone());
                                     }
-                                    None if !image => {
-                                        u.text.insert(name.clone());
+                                    match &at {
+                                        Some(at) => {
+                                            u.uses.entry(at.clone()).or_default().insert(name.clone());
+                                        }
+                                        None if !image => {
+                                            u.text.insert(name.clone());
+                                        }
+                                        None => {}
                                     }
-                                    None => {}
-                                }
-                            });
+                                });
+                            }
                         }
                     }
                     // The fallback, which can hold its own `var()`.
-                    vars_walk(p, List::Value, image, at.as_deref(), class, v)
+                    vars_walk(p, nested, image, at.as_deref(), class, v)
                 })?;
+            }
+            // An image's `type("image/png")` is a MIME type: what it reads is
+            // text, in a property's value or a custom property's, and no
+            // alias of the URL beside it (review 4810103676).
+            T::Function(ref name) if name.eq_ignore_ascii_case("type") => {
+                p.parse_nested_block(|p| vars_walk(p, nested, false, None, class, v))?;
             }
             T::Function(ref name) => {
                 let lower = name.to_ascii_lowercase();
-                let inner = (image || lower.contains("image") || lower.contains("cross-fade")) && lower != "type";
-                p.parse_nested_block(|p| vars_walk(p, List::Value, inner, at.as_deref(), class, v))?;
+                let inner = image || lower.contains("image") || lower.contains("cross-fade");
+                p.parse_nested_block(|p| vars_walk(p, nested, inner, at.as_deref(), class, v))?;
             }
             // A rule's declarations (and the rules nested in them).
             T::CurlyBracketBlock if step == Step::Block => {
@@ -1586,7 +1615,7 @@ fn vars_walk<'i>(
             }
             // A custom property's `{…}` value, or a block in a value.
             T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| vars_walk(p, List::Value, image, at.as_deref(), class, v))?;
+                p.parse_nested_block(|p| vars_walk(p, nested, image, at.as_deref(), class, v))?;
             }
             _ => {}
         }
@@ -1636,6 +1665,17 @@ fn css_walk<'i>(
             }
         };
         let step = rules.step(&tok, p.position());
+        // What a `(…)` or a function this token opens holds, and the block
+        // its strings are judged for: a condition's for elements, since a
+        // style query reads its container's values.
+        let nested = list.holds(rules.item == Item::At);
+        let tested;
+        let inner_block = if nested == List::Condition {
+            tested = Block { message: block.message, class: Class::Element, fonts: block.fonts };
+            &tested
+        } else {
+            block
+        };
         let after_import = std::mem::take(&mut import);
         let after_name = std::mem::take(&mut custom_name);
         let here = if custom.is_some() && strings == Strings::Text { Strings::Custom } else { strings };
@@ -1655,9 +1695,14 @@ fn css_walk<'i>(
                 custom = None;
             }
             T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
-            T::Ident(ref name) if name.starts_with("--") && list.declares() => custom_name = Some(name.to_string()),
+            T::Ident(ref name) if name.starts_with("--") && (list.declares() || list == List::Condition) => {
+                custom_name = Some(name.to_string())
+            }
             T::Colon if after_name.is_some() => {
-                if strings == Strings::Text && after_name.as_ref().is_some_and(|n| block.shadows(n)) {
+                // A condition's `(--v: …)` declares nothing to shadow (review
+                // 4810103666): a copy there would end the condition.
+                let declared = list.declares() && strings == Strings::Text;
+                if declared && after_name.as_ref().is_some_and(|n| block.shadows(n)) {
                     shadowed = after_name.clone().map(|n| (n, p.position()));
                 }
                 custom = after_name;
@@ -1681,7 +1726,7 @@ fn css_walk<'i>(
                         }
                         _ => p.reset(&state),
                     }
-                    css_walk(p, List::Value, here, at.as_deref(), block, edits)
+                    css_walk(p, nested, here, at.as_deref(), inner_block, edits)
                 })?;
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
@@ -1712,7 +1757,7 @@ fn css_walk<'i>(
                 } else {
                     here
                 };
-                p.parse_nested_block(|p| css_walk(p, List::Value, inner, at.as_deref(), block, edits))?;
+                p.parse_nested_block(|p| css_walk(p, nested, inner, at.as_deref(), inner_block, edits))?;
             }
             T::CurlyBracketBlock if step == Step::Block => {
                 // A rule's `{…}`, which ends whatever its prelude began.
@@ -1734,7 +1779,7 @@ fn css_walk<'i>(
             }
             // A custom property's `{…}` value, or a block in a value.
             T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| css_walk(p, List::Value, here, at.as_deref(), block, edits))?;
+                p.parse_nested_block(|p| css_walk(p, nested, here, at.as_deref(), inner_block, edits))?;
             }
             _ => {}
         }
@@ -1881,18 +1926,38 @@ fn property_walk<'i>(
 /// starting at byte `at`. A declaration already rewritten in place is read
 /// through `var()`, with its `!important`, so its URLs are counted once and
 /// the shadow wins where the declaration does; any other gets its value
-/// copied (`!important` and all) with the URLs rewritten. A value too
-/// deeply nested to walk gets none, which leaves the images that read it
-/// unset.
+/// copied (`!important` and all) with the URLs rewritten. A CSS-wide
+/// keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is
+/// copied too, even where the declaration is rewritten: it names no value
+/// of its own but where to take one from, the parent's, the registration's
+/// or another origin's or layer's, and there the shadow must take the
+/// shadow's, not `name`'s, which can be the sender's URL as text (review
+/// 4810103686). A value too deeply nested to walk gets none, which leaves
+/// the images that read it unset.
 fn shadow_of(name: &str, at: usize, value: &str, block: &Block<'_>) -> Option<CssEdit> {
     let end = at + value.len();
-    if block.rewrites(name) {
+    if block.rewrites(name) && !wide_keyword(value) {
         let important = important(value);
         return Some(CssEdit::Shadow { at: end, name: name.to_string(), value: None, important, edits: Vec::new() });
     }
     let mut edits = Vec::new();
     css_walk(&mut cssparser::Parser::new(value), List::Value, Strings::Shadow, Some(name), block, &mut edits).ok()?;
     Some(CssEdit::Shadow { at: end, name: name.to_string(), value: Some((at, end)), important: false, edits })
+}
+
+/// Whether a declaration's value is a CSS-wide keyword, with or without
+/// `!important`.
+fn wide_keyword(value: &str) -> bool {
+    use cssparser::Token as T;
+    let mut p = cssparser::Parser::new(value);
+    const WIDE: [&str; 5] = ["inherit", "initial", "unset", "revert", "revert-layer"];
+    if !matches!(p.next(), Ok(T::Ident(k)) if WIDE.iter().any(|w| k.eq_ignore_ascii_case(w))) {
+        return false;
+    }
+    p.is_exhausted()
+        || (matches!(p.next(), Ok(T::Delim('!')))
+            && matches!(p.next(), Ok(T::Ident(i)) if i.eq_ignore_ascii_case("important"))
+            && p.is_exhausted())
 }
 
 /// A CSS string that is safe both in a style attribute and inside a raw
