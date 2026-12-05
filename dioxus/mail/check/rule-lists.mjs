@@ -17,8 +17,9 @@
 // - with --model, where `css_rules` puts the top-level rules (each, parsed
 //   alone, makes as many rules as it does in the sheet), whether the
 //   `@property` rules it takes to register are the ones in Chromium's CSSOM,
-//   and whether the winner it gives each name, layer by layer, is the one
-//   Chromium's cascade uses.
+//   and whether the winner it gives each name, layer by layer and among
+//   those whose `@supports`/`@media` conditions hold (as Chromium evaluates
+//   them), is the one Chromium's cascade uses.
 //
 //   node check/rule-lists.mjs --bin <rule_lists test binary> [--seed 11]
 //     [--count 3000] [--model] [--out result.json]
@@ -156,18 +157,27 @@ const read = (batch) =>
     const look = (text) => {
       const s = style(text);
       const rules = s.sheet.cssRules.length;
-      // The `@property` rules Chromium kept, in order, with their layer depth.
+      // The `@property` rules Chromium kept, in order, with their layer depth
+      // and whether the conditions of the groups they sit in hold, as
+      // Chromium evaluates them: `@supports` and `@media` register only
+      // when theirs does; `@container` registers whatever its query says.
       const registers = [];
-      const walk = (list, depth) => {
+      const holds = (r) =>
+        r instanceof CSSSupportsRule
+          ? CSS.supports(r.conditionText)
+          : r instanceof CSSMediaRule
+            ? matchMedia(r.media.mediaText).matches
+            : true;
+      const walk = (list, depth, on) => {
         for (const r of list) {
           if (r instanceof CSSPropertyRule) {
-            registers.push([r.name, (r.initialValue.match(/r\/(\d+)/) || [])[1] ?? "?", depth]);
+            registers.push([r.name, (r.initialValue.match(/r\/(\d+)/) || [])[1] ?? "?", depth, on]);
           } else if (r.cssRules) {
-            walk(r.cssRules, depth + (r instanceof CSSLayerBlockRule ? 1 : 0));
+            walk(r.cssRules, depth + (r instanceof CSSLayerBlockRule ? 1 : 0), on && holds(r));
           }
         }
       };
-      walk(s.sheet.cssRules, 0);
+      walk(s.sheet.cssRules, 0, true);
       const cy = getComputedStyle(y);
       const seen = {
         rules,
@@ -240,10 +250,13 @@ sheets.forEach((css, i) => {
     return;
   }
   // The winner for each name: the last of those in the outermost layer
-  // (only `q` and `q.q` are generated, and nothing unlayered is in one).
+  // (only `q` and `q.q` are generated, and nothing unlayered is in one),
+  // among the registrations whose groups' conditions hold. The core does not
+  // evaluate conditions, and need not: a mirror sits in the same group as
+  // the registration it copies, so the condition takes or drops both.
   const won = {};
-  orig.registers.forEach(([name, , depth], k) => {
-    if (!(name in won) || depth <= won[name].depth) won[name] = { n: ours[k][1], depth };
+  orig.registers.forEach(([name, , depth, on], k) => {
+    if (on && (!(name in won) || depth <= won[name].depth)) won[name] = { n: ours[k][1], depth };
   });
   const wrong = ["--v", "--w", "--i"].filter((n) => (won[n]?.n ?? null) !== num(orig.y[n]));
   if (wrong.length) {
