@@ -233,6 +233,11 @@ fn format_flowed_is_seen() {
     assert!(!s.flowed(plain));
 }
 
+/// The messages of the folder's rows that `query` finds.
+fn hits(s: &Store, folder: usize, query: &str) -> Vec<usize> {
+    s.search(folder, query).0.into_iter().flat_map(|r| r.here).collect()
+}
+
 #[test]
 fn a_draft_round_trips() {
     let mut s = Store::open(&small()).unwrap();
@@ -244,16 +249,48 @@ fn a_draft_round_trips() {
     );
     let orig = s.messages.iter().position(|m| !m.references.is_empty() && m.folder == INBOX).unwrap();
     let drafts = s.folder_len(DRAFTS);
+    // A word no message of the corpus has, so a draft brings it to the vocabulary after the sorted part.
+    let fresh = "zyxquorbl";
+    for f in 0..FOLDERS.len() {
+        assert!(hits(&s, f, fresh).is_empty(), "{fresh} is in {}", FOLDERS[f]);
+    }
+    // Drafts is listed and searched before the save, so its rows are cached: a save that kept them
+    // would answer the searches below from the old rows.
+    s.conversations(DRAFTS);
+    assert!(hits(&s, DRAFTS, "zyxquo").is_empty());
     let (to, subject, body) = s.reply_fields(orig, "27 Nov 2026").unwrap();
     assert!(subject.starts_with("Re: ") && !subject.starts_with("Re: Re:"));
-    let body = format!("Þakka þér, 請求書 is fine — Ada{body}");
+    let body = format!("Þakka þér, 請求書 is fine, {fresh} — Ada{body}");
     assert!(validate_to("").is_err());
     assert!(s.save_draft(&dir, Some(orig), "", "", &subject, &body).is_err());
     let path = s.save_draft(&dir, Some(orig), &to, "Nia Example <nia@example.org>", &subject, &body).unwrap();
     assert_eq!(path.file_name().unwrap(), "00001.eml");
-    let path2 = s.save_draft(&dir, None, "b@example.net", "", "Second", "x").unwrap();
+    let d1 = s.messages.iter().position(|m| m.path == path).unwrap();
+    // The first draft is found at once, before another save could drop the cached rows.
+    assert!(hits(&s, DRAFTS, "zyxquo").contains(&d1), "a prefix of the new word finds the draft");
+    assert!(hits(&s, DRAFTS, &format!("{fresh} {fresh}")).contains(&d1), "the new word, whole, finds the draft");
+    // The second draft takes the word's id from the words added after the sorted part.
+    let path2 = s.save_draft(&dir, None, "b@example.net", "", "Second", &format!("x {fresh}")).unwrap();
     assert_eq!(path2.file_name().unwrap(), "00002.eml");
     assert_eq!(s.folder_len(DRAFTS), drafts + 2);
+    let d2 = s.messages.iter().position(|m| m.path == path2).unwrap();
+
+    // A prefix (the last query word) and an exact word (any word before it) find each draft that has it.
+    let prefix = hits(&s, DRAFTS, "zyxquo");
+    assert!(prefix.contains(&d1) && prefix.contains(&d2), "prefix: {prefix:?}, drafts {d1} {d2}");
+    let exact = hits(&s, DRAFTS, &format!("{fresh} fine"));
+    assert!(exact.contains(&d1) && !exact.contains(&d2), "exact: {exact:?}, drafts {d1} {d2}");
+    assert!(!hits(&s, DRAFTS, "zyxquo fine").contains(&d1), "a word before the last is matched whole");
+    for f in [INBOX, ARCHIVE] {
+        assert!(hits(&s, f, fresh).is_empty(), "a draft's word stays out of {}", FOLDERS[f]);
+    }
+    // Every word the draft was indexed with, corpus words and new ones alike, finds it as an exact
+    // word: each of its ids names that word in the vocabulary.
+    let m = &s.messages[d1];
+    let indexed = [words(&m.subject), words(&format!("{} {}", m.from.name, m.from.addr)), words(&m.text)];
+    for w in indexed.iter().flatten() {
+        assert!(hits(&s, DRAFTS, &format!("{w} {w}")).contains(&d1), "{w:?} does not find the draft");
+    }
 
     let raw = std::fs::read(&path).unwrap();
     let head = String::from_utf8_lossy(&raw[..raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap()]).to_string();
