@@ -144,8 +144,14 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   as it is. No debounce: every key answers.
 - **Store reading** (native, `lib/mail/load_io.dart`): the folders are listed with `Directory.list`, then the
   headers (each file read to its first blank line) and the bodies are read in `Isolate.run` workers that the UI
-  isolate awaits, so the UI isolate reads no store file at start. Opening a message reads that one file on the UI
-  isolate. The web fetches the store with `fetch` and `await` (`lib/app/platform_web.dart`).
+  isolate awaits, so the UI isolate reads no store file at start. A row whose body is not read yet (below the
+  Inbox's first 64 rows, in another folder, an earlier message's line in the pane) shows an empty snippet line
+  and asks for the body (`Store.request`) instead of reading it: the rows one frame builds go to one isolate of
+  their own, the store takes that batch into the index and announces it (`Store.bodiesRead`), and the rows draw
+  again with their snippets. No body is read twice: the batches for the index leave out what an isolate has
+  read or is reading for a row, and the other way round (`_Reader` in `lib/mail/load_io.dart`;
+  `test/row_snippets_test.dart`). Opening a message reads that one file on the UI isolate (DECISION below).
+  The web fetches the store with `fetch` and `await` (`lib/app/platform_web.dart`).
 - **i18n**: `flutter gen-l10n` from `lib/l10n/app_en.arb` and `app_ja.arb` (plurals and placeholders in ICU
   form, the strings as SPEC's table), class `Strings`. Numbers, dates and sizes through intl.
 - **Fonts**: every style names Noto Sans with Noto Sans CJK JP, Noto Sans Arabic and Noto Color Emoji as
@@ -186,6 +192,14 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   re-check). dart:io's asynchronous API is still what the UI isolate uses (the directory listing, `flags.json`).
 - DECISION: opening a message reads its one file with `readAsBytesSync` on the UI isolate: it is a single small
   read, and the pane needs it in the frame that opens it.
+- DECISION: natively a row whose body is not read yet shows an empty snippet line until an isolate has read it,
+  rather than reading the file on the UI isolate as it is drawn (review of #25: scrolling past the first 64
+  rows or opening Sent while the index was still reading put one synchronous read per row in the frame, and
+  the index then read the same files again). The line keeps its place, so the row's height and its
+  semantics label (sender, subject, states; the snippet is not in it) do not change; SPEC §2 says what the
+  snippet holds, not by which frame. The rows' isolate is one more beside the index's (at most five at once);
+  it holds only the bodies of the rows a frame asked for. On the web the bytes are in memory and a row's
+  snippet still parses its body as it is drawn.
 - DECISION: the list keeps `ListView.builder` with `itemExtentBuilder`. A plain `ListView.builder` (`stock`
   above) scrolled no better. Frame interval p95 while scrolling, `stock` against the entry: 183 ms against
   75.4 ms (n7, load 157–224); in two earlier one-round runs against `async`, 101.6 ms against 107.1 ms (load

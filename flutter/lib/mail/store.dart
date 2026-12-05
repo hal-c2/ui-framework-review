@@ -28,9 +28,22 @@ class Mail {
   Int32List? _bodyIds;
   Vocabulary? _bodyWords;
 
-  /// Read the first time a row or the pane asks, unless the index got there first.
+  /// Read the first time the pane asks, unless the index got there first; on the web a row's snippet
+  /// reads it too.
   Body get body => _body ??= parseBody(_store.bytes(source));
-  late final String snippet = snippetOf(body.text);
+  String? _snippet;
+
+  /// The row's line of body text. Where the store reads bodies elsewhere ([Store.request], natively) a body
+  /// not read yet is asked for and the line stays empty until it comes ([Store.bodiesRead]); on the web the
+  /// bytes are in memory and the body is parsed here.
+  String get snippet {
+    if (_snippet case final s?) return s;
+    if (_body == null && _store.request != null) {
+      _store._ask(this);
+      return '';
+    }
+    return _snippet = snippetOf(body.text);
+  }
 
   String get mid => head.mid;
   String get root => head.root;
@@ -99,10 +112,16 @@ class Vocabulary {
 }
 
 class Store {
-  Store(this.bytes);
+  Store(this.bytes, {this.request});
 
   /// A loaded message's bytes, from its [Mail.source].
   final Uint8List Function(Source) bytes;
+
+  /// Asks for a message's body to be read elsewhere and [put] into the index, once per message: natively
+  /// a row's snippet asks this rather than reading a file on the UI isolate. Null on the web.
+  final void Function(Mail)? request;
+  final _asked = <Mail>{};
+  final _bodiesRead = StreamController<void>.broadcast();
   final vocabulary = Vocabulary();
 
   /// The bodies' words: [_local] for the bodies read here, then every segment [put] brought.
@@ -121,6 +140,14 @@ class Store {
   /// count only the bodies already read, can be drawn again. A body a row or the pane read first counts
   /// too: the row may have been drawn before that read, so nothing else would draw it again.
   Stream<void> get attachmentsFound => _attachmentsFound.stream;
+
+  /// An event each time bodies a snippet asked for ([request]) are in, so the rows that showed none
+  /// meanwhile can be drawn again.
+  Stream<void> get bodiesRead => _bodiesRead.stream;
+
+  void _ask(Mail mail) {
+    if (_asked.add(mail)) request!(mail);
+  }
 
   /// A message from its headers; [body] when it is at hand already (a saved draft).
   Mail add(String folder, String file, Source source, Head head, Iterable<String> flags, {Body? body}) {
@@ -153,16 +180,18 @@ class Store {
   /// the [ids] of each one's words in [segment]. Only references change hands here.
   void put(List<Mail> batch, List<Body> bodies, Vocabulary segment, List<Int32List> ids) {
     _segments.add(segment);
-    var found = false;
+    var found = false, asked = false;
     for (var i = 0; i < batch.length; i++) {
       final mail = batch[i];
       final body = mail._body ??= bodies[i];
+      asked |= _asked.remove(mail);
       if (mail._bodyIds != null) continue;
       found |= body.attachments > 0;
       mail._bodyIds = ids[i];
       mail._bodyWords = segment;
     }
     if (found) _attachmentsFound.add(null);
+    if (asked) _bodiesRead.add(null);
   }
 
   /// Puts every body not in the index yet into it, [slice] at a time so frames keep coming while it runs

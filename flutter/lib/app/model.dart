@@ -46,7 +46,7 @@ class AppModel extends ChangeNotifier {
   }
 
   final _content = Expando<Content>();
-  StreamSubscription<void>? _attachments;
+  StreamSubscription<void>? _attachments, _bodies;
 
   /// Reads the store, shows its list, then reads the bodies for search: with the platform's [open] and
   /// [index] unless a test gives its own.
@@ -57,6 +57,8 @@ class AppModel extends ChangeNotifier {
     store = await open();
     // A row's paperclip shows once the bodies read after the first frame find its attachment.
     _attachments = store!.attachmentsFound.listen((_) => notifyListeners());
+    // Natively a snippet whose body is not read yet is empty until the body comes.
+    _bodies = store!.bodiesRead.listen((_) => notifyListeners());
     _refresh();
     // The list is up before the bodies are read for search; a query typed meanwhile answers once they are.
     await WidgetsBinding.instance.endOfFrame;
@@ -239,6 +241,7 @@ class AppModel extends ChangeNotifier {
   @override
   void dispose() {
     _attachments?.cancel();
+    _bodies?.cancel();
     super.dispose();
   }
 }
