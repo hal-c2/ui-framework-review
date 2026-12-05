@@ -12,8 +12,8 @@
       "step": "walk the store's folders and parse each file (mail-parser)",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        486,
-        508
+        513,
+        556
       ]
     },
     {
@@ -54,16 +54,16 @@
       "step": "index whatever the frames left, then score the folder's messages",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        447,
-        472
+        473,
+        498
       ]
     },
     {
       "step": "Store::search",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        587,
-        609
+        635,
+        657
       ]
     }
   ],
@@ -72,8 +72,8 @@
       "step": "ammonia sanitising, cid: to data URLs, remote images blocked or proxied; the srcdoc with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        763,
-        2270
+        811,
+        2318
       ]
     },
     {
@@ -124,8 +124,8 @@
       "step": "To required and each address valid, subject and body limits",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2441,
-        2481
+        2489,
+        2529
       ]
     },
     {
