@@ -56,8 +56,8 @@
       "step": "sanitise with ammonia",
       "file": "iced/src/mail.rs",
       "lines": [
-        721,
-        732
+        731,
+        742
       ]
     },
     {
@@ -100,8 +100,8 @@
       "step": "the four rules (SPEC §5)",
       "file": "iced/src/mail.rs",
       "lines": [
-        845,
-        860
+        855,
+        870
       ]
     },
     {
