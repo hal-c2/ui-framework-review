@@ -4,40 +4,40 @@
       "step": "read the store: MAIL_STORE's folders of .eml files and flags.json",
       "file": "slint/src/store.rs",
       "lines": [
-        425,
-        444
+        461,
+        480
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        376,
-        410
+        412,
+        446
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        328,
-        368
+        364,
+        404
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        459,
-        511
+        495,
+        547
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        607,
-        634
+        643,
+        670
       ]
     },
     {
@@ -94,8 +94,8 @@
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        636,
-        693
+        672,
+        729
       ]
     },
     {
@@ -211,7 +211,7 @@
       "file": "slint/src/store.rs",
       "lines": [
         209,
-        303
+        339
       ]
     },
     {
