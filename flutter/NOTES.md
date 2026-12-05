@@ -135,7 +135,9 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   Inbox conversation of 1 300 messages). A row's paperclip counts only the bodies already read, so drawing a
   row reads none for it: a conversation whose attachment is in a body not read yet shows its paperclip after
   the first frame, when the reading behind the list gets there (`Store.attachmentsFound`, after each batch;
-  on the web after each 8 ms slice). `test/background_bodies_test.dart` checks both. A query matches each
+  on the web after each 8 ms slice). `test/background_bodies_test.dart` checks both. A body a row's snippet or
+  the pane read before the index got there counts too, since its row may have been drawn before that read
+  (`test/web_paperclip_test.dart`: the attachment in an older message and in the row's newest). A query matches each
   segment's vocabulary. On the web the bodies go into one vocabulary 8 ms at a time between frames. A query typed before the index is complete answers as soon
   as it is. No debounce: every key answers.
 - **Store reading** (native, `lib/mail/load_io.dart`): the folders are listed with `Directory.list`, then the
