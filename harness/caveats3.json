@@ -81,7 +81,7 @@
     "flutter-web-canvaskit",
     "flutter-web-skwasm"
    ],
-   "text": "These entries parse the store on the page's main thread, with no worker; start-up carries that choice. flutter-web decodes an attachment there too, but only when Open or Save asks for its bytes (Flutter has no documented way to run Dart off the main thread on the web); opening the message no longer decodes it."
+   "text": "These entries parse the store on the page's main thread, with no worker; start-up carries that choice. flutter-web decodes attachments there too (Flutter has no documented way to run Dart off the main thread on the web). Opening a message still decodes, on that thread, each image attachment (for its 48 px preview), each quoted-printable attachment (to count its size) and each `cid:` image its HTML body shows. A base64, 7bit, 8bit or binary attachment that is not an image, such as the store's 8 MB PDF, has its size counted from the encoded part and is decoded only when Open or Save asks for its bytes."
   },
   {
    "where": "web",
