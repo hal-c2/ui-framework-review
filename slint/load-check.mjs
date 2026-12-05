@@ -21,14 +21,21 @@
 // text. A worker that never answers within the case's time fails it: 30 s, and 90 s where the
 // worker has to outwait the stall window or the slices. In the flags.json and stalled Inbox cases,
 // the proxy must have received the worker's request and still be holding it, unanswered, when the
-// worker answers: a worker that skips that request, or gets its answer elsewhere, fails them. The
-// slow Inbox must have been sent whole, over more than the stall window, before the worker answers.
+// worker answers: a worker that skips that request, or gets its answer elsewhere, fails them. In
+// the stalled Inbox cases the worker must also have closed (aborted) that request before its
+// answer reaches the page: the page ends the worker once it has the store, which would close the
+// request anyway, so only a close the proxy sees before the answer is forwarded is the worker's
+// own (PR #20 review). The slow Inbox must have been sent whole, over more than the stall window,
+// before the worker answers.
 // The proxy also serves the worker's script with a probe before it (`workerProbe`), which counts the
 // worker's body reads and its live wasm-bindgen callbacks: those the glue registers for finalization
 // and has not unregistered or seen finalized. Between the worker's first store request and its
-// answer that count may grow by at most two, the callbacks of one request still open (a flags.json
-// held unanswered), however many body parts the worker read; a worker that keeps something per
-// read fails, as 8e2bde0's did with two callbacks per wait that its timer lost (PR #20 review).
+// answer that count may grow by the case's `allowance`, however many body parts the worker read:
+// two where flags.json is held open (the callbacks of that one request, which the worker leaves
+// pending when it goes without flags), none anywhere else, the stalled Inboxes included, whose
+// request the worker aborts. A worker that keeps something per read fails, as 8e2bde0's did with
+// two callbacks per wait that its timer lost, and so does one whose abort does nothing (PR #20
+// review).
 // Needs harness/web's `npm ci`, Chromium (PLAYWRIGHT_BROWSERS_PATH) and tesseract with English
 // data. Run it off-screen; Chromium loads only from 127.0.0.1. Exit 0 when every case reads as
 // expected.
@@ -74,14 +81,20 @@ const sliceGapMs = 5000;
 // flags: "absent" is a 404, "silent" never answers, "stalled" sends its headers and one byte.
 // inbox: "served" is server.mjs's file, "silent" never answers, "stalled" sends a 200 and half its
 // body, "trickled" sends all of it in `slices` slices `sliceGapMs` apart.
+// allowance: the live callbacks the worker may have gained between its first store request and its
+// answer. Every request but a held flags.json has ended by then, answered, failed or aborted, and
+// a request that has ended keeps nothing: 0. A held flags.json is still pending when the worker
+// goes without it, and its fetch keeps the two callbacks wasm-bindgen's JsFuture registers until
+// the promise settles: 2. The stalled Inboxes get 0: the worker's stall window aborts that
+// request, which settles its promise.
 const all = [
-  { name: "Inbox.mbox answers 404", store: () => store("missing", folders.slice(1)), flags: "absent", inbox: "served", want: failed, not: empty },
-  { name: "every mbox answers an empty 200", store: () => store("empty", folders), flags: "absent", inbox: "served", want: empty, not: failed },
-  { name: "flags.json never answers", store: () => store("silent", folders), flags: "silent", inbox: "served", want: empty, not: failed },
-  { name: "flags.json never finishes its body", store: () => store("stalled", folders), flags: "stalled", inbox: "served", want: empty, not: failed },
-  { name: "Inbox.mbox never answers", store: () => store("inbox-silent", folders), flags: "absent", inbox: "silent", want: failed, not: empty },
-  { name: "Inbox.mbox never finishes its body", store: () => store("inbox-stalled", folders), flags: "absent", inbox: "stalled", want: failed, not: empty },
-  { name: "Inbox.mbox arrives slowly but keeps moving", store: () => store("inbox-trickled", folders), flags: "absent", inbox: "trickled", want: slow.subject, not: failed },
+  { name: "Inbox.mbox answers 404", store: () => store("missing", folders.slice(1)), flags: "absent", inbox: "served", want: failed, not: empty, allowance: 0 },
+  { name: "every mbox answers an empty 200", store: () => store("empty", folders), flags: "absent", inbox: "served", want: empty, not: failed, allowance: 0 },
+  { name: "flags.json never answers", store: () => store("silent", folders), flags: "silent", inbox: "served", want: empty, not: failed, allowance: 2 },
+  { name: "flags.json never finishes its body", store: () => store("stalled", folders), flags: "stalled", inbox: "served", want: empty, not: failed, allowance: 2 },
+  { name: "Inbox.mbox never answers", store: () => store("inbox-silent", folders), flags: "absent", inbox: "silent", want: failed, not: empty, allowance: 0 },
+  { name: "Inbox.mbox never finishes its body", store: () => store("inbox-stalled", folders), flags: "absent", inbox: "stalled", want: failed, not: empty, allowance: 0 },
+  { name: "Inbox.mbox arrives slowly but keeps moving", store: () => store("inbox-trickled", folders), flags: "absent", inbox: "trickled", want: slow.subject, not: failed, allowance: 0 },
 ];
 const unknown = only.filter((o) => !all.some((c) => c.name.includes(o)));
 if (unknown.length) {
@@ -163,11 +176,14 @@ function workerProbe() {
 // the case has them hang or trickle, and the worker's script, which it sends with `workerProbe`
 // before it. `holding(file)` counts the requests for that file it has received and not finished
 // answering; `released(file)` those the page closed first; `trickle` says when the slow Inbox
-// started and finished; `probe()` is the last counts the worker sent.
+// started and finished; `probe()` is the last counts the worker sent, with `inboxClosed`, how many
+// Inbox.mbox requests the page had closed when they came: the probe holds the worker's answer
+// until it has sent them, so that is before the answer reaches the page.
 async function front(at, backend, flags, inbox) {
   const held = [];
   const trickle = { start: 0, end: 0 };
   let counts = null;
+  const released = (file) => held.filter((h) => h.file === file && h.released).length;
   const hold = (file, res) => {
     const h = { file, res, released: false };
     res.on("close", () => (h.released = !res.writableFinished));
@@ -179,7 +195,7 @@ async function front(at, backend, flags, inbox) {
       const body = [];
       req.on("data", (d) => body.push(d));
       req.on("end", () => {
-        counts = JSON.parse(Buffer.concat(body).toString());
+        counts = { ...JSON.parse(Buffer.concat(body).toString()), inboxClosed: released("Inbox.mbox") };
         res.end();
       });
       return;
@@ -248,7 +264,6 @@ async function front(at, backend, flags, inbox) {
     proxy.close();
   };
   const holding = (file) => held.filter((h) => h.file === file && !h.res.writableFinished).length;
-  const released = (file) => held.filter((h) => h.file === file && h.released).length;
   return { close, holding, released, trickle, probe: () => counts };
 }
 
@@ -353,9 +368,15 @@ try {
       }
       const counts = probe();
       const grew = counts && counts.atRequest !== null ? counts.atAnswer - counts.atRequest : null;
-      if (grew === null || grew > 2) {
+      if (grew === null || grew > c.allowance) {
         ok = false;
-        console.log(`FAIL ${c.name}: ${grew === null ? `the worker's probe sent ${JSON.stringify(counts)}` : `the worker kept ${grew} callbacks past its first store request, after ${counts.reads} body reads`}`);
+        console.log(`FAIL ${c.name}: ${grew === null ? `the worker's probe sent ${JSON.stringify(counts)}` : `the worker kept ${grew} callbacks past its first store request (${c.allowance} allowed), after ${counts.reads} body reads`}`);
+        await page.close();
+        continue;
+      }
+      if ((c.inbox === "silent" || c.inbox === "stalled") && counts.inboxClosed < 1) {
+        ok = false;
+        console.log(`FAIL ${c.name}: the worker answered with its Inbox.mbox request still open; it never aborted it (kept ${grew} callbacks, ${counts.reads} body reads)`);
         await page.close();
         continue;
       }
@@ -372,11 +393,11 @@ try {
       const flagsNote = c.flags === "absent" ? "" : `the proxy held ${flagsHeld} flags.json request(s) unanswered; `;
       const inboxNote = {
         served: "",
-        silent: `the proxy held ${inboxHeld} Inbox.mbox request(s) unanswered, the page let go of ${released("Inbox.mbox")}; `,
-        stalled: `the proxy held ${inboxHeld} Inbox.mbox request(s) with half the body sent, the page let go of ${released("Inbox.mbox")}; `,
+        silent: `the proxy held ${inboxHeld} Inbox.mbox request(s) unanswered, the worker closed ${counts.inboxClosed} before its answer; `,
+        stalled: `the proxy held ${inboxHeld} Inbox.mbox request(s) with half the body sent, the worker closed ${counts.inboxClosed} before its answer; `,
         trickled: `the proxy sent Inbox.mbox in ${slices} slices over ${trickledMs} ms; `,
       }[c.inbox];
-      const probeNote = `the worker read ${counts.reads} body parts and kept ${grew} callbacks past its first store request; `;
+      const probeNote = `the worker read ${counts.reads} body parts and kept ${grew} callbacks past its first store request (${c.allowance} allowed); `;
       console.log(`${pass ? "PASS" : "FAIL"} ${c.name}: the worker answered after ${tookMs} ms; ${probeNote}${flagsNote}${inboxNote}Drafts has the kept draft; the Inbox wants "${c.want}", reads ${JSON.stringify(inbox.slice(0, 300))}`);
       await page.close();
     } finally {
