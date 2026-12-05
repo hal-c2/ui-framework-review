@@ -22,7 +22,7 @@ node harness/web/server.mjs builds/solid 8900 --store $S/review3/corpus-large
 - The build needs no `--canvas` and no `--isolate`.
 - `npm run check` type-checks the project.
 - `npm run test:search` runs the search cases from `corpus/search-cases.json` against `search.ts`.
-- `npm run test:transfer` posts a slice's bodies the way the worker does, through a `MessageChannel` with `transferOf`'s list. The message has an inline `cid:` image, a plain attachment, and a calendar attachment, which postal-mime re-encodes as a `Uint8Array`. The test checks that the list holds whole `ArrayBuffer`s only, that the buffers move rather than being copied, and that each part's bytes arrive. With `ownBytes` handing back the calendar view itself, `postMessage` throws the start-up's `DataCloneError` and 7 of its 10 checks fail.
+- `npm run test:transfer` posts a slice's bodies the way the worker does, through a `MessageChannel` with `transferOf`'s list. The message has an inline `cid:` image, a plain attachment, and a calendar attachment, which postal-mime re-encodes as a `Uint8Array`. The test checks that the list holds whole `ArrayBuffer`s only, that the buffers move rather than being copied, and that each part's bytes arrive. With `ownBytes` handing back the calendar view itself, `postMessage` throws the start-up's `DataCloneError` and 8 of its 10 checks fail, the check that each part holds a whole `ArrayBuffer` among them.
 
 ## MIME: postal-mime, in a worker pool
 
@@ -147,7 +147,7 @@ Before, the workers sent back summaries only, and opening a message parsed it ag
 
 ## DECISIONs
 
-- DECISION: postal-mime runs in a pool of up to 12 workers at start-up, with an in-memory `Blob`. The workers keep every message's parsed body, attachments and Content-ID parts, and the main thread parses none of them (FAIRNESS B26; it replaces "the main thread parses only the message being opened"). The other way the brief named, parsing the opened message in a worker, was not needed: see "Opening without parsing" for the A/B. Opening settled sooner in both rounds and the first answer was no slower; the price is 24–28 MiB more PSS at idle.
+- DECISION: postal-mime runs in a pool of up to 12 workers at start-up, with an in-memory `Blob`. The workers keep every message's parsed body, attachments and Content-ID parts, and the main thread parses none of them (FAIRNESS B26; it replaces "the main thread parses only the message being opened"). The other way the brief named, parsing the opened message in a worker, was not needed: see "Opening without parsing" for the A/B. That A/B is two rounds of one run each, at loads 61–92, and it timed opening on row 0 and on the large attachment only. Row 0 settled sooner in both rounds (by 63 and 109 ms), but its first response was later in both (lag 87 against 33 ms, 104 against 100 ms). The large attachment was mixed: better in round 2, worse in round 1. Input became ready sooner in both rounds. So it does not show that opening is faster in general. The price is 24–28 MiB more PSS at idle.
 - DECISION: earlier messages in a thread are 36 px rows that expand to plain text in place.
 - DECISION: Cc sits in the To row, behind a "Cc" link, so the pinned To, error, Subject and Body boxes stay where they are.
 - DECISION: the expanded message is the newest one in the thread outside Drafts, so a saved reply draft does not replace it.
