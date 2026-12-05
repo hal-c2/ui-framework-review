@@ -292,13 +292,49 @@ pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attach
 /// `cid:` targets: Content-ID (without brackets) to decoded bytes. Only images: they are all a
 /// `cid:` can show, and any other part with a Content-ID (a PDF, say) is decoded on Open or Save
 /// like any attachment (FAIRNESS B11), not when its message opens.
+///
+/// A part is an image by its type, or, when its type says nothing (`application/octet-stream` or
+/// none), when the HTML shows its Content-ID in an `<img>` and its bytes are an image's: mailers
+/// do send inline images labelled that way.
 pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
+    let id = |p: &mail_parser::MessagePart| {
+        p.content_id().map(|c| c.trim().trim_start_matches('<').trim_end_matches('>').to_string())
+    };
+    let generic = |p: &mail_parser::MessagePart| {
+        p.content_type().is_none() || ctype(p) == ("application".into(), "octet-stream".into())
+    };
+    // The HTML is read only when a generic part with a Content-ID could be one of its images.
+    let shown: Option<std::collections::HashSet<String>> = msg
+        .parts()
+        .any(|p| !p.is_multipart() && generic(&p) && p.content_id().is_some())
+        .then(|| html_part(msg).map(|h| img_cids(&h)).unwrap_or_default());
     msg.parts()
-        .filter(|p| !p.is_multipart() && ctype(p).0 == "image")
+        .filter(|p| !p.is_multipart())
         .filter_map(|p| {
-            let id = p.content_id()?.trim().trim_start_matches('<').trim_end_matches('>').to_string();
-            Some((id, p.decoded().into_owned()))
+            let id = id(&p)?;
+            if ctype(&p).0 == "image" {
+                return Some((id, p.decoded().into_owned()));
+            }
+            if !generic(&p) || !shown.as_ref().is_some_and(|s| s.contains(&id)) {
+                return None;
+            }
+            let data = p.decoded();
+            image::guess_format(&data).is_ok().then(|| (id, data.into_owned()))
         })
+        .collect()
+}
+
+/// The Content-IDs that the HTML's `<img src="cid:…">` elements show. It walks the tree, as
+/// `html.rs` does, rather than taking a CSS selector, whose parser the web build does not carry.
+fn img_cids(html: &str) -> std::collections::HashSet<String> {
+    scraper::Html::parse_document(html)
+        .tree
+        .values()
+        .filter_map(|n| match n {
+            scraper::Node::Element(e) if e.name() == "img" => e.attr("src"),
+            _ => None,
+        })
+        .filter_map(|src| src.trim().strip_prefix("cid:").map(str::to_string))
         .collect()
 }
 
