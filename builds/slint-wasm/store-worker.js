@@ -6,33 +6,13 @@ let wasm_bindgen = (function(exports) {
     function __wbg_get_imports() {
         const import0 = {
             __proto__: null,
-            __wbg___wbindgen_debug_string_f249a2a76caa9a55: function(arg0, arg1) {
-                const ret = debugString(arg1);
-                const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len1 = WASM_VECTOR_LEN;
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
-            },
             __wbg___wbindgen_is_function_741ff2bb612836f5: function(arg0) {
                 const ret = typeof(arg0) === 'function';
-                return ret;
-            },
-            __wbg___wbindgen_is_object_8b968c3ab8e96595: function(arg0) {
-                const val = arg0;
-                const ret = typeof(val) === 'object' && val !== null;
                 return ret;
             },
             __wbg___wbindgen_is_undefined_be5b34249ff1fc15: function(arg0) {
                 const ret = arg0 === undefined;
                 return ret;
-            },
-            __wbg___wbindgen_string_get_7ce8eee7fd327545: function(arg0, arg1) {
-                const obj = arg1;
-                const ret = typeof(obj) === 'string' ? obj : undefined;
-                var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                var len1 = WASM_VECTOR_LEN;
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
             },
             __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
                 throw new Error(getStringFromWasm0(arg0, arg1));
@@ -48,14 +28,6 @@ let wasm_bindgen = (function(exports) {
                 const ret = arg0.buffer;
                 return ret;
             },
-            __wbg_call_40b008ba32f73991: function() { return handleError(function (arg0, arg1) {
-                const ret = arg0.call(arg1);
-                return ret;
-            }, arguments); },
-            __wbg_done_57e08d0be6e30c02: function(arg0) {
-                const ret = arg0.done;
-                return ret;
-            },
             __wbg_error_757e9472f8410341: function(arg0, arg1) {
                 let deferred0_0;
                 let deferred0_1;
@@ -67,47 +39,8 @@ let wasm_bindgen = (function(exports) {
                     wasm.__wbindgen_export3(deferred0_0, deferred0_1, 1);
                 }
             },
-            __wbg_error_d1fc0193610e0e39: function(arg0) {
-                console.error(arg0);
-            },
-            __wbg_fetch_073e6e0d64ee3266: function(arg0) {
-                const ret = fetch(arg0);
-                return ret;
-            },
-            __wbg_get_635eea311fa1a291: function() { return handleError(function (arg0, arg1) {
-                const ret = Reflect.get(arg0, arg1);
-                return ret;
-            }, arguments); },
-            __wbg_headers_5fc0106c076eb731: function(arg0) {
-                const ret = arg0.headers;
-                return ret;
-            },
-            __wbg_headers_9ef80dd266706f48: function(arg0) {
-                const ret = arg0.headers;
-                return ret;
-            },
-            __wbg_instanceof_Response_5b0b4f7f1daeae51: function(arg0) {
-                let result;
-                try {
-                    result = arg0 instanceof Response;
-                } catch (_) {
-                    result = false;
-                }
-                const ret = result;
-                return ret;
-            },
-            __wbg_instanceof_TypeError_c5c1ddf07436286a: function(arg0) {
-                let result;
-                try {
-                    result = arg0 instanceof TypeError;
-                } catch (_) {
-                    result = false;
-                }
-                const ret = result;
-                return ret;
-            },
-            __wbg_iterator_e4c5e8f68ada7b58: function() {
-                const ret = Symbol.iterator;
+            __wbg_fetch_acbcb3bcaa94bf5e: function(arg0, arg1, arg2) {
+                const ret = arg0.fetch(getStringFromWasm0(arg1, arg2));
                 return ret;
             },
             __wbg_length_186163212ffe79c3: function(arg0) {
@@ -122,26 +55,10 @@ let wasm_bindgen = (function(exports) {
                 const ret = new Error();
                 return ret;
             },
-            __wbg_new_cd4348290afae586: function() {
-                const ret = new Object();
-                return ret;
-            },
             __wbg_new_from_slice_b8daf545a41c6aa0: function(arg0, arg1) {
                 const ret = new Uint8Array(getArrayU8FromWasm0(arg0, arg1));
                 return ret;
             },
-            __wbg_new_with_str_and_init_d9f6b5611184e16b: function() { return handleError(function (arg0, arg1, arg2) {
-                const ret = new Request(getStringFromWasm0(arg0, arg1), arg2);
-                return ret;
-            }, arguments); },
-            __wbg_next_178c1651c11432b3: function(arg0) {
-                const ret = arg0.next;
-                return ret;
-            },
-            __wbg_next_af5ac6a08bb0a717: function() { return handleError(function (arg0) {
-                const ret = arg0.next();
-                return ret;
-            }, arguments); },
             __wbg_of_027eb15371aac932: function(arg0) {
                 const ret = Array.of(arg0);
                 return ret;
@@ -174,31 +91,9 @@ let wasm_bindgen = (function(exports) {
                 const ret = Promise.resolve(arg0);
                 return ret;
             },
-            __wbg_set_bcb0ec2400cfa22e: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
-                arg0.set(getStringFromWasm0(arg1, arg2), getStringFromWasm0(arg3, arg4));
-            }, arguments); },
-            __wbg_set_body_877d5251e78ca815: function(arg0, arg1) {
-                arg0.body = arg1;
-            },
-            __wbg_set_credentials_bb5277b4006149d4: function(arg0, arg1) {
-                arg0.credentials = __wbindgen_enum_RequestCredentials[arg1];
-            },
-            __wbg_set_method_639e69af35614d36: function(arg0, arg1, arg2) {
-                arg0.method = getStringFromWasm0(arg1, arg2);
-            },
-            __wbg_set_mode_07e051ad8b4e2126: function(arg0, arg1) {
-                arg0.mode = __wbindgen_enum_RequestMode[arg1];
-            },
-            __wbg_slice_984d22ab53865879: function(arg0, arg1) {
-                const ret = arg1.slice();
-                const ptr1 = passArrayJsValueToWasm0(ret, wasm.__wbindgen_export);
-                const len1 = WASM_VECTOR_LEN;
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
-            },
             __wbg_stack_575c4e0918581b9c: function(arg0, arg1) {
                 const ret = arg1.stack;
-                const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
                 const len1 = WASM_VECTOR_LEN;
                 getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
                 getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
@@ -219,17 +114,6 @@ let wasm_bindgen = (function(exports) {
                 const ret = typeof window === 'undefined' ? undefined : window;
                 return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
             },
-            __wbg_statusText_f5d9635edef1913e: function(arg0, arg1) {
-                const ret = arg1.statusText;
-                const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len1 = WASM_VECTOR_LEN;
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
-            },
-            __wbg_status_cb85b6c8d1769fa1: function(arg0) {
-                const ret = arg0.status;
-                return ret;
-            },
             __wbg_then_656f253a5dd7d8ea: function(arg0, arg1, arg2) {
                 const ret = arg0.then(arg1, arg2);
                 return ret;
@@ -238,20 +122,9 @@ let wasm_bindgen = (function(exports) {
                 const ret = arg0.then(arg1);
                 return ret;
             },
-            __wbg_url_9fadea28ec624f1d: function(arg0, arg1) {
-                const ret = arg1.url;
-                const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len1 = WASM_VECTOR_LEN;
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
-                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
-            },
-            __wbg_value_e0f328965e184931: function(arg0) {
-                const ret = arg0.value;
-                return ret;
-            },
             __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 135, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-                const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_1363);
+                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 133, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+                const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_1326);
                 return ret;
             },
             __wbindgen_generic_0000000000000002: function(arg0, arg1) {
@@ -274,10 +147,10 @@ let wasm_bindgen = (function(exports) {
         };
     }
 
-    function __wasm_bindgen_func_elem_1363(arg0, arg1, arg2) {
+    function __wasm_bindgen_func_elem_1326(arg0, arg1, arg2) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-            wasm.__wasm_bindgen_func_elem_1363(retptr, arg0, arg1, arg2);
+            wasm.__wasm_bindgen_func_elem_1326(retptr, arg0, arg1, arg2);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {
@@ -288,79 +161,15 @@ let wasm_bindgen = (function(exports) {
         }
     }
 
-
-    const __wbindgen_enum_RequestCredentials = ["omit", "same-origin", "include"];
-
-
-    const __wbindgen_enum_RequestMode = ["same-origin", "no-cors", "cors", "navigate"];
-
     function addToExternrefTable0(obj) {
-        const idx = wasm.__wbindgen_export5();
+        const idx = wasm.__wbindgen_export2();
         wasm.__wbindgen_externrefs.set(idx, obj);
         return idx;
     }
 
     const CLOSURE_DTORS = (typeof FinalizationRegistry === 'undefined')
         ? { register: () => {}, unregister: () => {} }
-        : new FinalizationRegistry(state => wasm.__wbindgen_export7(state.a, state.b));
-
-    function debugString(val) {
-        switch (typeof val) {
-            // primitive types
-            case 'number':
-            case 'boolean':
-            case 'undefined':
-            return `${val}`;
-            case 'string':
-            return JSON.stringify(val);
-            case 'bigint':
-            return `${val}n`;
-            case 'symbol':
-            return val.description !== undefined
-                ? `Symbol(${val.description})`
-                : 'Symbol';
-            case 'function':
-            return typeof val.name === 'string' && val.name !== ''
-                ? `Function(${val.name})`
-                : 'Function';
-            case 'object': {
-                if (val === null) {
-                    return 'null';
-                }
-                // objects
-                if (Array.isArray(val)) {
-                    return '[' + Array.from(val, debugString).join(', ') + ']';
-                }
-                // errors
-                if (val instanceof Error) {
-                    return `${val.name}: ${val.message}\n${val.stack}`;
-                }
-
-                const toStringOutput = toString.call(val);
-                // Test for built-in
-                const className = /\[object ([^\]]+)\]/.exec(toStringOutput)?.[1];
-
-                // Failed to match the standard '[object ClassName]'
-                if (className === undefined) {
-                    return toStringOutput;
-                }
-                if (className === 'Object') {
-                    // we're a user defined class or Object
-                    // JSON.stringify avoids problems with cycles, and is generally much
-                    // easier than looping through ownProperties of `val`.
-                    try {
-                        return 'Object(' + JSON.stringify(val) + ')';
-                    } catch (_) {
-                        return 'Object';
-                    }
-                }
-                // TODO we could test for more things here, like `Set`s and `Map`s.
-                return className;
-            }
-            // Per MDN: 'This list of values is exhaustive.'
-            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof#description
-        }
-    }
+        : new FinalizationRegistry(state => wasm.__wbindgen_export6(state.a, state.b));
 
     function getArrayU8FromWasm0(ptr, len) {
         ptr = ptr >>> 0;
@@ -393,7 +202,7 @@ let wasm_bindgen = (function(exports) {
             return f.apply(this, args);
         } catch (e) {
             const idx = addToExternrefTable0(e);
-            wasm.__wbindgen_export4(idx);
+            wasm.__wbindgen_export(idx);
         }
     }
 
@@ -420,23 +229,13 @@ let wasm_bindgen = (function(exports) {
         };
         real._wbg_cb_unref = () => {
             if (--state.cnt === 0) {
-                wasm.__wbindgen_export7(state.a, state.b);
+                wasm.__wbindgen_export6(state.a, state.b);
                 state.a = 0;
                 CLOSURE_DTORS.unregister(state);
             }
         };
         CLOSURE_DTORS.register(real, state, state);
         return real;
-    }
-
-    function passArrayJsValueToWasm0(array, malloc) {
-        const ptr = malloc(array.length * 4, 4) >>> 0;
-        for (let i = 0; i < array.length; i++) {
-            const add = addToExternrefTable0(array[i]);
-            getDataViewMemory0().setUint32(ptr + 4 * i, add, true);
-        }
-        WASM_VECTOR_LEN = array.length;
-        return ptr;
     }
 
     function passStringToWasm0(arg, malloc, realloc) {
@@ -478,7 +277,7 @@ let wasm_bindgen = (function(exports) {
 
     function takeFromExternrefTable0(idx) {
         const value = wasm.__wbindgen_externrefs.get(idx);
-        wasm.__wbindgen_export8(idx);
+        wasm.__wbindgen_export7(idx);
         return value;
     }
 
