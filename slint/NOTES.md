@@ -51,6 +51,7 @@ MAIL_STORE=$S/review3/corpus-large $S/fix-targets/review-3/slint/release/mail
 - `parse_one` parses each message with `mail_parser::MessageParser::new()` and keeps a summary: sender, date, threading ids, snippet, search words, attachment flag. Every core takes a slice (`parallel_map`, up to 8 threads).
 - The raw bytes are not kept. A message is read and parsed again when it is opened.
 - An opened message's attachments are not decoded until Open, Save or the preview asks for one (`Attachment::data`); the card's size is `decoded_len`, counted without decoding. Images are decoded at open, for their thumbnails (FAIRNESS B11, shared with slint-wasm).
+- A part with a Content-ID is decoded at open for a `cid:` (`inline_parts`) when it is an image by type, or when its type says nothing (`application/octet-stream` or none), an HTML `<img>` shows its Content-ID and its bytes sniff as an image (`image::guess_format`): some mailers label inline images that way. Any other part with a Content-ID, a PDF say, waits for Open or Save (`tests/attachments.rs`).
 
 **What mail-parser handled**
 - RFC 2047 headers and charsets (UTF-8, ISO-8859-1).
