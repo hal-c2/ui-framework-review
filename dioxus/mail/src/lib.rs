@@ -864,19 +864,26 @@ fn css_url(
 }
 
 /// `css` with every URL it could fetch an image from replaced by what `f`
-/// makes of it, `url("data:,")` (nothing) where `f` gives none. Tokenised
+/// makes of it, `url("data:,")` (nothing) where `f` gives none, or a
+/// nothing of its own where a condition compares the URL ([`Nothing`]). Tokenised
 /// as a browser would, so escapes and comments cannot hide a `url(`; CSS
 /// nested too deep to walk is dropped whole. `css` is a stylesheet.
 pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
     let mut vars = VarUses::default();
     vars.scan(css, true);
-    css_urls_in(css, true, &vars.close(), f)
+    css_urls_in(css, true, &vars.close(), &Nothing::default(), f)
 }
 
 /// [`css_urls`] for a stylesheet (`sheet`) or a style attribute, with
 /// `vars` what `var()` does with each custom property over the whole
 /// message ([`VarUses`]).
-fn css_urls_in(css: &str, sheet: bool, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>) -> String {
+fn css_urls_in(
+    css: &str,
+    sheet: bool,
+    vars: &MessageVars,
+    nothing: &Nothing,
+    f: &dyn Fn(&str) -> Option<String>,
+) -> String {
     let mut edits = Vec::new();
     // A style attribute's text is a declaration block for its element; a
     // stylesheet's top level holds none.
@@ -899,8 +906,26 @@ fn css_urls_in(css: &str, sheet: bool, vars: &MessageVars, f: &dyn Fn(&str) -> O
         to
     };
     let mut out = String::with_capacity(css.len());
-    apply(css, 0, edits, &vars.prefix, &once, &mut out);
+    apply(css, 0, edits, &vars.prefix, &once, nothing, &mut out);
     out
+}
+
+/// What a URL a condition compares becomes when it comes to nothing (blocked,
+/// or dropped): `data:,` with a fragment of its own for each URL, over the
+/// whole message, which loads the same nothing as `data:,`. One `data:,` for
+/// every URL would make `style(--poster: url(b.png))` hold where `--poster`
+/// is `url(a.png)` (CodeRabbit 4810423656). Only a sender who writes these
+/// very `data:` URLs can still match one, and only in their own message.
+#[derive(Default)]
+struct Nothing(RefCell<HashMap<String, usize>>);
+
+impl Nothing {
+    fn of(&self, url: &str) -> String {
+        let mut seen = self.0.borrow_mut();
+        let next = seen.len() + 1;
+        let n = *seen.entry(url.to_string()).or_insert(next);
+        format!("data:,#{n}")
+    }
 }
 
 /// `css`, which starts at byte `base` of what was walked, with `edits` (in
@@ -912,6 +937,7 @@ fn apply(
     edits: Vec<CssEdit>,
     prefix: &str,
     f: &dyn Fn(usize, &str) -> Option<String>,
+    nothing: &Nothing,
     out: &mut String,
 ) {
     let mut at = 0;
@@ -922,9 +948,9 @@ fn apply(
         };
         out.push_str(&css[at..start]);
         match edit {
-            CssEdit::Url { url, whole, fetch, .. } => {
+            CssEdit::Url { url, whole, fetch, tested, .. } => {
                 let to = if fetch { f(base + start, &url) } else { None };
-                let to = to.unwrap_or_else(|| "data:,".into());
+                let to = to.unwrap_or_else(|| if tested { nothing.of(&url) } else { "data:,".into() });
                 if whole {
                     out.push_str("url(");
                 }
@@ -939,7 +965,7 @@ fn apply(
                 ident(&format!("{prefix}{name}"), out);
                 out.push(':');
                 match value {
-                    Some((from, to)) => apply(&css[from..to], base + from, edits, prefix, f, out),
+                    Some((from, to)) => apply(&css[from..to], base + from, edits, prefix, f, nothing, out),
                     None => {
                         out.push_str("var(");
                         ident(&name, out);
@@ -954,7 +980,7 @@ fn apply(
                 out.push_str("@property ");
                 ident(&format!("{prefix}{name}"), out);
                 out.push('{');
-                apply(&css[from..to], base + from, edits, prefix, f, out);
+                apply(&css[from..to], base + from, edits, prefix, f, nothing, out);
                 out.push('}');
             }
         }
@@ -973,8 +999,9 @@ fn ident(name: &str, out: &mut String) {
 enum CssEdit {
     /// A URL's string or whole `url(…)` (`whole`), made into what the URL
     /// becomes; with no `fetch` (an `@import`, a font), always nothing and
-    /// not counted as an image.
-    Url { start: usize, end: usize, url: String, whole: bool, fetch: bool },
+    /// not counted as an image. One a condition compares (`tested`) comes to
+    /// a nothing of its own ([`Nothing`]).
+    Url { start: usize, end: usize, url: String, whole: bool, fetch: bool, tested: bool },
     /// A custom property's name in `var()`, renamed to its shadow.
     Name { start: usize, end: usize, name: String },
     /// After the declaration of `name` that ends at `at`, its shadow: the
@@ -1152,12 +1179,16 @@ struct Uses {
     text: HashSet<String>,
     /// For each custom property declared, the ones its own value uses.
     uses: HashMap<String, HashSet<String>>,
+    /// Tested by a condition (`style(--x: …)`, `style(--y: var(--x))`),
+    /// which compares the value the sender declared: also in [`Uses::text`].
+    tested: HashSet<String>,
 }
 
 impl Uses {
     fn merge(&mut self, o: &Uses) {
         self.image.extend(o.image.iter().cloned());
         self.text.extend(o.text.iter().cloned());
+        self.tested.extend(o.tested.iter().cloned());
         for (k, v) in &o.uses {
             self.uses.entry(k.clone()).or_default().extend(v.iter().cloned());
         }
@@ -1166,7 +1197,11 @@ impl Uses {
     /// Followed through the properties declared (`--w: var(--v);
     /// content: var(--w)` puts `--v` into text too).
     fn close(self) -> Ends {
-        Ends { image: closure(self.image, &self.uses), text: closure(self.text, &self.uses) }
+        Ends {
+            image: closure(self.image, &self.uses),
+            text: closure(self.text, &self.uses),
+            tested: closure(self.tested, &self.uses),
+        }
     }
 }
 
@@ -1176,6 +1211,8 @@ impl Uses {
 struct Ends {
     image: HashSet<String>,
     text: HashSet<String>,
+    /// Those whose declarations a condition compares ([`Uses::tested`]).
+    tested: HashSet<String>,
 }
 
 /// `set` with every name that a name in it uses ([`Uses::uses`]), however
@@ -1211,6 +1248,16 @@ impl VarUses {
         let mut p = cssparser::Parser::new(css);
         let list = if sheet { List::Sheet } else { List::Block };
         let _ = vars_walk(&mut p, list, false, None, Class::Element, self);
+    }
+
+    /// `name` read by a condition. A style query reads its container's
+    /// value, which is an element's ([`Class::Element`]) whatever the rule
+    /// the condition sits in is for.
+    fn tested(&mut self, name: &str) {
+        self.each(Class::Element, |u| {
+            u.tested.insert(name.to_string());
+            u.text.insert(name.to_string());
+        });
     }
 
     /// `f` on [`VarUses::all`], and on the uses of the rules for `class`.
@@ -1410,8 +1457,9 @@ enum List {
     /// `@media (--v: 1)`). A `--v: …` in it tests a declaration and makes
     /// none: its strings are taken as `--v`'s value, as the declarations a
     /// style query compares them with are, so they are rewritten where
-    /// those are, but it gets no shadow (which would end the condition), and
-    /// what it reads with `var()` goes nowhere.
+    /// those are, but it gets no shadow (which would end the condition).
+    /// `--v`, and each name it reads with `var()`, is tested: read as text,
+    /// so its declarations keep their value and images read a shadow.
     Condition,
 }
 
@@ -1603,6 +1651,8 @@ fn vars_walk<'i>(
                 v.names.insert(name.to_string());
                 if list.declares() {
                     custom_name = Some(name.to_string());
+                } else if list == List::Condition {
+                    v.tested(name);
                 }
             }
             T::Colon if after_name.is_some() => {
@@ -1618,9 +1668,13 @@ fn vars_walk<'i>(
                         if name.starts_with("--") {
                             let name = name.to_string();
                             v.names.insert(name.clone());
-                            // A condition reads a value to test it, and puts
-                            // it nowhere.
-                            if nested != List::Condition {
+                            // A condition reads a value to compare it, and
+                            // puts it nowhere: no use, and no image, but what
+                            // it compares stays as the sender wrote it
+                            // (CodeRabbit 4810423653).
+                            if nested == List::Condition {
+                                v.tested(&name);
+                            } else {
                                 v.each(class, |u| {
                                     if image {
                                         u.image.insert(name.clone());
@@ -1717,10 +1771,10 @@ fn css_walk<'i>(
         // its strings are judged for: a condition's for elements, since a
         // style query reads its container's values.
         let nested = list.holds(rules.item == Item::At);
-        let tested;
+        let for_elements;
         let inner_block = if nested == List::Condition {
-            tested = Block { message: block.message, class: Class::Element, fonts: block.fonts };
-            &tested
+            for_elements = Block { message: block.message, class: Class::Element, fonts: block.fonts };
+            &for_elements
         } else {
             block
         };
@@ -1731,6 +1785,9 @@ fn css_walk<'i>(
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         // A stylesheet or a font, never an image: blanked, and not counted.
         let fetch = !(after_import || block.fonts);
+        // Compared by a condition, so each URL that comes to nothing does so
+        // apart from the others ([`Nothing`]).
+        let tested = at.as_deref().is_some_and(|n| block.message.all.tested.contains(n));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => {
                 import = after_import;
@@ -1756,10 +1813,10 @@ fn css_walk<'i>(
                 custom = after_name;
             }
             T::UnquotedUrl(u) => {
-                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: u.to_string(), whole: true, fetch })
+                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: u.to_string(), whole: true, fetch, tested })
             }
             T::QuotedString(s) if after_import || block.into_image(here, at.as_deref()) => {
-                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: s.to_string(), whole: false, fetch })
+                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: s.to_string(), whole: false, fetch, tested })
             }
             T::Function(ref name) if name.eq_ignore_ascii_case("var") && block.into_image(here, at.as_deref()) => {
                 // Going into an image, a name whose value is also text reads
@@ -1791,7 +1848,7 @@ fn css_walk<'i>(
                     }
                     Ok::<_, cssparser::ParseError<()>>(url)
                 })?;
-                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url, whole: true, fetch });
+                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url, whole: true, fetch, tested });
             }
             T::Function(name) => {
                 // Strings stand for URLs in image-set(), image() and
@@ -1938,6 +1995,7 @@ fn register<'i>(
         let value = p.slice(body.0..body.1);
         let mut copy = Vec::new();
         if property_walk(&mut cssparser::Parser::new(value), Strings::Shadow, name, &all, &mut copy).is_ok() {
+            untested(&mut copy);
             let (from, to) = (body.0.byte_index(), body.1.byte_index());
             edits.push(CssEdit::Register { at: rule, name: name.to_string(), body: (from, to), edits: copy });
         }
@@ -1990,7 +2048,18 @@ fn shadow_of(name: &str, at: usize, value: &str, block: &Block<'_>) -> Option<Cs
     }
     let mut edits = Vec::new();
     css_walk(&mut cssparser::Parser::new(value), List::Value, Strings::Shadow, Some(name), block, &mut edits).ok()?;
+    untested(&mut edits);
     Some(CssEdit::Shadow { at: end, name: name.to_string(), value: Some((at, end)), important: false, edits })
+}
+
+/// A shadow's URLs, which only images read: no condition compares them, so
+/// each one that comes to nothing is the same `data:,`.
+fn untested(edits: &mut [CssEdit]) {
+    for e in edits {
+        if let CssEdit::Url { tested, .. } = e {
+            *tested = false;
+        }
+    }
 }
 
 /// Whether a declaration's value is a CSS-wide keyword, with or without
@@ -2184,8 +2253,11 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
         vars.scan(&if attr { attr_text(css) } else { Cow::Borrowed(css) }, !attr);
     }
     let vars = vars.close();
+    // One for the message: a condition in one style block compares values
+    // declared in another.
+    let nothing = Nothing::default();
     let clean = restyle(&clean, &spans, &|css, sheet| {
-        css_urls_in(css, sheet, &vars, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
+        css_urls_in(css, sheet, &vars, &nothing, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
     });
     Sanitised {
         html: clean,

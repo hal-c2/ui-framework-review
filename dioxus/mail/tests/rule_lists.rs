@@ -2,7 +2,8 @@
 //! [`css_urls`] takes a stylesheet's rules to start and end, and which
 //! `@property` rules it takes to register, against Chromium. Reads a JSON
 //! array of stylesheets from `RULE_LISTS_IN` and writes, for each, what
-//! [`css_urls`] makes of it (`http://r/N` becoming `data:,N`) and what
+//! [`css_urls`] makes of it (`http://r/N` becoming `data:,N`, or, with
+//! `RULE_LISTS_BLOCKED` set, nothing, as before Load images) and what
 //! [`css_rules`] reads in it, to `RULE_LISTS_OUT`. Ignored: the check runs
 //! it (`cargo test --test rule_lists -- --ignored`).
 
@@ -15,11 +16,12 @@ fn dump() {
         panic!("RULE_LISTS_IN and RULE_LISTS_OUT name the files");
     };
     let sheets: Vec<String> = serde_json::from_str(&std::fs::read_to_string(input).unwrap()).unwrap();
+    let blocked = std::env::var_os("RULE_LISTS_BLOCKED").is_some();
     let f = |url: &str| -> Option<String> {
         if url.starts_with("data:") {
             return Some(url.to_string());
         }
-        url.strip_prefix("http://r/").map(|n| format!("data:,{n}"))
+        url.strip_prefix("http://r/").filter(|_| !blocked).map(|n| format!("data:,{n}"))
     };
     let out: Vec<serde_json::Value> = sheets
         .iter()

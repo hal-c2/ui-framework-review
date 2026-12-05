@@ -4,16 +4,23 @@
 // Generates seeded stylesheets (registrations, stray `;`, `<!--`, `}`,
 // at-rules with and without blocks, group rules nested two deep, conditions
 // in their preludes testing the names read (`@supports (--v: "…")`,
-// `@container style(--i: url(…))`, `@media (--w: 1)`), an image's
-// `type(var(--t))`, rare unbalanced input) behind one rule that reads them, has
+// `@container style(--i: url(…))`, `style(--i: "…")`, `style(--w: var(--i))`,
+// `@media (--w: 1)`), an image's `type(var(--t))`, URLs used again so a style
+// query can hold, rare unbalanced input) behind one rule that reads them, has
 // `tests/rule_lists.rs` sanitise each, and loads both in Chromium:
 //
 // - unsafe: the sanitised sheet changes a text (`--v` and `--w`, and what
-//   `content` shows, compared exactly: they keep the sender's URLs) or which
-//   registration wins for `--i` (compared with its URLs rewritten), or leaves
-//   a remote URL where an image reads it;
+//   `content` shows, compared exactly: they keep the sender's URLs; a group
+//   often sets `#c`'s `content`, so a condition that holds where it did not,
+//   or the other way, shows) or which registration wins for `--i` (compared
+//   with its URLs rewritten), or leaves a remote URL where an image reads it;
 // - lossy: an image the sanitised sheet shows is not the original's,
 //   rewritten;
+// - with --blocked, every `http://r/N` comes to nothing, as before Load
+//   images: the texts and what `content` shows are compared as above, and no
+//   image may read a remote URL (CodeRabbit 4810423656: two URLs a style
+//   query tells apart must stay apart); `--i` and the images, all nothing,
+//   are not compared;
 // - with --model, where `css_rules` puts the top-level rules (each, parsed
 //   alone, makes as many rules as it does in the sheet), whether the
 //   `@property` rules it takes to register are the ones in Chromium's CSSOM,
@@ -22,7 +29,7 @@
 //   them), is the one Chromium's cascade uses.
 //
 //   node check/rule-lists.mjs --bin <rule_lists test binary> [--seed 11]
-//     [--count 3000] [--model] [--out result.json]
+//     [--count 3000] [--model] [--blocked] [--out result.json]
 //
 // Chromium runs with no network: in `unshare -rn` with lo up.
 
@@ -44,6 +51,7 @@ const bin = arg("bin");
 const seed = Number(arg("seed", "11"));
 const count = Number(arg("count", "3000"));
 const model = args.includes("--model");
+const blocked = args.includes("--blocked");
 const outFile = arg("out");
 if (!bin) throw new Error("--bin names the rule_lists test binary");
 
@@ -72,7 +80,12 @@ function sheet(rnd) {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const chance = (p) => rnd() < p;
   const gap = () => pick(["", " ", " ", "\n", "/*c*/"]);
-  const value = (name) => (name === "--i" ? `url(http://r/${++n})` : `"http://r/${++n}"`);
+  // A URL generated before, so a condition can hold where it is tested.
+  const old = () => 1 + Math.floor(rnd() * Math.max(n, 1));
+  // Now and then one generated before, so two names can hold one URL.
+  const url = () => (n && chance(0.2) ? old() : ++n);
+  const value = (name) =>
+    name === "--i" && chance(0.7) ? `url(http://r/${url()})` : `"http://r/${url()}"`;
   const reg = () => {
     const name = pick(["--v", "--w", "--i"]);
     const at = chance(0.1) ? "@PROPERTY" : "@property";
@@ -80,20 +93,24 @@ function sheet(rnd) {
   };
   const decl = () => {
     const name = pick(["--v", "--w", "--i"]);
-    const v = name === "--i" && chance(0.3) ? `"http://r/${++n}" type(var(--t))` : value(name);
+    const v = name === "--i" && chance(0.3) ? `"http://r/${url()}" type(var(--t))` : value(name);
     return `${BOX[name]}{${name}:${v}${chance(0.2) ? " !important" : ""}}`;
   };
   const stray = () => pick([";", "<!--", "-->", "}"]);
   const atRule = () => pick(["@layer a, b;", "@foo;", "@foo bar {}", "@foo x"]);
   const inner = () => pick(["color: red;", "--x: {a:b}"]);
-  // A URL generated before, so a condition can hold where it is tested.
-  const old = () => 1 + Math.floor(rnd() * Math.max(n, 1));
+  let g = 0;
   const group = (depth) => {
     const head = pick([
       `@supports (--v:"http://r/${old()}")`,
       `@supports not ((--w: x) or (--v:"http://r/${old()}"))`,
       `@container style(--v: "http://r/${old()}")`,
       `@container style(--i: url(http://r/${old()}))`,
+      `@container style(--i: "http://r/${old()}")`,
+      // What a query reads through `var()` it compares (CodeRabbit
+      // 4810423653): `--i` is only an image elsewhere.
+      "@container style(--w: var(--i))",
+      "@container style(--v: var(--x, var(--i)))",
       "@media (--w: 1)",
       "@media all",
       "@supports (color:red)",
@@ -106,6 +123,7 @@ function sheet(rnd) {
     const items = [];
     const k = 1 + Math.floor(rnd() * 3);
     for (let i = 0; i < k; i++) items.push(item(depth + 1, true));
+    if (chance(0.6)) items.push(`#c{content:"g${++g}"}`);
     return `${head}${gap()}{${items.join(gap())}}`;
   };
   const item = (depth, nested) => {
@@ -134,7 +152,12 @@ const sheets = Array.from({ length: count }, () => sheet(rnd));
 const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "rule-lists-"));
 writeFileSync(join(dir, "in.json"), JSON.stringify(sheets));
 execFileSync(bin, ["--ignored", "--exact", "dump", "--test-threads", "1"], {
-  env: { ...process.env, RULE_LISTS_IN: join(dir, "in.json"), RULE_LISTS_OUT: join(dir, "out.json") },
+  env: {
+    ...process.env,
+    RULE_LISTS_IN: join(dir, "in.json"),
+    RULE_LISTS_OUT: join(dir, "out.json"),
+    ...(blocked ? { RULE_LISTS_BLOCKED: "1" } : {}),
+  },
   stdio: ["ignore", "ignore", "inherit"],
 });
 const core = JSON.parse(readFileSync(join(dir, "out.json"), "utf8"));
@@ -147,7 +170,7 @@ const read = (batch) =>
   page.evaluate((batch) => {
     const box = ["a", "b", "c"].map((id) => document.getElementById(id));
     const y = document.getElementById("y");
-    const NAMES = ["--v", "--w", "--i", "--mail-image--v", "--mail-image--w"];
+    const NAMES = ["--v", "--w", "--i", "--mail-image--v", "--mail-image--w", "--mail-image--i"];
     const style = (text) => {
       const s = document.createElement("style");
       s.textContent = text;
@@ -228,13 +251,20 @@ sheets.forEach((css, i) => {
   const out = core[i].out;
   if (!clean) found.dirty++;
   const changed = ["--v", "--w"].filter((n) => orig.y[n] !== san.y[n]);
-  if (norm(orig.y["--i"]) !== norm(san.y["--i"])) changed.push("--i");
+  if (!blocked && norm(orig.y["--i"]) !== norm(san.y["--i"])) changed.push("--i");
   orig.content.forEach((c, k) => c !== san.content[k] && changed.push(`content #${"abc"[k]}`));
-  const leaks = [...san.image, san.y["--i"], san.y["--mail-image--v"], san.y["--mail-image--w"]].some((v) =>
-    v.includes("http"),
-  );
+  // `--i` a condition tests keeps the sender's URLs, and images read its
+  // shadow; otherwise it is rewritten in place and images read it.
+  const iRead = out.includes("--mail-image--i") ? [] : [san.y["--i"]];
+  const leaks = [
+    ...san.image,
+    ...iRead,
+    san.y["--mail-image--v"],
+    san.y["--mail-image--w"],
+    san.y["--mail-image--i"],
+  ].some((v) => v.includes("http"));
   if (changed.length || leaks) found.unsafe.push({ i, css, out, changed, leaks, orig, san });
-  else if (orig.image.some((im, k) => norm(im) !== norm(san.image[k]))) {
+  else if (!blocked && orig.image.some((im, k) => norm(im) !== norm(san.image[k]))) {
     found.lossy.push({ i, css, out, orig: orig.image, san: san.image });
   }
   if (!model) return;
@@ -271,6 +301,7 @@ sheets.forEach((css, i) => {
 const summary = {
   seed,
   count,
+  ...(blocked ? { blocked } : {}),
   unsafe: found.unsafe.length,
   lossy: found.lossy.length,
   ...(model ? { rules: found.rules.length, registers: found.registers.length, winners: found.winners.length } : {}),
