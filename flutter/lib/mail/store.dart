@@ -117,8 +117,9 @@ class Store {
   bool get indexed => _indexed.isCompleted;
   Future<void> get ready => _indexed.future;
 
-  /// An event each time bodies read for the index turn up an attachment, so the rows' paperclips, which
-  /// count only the bodies already read, can be drawn again.
+  /// An event each time bodies taken into the index have an attachment, so the rows' paperclips, which
+  /// count only the bodies already read, can be drawn again. A body a row or the pane read first counts
+  /// too: the row may have been drawn before that read, so nothing else would draw it again.
   Stream<void> get attachmentsFound => _attachmentsFound.stream;
 
   /// A message from its headers; [body] when it is at hand already (a saved draft).
@@ -155,11 +156,9 @@ class Store {
     var found = false;
     for (var i = 0; i < batch.length; i++) {
       final mail = batch[i];
-      if (mail._body == null) {
-        mail._body = bodies[i];
-        found |= bodies[i].attachments > 0;
-      }
+      final body = mail._body ??= bodies[i];
       if (mail._bodyIds != null) continue;
+      found |= body.attachments > 0;
       mail._bodyIds = ids[i];
       mail._bodyWords = segment;
     }
@@ -175,9 +174,8 @@ class Store {
     for (var i = 0; i < all.length; i++) {
       final mail = all[i];
       if (mail._bodyIds == null) {
-        final unread = mail._body == null;
         _indexBody(mail, null);
-        found |= unread && mail.body.attachments > 0;
+        found |= mail.body.attachments > 0;
       }
       if (spent.elapsed >= slice) {
         if (found) _attachmentsFound.add(null);
