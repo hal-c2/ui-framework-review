@@ -295,7 +295,8 @@ pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attach
 ///
 /// A part is an image by its type, or, when its type says nothing (`application/octet-stream` or
 /// none), when the HTML shows its Content-ID in an `<img>` and its bytes are an image's: mailers
-/// do send inline images labelled that way.
+/// do send inline images labelled that way. Such a part's first bytes are decoded and sniffed
+/// first, and the whole part only when they are an image this build decodes; a PDF stays encoded.
 pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
     let id = |p: &mail_parser::MessagePart| {
         p.content_id().map(|c| c.trim().trim_start_matches('<').trim_end_matches('>').to_string())
@@ -318,10 +319,71 @@ pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
             if !generic(&p) || !shown.as_ref().is_some_and(|s| s.contains(&id)) {
                 return None;
             }
-            let data = p.decoded();
-            image::guess_format(&data).is_ok().then(|| (id, data.into_owned()))
+            // A format the build cannot decode would be dropped by the decoder anyway.
+            let head = decoded_prefix(&p);
+            #[cfg(test)]
+            tests::GENERIC_DECODED.with(|n| n.set(n.get() + head.len()));
+            if !image::guess_format(&head).is_ok_and(|f| f.reading_enabled()) {
+                return None;
+            }
+            let data = p.decoded().into_owned();
+            #[cfg(test)]
+            tests::GENERIC_DECODED.with(|n| n.set(n.get() + data.len()));
+            Some((id, data))
         })
         .collect()
+}
+
+/// Enough decoded bytes to sniff: `image::guess_format`'s longest signature is 12 bytes (WebP,
+/// AVIF), and the image crate's own reader sniffs 16.
+const SNIFF: usize = 16;
+
+/// The first `SNIFF` decoded bytes of `p`'s body (all of it when shorter), decoded from only the
+/// encoded bytes they take, cut where the transfer encoding can be cut.
+fn decoded_prefix<'m>(p: &mail_parser::MessagePart<'m>) -> std::borrow::Cow<'m, [u8]> {
+    use mail_parser::Encoding;
+    let raw = p.raw_body();
+    let end = match p.encoding() {
+        // Whole 4-symbol groups; line breaks and other non-alphabet bytes between them decode to
+        // nothing.
+        Encoding::Base64 => {
+            let want = SNIFF.div_ceil(3) * 4;
+            let mut seen = 0;
+            raw.iter()
+                .position(|&b| {
+                    seen += usize::from(b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
+                    seen == want
+                })
+                .map_or(raw.len(), |i| i + 1)
+        }
+        // Up to SNIFF bytes' worth of escapes and literals, then on to the end of that line, since
+        // a soft line break may carry trailing white space that only the line's end settles. A line
+        // longer than RFC 5322's 998 bytes is cut at the escape boundary instead.
+        Encoding::QuotedPrintable => {
+            let (mut i, mut out) = (0, 0);
+            while i < raw.len() && out < SNIFF {
+                i += match raw[i..] {
+                    [b'=', b'\r', b'\n', ..] => 3,
+                    [b'=', b'\n', ..] => 2,
+                    [b'=', a, b, ..] if a.is_ascii_hexdigit() && b.is_ascii_hexdigit() => {
+                        out += 1;
+                        3
+                    }
+                    _ => {
+                        out += 1;
+                        1
+                    }
+                };
+            }
+            match raw[i..].iter().take(1000).position(|&b| b == b'\n') {
+                Some(k) => i + k + 1,
+                None if raw.len() - i <= 1000 => raw.len(),
+                None => i,
+            }
+        }
+        Encoding::None => SNIFF.min(raw.len()),
+    };
+    p.encoding().decode(&raw[..end])
 }
 
 /// The Content-IDs that the HTML's `<img src="cid:…">` elements show. It walks the tree, as
@@ -809,5 +871,131 @@ fn parallel_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Ve
             let handles: Vec<_> = items.chunks(chunk).map(|c| s.spawn(|| c.iter().map(&f).collect::<Vec<R>>())).collect();
             handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    thread_local! {
+        /// Bytes `inline_parts` transfer-decoded from generic (untyped or octet-stream) parts on
+        /// this thread: the sniffed prefixes and the parts decoded whole.
+        pub(super) static GENERIC_DECODED: Cell<usize> = const { Cell::new(0) };
+    }
+
+    fn base64(data: &[u8]) -> String {
+        const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::new();
+        for (i, c) in data.chunks(3).enumerate() {
+            if i > 0 && i % 19 == 0 {
+                out.push_str("\r\n");
+            }
+            let n = c.iter().enumerate().fold(0u32, |n, (k, &b)| n | (u32::from(b) << (16 - 8 * k)));
+            for k in 0..4 {
+                out.push(if k <= c.len() { A[((n >> (18 - 6 * k)) & 63) as usize] as char } else { '=' });
+            }
+        }
+        out
+    }
+
+    /// Every byte escaped, with a soft line break after every 25 escapes (75 columns).
+    fn quoted_printable(data: &[u8]) -> String {
+        let mut out = String::new();
+        for (i, b) in data.iter().enumerate() {
+            if i > 0 && i % 25 == 0 {
+                out.push_str("=\r\n");
+            }
+            out.push_str(&format!("={b:02X}"));
+        }
+        out
+    }
+
+    /// A message whose HTML shows one `application/octet-stream` part, `body` in `encoding`.
+    fn shown_generic(encoding: &str, body: &str) -> String {
+        [
+            "From: a@example.com",
+            "Subject: one generic part",
+            "MIME-Version: 1.0",
+            "Content-Type: multipart/related; boundary=\"b\"",
+            "",
+            "--b",
+            "Content-Type: text/html",
+            "",
+            "<p><img src=\"cid:part@x\"></p>",
+            "--b",
+            "Content-Type: application/octet-stream",
+            "Content-ID: <part@x>",
+            &format!("Content-Transfer-Encoding: {encoding}"),
+            "",
+            body,
+            "--b--",
+            "",
+        ]
+        .join("\r\n")
+    }
+
+    fn pdf() -> Vec<u8> {
+        let mut pdf = b"%PDF-1.4\n".to_vec();
+        pdf.extend((0..60_000u32).map(|i| b"0123456789 obj\n"[i as usize % 15]));
+        pdf
+    }
+
+    /// PR #20 review: a generic part the HTML shows is sniffed from a bounded decoded prefix. A
+    /// 60 KB PDF is never decoded whole when its message opens, in either transfer encoding; an
+    /// image is, once its prefix says it is one.
+    #[test]
+    fn a_generic_part_is_decoded_whole_only_when_its_prefix_is_an_image() {
+        let decoded = |raw: &str| {
+            GENERIC_DECODED.with(|n| n.set(0));
+            let msg = super::parse(raw.as_bytes()).unwrap();
+            let inline = super::inline_parts(&msg);
+            (inline, GENERIC_DECODED.with(Cell::get))
+        };
+        let pdf = pdf();
+        for (encoding, body) in [("base64", base64(&pdf)), ("quoted-printable", quoted_printable(&pdf))] {
+            let (inline, n) = decoded(&shown_generic(encoding, &body));
+            assert!(inline.is_empty(), "{encoding}: {:?}", inline.keys());
+            assert!(n <= 2 * super::SNIFF, "{encoding}: {n} bytes of a {}-byte PDF decoded", pdf.len());
+        }
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend(std::iter::repeat_n(7u8, 5_000));
+        for (encoding, body) in [("base64", base64(&png)), ("quoted-printable", quoted_printable(&png))] {
+            let (inline, n) = decoded(&shown_generic(encoding, &body));
+            assert_eq!(inline.get("part@x"), Some(&png), "{encoding}");
+            assert!(n > png.len() && n <= png.len() + 2 * super::SNIFF, "{encoding}: {n}");
+        }
+    }
+
+    /// The prefix is the decoded part's start, long enough for every signature `guess_format`
+    /// knows, and sniffs as the whole part does, however the encoding's lines and escapes fall.
+    #[test]
+    fn the_sniffed_prefix_is_the_start_of_the_decoded_part() {
+        let webp = b"RIFF\x10\0\0\0WEBPVP8 rest".to_vec();
+        let gif = b"GIF89a\x01\0\x01\0".to_vec();
+        let jpeg = [0xff, 0xd8, 0xff, 0xe0].repeat(40);
+        let samples = [pdf(), webp, gif, jpeg, b"\x89PNG".to_vec(), Vec::new()];
+        for data in &samples {
+            // Literal where it can be, escaped where it must: one long line.
+            let qp_text: String = data
+                .iter()
+                .map(|&b| if b.is_ascii_graphic() && b != b'=' { (b as char).to_string() } else { format!("={b:02X}") })
+                .collect();
+            for (encoding, body) in [
+                ("base64", base64(data)),
+                ("base64", base64(data).replace("\r\n", " \r\n\t")),
+                ("quoted-printable", quoted_printable(data)),
+                ("quoted-printable", qp_text),
+                ("binary", String::from_utf8_lossy(data).into_owned()),
+            ] {
+                let raw = shown_generic(encoding, &body);
+                let msg = super::parse(raw.as_bytes()).unwrap();
+                let part = msg.parts().find(|p| p.content_id().is_some()).unwrap();
+                let (head, whole) = (super::decoded_prefix(&part), part.decoded());
+                assert!(whole.starts_with(&head), "{encoding} {:?}: {head:?}", &data[..data.len().min(12)]);
+                assert!(head.len() >= super::SNIFF.min(whole.len()), "{encoding}: {} of {}", head.len(), whole.len());
+                assert_eq!(image::guess_format(&head).ok(), image::guess_format(&whole).ok(), "{encoding}");
+            }
+        }
     }
 }
