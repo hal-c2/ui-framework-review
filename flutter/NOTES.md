@@ -150,7 +150,11 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   their own, the store takes that batch into the index and announces it (`Store.bodiesRead`), and the rows draw
   again with their snippets. No body is read twice: the batches for the index leave out what an isolate has
   read or is reading for a row, and the other way round (`_Reader` in `lib/mail/load_io.dart`;
-  `test/row_snippets_test.dart`). Opening a message reads that one file on the UI isolate (DECISION below).
+  `test/row_snippets_test.dart`). A file gone since its headers were read (deleted meanwhile) fails alone, not
+  its batch: the other bodies come in, a row asks for it again the next time it is drawn, and the reading
+  after the first frame takes it into the index with no text, so search still becomes ready
+  (`test/missing_file_test.dart`; DECISION below). Opening a message reads that one file on the UI isolate
+  (DECISION below).
   The web fetches the store with `fetch` and `await` (`lib/app/platform_web.dart`).
 - **i18n**: `flutter gen-l10n` from `lib/l10n/app_en.arb` and `app_ja.arb` (plurals and placeholders in ICU
   form, the strings as SPEC's table), class `Strings`. Numbers, dates and sizes through intl.
@@ -184,7 +188,8 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   index is complete waits for it.
 - DECISION: natively the store is read in at most four `Isolate.run` workers (half the cores), not up to 16:
   the isolates share the app's heap, and 16 holding their share of 12 000 parsed bodies at once put the peak at
-  400–890 MiB in the runs above. Each worker hands back a finished segment of the index, so the UI isolate only
+  400–890 MiB in the runs above. The rows' isolate (below) can run beside them, so at most five isolates read
+  bodies at once. Each worker hands back a finished segment of the index, so the UI isolate only
   stores references. On the web there are no isolates and the bodies are parsed 8 ms at a time between frames.
 - DECISION: inside the isolates the files are read with dart:io's synchronous calls (`readSync`,
   `readAsBytesSync`), while the UI isolate awaits `Isolate.run`. An isolate there has nothing else to do, and
@@ -200,6 +205,14 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   snippet holds, not by which frame. The rows' isolate is one more beside the index's (at most five at once);
   it holds only the bodies of the rows a frame asked for. On the web the bytes are in memory and a row's
   snippet still parses its body as it is drawn.
+- DECISION: natively a message whose file can no longer be read when its body is (gone since its headers were
+  read) goes into the search index with no text and no attachment, as a message without a text part reads,
+  so search becomes ready and its row shows an empty snippet line; the other messages of its batch come in as
+  usual. A row's request lets it go rather than settle it, so the row asks again when it is next drawn (the
+  file may be back); the reading after the first frame settles it. Before, the store had no answer for that
+  case: the isolate's exception failed its whole batch, a row's request left the rows asked after it waiting,
+  and search never became ready (review of #25). Opening such a message still fails in the pane, as before:
+  the pane reads the file the user chose.
 - DECISION: the list keeps `ListView.builder` with `itemExtentBuilder`. A plain `ListView.builder` (`stock`
   above) scrolled no better. Frame interval p95 while scrolling, `stock` against the entry: 183 ms against
   75.4 ms (n7, load 157–224); in two earlier one-round runs against `async`, 101.6 ms against 107.1 ms (load
