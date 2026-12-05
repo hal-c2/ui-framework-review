@@ -482,3 +482,85 @@ fn a_relative_string_an_image_reads_is_not_fetched() {
         assert!(s.html.contains(r#"--w: "side.png";--mail-image--w: "data:,";"#), "load {load}: the text stays: {}", s.html);
     }
 }
+
+#[test]
+fn review_4809446974_a_shadow_is_registered_as_its_property_is() {
+    // `--v` does not inherit and starts as a GIF: `.hero`'s `data:,` stays
+    // on `.hero`, and its `::before` (as a child would) shows the GIF.
+    let reg = r#"@property --v { syntax: "*"; inherits: false; initial-value: "data:image/gif,GIF89a"; }"#;
+    let html = format!(
+        r#"<style>{reg} .hero {{ --v: "data:,"; content: var(--v); }} .hero::before {{ background-image: image-set(var(--v)); }}</style>"#
+    );
+    for load in [false, true] {
+        let ((e0, b0), (e1, b1), s) = computed(&html, load);
+        assert_eq!(b0.image.as_deref(), Some("data:image/gif,GIF89a"));
+        assert_eq!((e1.content, b1.image), (e0.content, b0.image), "load {load}: {}", s.html);
+        assert_eq!((s.remote, s.blocked), (0, 0), "{}", s.html);
+        // What c/probe/shadow-probe.mjs ("child-now") runs in Chromium.
+        assert!(
+            s.html.contains(&format!(
+                r#"<style>@property --mail-image--v{{ syntax: "*"; inherits: false; initial-value: "data:image/gif,GIF89a"; }}{reg} .hero {{ --v: "data:,";--mail-image--v: "data:,"; content: var(--v); }} .hero::before {{ background-image: image-set(var(--mail-image--v)); }}</style>"#
+            )),
+            "{}",
+            s.html
+        );
+    }
+}
+
+#[test]
+fn a_registered_initial_value_that_is_text_and_an_image_stays_and_its_image_reads_a_rewritten_copy() {
+    for inherits in ["true", "false"] {
+        let html = format!(
+            r#"<style>@property --v {{ syntax: "*"; inherits: {inherits}; initial-value: "http://localhost:8737/remote/hero.png"; }} .hero::before {{ content: var(--v); background-image: image-set(var(--v)); }}</style>"#
+        );
+        for (load, image) in [(false, None), (true, Some("store/remote/hero.png"))] {
+            let ((_, b0), (_, b1), s) = computed(&html, load);
+            assert_eq!(b0.image.as_deref(), Some("http://localhost:8737/remote/hero.png"));
+            assert_eq!(b1.content, b0.content, "load {load}: the text stays: {}", s.html);
+            assert_eq!(b1.image.filter(|u| u != "data:,").as_deref(), image, "load {load}: {}", s.html);
+            assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+            let copy = image.unwrap_or("data:,");
+            assert!(
+                s.html.contains(&format!(
+                    r#"<style>@property --mail-image--v{{ syntax: "*"; inherits: {inherits}; initial-value: "{copy}"; }}@property --v {{ syntax: "*"; inherits: {inherits}; initial-value: "http://localhost:8737/remote/hero.png"; }}"#
+                )),
+                "{}",
+                s.html
+            );
+        }
+    }
+}
+
+#[test]
+fn a_registered_initial_value_only_an_image_reads_is_rewritten_in_place() {
+    let html = r#"<style>@property --v { syntax: "*"; inherits: false; initial-value: "http://localhost:8737/remote/hero.png"; } .hero::before { background-image: image-set(var(--v)); } .label { content: "Hi"; }</style>"#;
+    for (load, image) in [(false, None), (true, Some("store/remote/hero.png"))] {
+        let ((_, _), (_, b1), s) = computed(html, load);
+        assert_eq!(b1.image.filter(|u| u != "data:,").as_deref(), image, "load {load}: {}", s.html);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        let copy = image.unwrap_or("data:,");
+        // `syntax`'s string is never a URL, and nothing needs a shadow.
+        assert!(
+            s.html.contains(&format!(r#"@property --v {{ syntax: "*"; inherits: false; initial-value: "{copy}"; }}"#)),
+            "{}",
+            s.html
+        );
+        assert!(!s.html.contains("--mail-image"), "{}", s.html);
+    }
+}
+
+#[test]
+fn a_registration_left_open_at_the_end_gets_no_copy_and_keeps_its_text() {
+    // DECISION: the copy's `}` could land in a string the end left open.
+    let html = r#"<style>.hero::before { content: var(--v); background-image: image-set(var(--v)); } @property --v { syntax: "*"; inherits: false; initial-value: "http://localhost:8737/remote/hero.png"#;
+    for load in [false, true] {
+        let s = sanitise(&opened(html), load, Remote::StoreProxy);
+        assert!(!s.html.contains("@property --mail-image"), "{}", s.html);
+        assert!(
+            s.html.contains(r#"@property --v { syntax: "*"; inherits: false; initial-value: "http://localhost:8737/remote/hero.png"#),
+            "{}",
+            s.html
+        );
+        assert!(!s.html.contains("store/remote/"), "{}", s.html);
+    }
+}

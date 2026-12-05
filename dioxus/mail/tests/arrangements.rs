@@ -87,8 +87,12 @@ fn html(runs: &[(At, Vec<String>)]) -> String {
     format!("<style>{css}</style><div class=\"hero\"{attr}>x</div>")
 }
 
-/// What an image URL in the message becomes in a rendering.
+/// What an image URL in the message becomes in a rendering: a `data:` URL
+/// stays.
 fn rewritten(url: &str, load: bool) -> Option<String> {
+    if url.starts_with("data:") {
+        return Some(url.to_string());
+    }
     match url.strip_prefix("http://localhost:8737/remote/") {
         Some(name) if load => Some(format!("store/remote/{name}")),
         _ => None,
@@ -112,7 +116,7 @@ fn check(html: &str, urls: usize, exact: bool, load: bool) -> Option<String> {
             wrong.push(format!("{b} content {:?} became {:?}", o.content, n.content));
         }
         fetched |= o.image.as_deref().is_some_and(|u| u.starts_with("http"));
-        let want = o.image.as_deref().and_then(|u| rewritten(u, load));
+        let want = shown(o.image.as_deref().and_then(|u| rewritten(u, load)));
         let got = shown(n.image.clone());
         if got != want {
             wrong.push(format!("{b} image {:?} became {:?}, wanted {want:?}", o.image, n.image));
@@ -286,4 +290,37 @@ fn every_arrangement_over_an_element_and_its_before_keeps_its_text_and_rewrites_
     };
     let (n, failures) = enumerate(1, &plain, &[], 1, &place, false);
     report("an element and its ::before", n, 6 * (2 + 2 * 4 + 8) + 4 * 24 * (2 + 3 * 4 + 3 * 8), &failures);
+}
+
+/// Each run for the element or its `::before`, after `reg`.
+fn after(reg: &[String]) -> impl Fn(&[Vec<String>]) -> Vec<Vec<(At, Vec<String>)>> + '_ {
+    move |split| {
+        (0..1usize << split.len())
+            .map(|mask| {
+                let runs = split
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (At::Rule(if mask >> i & 1 == 1 { BEFORE } else { ELEMENT }), r.clone()));
+                std::iter::once((At::Rule("@property --v"), reg.to_vec())).chain(runs).collect()
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn every_arrangement_of_a_registered_property_keeps_its_text_and_rewrites_its_image() {
+    // Review 4809446974: `@property` decides whether `::before` (as any
+    // child) inherits `--v`, and what it is where nothing declares it; the
+    // shadow must do the same. Its initial value is a second URL, or a GIF.
+    let mut n = 0;
+    let mut failures = Vec::new();
+    for inherits in ["false", "true"] {
+        for initial in [format!("\"{OTHER}\""), "\"data:image/gif,GIF89a\"".to_string()] {
+            let reg = ["syntax: \"*\"".to_string(), format!("inherits: {inherits}"), format!("initial-value: {initial}")];
+            let (k, f) = enumerate(1, &plain, &[], 2, &after(&reg), false);
+            n += k;
+            failures.extend(f);
+        }
+    }
+    report("a registered property", n, 4 * (6 * (2 + 2 * 4 + 8) + 4 * 24 * (2 + 3 * 4 + 3 * 8)), &failures);
 }

@@ -868,7 +868,7 @@ fn apply(
     for edit in edits {
         let (start, end) = match &edit {
             CssEdit::Url { start, end, .. } | CssEdit::Name { start, end, .. } => (*start, *end),
-            CssEdit::Shadow { at, .. } => (*at, *at),
+            CssEdit::Shadow { at, .. } | CssEdit::Register { at, .. } => (*at, *at),
         };
         out.push_str(&css[at..start]);
         match edit {
@@ -900,6 +900,13 @@ fn apply(
                     }
                 }
             }
+            CssEdit::Register { name, body: (from, to), edits, .. } => {
+                out.push_str("@property ");
+                ident(&format!("{prefix}{name}"), out);
+                out.push('{');
+                apply(&css[from..to], base + from, edits, prefix, f, out);
+                out.push('}');
+            }
         }
         at = end;
     }
@@ -925,6 +932,10 @@ enum CssEdit {
     /// no `value`, `var(name)` (a declaration already rewritten in place),
     /// `!important` when the declaration is.
     Shadow { at: usize, name: String, value: Option<(usize, usize)>, important: bool, edits: Vec<CssEdit> },
+    /// Before the `@property` rule for `name` whose prelude starts at `at`,
+    /// the same rule for its shadow: the rule's `{…}` at `body`, with
+    /// `edits` (offsets into the body) made.
+    Register { at: usize, name: String, body: (usize, usize), edits: Vec<CssEdit> },
 }
 
 /// What a quoted string stands for where the walk is.
@@ -1170,13 +1181,58 @@ impl VarUses {
             })
             .collect();
         let all = all.close();
-        let both = all.image.intersection(&all.text).cloned().collect();
-        let prefix = (0..)
-            .map(|i| if i == 0 { "--mail-image".to_string() } else { format!("--mail-image{i}") })
-            .find(|p| !names.iter().any(|n| n.starts_with(p.as_str())))
-            .unwrap_or_default();
+        let both: HashSet<String> = all.image.intersection(&all.text).cloned().collect();
+        // Only a shadow is ever named with the prefix.
+        let prefix = if both.is_empty() { String::new() } else { shadow_prefix(&names) };
         MessageVars { all, both, worlds, unknown: unknown.close(), prefix }
     }
+}
+
+/// `--mail-image`, or else `--mail-image1`, `--mail-image2` and on: the
+/// first that no name in `names` starts with. One pass over the names:
+/// `--mail-image` followed by the digits `12x` rules out `1` and `12`
+/// (and `--mail-image` itself), and a digit run that starts with `0` rules
+/// out only `--mail-image`. So many names that collide cost one look each
+/// rather than one per candidate.
+fn shadow_prefix(names: &HashSet<String>) -> String {
+    const BASE: &str = "--mail-image";
+    let mut taken: HashSet<u64> = HashSet::new();
+    for n in names {
+        prefix_step();
+        let Some(rest) = n.strip_prefix(BASE) else { continue };
+        taken.insert(0);
+        if rest.starts_with('0') {
+            continue;
+        }
+        let mut i: u64 = 0;
+        for d in rest.bytes().map_while(|b| b.is_ascii_digit().then(|| u64::from(b - b'0'))) {
+            prefix_step();
+            match i.checked_mul(10).and_then(|i| i.checked_add(d)) {
+                Some(next) => i = next,
+                // Past every candidate the search below can reach.
+                None => break,
+            }
+            taken.insert(i);
+        }
+    }
+    let free = (0u64..)
+        .find(|i| {
+            prefix_step();
+            !taken.contains(i)
+        })
+        .unwrap_or_default();
+    if free == 0 { BASE.to_string() } else { format!("{BASE}{free}") }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The steps [`shadow_prefix`] took on this thread.
+    static PREFIX_STEPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn prefix_step() {
+    #[cfg(test)]
+    PREFIX_STEPS.with(|c| c.set(c.get() + 1));
 }
 
 /// Where a message's custom properties can end up. Over every rule and
@@ -1473,6 +1529,11 @@ fn css_walk<'i>(
                 // A custom property's `{…}` value.
                 p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
             }
+            T::CurlyBracketBlock if strings == Strings::Text && registration(p.slice(rule..from)).is_some() => {
+                let name = registration(p.slice(rule..from)).unwrap_or_default();
+                register(p, rule.byte_index(), &name, block, edits)?;
+                rule = p.position();
+            }
             T::CurlyBracketBlock => {
                 // A rule's declarations, for the boxes its prelude picks.
                 let (class, fonts) = rule_class(p.slice(rule..from), block.class);
@@ -1486,6 +1547,85 @@ fn css_walk<'i>(
             _ => {}
         }
     }
+}
+
+/// The custom property an `@property` rule with this prelude registers.
+fn registration(prelude: &str) -> Option<String> {
+    use cssparser::Token as T;
+    let mut p = cssparser::Parser::new(prelude);
+    if !matches!(p.next(), Ok(T::AtKeyword(k)) if k.eq_ignore_ascii_case("property")) {
+        return None;
+    }
+    let name = match p.next() {
+        Ok(T::Ident(n)) if n.starts_with("--") => n.to_string(),
+        _ => return None,
+    };
+    p.is_exhausted().then_some(name)
+}
+
+/// The `{…}` of an `@property` rule for `name`, whose prelude starts at
+/// byte `rule`. Its `initial-value` is what every box where `name` is unset
+/// computes, so it is decided as a declaration for elements: rewritten in
+/// place when only images read `name`, left as text otherwise.
+///
+/// When `name`'s image uses read its shadow ([`MessageVars::both`]), the
+/// shadow is registered the same way just before the rule (`syntax`,
+/// `inherits`, with its `initial-value`'s URLs rewritten), so that where
+/// the registration stops `name` being inherited (`inherits: false`) or
+/// gives it a value where none is declared, the shadow does the same, and
+/// an image reads the rewritten copy of what its text would read. A rule
+/// left open at the end of the stylesheet gets no copy: its last token can
+/// be a string the end left open, which the copy's `}` would land in.
+fn register<'i>(
+    p: &mut cssparser::Parser<'i>,
+    rule: usize,
+    name: &str,
+    block: &Block<'_>,
+    edits: &mut Vec<CssEdit>,
+) -> Result<(), cssparser::ParseError<()>> {
+    let all = Block { message: block.message, class: Class::Element, fonts: false };
+    let mut inside = Vec::new();
+    let body = p.parse_nested_block(|p| {
+        let from = p.position();
+        property_walk(p, Strings::Custom, name, &all, &mut inside)?;
+        while p.next_including_whitespace_and_comments().is_ok() {}
+        Ok::<_, cssparser::ParseError<()>>((from, p.position()))
+    })?;
+    let closed = p.position().byte_index() > body.1.byte_index();
+    if closed && block.message.both.contains(name) {
+        let value = p.slice(body.0..body.1);
+        let mut copy = Vec::new();
+        if property_walk(&mut cssparser::Parser::new(value), Strings::Shadow, name, &all, &mut copy).is_ok() {
+            let (from, to) = (body.0.byte_index(), body.1.byte_index());
+            edits.push(CssEdit::Register { at: rule, name: name.to_string(), body: (from, to), edits: copy });
+        }
+    }
+    edits.extend(inside);
+    Ok(())
+}
+
+/// An `@property` rule's descriptors: `initial-value`'s is walked as a
+/// value of `name` in `strings`; the others (`syntax: "*"`) hold no URL.
+fn property_walk<'i>(
+    p: &mut cssparser::Parser<'i>,
+    strings: Strings,
+    name: &str,
+    block: &Block<'_>,
+    edits: &mut Vec<CssEdit>,
+) -> Result<(), cssparser::ParseError<()>> {
+    use cssparser::Token as T;
+    while !p.is_exhausted() {
+        p.parse_until_after(cssparser::Delimiter::Semicolon, |p| {
+            let initial = matches!(p.next(), Ok(T::Ident(d)) if d.eq_ignore_ascii_case("initial-value"))
+                && matches!(p.next(), Ok(T::Colon));
+            if initial {
+                return css_walk(p, strings, Some(name), block, edits);
+            }
+            while p.next().is_ok() {}
+            Ok(())
+        })?;
+    }
+    Ok(())
 }
 
 /// The shadow declared after `name`'s declaration, whose value is `value`,
@@ -2020,5 +2160,56 @@ mod tests {
         assert_eq!(base64(b"Ma"), "TWE=");
         assert_eq!(number(6099), "6,099");
         assert_eq!(size(1_258_291), "1.2 MB");
+    }
+
+    fn names(list: &[&str]) -> HashSet<String> {
+        list.iter().map(|n| n.to_string()).collect()
+    }
+
+    fn steps() -> usize {
+        PREFIX_STEPS.with(|c| c.replace(0))
+    }
+
+    #[test]
+    fn the_shadow_prefix_is_the_first_no_name_starts_with() {
+        assert_eq!(shadow_prefix(&names(&[])), "--mail-image");
+        assert_eq!(shadow_prefix(&names(&["--v", "--mail-imag"])), "--mail-image");
+        assert_eq!(shadow_prefix(&names(&["--mail-image--v"])), "--mail-image1");
+        assert_eq!(shadow_prefix(&names(&["--mail-image0"])), "--mail-image1");
+        assert_eq!(shadow_prefix(&names(&["--mail-image--v", "--mail-image1x"])), "--mail-image2");
+        // `--mail-image12` starts with `--mail-image1` too.
+        assert_eq!(shadow_prefix(&names(&["--mail-image12", "--mail-image2"])), "--mail-image3");
+        assert_eq!(shadow_prefix(&names(&["--mail-image99999999999999999999999", "--mail-image1"])), "--mail-image2");
+    }
+
+    #[test]
+    fn many_colliding_names_cost_one_look_each() {
+        // Review 4809446976: each candidate rescanned every name.
+        let n = 3000;
+        let list: HashSet<String> =
+            std::iter::once("--mail-image--v".to_string()).chain((1..=n).map(|i| format!("--mail-image{i}--v"))).collect();
+        steps();
+        assert_eq!(shadow_prefix(&list), format!("--mail-image{}", n + 1));
+        let took = steps();
+        // A look per name, per digit after `--mail-image` and per candidate.
+        assert!(took <= 10 * n, "{took} steps for {n} names");
+    }
+
+    #[test]
+    fn a_message_with_no_shadow_picks_no_prefix() {
+        let css: String = (1..=3000)
+            .map(|i| format!(".a{i} {{ --mail-image{i}--v: \"Label\"; content: var(--mail-image{i}--v); }}\n"))
+            .collect();
+        steps();
+        assert_eq!(css_urls(&css, &|u| Some(u.to_string())), css);
+        assert_eq!(steps(), 0);
+        // With one shadow, the colliding names are looked at once each.
+        let css = format!(
+            "{css}.hero::before {{ --v: \"http://h/a.png\"; content: var(--v); background-image: image-set(var(--v)); }}"
+        );
+        let out = css_urls(&css, &|u| Some(u.to_string()));
+        assert!(out.contains("--mail-image3001--v: \"http://h/a.png\""), "{}", &out[out.len() - 200..]);
+        let took = steps();
+        assert!(took <= 10 * 3000, "{took} steps");
     }
 }

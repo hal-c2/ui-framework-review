@@ -4,7 +4,10 @@
 //! `}` inside values) and the element's style attribute. Later wins,
 //! `!important` wins, the style attribute beats normal rules, custom
 //! properties inherit from the element into `::before`, and `var()` takes
-//! its fallback when the name is unset or in a cycle.
+//! its fallback when the name is unset or in a cycle. An `@property`
+//! rule (`syntax`, `inherits`, `initial-value`) registers a name: unset, or
+//! invalid when computed, it inherits only with `inherits: true` and
+//! otherwise takes its initial value.
 
 #![allow(dead_code)]
 
@@ -75,9 +78,36 @@ fn winners(d: Vec<Decl>) -> HashMap<String, String> {
     d.into_iter().map(|(_, d)| (d.name, d.value)).collect()
 }
 
+/// A registered custom property.
+struct Reg {
+    inherits: bool,
+    initial: Option<String>,
+}
+
+/// The `@property` rules in `css`, the last for a name winning; one
+/// without `syntax` and `inherits`, or with a `syntax` other than `"*"`
+/// and no initial value, registers nothing.
+fn registry(css: &str) -> HashMap<String, Reg> {
+    let mut out = HashMap::new();
+    for rule in css.split('}') {
+        let Some((sel, body)) = rule.split_once('{') else { continue };
+        let Some(name) = sel.trim().strip_prefix("@property") else { continue };
+        let d = decls(body, false);
+        let get = |k: &str| d.iter().rev().find(|x| x.name == k).map(|x| x.value.clone());
+        let (Some(syntax), Some(inherits)) = (get("syntax"), get("inherits")) else { continue };
+        let initial = get("initial-value");
+        if !matches!(inherits.as_str(), "true" | "false") || (syntax != "\"*\"" && initial.is_none()) {
+            continue;
+        }
+        out.insert(name.trim().to_string(), Reg { inherits: inherits == "true", initial });
+    }
+    out
+}
+
 struct Scope<'a> {
     own: &'a HashMap<String, String>,
     parent: Option<&'a HashMap<String, Option<String>>>,
+    reg: &'a HashMap<String, Reg>,
 }
 
 impl Scope<'_> {
@@ -89,9 +119,21 @@ impl Scope<'_> {
                 }
                 let r = self.sub(v, stack);
                 stack.remove(name);
-                r
+                // A registered property invalid when computed is unset.
+                if r.is_none() && self.reg.contains_key(name) { self.unset(name) } else { r }
             }
-            None => self.parent.and_then(|p| p.get(name).cloned().flatten()),
+            None => self.unset(name),
+        }
+    }
+
+    /// What `name` is where nothing declares it.
+    fn unset(&self, name: &str) -> Option<String> {
+        let parent = || self.parent.and_then(|p| p.get(name).cloned().flatten());
+        match self.reg.get(name) {
+            Some(r) if !r.inherits => r.initial.clone(),
+            // The element's parent declares nothing.
+            Some(r) if self.parent.is_none() => r.initial.clone(),
+            Some(_) | None => parent(),
         }
     }
 
@@ -149,11 +191,13 @@ fn first_string(v: &str) -> Option<String> {
 /// What the element and its `::before` compute.
 pub fn compute(html: &str) -> (Computed, Computed) {
     let (css, attr) = parts(html);
+    let reg = registry(&css);
     let el = winners(for_box(&css, attr.as_deref(), ELEMENT));
-    let scope = Scope { own: &el, parent: None };
+    let scope = Scope { own: &el, parent: None, reg: &reg };
     let customs: HashMap<String, Option<String>> = el
         .keys()
         .filter(|k| k.starts_with("--"))
+        .chain(reg.keys())
         .map(|k| (k.clone(), scope.var(k, &mut HashSet::new())))
         .collect();
     let one = |w: &HashMap<String, String>, s: &Scope<'_>| Computed {
@@ -162,6 +206,6 @@ pub fn compute(html: &str) -> (Computed, Computed) {
     };
     let element = one(&el, &scope);
     let be = winners(for_box(&css, None, BEFORE));
-    let before = one(&be, &Scope { own: &be, parent: Some(&customs) });
+    let before = one(&be, &Scope { own: &be, parent: Some(&customs), reg: &reg });
     (element, before)
 }
