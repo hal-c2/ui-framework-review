@@ -6,7 +6,7 @@
   "search": [
     {"step": "Every key press sets the query, no debounce", "file": "qt-bridge/qml/TopBar.qml", "lines": [10, 26]},
     {"step": "Query to rows", "file": "qt-bridge/src/mail.rs", "lines": [199, 213]},
-    {"step": "The shared store's word index answers the query", "file": "cxx-qt/mailstore/src/lib.rs", "lines": [454, 470]}
+    {"step": "The shared store's word index answers the query", "file": "cxx-qt/mailstore/src/lib.rs", "lines": [453, 471]}
   ],
   "html": [
     {"step": "Sanitise (ammonia), cid: parts as data: URLs, fit to 516 px", "file": "qt-bridge/src/mail.rs", "lines": [317, 330]},
