@@ -834,7 +834,8 @@ fn css_urls_in(css: &str, sheet: bool, vars: &MessageVars, f: &dyn Fn(&str) -> O
     // stylesheet's top level holds none.
     let top = Block { message: vars, class: Class::Element, fonts: false };
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, sheet, Strings::Text, None, &top, &mut edits).is_err() {
+    let list = if sheet { List::Sheet } else { List::Block };
+    if css_walk(&mut p, list, Strings::Text, None, &top, &mut edits).is_err() {
         return String::new();
     }
     // A shadow copies its declaration's value, and a `url()` in it is
@@ -1160,7 +1161,8 @@ impl VarUses {
     /// Reads a stylesheet (`sheet`) or a style attribute.
     fn scan(&mut self, css: &str, sheet: bool) {
         let mut p = cssparser::Parser::new(css);
-        let _ = vars_walk(&mut p, sheet, false, None, Class::Element, self);
+        let list = if sheet { List::Sheet } else { List::Block };
+        let _ = vars_walk(&mut p, list, false, None, Class::Element, self);
     }
 
     /// `f` on [`VarUses::all`], and on the uses of the rules for `class`.
@@ -1324,11 +1326,191 @@ impl Block<'_> {
     }
 }
 
-/// What `var()` does in the CSS `p` walks; `top` when that is a
-/// stylesheet's top level ([`boundary`]).
+/// What a run of CSS is, as CSS Syntax Level 3 parses it, which decides
+/// where its rules start and end. Both walks ([`vars_walk`], [`css_walk`])
+/// find their rules with [`Rules`], so they cannot disagree with each other
+/// on where a rule starts, nor with a browser on which `@property` rules
+/// register: a copy put before a rule that the browser reads as part of
+/// another rule's prelude would end that rule and set the original free.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum List {
+    /// A stylesheet's top level: a list of rules with the top-level flag.
+    /// A `<!--` or `-->` between rules is skipped, as it lets a stylesheet
+    /// be wrapped in an HTML comment. Anything else that is not an at-rule
+    /// starts a qualified rule that runs to its `{…}`, `;` and all, so
+    /// `; @property --v {…}` is one rule a browser drops, not a
+    /// registration.
+    Sheet,
+    /// The body of `@media`, `@supports`, `@layer`, `@container` or
+    /// `@starting-style` where rules are: a list of rules, as at the top
+    /// level but with `<!--` and `-->` tokens like any other.
+    Group,
+    /// The body of `@scope` where rules are: declarations and rules, as in
+    /// a style rule's, but an `@property` in it registers.
+    Scope,
+    /// A style rule's `{…}`, any other at-rule's, or a style attribute: a
+    /// block's contents, declarations and rules that each end at a `;` or at
+    /// their `{…}`. An `@property` here registers nothing.
+    Block,
+    /// What a function, `(…)`, `[…]` or a custom property's `{…}` holds: a
+    /// value, with no rules in it.
+    Value,
+}
+
+impl List {
+    /// What a rule here whose prelude is `prelude` holds in its `{…}`. A
+    /// style rule's, or a group rule's inside one, is a block's contents;
+    /// so is an at-rule no browser knows, which it drops whole.
+    fn inside(self, prelude: &str) -> List {
+        use cssparser::Token as T;
+        if !self.registers() {
+            return List::Block;
+        }
+        match cssparser::Parser::new(prelude).next() {
+            Ok(T::AtKeyword(name)) => match &*name.to_ascii_lowercase() {
+                "media" | "supports" | "layer" | "container" | "starting-style" => List::Group,
+                "scope" => List::Scope,
+                _ => List::Block,
+            },
+            _ => List::Block,
+        }
+    }
+
+    /// Whether an `@property` rule here registers its property.
+    fn registers(self) -> bool {
+        matches!(self, List::Sheet | List::Group | List::Scope)
+    }
+
+    /// Whether declarations (`--v: …;`) are made here.
+    fn declares(self) -> bool {
+        matches!(self, List::Scope | List::Block | List::Value)
+    }
+
+    /// Whether its rules and declarations end at a `;` (a block's
+    /// contents), rather than a qualified rule's prelude going on past one.
+    fn nested(self) -> bool {
+        matches!(self, List::Scope | List::Block)
+    }
+}
+
+/// Where the rules of a [`List`] start and end, read one token at a time
+/// ([`Rules::step`]).
+struct Rules {
+    list: List,
+    item: Item,
+    /// Where the rule now read, or the next one, starts: after the last
+    /// rule's `{…}` or `;`, or a skipped `<!--` or `-->`, so the whitespace
+    /// and comments before it are in its prelude.
+    start: cssparser::SourcePosition,
+}
+
+/// What [`Rules`] is in.
+#[derive(Clone, Copy, PartialEq)]
+enum Item {
+    /// Between rules.
+    Between,
+    /// An at-rule's prelude.
+    At,
+    /// A qualified rule's prelude, or a declaration.
+    Other(Lead),
+}
+
+/// How a qualified rule or a declaration starts: a custom property's
+/// declaration (`--x:`) holds a `{…}` as its value, where any other ends at
+/// it.
+#[derive(Clone, Copy, PartialEq)]
+enum Lead {
+    /// `--x` so far.
+    Dashed,
+    /// `--x:`.
+    Custom,
+    Other,
+}
+
+/// What a token is to the rules around it ([`Rules::step`]).
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Step {
+    /// Whitespace or a comment between rules, or a skipped `<!--` or `-->`.
+    Between,
+    /// Part of a rule's prelude, a declaration or a value.
+    Part,
+    /// The `;` that ends an at-rule or a declaration (or a stray one).
+    End,
+    /// The `{…}` that ends a rule: its block, after which the walk calls
+    /// [`Rules::ended`].
+    Block,
+}
+
+impl Rules {
+    fn new(list: List, start: cssparser::SourcePosition) -> Rules {
+        Rules { list, item: Item::Between, start }
+    }
+
+    /// What `tok`, which ends at `after`, is to the rules: CSS Syntax
+    /// Level 3's "consume a list of rules" (with the top-level flag for
+    /// [`List::Sheet`]) and "consume a block's contents".
+    fn step(&mut self, tok: &cssparser::Token<'_>, after: cssparser::SourcePosition) -> Step {
+        use cssparser::Token as T;
+        let blank = matches!(tok, T::WhiteSpace(_) | T::Comment(_));
+        if self.list == List::Value {
+            return if matches!(tok, T::Semicolon) { Step::End } else { Step::Part };
+        }
+        match (self.item, tok) {
+            (Item::Between, _) if blank => Step::Between,
+            _ if blank => Step::Part,
+            (Item::Between, T::CDO | T::CDC) if self.list == List::Sheet => {
+                self.start = after;
+                Step::Between
+            }
+            (Item::At, T::Semicolon) => {
+                self.item = Item::Between;
+                self.start = after;
+                Step::End
+            }
+            (_, T::Semicolon) if self.list.nested() => {
+                self.item = Item::Between;
+                self.start = after;
+                Step::End
+            }
+            (Item::Other(Lead::Custom), T::CurlyBracketBlock) if self.list.nested() => Step::Part,
+            (_, T::CurlyBracketBlock) => {
+                self.item = Item::Between;
+                Step::Block
+            }
+            (Item::Between, T::AtKeyword(_)) => {
+                self.item = Item::At;
+                Step::Part
+            }
+            (Item::Between, T::Ident(name)) if name.starts_with("--") => {
+                self.item = Item::Other(Lead::Dashed);
+                Step::Part
+            }
+            (Item::Between, _) => {
+                self.item = Item::Other(Lead::Other);
+                Step::Part
+            }
+            (Item::Other(Lead::Dashed), T::Colon) => {
+                self.item = Item::Other(Lead::Custom);
+                Step::Part
+            }
+            (Item::Other(Lead::Dashed), _) => {
+                self.item = Item::Other(Lead::Other);
+                Step::Part
+            }
+            _ => Step::Part,
+        }
+    }
+
+    /// After a rule's `{…}`, which ends at `at`.
+    fn ended(&mut self, at: cssparser::SourcePosition) {
+        self.start = at;
+    }
+}
+
+/// What `var()` does in the CSS `p` walks, which is a `list`.
 fn vars_walk<'i>(
     p: &mut cssparser::Parser<'i>,
-    top: bool,
+    list: List,
     image: bool,
     prop: Option<&str>,
     class: Class,
@@ -1337,29 +1519,24 @@ fn vars_walk<'i>(
     use cssparser::Token as T;
     let mut custom_name: Option<String> = None;
     let mut custom: Option<String> = None;
-    // Where the current rule's prelude starts, and whether nothing but
-    // whitespace and comments has come since.
-    let mut rule = p.position();
-    let mut bare = true;
+    let mut rules = Rules::new(list, p.position());
     loop {
         let from = p.position();
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
             Err(_) => return Ok(()),
         };
-        let was_bare = bare;
-        bare = bare && matches!(tok, T::WhiteSpace(_) | T::Comment(_));
+        let step = rules.step(&tok, p.position());
         let after_name = custom_name.take();
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => custom_name = after_name,
-            T::CDO | T::CDC if boundary(top, was_bare) => {
-                rule = p.position();
-                bare = true;
-            }
+            _ if step == Step::End => custom = None,
             T::Ident(ref name) if name.starts_with("--") => {
                 v.names.insert(name.to_string());
-                custom_name = Some(name.to_string());
+                if list.declares() {
+                    custom_name = Some(name.to_string());
+                }
             }
             T::Colon if after_name.is_some() => {
                 let name = after_name.unwrap_or_default();
@@ -1367,11 +1544,6 @@ fn vars_walk<'i>(
                     u.uses.entry(name.clone()).or_default();
                 });
                 custom = Some(name);
-            }
-            T::Semicolon => {
-                custom = None;
-                rule = p.position();
-                bare = true;
             }
             T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
                 p.parse_nested_block(|p| {
@@ -1396,40 +1568,29 @@ fn vars_walk<'i>(
                         }
                     }
                     // The fallback, which can hold its own `var()`.
-                    vars_walk(p, false, image, at.as_deref(), class, v)
+                    vars_walk(p, List::Value, image, at.as_deref(), class, v)
                 })?;
             }
             T::Function(ref name) => {
                 let lower = name.to_ascii_lowercase();
                 let inner = (image || lower.contains("image") || lower.contains("cross-fade")) && lower != "type";
-                p.parse_nested_block(|p| vars_walk(p, false, inner, at.as_deref(), class, v))?;
+                p.parse_nested_block(|p| vars_walk(p, List::Value, inner, at.as_deref(), class, v))?;
             }
-            // A rule's declarations (and the rules nested in them), unless
-            // this is a custom property's `{…}` value.
-            T::CurlyBracketBlock if at.is_none() => {
-                let (inner, _) = rule_class(p.slice(rule..from), class);
-                p.parse_nested_block(|p| vars_walk(p, false, image, None, inner, v))?;
-                rule = p.position();
-                bare = true;
+            // A rule's declarations (and the rules nested in them).
+            T::CurlyBracketBlock if step == Step::Block => {
+                custom = None;
+                let prelude = p.slice(rules.start..from);
+                let (inner, _) = rule_class(prelude, class);
+                p.parse_nested_block(|p| vars_walk(p, list.inside(prelude), image, None, inner, v))?;
+                rules.ended(p.position());
             }
+            // A custom property's `{…}` value, or a block in a value.
             T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| vars_walk(p, false, image, at.as_deref(), class, v))?;
+                p.parse_nested_block(|p| vars_walk(p, List::Value, image, at.as_deref(), class, v))?;
             }
             _ => {}
         }
     }
-}
-
-/// Whether a `<!--` or `-->` is skipped: at a stylesheet's top level, where
-/// a rule can start (nothing but whitespace and comments since the last
-/// one ended), a browser ignores it, as it lets a stylesheet be wrapped in
-/// an HTML comment (CSS Syntax: a list of rules with the top-level flag).
-/// So `<!-- @property --v {…} -->` registers `--v`, and the rule after it
-/// starts after it. Anywhere else (a prelude already begun, inside a
-/// block, a style attribute) it is a token of what it is in; inside a
-/// string or a comment it is text, and never a token at all.
-fn boundary(top: bool, bare: bool) -> bool {
-    top && bare
 }
 
 /// Whether a declaration's value ends in `!important`.
@@ -1443,11 +1604,10 @@ fn important(value: &str) -> bool {
     matches!(&last, [Some(T::Delim('!')), Some(T::Ident(i))] if i.eq_ignore_ascii_case("important"))
 }
 
-/// The edits for the CSS `p` walks; `top` when that is a stylesheet's top
-/// level ([`boundary`]).
+/// The edits for the CSS `p` walks, which is a `list`.
 fn css_walk<'i>(
     p: &mut cssparser::Parser<'i>,
-    top: bool,
+    list: List,
     strings: Strings,
     prop: Option<&str>,
     block: &Block<'_>,
@@ -1462,10 +1622,7 @@ fn css_walk<'i>(
     // The declaration at this level that gets a shadow, and where its value
     // starts.
     let mut shadowed: Option<(String, cssparser::SourcePosition)> = None;
-    // Where the current rule's prelude starts, and whether nothing but
-    // whitespace and comments has come since.
-    let mut rule = p.position();
-    let mut bare = true;
+    let mut rules = Rules::new(list, p.position());
     loop {
         let from = p.position();
         let start = from.byte_index();
@@ -1478,8 +1635,7 @@ fn css_walk<'i>(
                 return Ok(());
             }
         };
-        let was_bare = bare;
-        bare = bare && matches!(tok, T::WhiteSpace(_) | T::Comment(_));
+        let step = rules.step(&tok, p.position());
         let after_import = std::mem::take(&mut import);
         let after_name = std::mem::take(&mut custom_name);
         let here = if custom.is_some() && strings == Strings::Text { Strings::Custom } else { strings };
@@ -1492,27 +1648,19 @@ fn css_walk<'i>(
                 import = after_import;
                 custom_name = after_name;
             }
-            // The prelude of the rule after it (`@property`, `@font-face`, a
-            // selector) starts after it.
-            T::CDO | T::CDC if boundary(top, was_bare) => {
-                rule = p.position();
-                bare = true;
+            _ if step == Step::End => {
+                if let Some((name, value)) = shadowed.take() {
+                    edits.extend(shadow_of(&name, value.byte_index(), p.slice(value..from), block));
+                }
+                custom = None;
             }
             T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
-            T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
+            T::Ident(ref name) if name.starts_with("--") && list.declares() => custom_name = Some(name.to_string()),
             T::Colon if after_name.is_some() => {
                 if strings == Strings::Text && after_name.as_ref().is_some_and(|n| block.shadows(n)) {
                     shadowed = after_name.clone().map(|n| (n, p.position()));
                 }
                 custom = after_name;
-            }
-            T::Semicolon => {
-                if let Some((name, value)) = shadowed.take() {
-                    edits.extend(shadow_of(&name, value.byte_index(), p.slice(value..from), block));
-                }
-                custom = None;
-                rule = p.position();
-                bare = true;
             }
             T::UnquotedUrl(u) => {
                 edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: u.to_string(), whole: true, fetch })
@@ -1533,7 +1681,7 @@ fn css_walk<'i>(
                         }
                         _ => p.reset(&state),
                     }
-                    css_walk(p, false, here, at.as_deref(), block, edits)
+                    css_walk(p, List::Value, here, at.as_deref(), block, edits)
                 })?;
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
@@ -1564,28 +1712,29 @@ fn css_walk<'i>(
                 } else {
                     here
                 };
-                p.parse_nested_block(|p| css_walk(p, false, inner, at.as_deref(), block, edits))?;
+                p.parse_nested_block(|p| css_walk(p, List::Value, inner, at.as_deref(), block, edits))?;
             }
-            T::CurlyBracketBlock if matches!(here, Strings::Custom | Strings::Shadow) => {
-                // A custom property's `{…}` value.
-                p.parse_nested_block(|p| css_walk(p, false, here, at.as_deref(), block, edits))?;
+            T::CurlyBracketBlock if step == Step::Block => {
+                // A rule's `{…}`, which ends whatever its prelude began.
+                shadowed = None;
+                custom = None;
+                let prelude = p.slice(rules.start..from);
+                match registration(prelude) {
+                    Some(name) if strings == Strings::Text => {
+                        register(p, rules.start.byte_index(), &name, list.registers(), block, edits)?
+                    }
+                    _ => {
+                        // Its declarations, for the boxes its prelude picks.
+                        let (class, fonts) = rule_class(prelude, block.class);
+                        let inner = Block { message: block.message, class, fonts: block.fonts || fonts };
+                        p.parse_nested_block(|p| css_walk(p, list.inside(prelude), strings, None, &inner, edits))?;
+                    }
+                }
+                rules.ended(p.position());
             }
-            T::CurlyBracketBlock if strings == Strings::Text && registration(p.slice(rule..from)).is_some() => {
-                let name = registration(p.slice(rule..from)).unwrap_or_default();
-                register(p, rule.byte_index(), &name, block, edits)?;
-                rule = p.position();
-                bare = true;
-            }
-            T::CurlyBracketBlock => {
-                // A rule's declarations, for the boxes its prelude picks.
-                let (class, fonts) = rule_class(p.slice(rule..from), block.class);
-                let inner = Block { message: block.message, class, fonts: block.fonts || fonts };
-                p.parse_nested_block(|p| css_walk(p, false, strings, at.as_deref(), &inner, edits))?;
-                rule = p.position();
-                bare = true;
-            }
-            T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| css_walk(p, false, here, at.as_deref(), block, edits))?;
+            // A custom property's `{…}` value, or a block in a value.
+            T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
+                p.parse_nested_block(|p| css_walk(p, List::Value, here, at.as_deref(), block, edits))?;
             }
             _ => {}
         }
@@ -1606,6 +1755,60 @@ fn registration(prelude: &str) -> Option<String> {
     p.is_exhausted().then_some(name)
 }
 
+/// A stylesheet's rules as [`css_urls`] reads them ([`css_rules`]).
+#[doc(hidden)]
+#[derive(Debug, Default)]
+pub struct CssRules {
+    /// The byte range of each top-level rule, one a browser drops whole
+    /// included.
+    pub top: Vec<(usize, usize)>,
+    /// The name of each `@property` rule that registers, with where its
+    /// prelude starts, in order.
+    pub registers: Vec<(String, usize)>,
+}
+
+/// A stylesheet's rules as [`css_urls`] reads them, for checking [`Rules`]
+/// against a browser (`check/rule-lists.mjs`).
+#[doc(hidden)]
+pub fn css_rules(css: &str) -> CssRules {
+    let mut rules = CssRules::default();
+    let _ = rules_walk(&mut cssparser::Parser::new(css), List::Sheet, &mut rules.top, &mut rules.registers);
+    rules
+}
+
+/// [`css_rules`] for the `list` `p` walks; `top` gets its rules' ranges.
+fn rules_walk<'i>(
+    p: &mut cssparser::Parser<'i>,
+    list: List,
+    top: &mut Vec<(usize, usize)>,
+    registers: &mut Vec<(String, usize)>,
+) -> Result<(), cssparser::ParseError<()>> {
+    let mut rules = Rules::new(list, p.position());
+    loop {
+        let from = p.position();
+        let begin = rules.start;
+        let Ok(tok) = p.next_including_whitespace_and_comments().cloned() else {
+            if rules.item != Item::Between {
+                top.push((begin.byte_index(), p.position().byte_index()));
+            }
+            return Ok(());
+        };
+        match rules.step(&tok, p.position()) {
+            Step::End => top.push((begin.byte_index(), p.position().byte_index())),
+            Step::Block => {
+                let prelude = p.slice(begin..from);
+                if let Some(name) = registration(prelude).filter(|_| list.registers()) {
+                    registers.push((name, begin.byte_index()));
+                }
+                p.parse_nested_block(|p| rules_walk(p, list.inside(prelude), &mut Vec::new(), registers))?;
+                rules.ended(p.position());
+                top.push((begin.byte_index(), p.position().byte_index()));
+            }
+            Step::Between | Step::Part => {}
+        }
+    }
+}
+
 /// The `{…}` of an `@property` rule for `name`, whose prelude starts at
 /// byte `rule`. Its `initial-value` is what every box where `name` is unset
 /// computes, so it is decided as a declaration for elements: rewritten in
@@ -1618,11 +1821,14 @@ fn registration(prelude: &str) -> Option<String> {
 /// gives it a value where none is declared, the shadow does the same, and
 /// an image reads the rewritten copy of what its text would read. A rule
 /// left open at the end of the stylesheet gets no copy: its last token can
-/// be a string the end left open, which the copy's `}` would land in.
+/// be a string the end left open, which the copy's `}` would land in. Nor
+/// does one that registers nothing where it is (not `active`: in a style
+/// rule, `@font-face` and the like, [`List::registers`]).
 fn register<'i>(
     p: &mut cssparser::Parser<'i>,
     rule: usize,
     name: &str,
+    active: bool,
     block: &Block<'_>,
     edits: &mut Vec<CssEdit>,
 ) -> Result<(), cssparser::ParseError<()>> {
@@ -1635,7 +1841,7 @@ fn register<'i>(
         Ok::<_, cssparser::ParseError<()>>((from, p.position()))
     })?;
     let closed = p.position().byte_index() > body.1.byte_index();
-    if closed && block.message.both.contains(name) {
+    if closed && active && block.message.both.contains(name) {
         let value = p.slice(body.0..body.1);
         let mut copy = Vec::new();
         if property_walk(&mut cssparser::Parser::new(value), Strings::Shadow, name, &all, &mut copy).is_ok() {
@@ -1662,7 +1868,7 @@ fn property_walk<'i>(
             let initial = matches!(p.next(), Ok(T::Ident(d)) if d.eq_ignore_ascii_case("initial-value"))
                 && matches!(p.next(), Ok(T::Colon));
             if initial {
-                return css_walk(p, false, strings, Some(name), block, edits);
+                return css_walk(p, List::Value, strings, Some(name), block, edits);
             }
             while p.next().is_ok() {}
             Ok(())
@@ -1685,7 +1891,7 @@ fn shadow_of(name: &str, at: usize, value: &str, block: &Block<'_>) -> Option<Cs
         return Some(CssEdit::Shadow { at: end, name: name.to_string(), value: None, important, edits: Vec::new() });
     }
     let mut edits = Vec::new();
-    css_walk(&mut cssparser::Parser::new(value), false, Strings::Shadow, Some(name), block, &mut edits).ok()?;
+    css_walk(&mut cssparser::Parser::new(value), List::Value, Strings::Shadow, Some(name), block, &mut edits).ok()?;
     Some(CssEdit::Shadow { at: end, name: name.to_string(), value: Some((at, end)), important: false, edits })
 }
 
