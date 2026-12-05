@@ -73,7 +73,8 @@ caches (`KMime::cachedCharset`, `KCodecs::Codec`'s charset cache) are reached fr
 and encoding, and `Content::parse()` parses every header, so start-up holds one lock around
 `setContent` + `parse()` only; reading the parsed headers, decoding the body text and walking the
 parts touch only that message's own objects and run unlocked on every core (FAIRNESS B4; until
-then the lock was held over all of it). Opening a message and saving a draft still hold it; and it has no mbox
+then the lock was held over all of it). Opening a message and saving a draft still hold it for all their
+KMime work (`Store::body()`, `Store::partBytes()`, `Store::saveDraft()`; see the DECISION below); and it has no mbox
 reader: `qt-wasm` reads the corpus's mboxrd files with our own splitter (store.cpp `mboxSpans`).
 
 ## HTML: Qt's rich text
@@ -259,9 +260,15 @@ mbox files only (a directory of symlinks to them) **28/28**.
 - DECISION: *Load images* fetches the remote images with the app's `QNetworkAccessManager` and
   shows them through `image://mail/remote/<n>` when all have arrived (failures stay blank boxes);
   Qt's `Text` does not repaint the images it fetches itself.
-- DECISION: KMime parsing (`setContent` + `parse()`) is held under one lock, the rest of reading a
-  message is not; parsing is spread over all cores with `QtConcurrent::blockingMapped`,
-  single-threaded where Qt has no threads (wasm).
+- DECISION (start-up indexing only): while the store is read, KMime parsing (`setContent` +
+  `parse()`, `src/store.cpp:88–95`, the lock at `:90`) is held under one lock and the rest of
+  indexing a message is not: `readMessage` (`src/store.cpp:152–184`) reads the parsed headers,
+  decodes the body text and walks the parts unlocked (`:162–183`). Parsing is spread over all cores
+  with `QtConcurrent::blockingMapped` (`src/store.cpp:239`), single-threaded where Qt has no threads
+  (wasm). After start-up the lock still covers all of a message's work: `Store::body()`
+  (`src/store.cpp:398`, the lock at `:399`) and `Store::partBytes()` (`:426`, the lock at `:427`)
+  hold `kmimeLock` while they parse or take the cached message and decode its body and parts, and
+  `Store::saveDraft()` holds it from `:458` while it builds and writes the draft.
 - DECISION: the window shows first, with an empty store. `Mail::start` reads the store on a pool
   thread with `QtConcurrent::run` (the `blockingMapped` above runs inside it, off the GUI thread),
   and `Mail` takes it over on the GUI thread when its `QFutureWatcher` reports `finished`, then
