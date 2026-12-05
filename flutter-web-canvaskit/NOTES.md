@@ -16,7 +16,7 @@ drawn by CanvasKit. `code.json` names what this build compiles.
   `--no-web-resources-cdn` serves CanvasKit from the build instead of gstatic; `web/flutter_bootstrap.js` sets
   `fontFallbackBaseUrl` to `font-fallback/` (a path the server 404s), so no glyph is asked of Google's font CDN,
   and the app loads its own Noto subsets from `fonts/` before the first frame.
-- **Dist** (`../builds/flutter-web-canvaskit/`, 19 395 414 bytes): the build with `<base href="./">` (set in
+- **Dist** (`../builds/flutter-web-canvaskit/`, 19 395 610 bytes): the build with `<base href="./">` (set in
   `web/index.html`), without the debug symbols (`*.symbols`), source maps, `.last_build_id` and the renderers
   this build does not load (`canvaskit/wimp*`, `canvaskit/webparagraph`, `canvaskit/skwasm*`), as
   `builds/README.md` describes. CanvasKit and its Chromium variant stay.
