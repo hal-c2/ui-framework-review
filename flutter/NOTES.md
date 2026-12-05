@@ -152,8 +152,9 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   read or is reading for a row, and the other way round (`_Reader` in `lib/mail/load_io.dart`;
   `test/row_snippets_test.dart`). A file gone since its headers were read (deleted meanwhile) fails alone, not
   its batch: the other bodies come in, a row asks for it again the next time it is drawn, and the reading
-  after the first frame takes it into the index with no text, so search still becomes ready
-  (`test/missing_file_test.dart`; DECISION below). Opening a message reads that one file on the UI isolate
+  after the first frame takes it into the index with no text, so search still becomes ready. That reading
+  may start while a row's batch holds the file: it leaves the batch's messages out, waits for the batch, then
+  takes in what the batch let go (`test/missing_file_test.dart`; DECISION below). Opening a message reads that one file on the UI isolate
   (DECISION below).
   The web fetches the store with `fetch` and `await` (`lib/app/platform_web.dart`).
 - **i18n**: `flutter gen-l10n` from `lib/l10n/app_en.arb` and `app_ja.arb` (plurals and placeholders in ICU
