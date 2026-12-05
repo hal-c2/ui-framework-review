@@ -152,11 +152,12 @@ fn a_name_reused_in_unrelated_rules_is_decided_per_declaration() {
     let s = sanitise(&opened(html), true, Remote::StoreProxy);
     assert_eq!((s.remote, s.blocked), (1, 0), "{}", s.html);
     assert!(s.html.contains(r#"--value: "https://example.org/help""#), "{}", s.html);
-    assert!(s.html.contains(r#"--value: "store/remote/hero.png""#), "{}", s.html);
+    assert!(s.html.contains(r#"--value: "store/remote/hero.png";--mail-image--value:var(--value);"#), "{}", s.html);
+    assert!(s.html.contains("image-set(var(--mail-image--value))"), "{}", s.html);
 }
 
 #[test]
-fn a_string_that_is_both_text_and_an_image_stays_and_its_image_use_is_rewritten() {
+fn a_string_that_is_both_text_and_an_image_stays_and_its_image_reads_a_rewritten_copy() {
     // The two layouts a sender can use: one rule, and the same selector
     // split over two rules.
     for html in [
@@ -168,19 +169,28 @@ fn a_string_that_is_both_text_and_an_image_stays_and_its_image_use_is_rewritten(
     ] {
         let s = sanitise(&opened(html), false, Remote::StoreProxy);
         assert_eq!((s.remote, s.blocked), (1, 1), "Load images is offered: {}", s.html);
-        assert!(s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png""#), "the text stays: {}", s.html);
-        assert!(s.html.contains(r#"image-set("data:,")"#), "{}", s.html);
+        assert!(
+            s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png";--mail-image--value: "data:,";"#),
+            "the text stays: {}",
+            s.html
+        );
+        assert!(s.html.contains("image-set(var(--mail-image--value))"), "{}", s.html);
         let s = sanitise(&opened(html), true, Remote::StoreProxy);
         assert_eq!((s.remote, s.blocked), (1, 0), "{}", s.html);
-        assert!(s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png""#), "{}", s.html);
-        assert!(s.html.contains(r#"image-set("store/remote/hero.png")"#), "{}", s.html);
+        assert!(
+            s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png";--mail-image--value: "store/remote/hero.png";"#),
+            "{}",
+            s.html
+        );
+        assert!(s.html.contains("image-set(var(--mail-image--value))"), "{}", s.html);
     }
 }
 
 #[test]
 fn a_declaration_that_may_reach_text_or_an_image_keeps_its_text() {
     // `.x` does not use its `--v`; the message puts `--v` into both text and
-    // an image. The string stays for `.t`, and `.i` gets the rewritten URL.
+    // an image. The string stays for `.t`, and `.i` reads the rewritten copy
+    // `.x` declares beside it.
     let html = r#"<style>
 .x { --v: "https://tracker.example/t.gif"; }
 .t { content: var(--v); }
@@ -188,15 +198,15 @@ fn a_declaration_that_may_reach_text_or_an_image_keeps_its_text() {
 </style>"#;
     let s = sanitise(&opened(html), false, Remote::StoreProxy);
     assert_eq!((s.remote, s.blocked), (1, 1), "{}", s.html);
-    assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif""#), "{}", s.html);
-    assert!(s.html.contains(r#".i { background-image: image-set("data:,"); }"#), "{}", s.html);
+    assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif";--mail-image--v: "data:,";"#), "{}", s.html);
+    assert!(s.html.contains(r#".i { background-image: image-set(var(--mail-image--v)); }"#), "{}", s.html);
 }
 
 #[test]
-fn an_image_use_whose_value_is_not_known_is_left_to_the_frame_policy() {
+fn an_image_use_whose_value_varies_reads_each_declarations_rewritten_copy() {
     // Two declarations give `--v` two values, and a fallback says `--w` may
-    // not be set: neither use can be rewritten to one URL, so both stay and
-    // the frame refuses whatever image they turn out to be.
+    // not be set: the cascade still picks between them, through the copies,
+    // and the fallback is rewritten like any image string.
     let html = r#"<style>
 .x { --v: "https://tracker.example/t.gif"; --w: "https://tracker.example/w.gif"; }
 .y { --v: "https://tracker.example/u.gif"; }
@@ -205,11 +215,47 @@ fn an_image_use_whose_value_is_not_known_is_left_to_the_frame_policy() {
 .j { background-image: image-set(var(--w, "data:,")); }
 </style>"#;
     let s = sanitise(&opened(html), false, Remote::StoreProxy);
-    assert_eq!((s.remote, s.blocked), (0, 0), "{}", s.html);
-    assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif""#), "{}", s.html);
-    assert!(s.html.contains("image-set(var(--v))"), "{}", s.html);
-    assert!(s.html.contains("image-set(var(--w, "), "{}", s.html);
+    assert_eq!((s.remote, s.blocked), (3, 3), "{}", s.html);
+    let images = ["t", "w", "u"].iter().fold(s.html.clone(), |h, x| {
+        h.replace(&format!(r#""https://tracker.example/{x}.gif";--mail-image"#), "")
+    });
+    assert_eq!(hosts(&images), Vec::<&str>::new(), "only the text has a host: {}", s.html);
+    assert!(s.html.contains(r#"--v: "https://tracker.example/t.gif";--mail-image--v: "data:,";"#), "{}", s.html);
+    assert!(s.html.contains(r#"--v: "https://tracker.example/u.gif";--mail-image--v: "data:,";"#), "{}", s.html);
+    assert!(s.html.contains("image-set(var(--mail-image--v))"), "{}", s.html);
+    assert!(s.html.contains(r#"image-set(var(--mail-image--w, "data:,"))"#), "{}", s.html);
     assert_eq!(img_src(&srcdoc(&s, true, Some("http://127.0.0.1:8080/app/store/remote/"))), ["data:", "http://127.0.0.1:8080/app/store/remote/"]);
+}
+
+#[test]
+fn text_declared_for_another_rule_gives_an_image_nothing() {
+    // `.hero` is not inside `.label::before`, so in a browser its image
+    // reads no `--value` and shows nothing; it must not get the label's URL.
+    let html = r#"<style>
+.label::before { --value: "http://localhost:8737/remote/hero.png"; content: var(--value); }
+.hero { background-image: image-set(var(--value)); }
+</style>"#;
+    for load in [false, true] {
+        let s = sanitise(&opened(html), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (0, 0), "no image here: {}", s.html);
+        assert!(s.html.contains(r#".label::before { --value: "http://localhost:8737/remote/hero.png"; content: var(--value); }"#), "{}", s.html);
+        assert!(s.html.contains(".hero { background-image: image-set(var(--mail-image--value)); }"), "{}", s.html);
+        assert!(!s.html.contains("store/remote/"), "{}", s.html);
+    }
+}
+
+#[test]
+fn an_alias_carries_the_rewritten_copy_into_an_image() {
+    let html = r#"<style>.hero::before { --value: "http://localhost:8737/remote/hero.png"; --alias: var(--value); content: var(--value); background-image: image-set(var(--alias)); }</style>"#;
+    let s = sanitise(&opened(html), false, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (1, 1), "Load images is offered: {}", s.html);
+    assert!(s.html.contains(r#"--value: "http://localhost:8737/remote/hero.png";--mail-image--value: "data:,";"#), "{}", s.html);
+    assert!(s.html.contains("--alias: var(--mail-image--value);"), "{}", s.html);
+    assert!(s.html.contains("content: var(--value);"), "the text stays: {}", s.html);
+    let s = sanitise(&opened(html), true, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (1, 0), "{}", s.html);
+    assert!(s.html.contains(r#"--mail-image--value: "store/remote/hero.png";"#), "{}", s.html);
+    assert!(s.html.contains("--alias: var(--mail-image--value);"), "{}", s.html);
 }
 
 #[test]

@@ -834,25 +834,78 @@ fn css_urls_in(css: &str, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>
         return String::new();
     }
     let mut out = String::with_capacity(css.len());
+    apply(css, edits, f, &mut out);
+    out
+}
+
+/// `css` with `edits` (in order, not overlapping) made, into `out`.
+fn apply(css: &str, edits: Vec<CssEdit>, f: &dyn Fn(&str) -> Option<String>, out: &mut String) {
     let mut at = 0;
-    for (start, end, url, whole) in edits {
+    for edit in edits {
+        let (start, end) = match &edit {
+            CssEdit::Url { start, end, .. } | CssEdit::Name { start, end, .. } => (*start, *end),
+            CssEdit::Shadow { at, .. } => (*at, *at),
+        };
         out.push_str(&css[at..start]);
-        let to = f(&url).unwrap_or_else(|| "data:,".into());
-        if whole {
-            out.push_str("url(");
-        }
-        css_string(&to, &mut out);
-        if whole {
-            out.push(')');
+        match edit {
+            CssEdit::Url { url, whole, .. } => {
+                let to = f(&url).unwrap_or_else(|| "data:,".into());
+                if whole {
+                    out.push_str("url(");
+                }
+                css_string(&to, out);
+                if whole {
+                    out.push(')');
+                }
+            }
+            CssEdit::Name { name, .. } => ident(&shadow(&name), out),
+            CssEdit::Shadow { name, value, edits, .. } => {
+                out.push(';');
+                ident(&shadow(&name), out);
+                out.push(':');
+                match value {
+                    Some((from, to)) => apply(&css[from..to], edits, f, out),
+                    None => {
+                        out.push_str("var(");
+                        ident(&name, out);
+                        out.push(')');
+                    }
+                }
+            }
         }
         at = end;
     }
     out.push_str(&css[at..]);
-    out
 }
 
-/// (start, end, url, whether the edit replaces a whole `url(…)`).
-type CssEdit = (usize, usize, String, bool);
+/// `name` as a CSS identifier, escaped where it has to be.
+fn ident(name: &str, out: &mut String) {
+    // Writing to a String cannot fail.
+    let _ = cssparser::serialize_identifier(name, out);
+}
+
+/// One change [`css_walk`] makes, at byte offsets into the CSS it walks.
+enum CssEdit {
+    /// A URL's string or whole `url(…)` (`whole`), made into what the URL
+    /// becomes.
+    Url { start: usize, end: usize, url: String, whole: bool },
+    /// A custom property's name in `var()`, renamed to its [`shadow`].
+    Name { start: usize, end: usize, name: String },
+    /// After the declaration of `name` that ends at `at`, its [`shadow`]:
+    /// the value at `value` with `edits` (offsets into the value) made, or,
+    /// with no `value`, `var(name)` (a declaration already rewritten in
+    /// place).
+    Shadow { at: usize, name: String, value: Option<(usize, usize)>, edits: Vec<CssEdit> },
+}
+
+/// The custom property that carries `name`'s value into images when the
+/// same value is also text (`content: var(--v)` and `image-set(var(--v))`):
+/// declared beside each declaration of `name` that can reach an image, with
+/// its URLs rewritten, so `var()` still decides where it applies (the
+/// cascade, inheritance) and the text stays as the sender wrote it.
+fn shadow(name: &str) -> String {
+    format!("--mail-image{name}")
+}
 
 /// What a quoted string stands for where the walk is.
 #[derive(Clone, Copy, PartialEq)]
@@ -867,6 +920,9 @@ enum Strings {
     /// function and never into text ([`Block::rewrites`]); otherwise they
     /// are text (`content: var(--label)`) and stay as written.
     Custom,
+    /// A custom property's value copied into its [`shadow`]: strings that
+    /// look like a URL are URLs.
+    Shadow,
 }
 
 /// What `var()` does with custom properties in some CSS: one declaration
@@ -880,10 +936,6 @@ struct VarUses {
     text: HashSet<String>,
     /// For each custom property declared, the ones its own value uses.
     uses: HashMap<String, HashSet<String>>,
-    /// For each custom property declared, its value when that is one quoted
-    /// string, the same in every declaration; `None` when it is anything
-    /// else anywhere.
-    values: HashMap<String, Option<String>>,
 }
 
 /// Over every stylesheet and style attribute of a message (a property set
@@ -895,14 +947,8 @@ struct VarUses {
 struct MessageVars {
     image: HashSet<String>,
     text: HashSet<String>,
-    values: HashMap<String, Option<String>>,
-}
-
-/// A custom property's value as the scan reads it.
-enum Value {
-    Empty,
-    String(String),
-    Other,
+    /// In both: the names whose image uses go through a [`shadow`].
+    both: HashSet<String>,
 }
 
 impl VarUses {
@@ -915,24 +961,6 @@ impl VarUses {
 
     fn scan_parser(&mut self, p: &mut cssparser::Parser<'_>) {
         let _ = vars_walk(p, false, None, false, self);
-    }
-
-    fn declared(&mut self, decl: Option<(String, Value)>) {
-        let Some((name, value)) = decl else { return };
-        let value = match value {
-            Value::String(s) => Some(s),
-            Value::Empty | Value::Other => None,
-        };
-        match self.values.entry(name) {
-            std::collections::hash_map::Entry::Vacant(e) => {
-                e.insert(value);
-            }
-            std::collections::hash_map::Entry::Occupied(mut e) => {
-                if *e.get() != value {
-                    e.insert(None);
-                }
-            }
-        }
     }
 
     fn close(self) -> MessageVars {
@@ -949,7 +977,8 @@ impl VarUses {
         };
         let image = closure(self.image.clone());
         let text = closure(self.text.clone());
-        MessageVars { image, text, values: self.values }
+        let both = image.intersection(&text).cloned().collect();
+        MessageVars { image, text, both }
     }
 }
 
@@ -1044,22 +1073,30 @@ impl<'a> Block<'a> {
 
     /// Whether this block's declaration of `name` is an image's URL and
     /// nothing else, so its string is rewritten. One that is also text
-    /// stays, and its image uses are rewritten instead ([`Block::resolve`]).
+    /// stays, and its image uses go through its [`shadow`] instead.
     fn rewrites(&self, name: &str) -> bool {
         let r = self.reaches(name);
         r.image && !r.text
     }
 
-    /// What `var(name)` in an image function here stands for, when the
-    /// string it gets is kept as text somewhere: the one URL every
-    /// declaration of `name` in the message gives it. A name whose
-    /// declarations are all rewritten needs nothing here, and one whose
-    /// value is not known so is left to the frame's image policy.
-    fn resolve(&self, name: &str) -> Option<String> {
-        if !self.message.text.contains(name) || (self.here.uses.contains_key(name) && self.rewrites(name)) {
-            return None;
+    /// Whether this block's declaration of `name` gets a [`shadow`]: the
+    /// message's image uses of `name` read the shadow, and this
+    /// declaration can reach one of them. A declaration only its own text
+    /// uses (`.label::before { --v: "…"; content: var(--v) }`) gets none, so
+    /// an image elsewhere that reads `name` stays unset, as it would be.
+    fn shadows(&self, name: &str) -> bool {
+        self.message.both.contains(name) && self.reaches(name).image
+    }
+
+    /// Whether a value here goes into an image: an image function's, or
+    /// that of a custom property whose declaration here is rewritten or
+    /// copied into a shadow.
+    fn into_image(&self, strings: Strings, at: Option<&str>) -> bool {
+        match strings {
+            Strings::Image | Strings::Shadow => true,
+            Strings::Custom => at.is_some_and(|n| self.rewrites(n)),
+            Strings::Text => false,
         }
-        self.message.values.get(name)?.as_ref().filter(|s| looks_like_url(s)).cloned()
     }
 }
 
@@ -1073,39 +1110,21 @@ fn vars_walk<'i>(
     use cssparser::Token as T;
     let mut custom_name: Option<String> = None;
     let mut custom: Option<String> = None;
-    // The custom property declared at this level, and its value so far.
-    let mut decl: Option<(String, Value)> = None;
     loop {
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
-            Err(_) => {
-                v.declared(decl.take());
-                return Ok(());
-            }
+            Err(_) => return Ok(()),
         };
-        if let Some((_, value)) = decl.as_mut() {
-            match &tok {
-                T::WhiteSpace(_) | T::Comment(_) | T::Semicolon | T::Delim('!') => {}
-                T::Ident(i) if i.eq_ignore_ascii_case("important") => {}
-                T::QuotedString(s) if matches!(value, Value::Empty) => *value = Value::String(s.to_string()),
-                _ => *value = Value::Other,
-            }
-        }
         let after_name = custom_name.take();
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => custom_name = after_name,
             T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
             T::Colon if after_name.is_some() => {
-                let name = after_name.clone().unwrap_or_default();
-                v.uses.entry(name.clone()).or_default();
-                v.declared(decl.replace((name, Value::Empty)));
+                v.uses.entry(after_name.clone().unwrap_or_default()).or_default();
                 custom = after_name;
             }
-            T::Semicolon => {
-                v.declared(decl.take());
-                custom = None;
-            }
+            T::Semicolon => custom = None,
             T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
                 p.parse_nested_block(|p| {
                     if let Ok(T::Ident(name)) = p.next().cloned() {
@@ -1162,11 +1181,20 @@ fn css_walk<'i>(
     // `--name:` seen; its value runs to the next `;`.
     let mut custom_name: Option<String> = None;
     let mut custom: Option<String> = None;
+    // The declaration at this level that gets a shadow, and where its value
+    // starts.
+    let mut shadowed: Option<(String, cssparser::SourcePosition)> = None;
     loop {
-        let start = p.position().byte_index();
+        let from = p.position();
+        let start = from.byte_index();
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
-            Err(_) => return Ok(()),
+            Err(_) => {
+                if let Some((name, value)) = shadowed.take() {
+                    edits.extend(shadow_of(&name, value.byte_index(), p.slice_from(value), block));
+                }
+                return Ok(());
+            }
         };
         let after_import = std::mem::take(&mut import);
         let after_name = std::mem::take(&mut custom_name);
@@ -1180,39 +1208,43 @@ fn css_walk<'i>(
             }
             T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
             T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
-            T::Colon if after_name.is_some() => custom = after_name,
-            T::Semicolon => custom = None,
-            T::UnquotedUrl(u) => edits.push((start, p.position().byte_index(), u.to_string(), true)),
+            T::Colon if after_name.is_some() => {
+                if strings == Strings::Text && after_name.as_ref().is_some_and(|n| block.shadows(n)) {
+                    shadowed = after_name.clone().map(|n| (n, p.position()));
+                }
+                custom = after_name;
+            }
+            T::Semicolon => {
+                if let Some((name, value)) = shadowed.take() {
+                    edits.extend(shadow_of(&name, value.byte_index(), p.slice(value..from), block));
+                }
+                custom = None;
+            }
+            T::UnquotedUrl(u) => {
+                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: u.to_string(), whole: true })
+            }
             T::QuotedString(s)
                 if here == Strings::Image
                     || after_import
-                    || (here == Strings::Custom
-                        && looks_like_url(&s)
-                        && at.as_ref().is_some_and(|n| block.rewrites(n))) =>
+                    || (block.into_image(here, at.as_deref()) && looks_like_url(&s)) =>
             {
-                edits.push((start, p.position().byte_index(), s.to_string(), false))
+                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: s.to_string(), whole: false })
             }
-            T::Function(ref name) if here == Strings::Image && name.eq_ignore_ascii_case("var") => {
-                // `image-set(var(--v))` where `--v`'s string is also text
-                // (`content: var(--v)`) and so stays: the image gets the
-                // rewritten URL in its place. With a fallback, which says
-                // `--v` may not be set where this applies, it is left to
-                // the frame's policy.
-                let resolved = p.parse_nested_block(|p| {
+            T::Function(ref name) if name.eq_ignore_ascii_case("var") && block.into_image(here, at.as_deref()) => {
+                // Going into an image, a name whose value is also text reads
+                // its shadow; the fallback is walked as the rest of the image.
+                p.parse_nested_block(|p| {
                     let state = p.state();
-                    if let Ok(T::Ident(name)) = p.next().cloned() {
-                        if name.starts_with("--") && p.is_exhausted() {
-                            if let Some(url) = block.resolve(&name) {
-                                return Ok(Some(url));
-                            }
+                    p.skip_whitespace();
+                    let start = p.position().byte_index();
+                    match p.next().cloned() {
+                        Ok(T::Ident(name)) if block.message.both.contains(&*name) => {
+                            edits.push(CssEdit::Name { start, end: p.position().byte_index(), name: name.to_string() })
                         }
+                        _ => p.reset(&state),
                     }
-                    p.reset(&state);
-                    css_walk(p, here, at.as_deref(), block, edits).map(|()| None)
+                    css_walk(p, here, at.as_deref(), block, edits)
                 })?;
-                if let Some(url) = resolved {
-                    edits.push((start, p.position().byte_index(), url, false));
-                }
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
                 // `url("…")` and `src("…")`: the first string is the URL;
@@ -1228,7 +1260,7 @@ fn css_walk<'i>(
                     }
                     Ok::<_, cssparser::ParseError<()>>(url)
                 })?;
-                edits.push((start, p.position().byte_index(), url, true));
+                edits.push(CssEdit::Url { start, end: p.position().byte_index(), url, whole: true });
             }
             T::Function(name) => {
                 // Strings stand for URLs in image-set(), image() and
@@ -1244,7 +1276,7 @@ fn css_walk<'i>(
                 };
                 p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), block, edits))?;
             }
-            T::CurlyBracketBlock if here == Strings::Custom => {
+            T::CurlyBracketBlock if matches!(here, Strings::Custom | Strings::Shadow) => {
                 // A custom property's `{…}` value.
                 p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
             }
@@ -1264,6 +1296,21 @@ fn css_walk<'i>(
             _ => {}
         }
     }
+}
+
+/// The [`shadow`] declared after `name`'s declaration, whose value is
+/// `value`, starting at byte `at`. A declaration already rewritten in place
+/// is read through `var()`, so its URLs are counted once; any other gets
+/// its value copied with the URLs rewritten. A value too deeply nested to
+/// walk gets none, which leaves the images that read it unset.
+fn shadow_of(name: &str, at: usize, value: &str, block: &Block<'_>) -> Option<CssEdit> {
+    let end = at + value.len();
+    if block.rewrites(name) {
+        return Some(CssEdit::Shadow { at: end, name: name.to_string(), value: None, edits: Vec::new() });
+    }
+    let mut edits = Vec::new();
+    css_walk(&mut cssparser::Parser::new(value), Strings::Shadow, Some(name), block, &mut edits).ok()?;
+    Some(CssEdit::Shadow { at: end, name: name.to_string(), value: Some((at, end)), edits })
 }
 
 /// A CSS string that is safe both in a style attribute and inside a raw
