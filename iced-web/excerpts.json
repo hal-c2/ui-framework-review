@@ -20,8 +20,8 @@
       "step": "one mbox per folder through mail-parser's mbox iterator",
       "file": "iced/src/mail.rs",
       "lines": [
-        351,
-        367
+        356,
+        372
       ]
     },
     {
@@ -46,8 +46,8 @@
       "step": "query words become vocabulary ranges",
       "file": "iced/src/mail.rs",
       "lines": [
-        411,
-        433
+        416,
+        438
       ]
     }
   ],
@@ -56,8 +56,8 @@
       "step": "sanitise with ammonia",
       "file": "iced/src/mail.rs",
       "lines": [
-        731,
-        742
+        737,
+        748
       ]
     },
     {
@@ -100,8 +100,8 @@
       "step": "the four rules (SPEC §5)",
       "file": "iced/src/mail.rs",
       "lines": [
-        855,
-        870
+        861,
+        876
       ]
     },
     {

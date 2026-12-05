@@ -20,8 +20,8 @@
       "step": "one mbox per folder through mail-parser's mbox iterator; message k is Folder/k.eml",
       "file": "egui/src/mail.rs",
       "lines": [
-        351,
-        367
+        356,
+        372
       ]
     },
     {
@@ -46,8 +46,8 @@
       "step": "query words become vocabulary ranges",
       "file": "egui/src/mail.rs",
       "lines": [
-        411,
-        433
+        416,
+        438
       ]
     }
   ],
@@ -56,8 +56,8 @@
       "step": "sanitise with ammonia",
       "file": "egui/src/mail.rs",
       "lines": [
-        731,
-        742
+        737,
+        748
       ]
     },
     {
@@ -108,8 +108,8 @@
       "step": "the four rules (SPEC §5)",
       "file": "egui/src/mail.rs",
       "lines": [
-        855,
-        870
+        861,
+        876
       ]
     },
     {
