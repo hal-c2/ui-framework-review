@@ -54,9 +54,11 @@ images fetched over the run).
 - A/B in one sitting (`tools/web-ab.sh` in the lane folder: the session with `ensureSemantics` removed, this
   build, and origin/main; one run each, load 55–64, a spot check): first contentful paint 1100 / 1280 / 1356 ms,
   first answering frame 7631 / 9010 / 7355 ms, idle CPU 5.68 / 5.78 / 3.73 %, wheel p95 66.7 / 99.9 / 166.6 ms,
-  `a11y_rows` 0 / 14 / 14. The step lags differ by no more than run-to-run noise. DECISION: keep
-  `ensureSemantics`: its cost is within noise in these runs, and without it SPEC §8's accessibility tree is
-  absent until a screen reader asks. Flutter's docs offer no cheaper way to have the tree built.
+  `a11y_rows` 0 / 14 / 14. With one run per setting, this A/B did not detect a change in the step lags or the
+  idle CPU from `ensureSemantics`. That does not show the semantics tree has no part in the lag (2–3× the other
+  canvas entries'); it would take several runs per setting to bound its share. DECISION: keep `ensureSemantics`:
+  this A/B did not detect a cost, and without it SPEC §8's accessibility tree is absent until a screen reader
+  asks. Flutter's docs offer no cheaper way to have the tree built.
 - The idle step, traced (`tools/session-trace.mjs`, the same A/B): the renderer's main thread runs no animation
   frame and no timer in the idle window; its time is one V8 major garbage collection (about 160 ms in two parts)
   left from the session's work. The rest of the idle CPU is the browser's other processes (GPU, network,
