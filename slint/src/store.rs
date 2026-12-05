@@ -303,16 +303,50 @@ fn decoded_size(p: &mail_parser::MessagePart) -> usize {
     }
 }
 
-/// The length mail-parser 1.0.2's tolerant base64 decoder gives `raw`: symbols fill groups of
-/// four, each three bytes; a `=` closes the group, three symbols giving two bytes, two one, one
-/// none; the end of the input closes it as `=` does; every other byte is skipped.
 fn base64_size(raw: &[u8]) -> usize {
-    raw.split(|&b| b == b'=')
-        .map(|run| {
-            let n = run.iter().filter(|&&b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/').count();
-            n / 4 * 3 + [0, 0, 1, 2][n % 4]
-        })
-        .sum()
+    Base64Groups(raw).map(|(_, n)| n).sum()
+}
+
+/// `raw` decoded by the rules of mail-parser 1.0.2's tolerant base64 decoder, one group at a
+/// time, without a buffer: symbols fill groups of four, each three bytes; a `=` closes the group,
+/// three symbols giving two bytes, two one, one none; the end of the input closes it as `=` does;
+/// every other byte is skipped. On well-formed input these are its strict decoder's results too.
+/// Each item is a group's bytes and how many of them count (1 to 3).
+struct Base64Groups<'a>(&'a [u8]);
+
+impl Iterator for Base64Groups<'_> {
+    type Item = ([u8; 3], usize);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let (mut bits, mut n) = (0u32, 0);
+        while let Some((&b, rest)) = self.0.split_first() {
+            self.0 = rest;
+            let v = match b {
+                b'A'..=b'Z' => b - b'A',
+                b'a'..=b'z' => b - b'a' + 26,
+                b'0'..=b'9' => b - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                b'=' if n >= 2 => break,
+                // A group of one symbol closes to nothing.
+                b'=' => {
+                    (bits, n) = (0, 0);
+                    continue;
+                }
+                _ => continue,
+            };
+            bits = (bits << 6) | u32::from(v);
+            n += 1;
+            if n == 4 {
+                return Some(([(bits >> 16) as u8, (bits >> 8) as u8, bits as u8], 3));
+            }
+        }
+        match n {
+            2 => Some(([(bits >> 4) as u8, 0, 0], 1)),
+            3 => Some(([(bits >> 10) as u8, (bits >> 2) as u8, 0], 2)),
+            _ => None,
+        }
+    }
 }
 
 /// `cid:` targets: Content-ID (without brackets) to decoded bytes. Only images: they are all a
@@ -346,8 +380,7 @@ pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
                 return None;
             }
             // A format the build cannot decode would be dropped by the decoder anyway.
-            let head = decoded_prefix(&p);
-            if !image::guess_format(&head).is_ok_and(|f| f.reading_enabled()) {
+            if !image::guess_format(decoded_prefix(p.raw_body(), p.encoding()).get()).is_ok_and(|f| f.reading_enabled()) {
                 return None;
             }
             let data = p.decoded().into_owned();
@@ -362,74 +395,140 @@ pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
 /// AVIF), and the image crate's own reader sniffs 16.
 const SNIFF: usize = 16;
 
-/// The first `SNIFF` decoded bytes of `p`'s body (all of it when shorter). They come from the
-/// decoder `p.decoded()` runs, mail-parser's, given only the encoded bytes before a cut where
-/// decoding settles, so they are the start of the whole part's decoding by construction.
-fn decoded_prefix<'m>(p: &mail_parser::MessagePart<'m>) -> std::borrow::Cow<'m, [u8]> {
-    use mail_parser::Encoding;
-    use std::borrow::Cow;
-    let (raw, encoding) = (p.raw_body(), p.encoding());
-    let decode = |end: usize| {
-        let head = encoding.decode(&raw[..end]);
-        #[cfg(test)]
-        tests::GENERIC_DECODED.with(|n| n.set(n.get() + head.len()));
-        head
-    };
-    let head = match encoding {
-        // Whole 4-symbol groups; line breaks and other non-alphabet bytes between them decode to
-        // nothing.
-        Encoding::Base64 => {
-            let want = SNIFF.div_ceil(3) * 4;
-            let mut seen = 0;
-            decode(
-                raw.iter()
-                    .position(|&b| {
-                        seen += usize::from(b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
-                        seen == want
-                    })
-                    .map_or(raw.len(), |i| i + 1),
-            )
-        }
-        // An escape is 3 bytes for 1, so the first try takes 3 * SNIFF; soft line breaks, with
-        // the spaces and tabs they may carry, decode to nothing, so a try that falls short takes
-        // four times as much, up to the whole part.
-        Encoding::QuotedPrintable => {
-            let mut want = 3 * SNIFF;
-            loop {
-                let mut end = want.min(raw.len());
-                while !qp_settled(&raw[..end], raw.len() - end) {
-                    end += 1;
+/// The first `SNIFF` bytes of `raw` decoded from `encoding` (all of it when shorter), decoded
+/// into a fixed buffer by the rules of the decoder `decoded()` runs, mail-parser 1.0.2's, up to
+/// the 16th byte that is settled. That decoder reserves room for all the encoded bytes it is
+/// given before it writes one, so even a cut of the body allocated in proportion to the padding,
+/// line breaks and skipped bytes before the 16th decoded byte: 1 MiB of spaces after twelve
+/// base64 symbols made a PDF allocate about as much to be found not to be an image (PR #20
+/// review). Here nothing is allocated, whatever the input.
+fn decoded_prefix(raw: &[u8], encoding: mail_parser::Encoding) -> Prefix {
+    let mut head = Prefix::default();
+    match encoding {
+        mail_parser::Encoding::Base64 => {
+            for (bytes, n) in Base64Groups(raw) {
+                head.put_all(&bytes[..n]);
+                if head.full() {
+                    break;
                 }
-                let head = decode(end);
-                if head.len() >= SNIFF || end == raw.len() {
-                    break head;
-                }
-                want = 4 * end;
             }
         }
-        Encoding::None => decode(SNIFF.min(raw.len())),
-    };
-    match head {
-        Cow::Borrowed(b) => Cow::Borrowed(&b[..b.len().min(SNIFF)]),
-        Cow::Owned(mut b) => {
-            b.truncate(SNIFF);
-            Cow::Owned(b)
+        mail_parser::Encoding::QuotedPrintable => qp_prefix(raw, &mut head),
+        mail_parser::Encoding::None => head.put_all(&raw[..raw.len().min(SNIFF)]),
+    }
+    #[cfg(test)]
+    tests::GENERIC_DECODED.with(|n| n.set(n.get() + head.len));
+    head
+}
+
+/// Up to `SNIFF` decoded bytes, and the spaces and tabs that quoted-printable has decoded after
+/// them but not yet settled: they are dropped if a line break or the end follows, and kept
+/// otherwise. Only as many of them as could still fit are held.
+#[derive(Default)]
+struct Prefix {
+    bytes: [u8; SNIFF],
+    len: usize,
+    blanks: [u8; SNIFF],
+    held: usize,
+}
+
+impl Prefix {
+    fn get(&self) -> &[u8] {
+        &self.bytes[..self.len]
+    }
+
+    fn full(&self) -> bool {
+        self.len == SNIFF
+    }
+
+    fn put(&mut self, b: u8) {
+        self.keep_blanks();
+        if self.len < SNIFF {
+            self.bytes[self.len] = b;
+            self.len += 1;
         }
+    }
+
+    fn put_all(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.put(b);
+        }
+    }
+
+    fn blank(&mut self, b: u8) {
+        if self.len + self.held < SNIFF {
+            self.blanks[self.held] = b;
+            self.held += 1;
+        }
+    }
+
+    fn keep_blanks(&mut self) {
+        let held = std::mem::take(&mut self.held);
+        self.bytes[self.len..self.len + held].copy_from_slice(&self.blanks[..held]);
+        self.len += held;
+    }
+
+    fn drop_blanks(&mut self) {
+        self.held = 0;
     }
 }
 
-/// Whether quoted-printable `head`, followed by `rest` more bytes, decodes to the start of what
-/// the whole decodes to. That holds at the end, after a line break, and after any byte the
-/// decoder emits as it stands, but not after a space or tab (they are dropped at a line's end), a
-/// CR (dropped unless a LF follows), an `=` or the byte after one (a soft break, or an escape, or
-/// kept literally when malformed, depending on what follows).
-fn qp_settled(head: &[u8], rest: usize) -> bool {
-    rest == 0
-        || match head {
-            [] | [.., b'\n'] => true,
-            [.., b'=', _] | [.., b'=' | b' ' | b'\t' | b'\r'] => false,
-            [..] => true,
+/// Quoted-printable `raw` decoded into `head` until it is full, by mail-parser 1.0.2's rules for
+/// a body: `=` and two hex digits (either case) is that byte; `=`, spaces and tabs, and a line
+/// break or the end is a soft break, nothing; any other `=` is kept with the byte after it,
+/// unless that byte is a CR, which goes; a line break (CRLF or LF) is kept and drops the spaces
+/// and tabs before it, as the end does; a CR without its LF goes; every other byte is itself.
+fn qp_prefix(raw: &[u8], head: &mut Prefix) {
+    let hex = |b: u8| (b as char).to_digit(16);
+    let mut i = 0;
+    while let Some(&b) = raw.get(i) {
+        if head.full() {
+            return;
         }
+        let rest = &raw[i + 1..];
+        i += 1;
+        match b {
+            b'=' => {
+                if let [h, l, ..] = *rest
+                    && let (Some(h), Some(l)) = (hex(h), hex(l))
+                {
+                    head.put(((h << 4) | l) as u8);
+                    i += 2;
+                    continue;
+                }
+                let pad = rest.iter().take_while(|&&c| c == b' ' || c == b'\t').count();
+                match &rest[pad..] {
+                    [] => i += pad,
+                    [b'\n', ..] => i += pad + 1,
+                    [b'\r', b'\n', ..] => i += pad + 2,
+                    // Malformed: the `=` and the byte right after it, padding or not.
+                    _ => {
+                        head.put(b'=');
+                        if rest[0] != b'\r' {
+                            head.put(rest[0]);
+                        }
+                        i += 1;
+                        continue;
+                    }
+                }
+                // A soft break settles the spaces and tabs before it.
+                head.keep_blanks();
+            }
+            b'\r' if rest.first() == Some(&b'\n') => {
+                head.drop_blanks();
+                head.put(b'\r');
+                head.put(b'\n');
+                i += 1;
+            }
+            b'\n' => {
+                head.drop_blanks();
+                head.put(b'\n');
+            }
+            b'\r' => {}
+            b' ' | b'\t' => head.blank(b),
+            _ => head.put(b),
+        }
+    }
 }
 
 /// The Content-IDs that the HTML's `<img src="cid:…">` elements show. It walks the tree, as
@@ -868,7 +967,7 @@ impl Matcher {
 
 /// What the web build's store worker (`src/bin/store-worker.rs`) posts to the page: the parsed
 /// store without the message bytes, and the four mboxes the messages are ranges of. The page
-/// decodes the index and parses nothing (FAIRNESS B11).
+/// decodes the index and parses none of their mail (FAIRNESS B11).
 #[cfg(target_arch = "wasm32")]
 pub mod wire {
     use super::{Arc, Source, Store};
@@ -1037,10 +1136,11 @@ mod tests {
                 let raw = shown_generic(encoding, &body);
                 let msg = super::parse(raw.as_bytes()).unwrap();
                 let part = msg.parts().find(|p| p.content_id().is_some()).unwrap();
-                let (head, whole) = (super::decoded_prefix(&part), part.decoded());
-                assert!(whole.starts_with(&head), "{encoding} {:?}: {head:?}", &data[..data.len().min(12)]);
+                let (head, whole) = (super::decoded_prefix(part.raw_body(), part.encoding()), part.decoded());
+                let head = head.get();
+                assert!(whole.starts_with(head), "{encoding} {:?}: {head:?}", &data[..data.len().min(12)]);
                 assert!(head.len() >= super::SNIFF.min(whole.len()), "{encoding}: {} of {}", head.len(), whole.len());
-                assert_eq!(image::guess_format(&head).ok(), image::guess_format(&whole).ok(), "{encoding}");
+                assert_eq!(image::guess_format(head).ok(), image::guess_format(&whole).ok(), "{encoding}");
             }
         }
     }
@@ -1050,7 +1150,7 @@ mod tests {
     fn prefix_and_whole(raw: &[u8]) -> (Vec<u8>, Vec<u8>) {
         let msg = super::parse(raw).unwrap();
         let part = msg.parts().find(|p| p.content_id().is_some()).unwrap();
-        (super::decoded_prefix(&part).into_owned(), part.decoded().into_owned())
+        (super::decoded_prefix(part.raw_body(), part.encoding()).get().to_vec(), part.decoded().into_owned())
     }
 
     /// PR #20 review: a soft line break carrying spaces or tabs before its line break decodes to
@@ -1091,8 +1191,10 @@ mod tests {
     /// whole decoding's first SNIFF bytes (all of it when shorter). The bodies are generated from
     /// a fixed seed: literals, 8-bit bytes, escapes in either case, soft breaks with up to 30
     /// spaces and tabs before CRLF or LF, hard breaks with white space before them, bare CRs,
-    /// malformed escapes, lone `=`s, and now and then a line longer than 998 bytes; a third start
-    /// with an image's signature.
+    /// malformed escapes, lone `=`s, and now and then a line longer than 998 bytes or a long run
+    /// (PR #20 review: the prefix's buffer is fixed, so long runs that decode to little must not
+    /// cut it short): thousands of blanks padding a soft break or mid-line, hundreds of soft
+    /// breaks in a row, bare CRs or hard breaks; a third start with an image's signature.
     #[test]
     fn the_prefix_is_the_whole_decodings_start_for_any_quoted_printable_body() {
         let mut state = 0x9e37_79b9_7f4a_7c15u64;
@@ -1148,7 +1250,18 @@ mod tests {
                     10 => body.push(b'\r'),
                     _ => match next(5) {
                         0 => body.extend((0..1000 + next(200)).map(|_| LITERAL[next(LITERAL.len())])),
-                        1 => body.push(b'='),
+                        1 => match next(6) {
+                            0 => {
+                                body.push(b'=');
+                                body.extend(pad(&mut next, 3000));
+                                body.extend_from_slice(brk);
+                            }
+                            1 => body.extend(pad(&mut next, 3000)),
+                            2 => body.extend(brk.repeat(next(500))),
+                            3 => body.extend(b"=\r\n".repeat(next(500))),
+                            4 => body.extend(std::iter::repeat_n(b'\r', next(2000))),
+                            _ => body.push(b'='),
+                        },
                         2 => body.extend_from_slice(b"=G"),
                         3 => body.extend([b'=', HEX[next(HEX.len())], b'z']),
                         _ => body.extend(b"==".iter().copied().chain([HEX[next(HEX.len())]])),
@@ -1202,5 +1315,63 @@ mod tests {
         }
         // Both of mail-parser's paths were taken, the strict count's and the tolerant decoder's.
         assert!(malformed > 1000 && padded > 50, "malformed {malformed}, well-formed with padding {padded}");
+    }
+
+    /// Property (PR #20 review): the base64 prefix, decoded group by group into a fixed buffer, is
+    /// the first SNIFF bytes of what mail-parser's decoder gives (all of it when shorter), and the
+    /// groups together are the whole decoding. Seeded random bodies as above, and now and then a
+    /// long run that decodes to nothing: thousands of spaces, CRLFs, stray bytes or `=`s, or up to
+    /// 300 symbol-pad pairs. A third start with an image's signature, half of those after up to 59
+    /// such pairs, the rest of the body following.
+    #[test]
+    fn the_base64_prefix_is_the_decoders_start_for_any_body() {
+        let mut state = 0x6a09_e667_f3bc_c908u64;
+        let mut next = move |n: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % n as u64) as usize
+        };
+        const SYMBOLS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        const SPACE: &[u8] = b" \t\r\n\x0b\x0c";
+        const STRAY: &[u8] = b"!-_.:\0\x80\xc3\xff";
+        let signatures: [&[u8]; 3] = [b"GIF89a", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff"];
+        let (mut malformed, mut long) = (0, 0);
+        for case in 0..4000 {
+            let mut body = Vec::new();
+            if next(3) == 0 {
+                // Half of them after a run of symbol-pad pairs, which decode to nothing (PR #20
+                // review: a cut after 24 symbols left `A=` pairs nothing to sniff).
+                for _ in 0..next(2) * next(60) {
+                    body.extend([SYMBOLS[next(SYMBOLS.len())], b'=']);
+                }
+                let sig = base64(signatures[next(3)]);
+                body.extend(sig.trim_end_matches('=').bytes().take(4 * next(3) + 2 + next(3)));
+            }
+            for _ in 0..next(120) {
+                match next(25) {
+                    0..=11 => body.push(SYMBOLS[next(SYMBOLS.len())]),
+                    12 | 13 => body.push(SPACE[next(SPACE.len())]),
+                    14 => body.extend_from_slice(b"\r\n"),
+                    15 | 16 => body.push(b'='),
+                    17 | 18 => body.push(STRAY[next(STRAY.len())]),
+                    19 => body.extend(std::iter::repeat_n(b' ', 1000 + next(5000))),
+                    20 => body.extend(b"\r\n".repeat(500 + next(2000))),
+                    21 => body.extend((0..1000 + next(3000)).map(|_| STRAY[next(STRAY.len())])),
+                    22 => body.extend(std::iter::repeat_n(b'=', 1 + next(2000))),
+                    23 => (0..1 + next(300)).for_each(|_| body.extend([SYMBOLS[next(SYMBOLS.len())], b'='])),
+                    _ => body.extend((0..1000 + next(3000)).map(|_| SYMBOLS[next(SYMBOLS.len())])),
+                }
+            }
+            let (decoded, bad) = mail_parser::Encoding::Base64.decode_checked(&body);
+            malformed += usize::from(bad);
+            long += usize::from(body.len() > 5000);
+            let groups: Vec<u8> = super::Base64Groups(&body).flat_map(|(b, n)| b.into_iter().take(n)).collect();
+            assert_eq!(groups, decoded.as_ref(), "case {case}: {:?}", String::from_utf8_lossy(&body));
+            let head = super::decoded_prefix(&body, mail_parser::Encoding::Base64);
+            let n = super::SNIFF.min(decoded.len());
+            assert_eq!(head.get(), &decoded[..n], "case {case}: {:?}", String::from_utf8_lossy(&body));
+        }
+        assert!(malformed > 1000 && long > 1000, "malformed {malformed}, long {long}");
     }
 }

@@ -145,3 +145,40 @@ fn a_generic_part_shown_by_an_html_image_is_sniffed() {
     assert_eq!(inline["octet@x"], b"\x89PNG\r\n\x1a\n");
     assert_eq!(inline["untyped@x"], b"\x89PNG\r\n\x1a\n");
 }
+
+/// PR #20 review (CodeRabbit): a pad that closes a group of one symbol decodes to nothing, so
+/// `A=` pairs before a GIF's base64 decode to nothing too, and the part is still that GIF. The
+/// sniffed prefix decodes past them however many there are, as the whole part's decoding does.
+#[test]
+fn pads_that_decode_to_nothing_do_not_hide_a_generic_image() {
+    let gif = "R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+    let pairs = "A=".repeat(30);
+    let raw = [
+        "From: a@example.com",
+        "To: b@example.com",
+        "Subject: a padded GIF",
+        "MIME-Version: 1.0",
+        "Content-Type: multipart/related; boundary=\"b\"",
+        "",
+        "--b",
+        "Content-Type: text/html",
+        "",
+        "<p><img src=\"cid:gif@x\"></p>",
+        "--b",
+        "Content-Type: application/octet-stream; name=\"dot.gif\"",
+        "Content-ID: <gif@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        &pairs,
+        gif,
+        "--b--",
+        "",
+    ]
+    .join("\r\n");
+    let msg = mail::store::parse(raw.as_bytes()).unwrap();
+    let whole = mail_parser::Encoding::Base64.decode(gif.as_bytes());
+    assert!(whole.starts_with(b"GIF89a") && whole.len() == 43);
+    let inline = mail::store::inline_parts(&msg);
+    assert_eq!(inline.keys().collect::<Vec<_>>(), ["gif@x"]);
+    assert_eq!(inline["gif@x"], whole.as_ref());
+}
