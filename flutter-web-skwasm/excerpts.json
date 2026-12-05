@@ -5,7 +5,7 @@
       "file": "flutter/lib/app/model.dart",
       "lines": [
         51,
-        65
+        67
       ]
     },
     {
@@ -52,16 +52,16 @@
       "step": "add a message: subject and sender words, its thread",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        125,
-        141
+        152,
+        168
       ]
     },
     {
       "step": "group a folder into conversations, newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        199,
-        221
+        228,
+        250
       ]
     },
     {
@@ -94,8 +94,8 @@
       "step": "the query re-filters the rows; a query waits for the index",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        67,
-        88
+        69,
+        90
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "index every body, 8 ms at a time",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        168,
-        189
+        197,
+        218
       ]
     },
     {
@@ -134,24 +134,24 @@
       "step": "which vocabulary words a query word matches",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        86,
-        98
+        99,
+        111
       ]
     },
     {
       "step": "score each conversation (subject 4, sender 2, body 1), rank, ties newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        223,
-        274
+        252,
+        303
       ]
     },
     {
       "step": "the ranges to mark in a text",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        280,
-        300
+        309,
+        329
       ]
     },
     {
@@ -168,8 +168,8 @@
       "step": "open a conversation",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        97,
-        110
+        99,
+        112
       ]
     },
     {
@@ -208,8 +208,8 @@
       "step": "Load images: remember the URLs and re-sanitise with them",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        127,
-        135
+        129,
+        137
       ]
     },
     {
@@ -275,15 +275,15 @@
       "file": "flutter/lib/app/attachments.dart",
       "lines": [
         65,
-        149
+        150
       ]
     },
     {
       "step": "image cards open the preview",
       "file": "flutter/lib/app/attachments.dart",
       "lines": [
-        217,
-        255
+        218,
+        256
       ]
     },
     {
@@ -348,8 +348,8 @@
       "step": "Save draft: build the RFC 5322 message and add it to Drafts",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        200,
-        222
+        202,
+        224
       ]
     },
     {
