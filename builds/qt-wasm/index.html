@@ -64,6 +64,9 @@ let app;
 // before the list offers Retry, so a retry never downloads the store beside a dying attempt.
 // Writing into the file system can fail as well (the heap may not grow): then every path the
 // attempt created, a half-written one too, is removed, so a retry starts from an empty /store.
+// Each file is opened, written and closed here rather than with FS.writeFile, which closes its
+// stream only when the write succeeds: a failed write's stream would keep the unlinked file's
+// bytes, and a descriptor, for as long as the page runs.
 const fetchStore = async () => {
   const attempt = new AbortController();
   const { signal } = attempt;
@@ -77,7 +80,12 @@ const fetchStore = async () => {
     for (const [p, bytes] of store) {
       if (!bytes) continue;
       written.push(p);
-      app.FS.writeFile(p, bytes);
+      const stream = app.FS.open(p, "w");
+      try {
+        app.FS.write(stream, bytes, 0, bytes.byteLength);
+      } finally {
+        app.FS.close(stream);
+      }
     }
   } catch (e) {
     attempt.abort();
