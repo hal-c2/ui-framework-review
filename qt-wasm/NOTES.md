@@ -154,14 +154,24 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   - the canvas's first WebGL draw call, and the app's first-frame signal, come before the first
     store request, and the store arrives;
   - with flags.json answered 503 once (a route in the check, not in the server), the app is
-    told `store/flags.json: HTTP 503`, the list's Retry fetches the store again, and it arrives.
+    told `store/flags.json: HTTP 503`, the list's Retry fetches the store again, and it arrives;
+  - with the second write into Emscripten's own file system writing half its bytes and then
+    throwing (the check wraps the module's `FS.write`), the app is told, no stream on a `/store`
+    path is left open (`FS.streams`), `/store` is empty, and Retry brings the store in.
   It saves a picture of each state with `ORDER_OUT=<dir>`.
 - **A failed write** (`store-write-check.mjs`, run by `check.sh` before `order-check.mjs`): it
   runs the page's own `fetchStore` from `index.html` in Node with a fake file system whose second
-  write fails half way. The attempt removes every file it wrote, the half-written one too, and
-  calls `storeFailed`, so the list offers Retry; the retry installs all five files and calls
-  `storeArrived` once. Before this change the write failure escaped `fetchStore`: the first
-  mailbox stayed installed and the app was never told.
+  write fails half way. The fake keeps Emscripten's stream calls and its `writeFile` as the
+  packaged `inbox.js` has it. The attempt closes every stream it opened, removes every file it
+  wrote, the half-written one too, and calls `storeFailed`, so the list offers Retry; the retry
+  installs all five files and calls `storeArrived` once. Before this change the write failure
+  escaped `fetchStore`: the first mailbox stayed installed and the app was never told.
+- **A failed write's stream.** Emscripten's `FS.writeFile` opens a stream, writes and closes it,
+  but reaches the close only when the write succeeds. The page called it, so a failed write left
+  its stream open, holding the unlinked file's bytes and a descriptor, once per failed Retry
+  (review of #23). The page now opens, writes and closes each file itself, closing in `finally`
+  before it removes the files. Both checks above failed on the page before this change
+  ("a failed write leaves no stream open": `/store/Sent.mbox`) and pass after it.
 
 ## Accessibility (FAIRNESS B8)
 

@@ -9,6 +9,9 @@
 //    fails: the page must cancel them before it tells the app (no second download beside a dying
 //    one). The app is told (Mail.storeFailed, with the URL and status), the list's Retry is clicked,
 //    the store is fetched again and arrives.
+// 3. write: the second write of the store into Emscripten's file system writes half its bytes and
+//    throws (the real FS.write, wrapped by this script). The app is told (Mail.storeFailed), no
+//    stream on a /store path is left open and /store is empty; Retry then brings the store in.
 // With an out dir, it saves a picture after each part. Exit 0 only when both parts pass.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -30,7 +33,8 @@ const origin = `http://127.0.0.1:${port}`;
 // Before the page's own scripts: the time of the first draw call on any WebGL context, of every
 // store request the page makes, and of the app's calls back into the page. The module is caught
 // when the page's preRun sets firstFrame on it (index.html); storeArrived and storeFailed are
-// wrapped once the first frame is signalled, before the page calls either.
+// wrapped once the first frame is signalled, before the page calls either. The module itself is
+// kept as window.__module for part 3, which sets window.__failWrite before the page loads.
 const probe = () => {
   const t = (window.__order = { firstDraw: null, firstFrame: null, store: [], arrived: 0, failed: [] });
   for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
@@ -58,6 +62,18 @@ const probe = () => {
         configurable: true, writable: true, enumerable: true,
         value: () => {
           t.firstFrame ??= performance.now();
+          window.__module = m;
+          if (window.__failWrite) {
+            const write = m.FS.write;
+            let n = 0;
+            m.FS.write = (stream, buffer, offset, length, ...rest) => {
+              if (!window.__failWrite || !stream.path?.startsWith("/store/") || ++n !== window.__failWrite) {
+                return write(stream, buffer, offset, length, ...rest);
+              }
+              write(stream, buffer, offset, Math.floor(length / 2), ...rest);
+              throw new Error(`injected: ${stream.path} half written`);
+            };
+          }
           const arrived = m.storeArrived, failed = m.storeFailed;
           m.storeArrived = () => { t.arrived++; return arrived(); };
           m.storeFailed = (why) => { t.failed.push(why); return failed(why); };
@@ -148,6 +164,41 @@ try {
         check(t.failed.length === 1 && t.arrived === 1, "Retry: Mail.storeArrived once, no second failure");
         await page.waitForTimeout(1500);
         if (out) await page.screenshot({ path: path.join(out, "3-after-retry.png") });
+      }
+    }
+    await page.close();
+  }
+  {
+    const page = await open();
+    await page.addInitScript(() => (window.__failWrite = 2));
+    // The /store streams still open, and what /store holds, on the real file system.
+    const fsState = () => page.evaluate(() => {
+      const FS = window.__module.FS;
+      return {
+        open: FS.streams.filter((s) => s?.path?.startsWith("/store/")).map((s) => s.path),
+        files: FS.readdir("/store").filter((f) => f !== "." && f !== ".."),
+      };
+    });
+    await page.goto(`${origin}/`);
+    if (await until(page, () => window.__order.failed.length > 0, "the app is told a store write failed")) {
+      const s = await state(page);
+      const f = await fsState();
+      check(s.failed.length === 1 && /injected: \/store\/.* half written/.test(s.failed[0]),
+        `Mail.storeFailed says the write failed ("${s.failed[0]}")`);
+      check(s.arrived === 0, "nothing arrives when a write fails");
+      check(f.open.length === 0, `a failed write leaves no /store stream open (${f.open.join(", ") || "none"})`);
+      check(f.files.length === 0, `a failed write leaves /store empty (${f.files.join(", ") || "empty"})`);
+      await page.waitForTimeout(1500);
+      if (out) await page.screenshot({ path: path.join(out, "4-write-error.png") });
+      await page.evaluate(() => (window.__failWrite = 0));
+      await page.mouse.click(460, 460); // Retry, placed as in part 2
+      if (await until(page, () => window.__order.arrived > 0, "the store arrives after Retry from a failed write")) {
+        const t = await state(page);
+        const g = await fsState();
+        check(t.failed.length === 1 && t.arrived === 1, "Retry after a failed write: Mail.storeArrived once, no second failure");
+        check(g.open.length === 0, `Retry leaves no /store stream open (${g.open.join(", ") || "none"})`);
+        await page.waitForTimeout(1500);
+        if (out) await page.screenshot({ path: path.join(out, "5-after-write-retry.png") });
       }
     }
     await page.close();
