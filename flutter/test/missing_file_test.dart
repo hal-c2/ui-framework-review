@@ -10,13 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mail/mail/load_io.dart';
 import 'package:mail/mail/store.dart';
 
+import 'held_file.dart';
 import 'store_files.dart';
 
 // Sent and the Inbox's rows below the first 64 are not read before the list shows.
 const _inbox = 80, _sent = 4;
 
+/// A store of [_inbox] Inbox and [_sent] Sent messages, deleted when the test ends, however it ends.
 Directory _make() {
   final dir = Directory.systemTemp.createTempSync('mail-missing-file-');
+  addTearDown(() => dir.deleteSync(recursive: true));
   final start = DateTime.utc(2025, 1, 6);
   for (final (folder, from, count) in [('Inbox', 0, _inbox), ('Sent', _inbox, _sent)]) {
     Directory('${dir.path}/$folder').createSync();
@@ -70,17 +73,9 @@ Future<void> _indexAll(Store store, Directory dir) async {
 }
 
 void main() {
-  final dirs = <Directory>[];
-  tearDownAll(() {
-    for (final d in dirs) {
-      d.deleteSync(recursive: true);
-    }
-  });
-
   test('a row whose file is gone asks again; a row asked for after it, or with it, gets its snippet, and the '
       'reading after the first frame takes a gone one in with no text', () async {
     final dir = _make();
-    dirs.add(dir);
     final store = await fromDirectory(dir.path);
     final [back, intact, gone, together] = store.mails.where((m) => m.folder == 'Sent').toList();
     expect([back, intact, gone, together].where(store.inIndex), isEmpty, reason: 'Sent is read after the list shows');
@@ -122,7 +117,6 @@ void main() {
   test('a file gone before the reading after the first frame gets to it: the rest of its batch is in the '
       'index and search becomes ready', () async {
     final dir = _make();
-    dirs.add(dir);
     final store = await fromDirectory(dir.path);
     final rest = store.mails.where((m) => !store.inIndex(m)).toList();
     final gone = [rest.firstWhere((m) => m.folder == 'Inbox'), rest.firstWhere((m) => m.folder == 'Sent')];
@@ -144,33 +138,17 @@ void main() {
   });
 
   test('the reading after the first frame starts while a row batch holding a gone file is still being read: '
-      'it waits for that batch, takes the gone one in once the batch lets it go, and search becomes ready', () async {
+      'it waits for that batch, takes the gone one in once the batch lets it go, and search becomes ready', skip: heldFileSkip, () async {
     final dir = _make();
-    dirs.add(dir);
     final store = await fromDirectory(dir.path);
     // The gone file comes first in the store: were the store's own pass after the reading to get to it on the
     // UI isolate, it would throw there before it reached the held one.
     final [gone, held, after, unasked] = store.mails.where((m) => m.folder == 'Sent').toList();
     File(gone.source as String).deleteSync();
-    // The held message's file becomes a named pipe with its bytes kept aside: the row isolate that reads it
-    // blocks until [release] writes them, so its batch stays in flight for as long as the test needs.
-    final heldPath = held.source as String;
-    final bytes = File('$heldPath.bytes')..writeAsBytesSync(File(heldPath).readAsBytesSync());
-    File(heldPath).deleteSync();
-    expect(Process.runSync('mkfifo', [heldPath]).exitCode, 0, reason: 'mkfifo');
-    var released = false;
-    // `cat > pipe` opens the pipe for writing, which waits for the row isolate's reader.
-    Future<void> release() async {
-      if (released) return;
-      released = true;
-      expect((await Process.run('sh', ['-c', r'cat "$1" > "$2"', 'sh', bytes.path, heldPath])).exitCode, 0);
-    }
-
-    // A test that fails before the release still lets the row isolate go: opened for reading and writing, the
-    // pipe takes the bytes without waiting for a reader.
-    addTearDown(() async {
-      if (!released) await Process.run('sh', ['-c', r'exec 3<>"$2" && cat "$1" >&3', 'sh', bytes.path, heldPath]);
-    });
+    // The row isolate that reads the held message blocks on its file until [HeldFile.release], so its batch
+    // stays in flight for as long as the test needs; the release fails the test if that read never starts,
+    // and the file is put back however the test ends.
+    final hold = HeldFile.hold(held.source as String);
 
     await _noUncaught(() async {
       // Three rows drawn in one frame ask together: one batch, the gone file between two readable ones.
@@ -178,8 +156,10 @@ void main() {
       expect(gone.snippet, '');
       expect(after.snippet, '');
       // The batch starts on the turn after the asks and marks its messages as being read before it awaits its
-      // isolate, which blocks on the held file: the reading after the first frame starts with it in flight.
+      // isolate, which opens the held file and blocks on it: the reading after the first frame starts with it
+      // in flight.
       await Future<void>.delayed(Duration.zero);
+      await hold.opened();
       expect([gone, held, after].where(store.inIndex), isEmpty, reason: 'the row batch is held');
       final indexing = _indexAll(store, dir);
       // Every other body comes in, the unasked Sent one too, while the row batch is still held: the reading
@@ -190,7 +170,7 @@ void main() {
       expect([gone, held, after].where(store.inIndex), isEmpty, reason: 'the row batch is held');
       expect(store.indexed, isFalse, reason: 'search ready while a row batch was still being read');
 
-      await release();
+      await hold.release();
       await indexing;
       for (final m in [held, after, unasked]) {
         expect(m.snippet, _snippet(m));
