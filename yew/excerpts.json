@@ -176,16 +176,16 @@
       "step": "ammonia: no scripts, handlers, forms or frames; cid: inlined; remote images held or proxied",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1388,
-        1452
+        1435,
+        1499
       ]
     },
     {
       "step": "the frame document with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1463,
-        1495
+        1510,
+        1542
       ]
     },
     {
@@ -208,8 +208,8 @@
       "step": "plain text to paragraphs, quote depth and links",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1506,
-        1519
+        1553,
+        1566
       ]
     }
   ],
@@ -276,16 +276,16 @@
       "step": "reply fields from the original",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1651,
-        1664
+        1698,
+        1711
       ]
     },
     {
       "step": "address rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1686,
-        1695
+        1733,
+        1742
       ]
     },
     {
@@ -316,8 +316,8 @@
       "step": "the draft's RFC 5322 bytes (mail-builder)",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1718,
-        1744
+        1765,
+        1791
       ]
     }
   ]
