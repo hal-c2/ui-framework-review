@@ -6,9 +6,9 @@
 <title>Mail</title>
 
 <script type="module">
-import init, * as bindings from './mail-72c8dedee7991ca8.js';
+import init, * as bindings from './mail-2804a3fcdc4dbcfb.js';
 
-const wasm = await init({ module_or_path: './mail-8a1fda119a01bf68_bg.wasm' });
+const wasm = await init({ module_or_path: './mail-9c9042f4e6ac5e59_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -26,6 +26,6 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
 canvas { display: block; width: 100%; height: 100%; }
 </style>
-<link rel="modulepreload" href="./mail-72c8dedee7991ca8.js" crossorigin="anonymous" integrity="sha384-MpGpj1tJ2iCbSuXupON0dz4Pyo1h8T8fFUOic2dR5Y/fw4181eu0ZTolMIwMh0sJ"><link rel="preload" href="./mail-8a1fda119a01bf68_bg.wasm" crossorigin="anonymous" integrity="sha384-MXss3C4D2N19CX3QYQw7SAERXSOEQiG2FguNAn5OGEbJbj+Zujea3MaJZjXSxbIg" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./mail-2804a3fcdc4dbcfb.js" crossorigin="anonymous" integrity="sha384-jwLlEiyITR4q2d5gqjs2a2sCyaHtl3x7ve98UwBkX1cTnM8twUDXB7ORg54nIQ8c"><link rel="preload" href="./mail-9c9042f4e6ac5e59_bg.wasm" crossorigin="anonymous" integrity="sha384-lesUtX95SWCXjN1PpHVYo5JVNqj8pglczoWV5416qFTvXMQwxkHbhIfmMOCal4jD" as="fetch" type="application/wasm"></head>
 <body><canvas id="canvas"></canvas></body>
 </html>
