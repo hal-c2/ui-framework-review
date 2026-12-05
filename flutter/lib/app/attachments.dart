@@ -87,7 +87,8 @@ class _Card extends StatelessWidget {
     final p = Palette.of(context);
     final s = Strings.of(context);
     final a = attachment;
-    // Only an image's preview decodes its part here; any other is decoded when Open or Save asks.
+    // Image previews decode their parts here, and quoted-printable parts decode to measure their size; any
+    // other part is decoded when Open or Save asks.
     final kind = '${typeLabel(a)} · ${size(a.size, locale)}';
     final preview = a.isImage
         ? ClipRRect(
