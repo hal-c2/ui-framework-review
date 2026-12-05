@@ -126,8 +126,10 @@ entry before (every body parsed at start in up to 16 isolates); `stock` is `asyn
   a query word matches the ids whose word it is, or whose word it begins (the last word), or contains (Japanese);
   ranking as SPEC §3. Subject and sender words go in as each head is read; the bodies go in after the first
   frame. Natively a few isolates (half the cores, at most four) each read a batch of 512 bodies, parse them and
-  put their words in a vocabulary of the batch's own (a segment), in the list's order: each Inbox row's newest
-  message, then the rest of its conversation newest first, row by row (`listOrder`). Before the list shows,
+  put their words in a vocabulary of the batch's own (a segment). The batches are handed out in the list's
+  order: each Inbox row's newest message, then the rest of its conversation newest first, row by row
+  (`listOrder`). Each batch goes into the index as soon as its isolate is done, so a later batch can show its
+  paperclips before a slower earlier one; the order is the order of dispatch. Before the list shows,
   only the bodies the Inbox's first 64 rows show are read, and never more than one batch (512): each row's
   newest message (its snippet) first, then the rest of each row's conversation (its paperclip), newest first,
   in every folder. A conversation longer than that has the rest of its bodies read after the first frame, at
