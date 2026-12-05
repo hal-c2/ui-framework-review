@@ -38,11 +38,11 @@ node harness/web/server.mjs builds/slint-wasm 8880 --store $S/review3/corpus-lar
 ## What the browser changes
 
 - **The store is read in a web worker (FAIRNESS B11).**
-  - `src/bin/store-worker.rs`, a dedicated worker built by trunk's worker target, fetches `store/{Inbox,Sent,Archive,Drafts}.mbox` and `store/flags.json` (SPEC §1) with `ehttp::fetch_async` (the browser's `fetch`, awaited).
+  - `src/bin/store-worker.rs`, a dedicated worker built by trunk's worker target, fetches `store/{Inbox,Sent,Archive,Drafts}.mbox` and `store/flags.json` (SPEC §1) with the browser's `fetch`, awaited, deciding on the status before reading a body. The first mbox that fails fails the store at once (`try_join_all`); `flags.json` may fail.
   - It runs `Store::from_mboxes`, which splits each mbox (`split_mbox`, `unescape_mboxrd`) and numbers the messages in the `.eml` files' order, and parses and indexes them. It takes `store.rs` by `#[path]`, not through the library, whose `web.rs` starts the app.
   - It posts the store without its message bytes (`store::wire`, bincode) and the four mboxes, all as transferred buffers, so nothing is copied between the threads. The page decodes the index and parses nothing; each message stays a range of its folder's mbox, as before.
   - The rest of the store is the native one. Search agrees on 28/28 cases on the small set and 28/28 on the large set, through the mbox loader too (`tests/search.rs`).
-  - A store it could not read is not an empty one. `slint/load-check.mjs` serves this dist once with `Inbox.mbox` answering 404 and once with four empty mboxes, and reads the canvas with tesseract: the first must say "Could not read the mail", the second "No conversations match". Run off-screen: `PLAYWRIGHT=harness/web/node_modules/playwright node slint/load-check.mjs` (Chromium inside `unshare -rn`, lo up; needs tesseract with English data).
+  - A store it could not read is not an empty one. `slint/load-check.mjs` serves this dist once with `Inbox.mbox` answering 404 and once with four empty mboxes, and reads the canvas with tesseract: the first must say "Could not read the mail", the second "No conversations match". It reads the canvas only after the worker has answered, and fails a worker that never does. Run off-screen from the repository root: `node slint/load-check.mjs` (Chromium inside `unshare -rn`, lo up; needs tesseract with English data).
 - **The window shows first.**
   - `show()` draws nothing until the loop spins. So the window is built in `slint::spawn_local`, once the loop is up, over an empty store, and shown; the worker's store replaces it (`app::set_store`), as the native build's thread does.
   - The loop has no window to keep it alive until then, so it runs with `run_event_loop_until_quit`.
