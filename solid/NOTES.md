@@ -134,8 +134,8 @@ Before, the workers sent back summaries only, and opening a message parsed it ag
 | idle PSS | 256 MiB | 228 MiB | 257 MiB | 233 MiB |
 | idle CPU | 1.36 % | 1.97 % | 0.49 % | 2.43 % |
 
-- The first answer is no slower: the after runs answered sooner in both rounds, though the load moved too much between runs to put a number on the gain.
-- Opening a message settles sooner in both rounds (63 and 109 ms).
+- Input became ready sooner in both after runs, though the load moved too much between runs to put a number on the gain.
+- Opening row 0 took longer to respond (lag 87 against 33 ms, and 104 against 100 ms) and settled sooner in both rounds (by 63 and 109 ms).
 - "open large attachment" is mixed: better in round 2, worse in round 1, which is within what this load moves a single run.
 - Memory is the price: about 24–28 MiB more PSS at idle (10–12 %), the kept bodies.
 - All 28 steps ran with no errors in all four runs. The reports are `$S/fix-targets/ufr-remeasure/flutterjs/b/results/ab-{after,before}/{1,2}/solid.chromium.json`, and the script is `…/logs/gate2.sh`.
