@@ -57,7 +57,7 @@ The page fetches `store/Inbox.mbox`, `Sent.mbox`, `Archive.mbox`, `Drafts.mbox` 
     `store/remote/<name>` (`Remote::StoreProxy`); desktop and native load them directly from the corpus's
     remote server (`Remote::Direct`). CSS `url()` follows the same rule (`mail::css_urls`, cssparser's
     tokenizer, so escapes cannot hide one): counted and blanked before Load images, `store/remote/<name>` after
-    it, and dropped when the proxy does not serve the host (tests/sanitise.rs).
+    it, and dropped when the proxy does not serve the host (tests/sanitise.rs). An `@import` and an `@font-face` source are dropped before and after Load images, never proxied.
 - **Sanitiser**: ammonia 4.2.5, the allow-list in `mail::sanitise` (tags and attributes above; `title`, `iframe`,
   `noscript`, `template`, `object` dropped with their content; ammonia's default URL schemes plus `cid`, which
   is then rewritten to a data URL; `rel=noopener noreferrer` on links).
