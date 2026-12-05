@@ -124,7 +124,7 @@
     "flutter-web-canvaskit",
     "flutter-web-skwasm"
    ],
-   "text": "The entry switches the semantics tree on at start (ensureSemantics, so the accessibility rows can be read). With it off (one run each, a spot check, flutter-web-canvaskit/NOTES.md) the steps' lag and idle CPU stayed within noise, so their lag, 2–3× the other canvas entries', does not come from it. The idle CPU is the browser's garbage collection after the session and its other processes: the main thread runs no frame or timer in the idle window."
+   "text": "The entry switches the semantics tree on at start (ensureSemantics, so the accessibility rows can be read). An A/B with it off (one run per setting, load 55–64, a spot check, flutter-web-canvaskit/NOTES.md) did not detect a change in the steps' lag or idle CPU. One run per setting cannot show that the semantics tree has no part in their lag, 2–3× the other canvas entries'. The idle CPU is the browser's garbage collection after the session and its other processes: the main thread runs no frame or timer in the idle window."
   },
   {
    "where": "native",
