@@ -8,7 +8,8 @@
 // and with its headers sent and its body never finished; Inbox.mbox never answering, and sending
 // its 200 and half its body and then nothing; and Inbox.mbox sent in slices 5 s apart, longer in
 // all than the worker's stall window (STALL_MS in store-worker.rs, `stallMs` here) but never
-// quiet for as long. Names after the port run only the cases whose names contain one of them.
+// quiet for as long. Names after the port run only the cases whose names contain one of them; a
+// name no case contains is refused, with the list of cases, before anything starts.
 // Headless Chromium opens each with one draft kept in
 // localStorage from an earlier visit; the window is a canvas, so its text is read from screenshots
 // with tesseract, and its folders are clicked where tesseract finds their names. The kept draft
@@ -22,6 +23,12 @@
 // the proxy must have received the worker's request and still be holding it, unanswered, when the
 // worker answers: a worker that skips that request, or gets its answer elsewhere, fails them. The
 // slow Inbox must have been sent whole, over more than the stall window, before the worker answers.
+// The proxy also serves the worker's script with a probe before it (`workerProbe`), which counts the
+// worker's body reads and its live wasm-bindgen callbacks: those the glue registers for finalization
+// and has not unregistered or seen finalized. Between the worker's first store request and its
+// answer that count may grow by at most two, the callbacks of one request still open (a flags.json
+// held unanswered), however many body parts the worker read; a worker that keeps something per
+// read fails, as 8e2bde0's did with two callbacks per wait that its timer lost (PR #20 review).
 // Needs harness/web's `npm ci`, Chromium (PLAYWRIGHT_BROWSERS_PATH) and tesseract with English
 // data. Run it off-screen; Chromium loads only from 127.0.0.1. Exit 0 when every case reads as
 // expected.
@@ -36,8 +43,6 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
 const require = createRequire(import.meta.url);
-// PLAYWRIGHT may name the package relative to where the check is run from.
-const { chromium } = require(path.resolve(process.env.PLAYWRIGHT || path.join(repo, "harness/web/node_modules/playwright")));
 
 const dist = path.resolve(process.argv[2] || path.join(repo, "builds/slint-wasm"));
 const port = Number(process.argv[3] || 8893);
@@ -48,7 +53,7 @@ const folders = ["Inbox", "Sent", "Archive", "Drafts"];
 const failed = "Could not read the mail";
 const empty = "No conversations match";
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), "slint-load-check-"));
+let work;
 function store(name, files) {
   const dir = path.join(work, name);
   fs.mkdirSync(dir);
@@ -69,15 +74,22 @@ const sliceGapMs = 5000;
 // flags: "absent" is a 404, "silent" never answers, "stalled" sends its headers and one byte.
 // inbox: "served" is server.mjs's file, "silent" never answers, "stalled" sends a 200 and half its
 // body, "trickled" sends all of it in `slices` slices `sliceGapMs` apart.
-const cases = [
-  { name: "Inbox.mbox answers 404", store: store("missing", folders.slice(1)), flags: "absent", inbox: "served", want: failed, not: empty },
-  { name: "every mbox answers an empty 200", store: store("empty", folders), flags: "absent", inbox: "served", want: empty, not: failed },
-  { name: "flags.json never answers", store: store("silent", folders), flags: "silent", inbox: "served", want: empty, not: failed },
-  { name: "flags.json never finishes its body", store: store("stalled", folders), flags: "stalled", inbox: "served", want: empty, not: failed },
-  { name: "Inbox.mbox never answers", store: store("inbox-silent", folders), flags: "absent", inbox: "silent", want: failed, not: empty },
-  { name: "Inbox.mbox never finishes its body", store: store("inbox-stalled", folders), flags: "absent", inbox: "stalled", want: failed, not: empty },
-  { name: "Inbox.mbox arrives slowly but keeps moving", store: store("inbox-trickled", folders), flags: "absent", inbox: "trickled", want: slow.subject, not: failed },
-].filter((c) => !only.length || only.some((o) => c.name.includes(o)));
+const all = [
+  { name: "Inbox.mbox answers 404", store: () => store("missing", folders.slice(1)), flags: "absent", inbox: "served", want: failed, not: empty },
+  { name: "every mbox answers an empty 200", store: () => store("empty", folders), flags: "absent", inbox: "served", want: empty, not: failed },
+  { name: "flags.json never answers", store: () => store("silent", folders), flags: "silent", inbox: "served", want: empty, not: failed },
+  { name: "flags.json never finishes its body", store: () => store("stalled", folders), flags: "stalled", inbox: "served", want: empty, not: failed },
+  { name: "Inbox.mbox never answers", store: () => store("inbox-silent", folders), flags: "absent", inbox: "silent", want: failed, not: empty },
+  { name: "Inbox.mbox never finishes its body", store: () => store("inbox-stalled", folders), flags: "absent", inbox: "stalled", want: failed, not: empty },
+  { name: "Inbox.mbox arrives slowly but keeps moving", store: () => store("inbox-trickled", folders), flags: "absent", inbox: "trickled", want: slow.subject, not: failed },
+];
+const unknown = only.filter((o) => !all.some((c) => c.name.includes(o)));
+if (unknown.length) {
+  console.error(`no case is named ${unknown.map((o) => JSON.stringify(o)).join(", ")}; the cases are:\n${all.map((c) => `  ${c.name}`).join("\n")}`);
+  process.exit(2);
+}
+const cases = all.filter((c) => !only.length || only.some((o) => c.name.includes(o)));
+work = fs.mkdtempSync(path.join(os.tmpdir(), "slint-load-check-"));
 
 // A draft an earlier visit kept (web.rs's DRAFTS prefix), as the composer writes one.
 const kept = { key: "mail-draft:000000000001-0000000000000001", subject: "Picnic on Saturday" };
@@ -101,13 +113,61 @@ async function serve(storeDir, at) {
   return server;
 }
 
+// Runs in the store worker before wasm-bindgen's glue. It counts the callbacks the glue registers
+// with a FinalizationRegistry (one per Rust closure handed to JS, unregistered when Rust lets go
+// of it) that are neither unregistered nor finalized, notes that count at the worker's first store
+// request, and counts body reads. The worker's answer goes to the page a second late: first the
+// counts go to the proxy's /__probe, taken once requests the worker stopped waiting for (the other
+// mboxes when one fails) have had time to settle and run their callbacks.
+function workerProbe() {
+  const Registry = self.FinalizationRegistry;
+  const send = self.fetch.bind(self);
+  const answer = self.postMessage.bind(self);
+  const live = new Set();
+  let atRequest = null;
+  let reads = 0;
+  self.FinalizationRegistry = class extends Registry {
+    constructor(cleanup) {
+      super((held) => {
+        live.delete(held);
+        cleanup(held);
+      });
+    }
+    register(target, held, token) {
+      live.add(held);
+      return super.register(target, held, token);
+    }
+    unregister(token) {
+      live.delete(token);
+      return super.unregister(token);
+    }
+  };
+  const read = ReadableStreamDefaultReader.prototype.read;
+  ReadableStreamDefaultReader.prototype.read = function (...args) {
+    reads++;
+    return read.apply(this, args);
+  };
+  self.fetch = function (input, init) {
+    if (atRequest === null && String(input?.url ?? input).includes("store/")) atRequest = live.size;
+    return send(input, init);
+  };
+  self.postMessage = function (...args) {
+    setTimeout(() => {
+      const counts = JSON.stringify({ atRequest, atAnswer: live.size, reads });
+      send("/__probe", { method: "POST", body: counts }).finally(() => answer(...args));
+    }, 1000);
+  };
+}
+
 // Passes every request through to server.mjs at `backend`, except flags.json and Inbox.mbox when
-// the case has them hang or trickle. `holding(file)` counts the requests for that file it has
-// received and not finished answering; `released(file)` those the page closed first;
-// `trickle` says when the slow Inbox started and finished.
+// the case has them hang or trickle, and the worker's script, which it sends with `workerProbe`
+// before it. `holding(file)` counts the requests for that file it has received and not finished
+// answering; `released(file)` those the page closed first; `trickle` says when the slow Inbox
+// started and finished; `probe()` is the last counts the worker sent.
 async function front(at, backend, flags, inbox) {
   const held = [];
   const trickle = { start: 0, end: 0 };
+  let counts = null;
   const hold = (file, res) => {
     const h = { file, res, released: false };
     res.on("close", () => (h.released = !res.writableFinished));
@@ -115,6 +175,34 @@ async function front(at, backend, flags, inbox) {
   };
   const proxy = http.createServer((req, res) => {
     const p = new URL(req.url, "http://x").pathname;
+    if (p === "/__probe") {
+      const body = [];
+      req.on("data", (d) => body.push(d));
+      req.on("end", () => {
+        counts = JSON.parse(Buffer.concat(body).toString());
+        res.end();
+      });
+      return;
+    }
+    if (p.endsWith("/store-worker.js")) {
+      const headers = { ...req.headers };
+      delete headers["accept-encoding"];
+      http
+        .get({ host: "127.0.0.1", port: backend, path: req.url, headers }, (r) => {
+          const body = [Buffer.from(`(${workerProbe})();\n`)];
+          r.on("data", (d) => body.push(d));
+          r.on("end", () => {
+            const sent = Buffer.concat(body);
+            const h = { ...r.headers, "content-length": sent.length };
+            delete h["content-encoding"];
+            delete h.etag;
+            res.writeHead(r.statusCode, h);
+            res.end(sent);
+          });
+        })
+        .on("error", () => res.destroy());
+      return;
+    }
     if (flags !== "absent" && p.endsWith("/store/flags.json")) {
       hold("flags.json", res);
       if (flags === "stalled") {
@@ -161,7 +249,7 @@ async function front(at, backend, flags, inbox) {
   };
   const holding = (file) => held.filter((h) => h.file === file && !h.res.writableFinished).length;
   const released = (file) => held.filter((h) => h.file === file && h.released).length;
-  return { close, holding, released, trickle };
+  return { close, holding, released, trickle, probe: () => counts };
 }
 
 // The canvas's words and where they are, in CSS pixels.
@@ -199,12 +287,14 @@ async function until(page, shot, done, folder) {
   return clicked ? words(seen.text) : `(no ${folder} folder found) ${words(seen.text)}`;
 }
 
+// PLAYWRIGHT may name the package relative to where the check is run from.
+const { chromium } = require(path.resolve(process.env.PLAYWRIGHT || path.join(repo, "harness/web/node_modules/playwright")));
 const browser = await chromium.launch();
 let ok = true;
 try {
   for (const [i, c] of cases.entries()) {
-    const server = await serve(c.store, port + 100 + i);
-    const { close, holding, released, trickle } = await front(port + i, port + 100 + i, c.flags, c.inbox);
+    const server = await serve(c.store(), port + 100 + i);
+    const { close, holding, released, trickle, probe } = await front(port + i, port + 100 + i, c.flags, c.inbox);
     try {
       // One pixel per point: at two, this build draws the window at twice its size, cropped, and
       // its input stays at one, so a click would land elsewhere than the word it aims at.
@@ -261,6 +351,14 @@ try {
         await page.close();
         continue;
       }
+      const counts = probe();
+      const grew = counts && counts.atRequest !== null ? counts.atAnswer - counts.atRequest : null;
+      if (grew === null || grew > 2) {
+        ok = false;
+        console.log(`FAIL ${c.name}: ${grew === null ? `the worker's probe sent ${JSON.stringify(counts)}` : `the worker kept ${grew} callbacks past its first store request, after ${counts.reads} body reads`}`);
+        await page.close();
+        continue;
+      }
       const drafts = await until(page, shot, (text) => text.includes(words(kept.subject)), "Drafts");
       if (!drafts.includes(words(kept.subject))) {
         ok = false;
@@ -278,7 +376,8 @@ try {
         stalled: `the proxy held ${inboxHeld} Inbox.mbox request(s) with half the body sent, the page let go of ${released("Inbox.mbox")}; `,
         trickled: `the proxy sent Inbox.mbox in ${slices} slices over ${trickledMs} ms; `,
       }[c.inbox];
-      console.log(`${pass ? "PASS" : "FAIL"} ${c.name}: the worker answered after ${tookMs} ms; ${flagsNote}${inboxNote}Drafts has the kept draft; the Inbox wants "${c.want}", reads ${JSON.stringify(inbox.slice(0, 300))}`);
+      const probeNote = `the worker read ${counts.reads} body parts and kept ${grew} callbacks past its first store request; `;
+      console.log(`${pass ? "PASS" : "FAIL"} ${c.name}: the worker answered after ${tookMs} ms; ${probeNote}${flagsNote}${inboxNote}Drafts has the kept draft; the Inbox wants "${c.want}", reads ${JSON.stringify(inbox.slice(0, 300))}`);
       await page.close();
     } finally {
       close();
