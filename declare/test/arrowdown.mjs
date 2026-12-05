@@ -1,7 +1,8 @@
 // ArrowDown from the search field, through the real key handlers in a browser (SPEC §3/§4): the
 // typed query's first result is selected (aria-selected on that row, and only on it), the list
-// has the focus, and Return there opens that result. Each query's first result differs from the
-// list before it, and one of them presses ArrowDown inside the 150 ms pause, one after it.
+// has the focus, and Return there opens that result (the pane's sender and heading match the
+// selected row's label, since results can share a subject). Each query's first result differs
+// from the list before it, and one of them presses ArrowDown inside the 150 ms pause, one after.
 //   node test/arrowdown.mjs [dist] [store] [port]    (default ../builds/declare, ../corpus/small)
 // Chromium comes from harness/web's Playwright, as harness/web/session.mjs uses it. It reads the
 // rows from the accessibility tree, so it runs on the DOM build: declare-canvas exposes no rows
@@ -49,12 +50,19 @@ try {
     await page.keyboard.press("Enter");
     await page.waitForTimeout(1500);
     const snap = await page.locator("body").ariaSnapshot();
-    const pane = snap.slice(snap.indexOf('- button "Reply"')).toLowerCase();
+    const shown = snap.slice(snap.indexOf('- button "Reply"'));
+    const pane = shown.toLowerCase();
+    // What opened, as the reading pane names it: its heading (the subject) and the sender before
+    // their address. A row's label starts "<sender>, <subject>", so the row that was selected is
+    // the one that opened only if both match; several results can share a subject (`invoice`).
+    const heading = shown.match(/- heading "(.*)" \[level=2\]/)?.[1];
+    const sender = shown.match(/- text: "(.*?) </)?.[1];
     const checks = {
       "the first result differs from the list before": after[0] != null && after[0].text !== before,
       "the first result is selected, and only it": after[0]?.selected === true && after.filter((r) => r.selected).length === 1,
       "the list has the focus": focus === "listbox",
       "Return opens a result of the query": !pane.includes("select a conversation") && q.split(" ").every((w) => pane.includes(w)),
+      "Return opens the selected row's message": heading != null && sender != null && after[0]?.text.startsWith(`${sender}, ${heading}`) === true,
     };
     for (const [name, ok] of Object.entries(checks)) {
       console.log(`${ok ? "ok  " : "FAIL"} ${q} (ArrowDown ${pause ? `${pause} ms after` : "inside the pause"}): ${name}`);
