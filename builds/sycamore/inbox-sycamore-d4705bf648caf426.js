@@ -462,7 +462,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 13, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_4449);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_4450);
             return ret;
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
@@ -504,8 +504,8 @@ function __wasm_bindgen_func_elem_321(arg0, arg1) {
     wasm.__wasm_bindgen_func_elem_321(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_4449(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_4449(arg0, arg1, arg2);
+function __wasm_bindgen_func_elem_4450(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_4450(arg0, arg1, arg2);
 }
 
 function __wasm_bindgen_func_elem_2434(arg0, arg1, arg2) {
