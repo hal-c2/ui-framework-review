@@ -788,17 +788,96 @@ fn a_condition_in_a_prelude_tests_a_value_and_declares_nothing() {
             assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
         }
     }
-    // A name only an image reads is rewritten in place, so a style query
-    // on it is rewritten the same way and still holds ("cond-image-": left
-    // as sent it would not).
+    // A name a style query tests keeps the sender's value even where only
+    // an image reads it, and the image reads its shadow: the query compares
+    // what the sender wrote (CodeRabbit 4810423656; before, both sides were
+    // rewritten in place and two unequal URLs became one `data:,`).
     let html = r#"<style>.hero { --i: "http://localhost:8737/remote/hero.png"; } .hero::before { content: "x"; background-image: image-set(var(--i)); } @container style(--i: "http://localhost:8737/remote/hero.png") { .hero::before { content: "in"; } }</style>"#;
     for (load, to) in [(false, "data:,"), (true, "store/remote/hero.png")] {
         let s = sanitise(&opened(html), load, Remote::StoreProxy);
-        assert!(s.html.contains(&format!(r#".hero {{ --i: "{to}"; }}"#)), "load {load}: {}", s.html);
-        assert!(s.html.contains(&format!(r#"@container style(--i: "{to}") {{"#)), "load {load}: {}", s.html);
-        // DECISION: the query's URL counts as the declaration's does.
-        assert_eq!((s.remote, s.blocked), (2, if load { 0 } else { 2 }), "{}", s.html);
+        assert!(
+            s.html.contains(&format!(
+                r#"<style>.hero {{ --i: "http://localhost:8737/remote/hero.png";--mail-image--i: "{to}"; }} .hero::before {{ content: "x"; background-image: image-set(var(--mail-image--i)); }} @container style(--i: "http://localhost:8737/remote/hero.png") {{"#
+            )),
+            "load {load}: {}",
+            s.html
+        );
+        // The query's string is text now, so only the shadow's URL counts.
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
     }
+}
+
+#[test]
+fn review_4810423653_a_name_a_style_query_reads_through_var_keeps_its_text() {
+    // CodeRabbit 4810423653: `style(--label: var(--poster))` compares
+    // `--label` with `--poster`'s value, so `--poster`, which elsewhere only
+    // an image reads, keeps the sender's string and the two still compare
+    // equal; the image reads its shadow (check/rule-lists.mjs
+    // `style(--w: var(--i))`). Before, `--poster` was rewritten in place and
+    // the query stopped holding.
+    let url = "http://localhost:8737/remote/hero.png";
+    let html = format!(
+        r#"<style>.hero {{ --label: "{url}"; --poster: "{url}"; content: var(--label); }} .hero::before {{ background-image: image-set(var(--poster)); }} @container style(--label: var(--poster)) {{ .hero::before {{ content: "in"; }} }}</style>"#
+    );
+    for (load, copy) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        let s = sanitise(&opened(&html), load, Remote::StoreProxy);
+        assert!(
+            s.html.contains(&format!(
+                r#"<style>.hero {{ --label: "{url}"; --poster: "{url}";--mail-image--poster: "{copy}"; content: var(--label); }} .hero::before {{ background-image: image-set(var(--mail-image--poster)); }} @container style(--label: var(--poster)) {{ .hero::before {{ content: "in"; }} }}</style>"#
+            )),
+            "load {load}: {}",
+            s.html
+        );
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        // A name read further down a fallback, or through another name, is
+        // read by the query too.
+        for cond in ["style(--label: var(--missing, var(--poster)))", "style(--label: var(--alias))"] {
+            let html = format!(
+                r#"<style>.hero {{ --alias: var(--poster); --poster: "{url}"; }} .hero::before {{ background-image: image-set(var(--poster)); }} @container {cond} {{ .hero::before {{ content: "in"; }} }}</style>"#
+            );
+            let s = sanitise(&opened(&html), load, Remote::StoreProxy);
+            assert!(s.html.contains(&format!(r#"--poster: "{url}";--mail-image--poster: "{copy}";"#)), "load {load}, {cond}: {}", s.html);
+            assert!(s.html.contains(&format!("@container {cond} {{")), "load {load}, {cond}: {}", s.html);
+        }
+    }
+}
+
+#[test]
+fn review_4810423656_unequal_style_query_operands_stay_unequal() {
+    // CodeRabbit 4810423656: a style query on a name an image reads holds
+    // for the URL the sender declared and for no other, before and after
+    // Load images. A quoted string keeps the sender's text; a `url()`, which
+    // anything can fetch, is rewritten on both sides, and one that comes to
+    // nothing is a `data:` URL of its own for each URL, so two the sender
+    // told apart are never one `data:,` (check/rule-lists.mjs --blocked).
+    let a = "http://localhost:8737/remote/a.png";
+    let b = "http://localhost:8737/remote/b.png";
+    for q in [a, b] {
+        let quoted = format!(
+            r#"<style>.hero {{ --poster: "{a}"; }} .hero::before {{ content: "x"; background-image: image-set(var(--poster)); }} @container style(--poster: "{q}") {{ .hero::before {{ content: "in"; }} }}</style>"#
+        );
+        let url = format!(
+            r#"<style>.hero {{ --poster: url({a}); }} .hero::before {{ content: "x"; background-image: var(--poster); }} @container style(--poster: url({q})) {{ .hero::before {{ content: "in"; }} }}</style>"#
+        );
+        for load in [false, true] {
+            let s = sanitise(&opened(&quoted), load, Remote::StoreProxy);
+            let copy = if load { "store/remote/a.png" } else { "data:," };
+            assert!(s.html.contains(&format!(r#"--poster: "{a}";--mail-image--poster: "{copy}";"#)), "load {load}: {}", s.html);
+            assert!(s.html.contains(&format!(r#"@container style(--poster: "{q}") {{"#)), "load {load}: {}", s.html);
+            let s = sanitise(&opened(&url), load, Remote::StoreProxy);
+            let to = |u: &str| match (load, u == a) {
+                (true, _) => u.replace("http://localhost:8737/remote/", "store/remote/"),
+                (false, true) => "data:,#1".to_string(),
+                (false, false) => "data:,#2".to_string(),
+            };
+            assert!(s.html.contains(&format!(r#".hero {{ --poster: url("{}"); }}"#, to(a))), "load {load}: {}", s.html);
+            assert!(s.html.contains(&format!(r#"@container style(--poster: url("{}")) {{"#, to(q))), "load {load}: {}", s.html);
+            assert_eq!(s.blocked, if load { 0 } else { 2 }, "{}", s.html);
+        }
+    }
+    // A URL no condition tests still comes to the one `data:,`.
+    let s = sanitise(&opened(&format!(r#"<style>.a {{ background: url({a}); }} .b {{ background: url({b}); }}</style>"#)), false, Remote::StoreProxy);
+    assert_eq!(s.html.matches(r#"url("data:,")"#).count(), 2, "{}", s.html);
 }
 
 #[test]
