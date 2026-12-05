@@ -321,8 +321,6 @@ pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
             }
             // A format the build cannot decode would be dropped by the decoder anyway.
             let head = decoded_prefix(&p);
-            #[cfg(test)]
-            tests::GENERIC_DECODED.with(|n| n.set(n.get() + head.len()));
             if !image::guess_format(&head).is_ok_and(|f| f.reading_enabled()) {
                 return None;
             }
@@ -338,52 +336,74 @@ pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
 /// AVIF), and the image crate's own reader sniffs 16.
 const SNIFF: usize = 16;
 
-/// The first `SNIFF` decoded bytes of `p`'s body (all of it when shorter), decoded from only the
-/// encoded bytes they take, cut where the transfer encoding can be cut.
+/// The first `SNIFF` decoded bytes of `p`'s body (all of it when shorter). They come from the
+/// decoder `p.decoded()` runs, mail-parser's, given only the encoded bytes before a cut where
+/// decoding settles, so they are the start of the whole part's decoding by construction.
 fn decoded_prefix<'m>(p: &mail_parser::MessagePart<'m>) -> std::borrow::Cow<'m, [u8]> {
     use mail_parser::Encoding;
-    let raw = p.raw_body();
-    let end = match p.encoding() {
+    use std::borrow::Cow;
+    let (raw, encoding) = (p.raw_body(), p.encoding());
+    let decode = |end: usize| {
+        let head = encoding.decode(&raw[..end]);
+        #[cfg(test)]
+        tests::GENERIC_DECODED.with(|n| n.set(n.get() + head.len()));
+        head
+    };
+    let head = match encoding {
         // Whole 4-symbol groups; line breaks and other non-alphabet bytes between them decode to
         // nothing.
         Encoding::Base64 => {
             let want = SNIFF.div_ceil(3) * 4;
             let mut seen = 0;
-            raw.iter()
-                .position(|&b| {
-                    seen += usize::from(b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
-                    seen == want
-                })
-                .map_or(raw.len(), |i| i + 1)
+            decode(
+                raw.iter()
+                    .position(|&b| {
+                        seen += usize::from(b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
+                        seen == want
+                    })
+                    .map_or(raw.len(), |i| i + 1),
+            )
         }
-        // Up to SNIFF bytes' worth of escapes and literals, then on to the end of that line, since
-        // a soft line break may carry trailing white space that only the line's end settles. A line
-        // longer than RFC 5322's 998 bytes is cut at the escape boundary instead.
+        // An escape is 3 bytes for 1, so the first try takes 3 * SNIFF; soft line breaks, with
+        // the spaces and tabs they may carry, decode to nothing, so a try that falls short takes
+        // four times as much, up to the whole part.
         Encoding::QuotedPrintable => {
-            let (mut i, mut out) = (0, 0);
-            while i < raw.len() && out < SNIFF {
-                i += match raw[i..] {
-                    [b'=', b'\r', b'\n', ..] => 3,
-                    [b'=', b'\n', ..] => 2,
-                    [b'=', a, b, ..] if a.is_ascii_hexdigit() && b.is_ascii_hexdigit() => {
-                        out += 1;
-                        3
-                    }
-                    _ => {
-                        out += 1;
-                        1
-                    }
-                };
-            }
-            match raw[i..].iter().take(1000).position(|&b| b == b'\n') {
-                Some(k) => i + k + 1,
-                None if raw.len() - i <= 1000 => raw.len(),
-                None => i,
+            let mut want = 3 * SNIFF;
+            loop {
+                let mut end = want.min(raw.len());
+                while !qp_settled(&raw[..end], raw.len() - end) {
+                    end += 1;
+                }
+                let head = decode(end);
+                if head.len() >= SNIFF || end == raw.len() {
+                    break head;
+                }
+                want = 4 * end;
             }
         }
-        Encoding::None => SNIFF.min(raw.len()),
+        Encoding::None => decode(SNIFF.min(raw.len())),
     };
-    p.encoding().decode(&raw[..end])
+    match head {
+        Cow::Borrowed(b) => Cow::Borrowed(&b[..b.len().min(SNIFF)]),
+        Cow::Owned(mut b) => {
+            b.truncate(SNIFF);
+            Cow::Owned(b)
+        }
+    }
+}
+
+/// Whether quoted-printable `head`, followed by `rest` more bytes, decodes to the start of what
+/// the whole decodes to. That holds at the end, after a line break, and after any byte the
+/// decoder emits as it stands, but not after a space or tab (they are dropped at a line's end), a
+/// CR (dropped unless a LF follows), an `=` or the byte after one (a soft break, or an escape, or
+/// kept literally when malformed, depending on what follows).
+fn qp_settled(head: &[u8], rest: usize) -> bool {
+    rest == 0
+        || match head {
+            [] | [.., b'\n'] => true,
+            [.., b'=', _] | [.., b'=' | b' ' | b'\t' | b'\r'] => false,
+            [..] => true,
+        }
 }
 
 /// The Content-IDs that the HTML's `<img src="cid:…">` elements show. It walks the tree, as
@@ -996,6 +1016,126 @@ mod tests {
                 assert!(head.len() >= super::SNIFF.min(whole.len()), "{encoding}: {} of {}", head.len(), whole.len());
                 assert_eq!(image::guess_format(&head).ok(), image::guess_format(&whole).ok(), "{encoding}");
             }
+        }
+    }
+
+    /// The part of `raw` (a message from `shown_generic`) that has a Content-ID: its sniffed
+    /// prefix and its whole decoding.
+    fn prefix_and_whole(raw: &[u8]) -> (Vec<u8>, Vec<u8>) {
+        let msg = super::parse(raw).unwrap();
+        let part = msg.parts().find(|p| p.content_id().is_some()).unwrap();
+        (super::decoded_prefix(&part).into_owned(), part.decoded().into_owned())
+    }
+
+    /// PR #20 review: a soft line break carrying spaces or tabs before its line break decodes to
+    /// nothing, so it must not count toward the sniffed bytes. A GIF labelled octet-stream whose
+    /// first line is `G=`, 20 spaces and CRLF is still shown, as are the same bytes under the
+    /// other forms quoted-printable allows: LF line breaks, tabs, lowercase hex, and soft breaks
+    /// with and without padding.
+    #[test]
+    fn a_soft_break_padded_with_white_space_does_not_hide_an_image() {
+        let mut gif = b"GIF89a\x01\0\x01\0\x80\0\0".to_vec();
+        gif.extend((0..200u8).map(|i| i.wrapping_mul(37)));
+        let escaped = |b: &u8, hex: fn(u8) -> String| match b {
+            b'!'..=b'<' | b'>'..=b'~' if *b != b'-' => (*b as char).to_string(),
+            _ => hex(*b),
+        };
+        let upper = |b: u8| format!("={b:02X}");
+        let lower = |b: u8| format!("={b:02x}");
+        let rest = |hex: fn(u8) -> String| gif[1..].iter().map(|b| escaped(b, hex)).collect::<String>();
+        let bodies = [
+            format!("G={}\r\n{}", " ".repeat(20), rest(upper)),
+            format!("G={}\n{}", "\t".repeat(20), rest(upper)),
+            format!("G= \t \t\r\n{}", rest(lower)),
+            gif.iter().map(|b| format!("{}=\r\n", lower(*b))).collect(),
+            gif.iter().map(|b| format!("{}={}\n", escaped(b, upper), " \t".repeat(9))).collect(),
+            gif.iter().map(|b| format!("{}= \r\n=\t\r\n", escaped(b, lower))).collect(),
+        ];
+        for body in &bodies {
+            let raw = shown_generic("quoted-printable", body);
+            let (head, whole) = prefix_and_whole(raw.as_bytes());
+            assert_eq!(whole, gif, "{body:?}");
+            assert_eq!(head, &gif[..super::SNIFF], "{body:?}");
+            let msg = super::parse(raw.as_bytes()).unwrap();
+            assert_eq!(super::inline_parts(&msg).get("part@x"), Some(&gif), "{body:?}");
+        }
+    }
+
+    /// Property: for any quoted-printable body, well formed or not, the sniffed prefix is the
+    /// whole decoding's first SNIFF bytes (all of it when shorter). The bodies are generated from
+    /// a fixed seed: literals, 8-bit bytes, escapes in either case, soft breaks with up to 30
+    /// spaces and tabs before CRLF or LF, hard breaks with white space before them, bare CRs,
+    /// malformed escapes, lone `=`s, and now and then a line longer than 998 bytes; a third start
+    /// with an image's signature.
+    #[test]
+    fn the_prefix_is_the_whole_decodings_start_for_any_quoted_printable_body() {
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = move |n: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % n as u64) as usize
+        };
+        const LITERAL: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"#$%&'()*+,./:;<>?@[\\]^_`{|}~";
+        const HEX: &[u8] = b"0123456789ABCDEFabcdef";
+        let signatures: [&[u8]; 3] = [b"GIF89a", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff"];
+        for case in 0..4000 {
+            let mut body = Vec::new();
+            if next(3) == 0 {
+                for &b in signatures[next(3)] {
+                    if LITERAL.contains(&b) && next(2) == 0 {
+                        body.push(b);
+                    } else {
+                        let hex = if next(2) == 0 { format!("={b:02X}") } else { format!("={b:02x}") };
+                        body.extend(hex.bytes());
+                    }
+                    if next(4) == 0 {
+                        body.push(b'=');
+                        body.extend((0..next(31)).map(|_| if next(2) == 0 { b' ' } else { b'\t' }));
+                        body.extend_from_slice(if next(2) == 0 { b"\r\n" } else { b"\n" });
+                    }
+                }
+            }
+            for _ in 0..next(120) {
+                let pad = |next: &mut dyn FnMut(usize) -> usize, most: usize| -> Vec<u8> {
+                    (0..next(most + 1)).map(|_| if next(2) == 0 { b' ' } else { b'\t' }).collect()
+                };
+                let brk: &[u8] = if next(2) == 0 { b"\r\n" } else { b"\n" };
+                match next(12) {
+                    0..=3 => body.push(LITERAL[next(LITERAL.len())]),
+                    4 => body.push(0x80 + next(128) as u8),
+                    5 | 6 => {
+                        body.push(b'=');
+                        body.push(HEX[next(HEX.len())]);
+                        body.push(HEX[next(HEX.len())]);
+                    }
+                    7 => {
+                        body.push(b'=');
+                        body.extend(pad(&mut next, 30));
+                        body.extend_from_slice(brk);
+                    }
+                    8 => {
+                        body.extend(pad(&mut next, 3));
+                        body.extend_from_slice(brk);
+                    }
+                    9 => body.extend(pad(&mut next, 3)),
+                    10 => body.push(b'\r'),
+                    _ => match next(5) {
+                        0 => body.extend((0..1000 + next(200)).map(|_| LITERAL[next(LITERAL.len())])),
+                        1 => body.push(b'='),
+                        2 => body.extend_from_slice(b"=G"),
+                        3 => body.extend([b'=', HEX[next(HEX.len())], b'z']),
+                        _ => body.extend(b"==".iter().copied().chain([HEX[next(HEX.len())]])),
+                    },
+                }
+            }
+            let mut raw = shown_generic("quoted-printable", "").into_bytes();
+            let at = raw.len() - "\r\n--b--\r\n".len();
+            raw.splice(at..at, body.iter().copied());
+            let (head, whole) = prefix_and_whole(&raw);
+            let n = super::SNIFF.min(whole.len());
+            assert_eq!(head.get(..n), Some(&whole[..n]), "case {case}: {:?}", String::from_utf8_lossy(&body));
+            assert_eq!(head.len(), n, "case {case}");
         }
     }
 }
