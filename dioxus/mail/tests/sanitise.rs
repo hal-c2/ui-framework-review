@@ -740,3 +740,123 @@ fn a_registration_counts_only_where_a_browser_reads_one() {
         }
     }
 }
+
+/// `.hero`'s `--v` is text and its `::before`'s image, so its declarations
+/// get shadows.
+const SHADOWED: &str = r#".hero { --v: "http://localhost:8737/remote/hero.png"; content: var(--v); } .hero::before { background-image: image-set(var(--v)); }"#;
+
+#[test]
+fn review_4810103666_a_condition_gets_no_shadow() {
+    // CodeRabbit 4810103666: what `@supports` tests is no declaration, and a
+    // shadow put in it would end the condition (c/probe/shadow-probe.mjs
+    // "cond-supports-": the sender's rule applies, b00bb3e's did not).
+    let html = format!(r#"<style>{SHADOWED} @supports (--v: "Label") {{ .hero::before {{ content: "in"; }} }}</style>"#);
+    for (load, copy) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        let s = sanitise(&opened(&html), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        assert!(
+            s.html.contains(&format!(
+                r#"<style>.hero {{ --v: "http://localhost:8737/remote/hero.png";--mail-image--v: "{copy}"; content: var(--v); }} .hero::before {{ background-image: image-set(var(--mail-image--v)); }} @supports (--v: "Label") {{ .hero::before {{ content: "in"; }} }}</style>"#
+            )),
+            "load {load}: {}",
+            s.html
+        );
+    }
+}
+
+#[test]
+fn a_condition_in_a_prelude_tests_a_value_and_declares_nothing() {
+    // Every `(…)` and function in an at-rule's prelude, and what it nests,
+    // is a condition: `@supports`, `@container style()`, `@media`, nested
+    // in a style rule too. Each stays as sent (shadow-probe.mjs "cond-",
+    // check/rule-lists.mjs's condition heads).
+    let kept = [
+        r#"@supports (--v: "Label") {}"#,
+        r#"@supports not ((--v: "Label") or (color: red)) {}"#,
+        r#"@supports (--v: var(--v)) {}"#,
+        // A string a style query compares with a name that is also text
+        // is the text, which the element keeps.
+        r#"@container style(--v: "http://localhost:8737/remote/hero.png") {}"#,
+        r#"@media (--v: 1) {}"#,
+        r#"@media all { .a { @supports (--v: "Label") { color: red; } } }"#,
+    ];
+    for load in [false, true] {
+        for cond in kept {
+            let s = sanitise(&opened(&format!("<style>{SHADOWED} {cond}</style>")), load, Remote::StoreProxy);
+            assert!(s.html.contains(&format!(" {cond}</style>")), "load {load}: {}", s.html);
+            assert_eq!(s.html.matches("--mail-image--v:").count(), 1, "only .hero's shadow: {}", s.html);
+            assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        }
+    }
+    // A name only an image reads is rewritten in place, so a style query
+    // on it is rewritten the same way and still holds ("cond-image-": left
+    // as sent it would not).
+    let html = r#"<style>.hero { --i: "http://localhost:8737/remote/hero.png"; } .hero::before { content: "x"; background-image: image-set(var(--i)); } @container style(--i: "http://localhost:8737/remote/hero.png") { .hero::before { content: "in"; } }</style>"#;
+    for (load, to) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        let s = sanitise(&opened(html), load, Remote::StoreProxy);
+        assert!(s.html.contains(&format!(r#".hero {{ --i: "{to}"; }}"#)), "load {load}: {}", s.html);
+        assert!(s.html.contains(&format!(r#"@container style(--i: "{to}") {{"#)), "load {load}: {}", s.html);
+        // DECISION: the query's URL counts as the declaration's does.
+        assert_eq!((s.remote, s.blocked), (2, if load { 0 } else { 2 }), "{}", s.html);
+    }
+}
+
+#[test]
+fn review_4810103676_a_mime_type_an_image_reads_stays_text() {
+    // CodeRabbit 4810103676: `type()` takes a MIME type, not a URL, so the
+    // name it reads is text and no alias of the URL beside it
+    // (shadow-probe.mjs "mime-": the image loads from store/remote/).
+    let only = r#"<style>.hero::before { --mime: "image/png"; --candidate: "http://localhost:8737/remote/hero.png" type(var(--mime)); content: "x"; background-image: image-set(var(--candidate)); }</style>"#;
+    // `--candidate` also text, so its image reads a copy ("mime-both-").
+    let both = r#"<style>.hero::before { --mime: "image/png"; --candidate: "http://localhost:8737/remote/hero.png" type(var(--mime)); content: var(--candidate); background-image: image-set(var(--candidate)); }</style>"#;
+    for (load, to) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        let s = sanitise(&opened(only), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        assert!(
+            s.html.contains(&format!(
+                r#"<style>.hero::before {{ --mime: "image/png"; --candidate: "{to}" type(var(--mime)); content: "x"; background-image: image-set(var(--candidate)); }}</style>"#
+            )),
+            "load {load}: {}",
+            s.html
+        );
+        let s = sanitise(&opened(both), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        assert!(
+            s.html.contains(&format!(
+                r#"<style>.hero::before {{ --mime: "image/png"; --candidate: "http://localhost:8737/remote/hero.png" type(var(--mime));--mail-image--candidate: "{to}" type(var(--mime)); content: var(--candidate); background-image: image-set(var(--mail-image--candidate)); }}</style>"#
+            )),
+            "load {load}: {}",
+            s.html
+        );
+    }
+}
+
+#[test]
+fn review_4810103686_a_css_wide_keyword_shadows_with_itself() {
+    // CodeRabbit 4810103686: `::before`'s `--v` is only an image, so it is
+    // rewritten in place, but `inherit` takes `.hero`'s, which is text and
+    // keeps the sender's URL; its shadow takes `.hero`'s shadow instead
+    // (shadow-probe.mjs "wide-": the image loads from store/remote/, where
+    // `var(--v)` asked the sender). The same for every CSS-wide keyword.
+    let keywords = ["inherit", "initial", "unset", "revert", "revert-layer", "Inherit", "inherit !important", "/* c */ unset"];
+    for (load, copy) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        for kw in keywords {
+            let html = format!(
+                r#"<style>.hero {{ --v: "http://localhost:8737/remote/hero.png"; }} .hero::after {{ content: var(--v); }} .hero::before {{ --v: {kw}; content: "x"; background-image: image-set(var(--v)); }}</style>"#
+            );
+            let s = sanitise(&opened(&html), load, Remote::StoreProxy);
+            assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+            assert!(
+                s.html.contains(&format!(
+                    r#"<style>.hero {{ --v: "http://localhost:8737/remote/hero.png";--mail-image--v: "{copy}"; }} .hero::after {{ content: var(--v); }} .hero::before {{ --v: {kw};--mail-image--v: {kw}; content: "x"; background-image: image-set(var(--mail-image--v)); }}</style>"#
+                )),
+                "load {load}, {kw}: {}",
+                s.html
+            );
+        }
+        // Anything else rewritten in place is still read through `var()`.
+        let html = r#"<style>.hero { --v: "http://localhost:8737/remote/hero.png"; } .hero::after { content: var(--v); } .hero::before { --v: inherit 1; content: "x"; background-image: image-set(var(--v)); }</style>"#;
+        let s = sanitise(&opened(html), load, Remote::StoreProxy);
+        assert!(s.html.contains("--v: inherit 1;--mail-image--v:var(--v);"), "load {load}: {}", s.html);
+    }
+}
