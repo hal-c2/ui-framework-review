@@ -29,6 +29,22 @@ async fn fetch(path: String) -> Option<Vec<u8>> {
     Some(js_sys::Uint8Array::new(&body).to_vec())
 }
 
+/// How long flags.json may still take once the four mboxes are in. It is requested with them and
+/// is a fraction of their size, so it is normally in first; the bound is for a server that never
+/// finishes it, which would otherwise hold back a store that has everything it needs.
+#[cfg(target_arch = "wasm32")]
+const FLAGS_GRACE_MS: i32 = 5_000;
+
+/// Resolves after `ms`, on the worker's own timer.
+#[cfg(target_arch = "wasm32")]
+async fn sleep(ms: i32) {
+    let scope: web_sys::WorkerGlobalScope = js_sys::global().unchecked_into();
+    let timer = js_sys::Promise::new(&mut |resolve, _| {
+        let _ = scope.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(timer).await;
+}
+
 #[cfg(target_arch = "wasm32")]
 fn main() {
     console_error_panic_hook::set_once();
@@ -36,10 +52,25 @@ fn main() {
         let scope: web_sys::DedicatedWorkerGlobalScope = js_sys::global().unchecked_into();
         // A folder that could not be read fails the whole store, as soon as it fails: the page
         // shows its read-failure message instead of empty folders. flags.json stays optional, as
-        // the native reader (`Store::open_dir`) has it.
+        // the native reader (`Store::open_dir`) has it: it is fetched beside the mboxes, and once
+        // they are in it gets FLAGS_GRACE_MS more, headers and body, before the store goes
+        // without it.
+        use futures::future::{Either, select, try_join_all};
         let mboxes = store::FOLDERS.iter().map(|f| async move { fetch(format!("store/{f}.mbox")).await.ok_or(()) });
-        let flags = async { Ok::<_, ()>(fetch("store/flags.json".to_string()).await) };
-        let Ok((files, flags)) = futures::future::try_join(futures::future::try_join_all(mboxes), flags).await else {
+        let mboxes = std::pin::pin!(try_join_all(mboxes));
+        let flags = std::pin::pin!(fetch("store/flags.json".to_string()));
+        let (files, flags) = match select(mboxes, flags).await {
+            Either::Left((Ok(files), flags)) => match select(flags, std::pin::pin!(sleep(FLAGS_GRACE_MS))).await {
+                Either::Left((flags, _)) => (Ok(files), flags),
+                Either::Right(_) => {
+                    web_sys::console::warn_1(&"store/flags.json did not arrive with the mboxes: the store has no flags".into());
+                    (Ok(files), None)
+                }
+            },
+            Either::Left((Err(()), _)) => (Err(()), None),
+            Either::Right((flags, mboxes)) => (mboxes.await, flags),
+        };
+        let Ok(files) = files else {
             let _ = scope.post_message(&"store files could not be read".into());
             return;
         };
