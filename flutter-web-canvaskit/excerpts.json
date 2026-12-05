@@ -52,16 +52,16 @@
       "step": "add a message: subject and sender words, its thread",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        124,
-        140
+        125,
+        141
       ]
     },
     {
       "step": "group a folder into conversations, newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        201,
-        223
+        199,
+        221
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "index every body, 8 ms at a time",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        169,
-        191
+        168,
+        189
       ]
     },
     {
@@ -142,16 +142,16 @@
       "step": "score each conversation (subject 4, sender 2, body 1), rank, ties newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        225,
-        276
+        223,
+        274
       ]
     },
     {
       "step": "the ranges to mark in a text",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        282,
-        302
+        280,
+        300
       ]
     },
     {
