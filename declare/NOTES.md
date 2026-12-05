@@ -19,7 +19,7 @@ node harness/web/server.mjs builds/declare 8901 --store $S/review3/corpus-large
 - No `--canvas` and no `--isolate` for this entry.
 - `node test/search-cases.mjs <store> small|large` runs the search cases against the app's own store and search code.
 - `node test/rows.mjs` checks that a row keeps its record while what it shows is unchanged, across a search that marks neither sender nor subject too, and gets a new one when its marks, language or flags change.
-- `node test/arrowdown.mjs [dist] [store]` (in Chromium, through harness/web's Playwright) types three queries whose first result differs from the list before, presses ArrowDown inside the 150 ms pause and after it, and checks that the first result alone is `aria-selected`, the list has the focus, and Return there opens that row's message (the pane's sender and heading match its label; several results can share a subject).
+- `node test/arrowdown.mjs [dist] [store]` (in Chromium, through harness/web's Playwright) types three queries whose first result differs from the list before, presses ArrowDown inside the 150 ms pause and after it, and checks that the first result alone is `aria-selected`, the list has the focus, and Return there opens that row's message: the pane's sender and subject, after the app's own `stripPrefix` (`app/text.ts`), are exactly the row's, with only the row's state words after them. No conversation id reaches the DOM or the accessibility tree, so it compares what both show. Several results can share a subject, or start with another's. Its self-check reads synthetic panes back through Playwright's snapshot: a row `Ana, Invoice follow-up` against a pane `Ana, Invoice` must not match, and a row `Ana, Invoice` against `Re: Invoice` from Ana must.
 
 ## Structure
 
