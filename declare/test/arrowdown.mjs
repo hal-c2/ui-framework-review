@@ -29,11 +29,50 @@ const rows = (page) =>
       selected: o.getAttribute("aria-selected") === "true",
     })),
   );
+// What opened, as the reading pane names it in an ariaSnapshot: its heading (the subject) and the
+// sender before their address. The snapshot is YAML: a node's key is `role "<name as JSON>"`, put in
+// single quotes ('' for ') when the key needs quoting, and a text value is a double-quoted string
+// (\\ \" \b \f \n \r \t \xHH) when it needs quoting, plain otherwise. Both layers are undone, so a
+// subject with quotes or backslashes compares with the row label as the text it is.
+const unsingle = (s) => (s.length > 1 && s.startsWith("'") && s.endsWith("'") ? s.slice(1, -1).replace(/''/g, "'") : s);
+const undouble = (s) =>
+  s.length > 1 && s.startsWith('"') && s.endsWith('"')
+    ? s.slice(1, -1).replace(/\\(x[0-9a-fA-F]{2}|.)/g, (_, e) =>
+        e.length === 3 ? String.fromCharCode(parseInt(e.slice(1), 16)) : ({ b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" })[e] ?? e)
+    : s;
+const opened = (snap) => {
+  let heading, sender;
+  for (const raw of snap.split("\n")) {
+    const item = raw.replace(/^\s*- /, "");
+    const text = item.match(/^text: (.*)$/);
+    if (text) {
+      sender ??= undouble(text[1]).match(/^(.*?) </)?.[1];
+      continue;
+    }
+    const key = unsingle(item.replace(/:$/, "")).match(/^heading ("(?:[^"\\]|\\.)*") \[level=2\]$/);
+    if (key) heading ??= JSON.parse(key[1]);
+  }
+  return { heading, sender };
+};
 let browser = null;
 let failed = 0;
 try {
   browser = await chromium.launch();
-  const page = await (await browser.newContext({ viewport: { width: W, height: H }, locale: "en-US" })).newPage();
+  const context = await browser.newContext({ viewport: { width: W, height: H }, locale: "en-US" });
+  // The decoding above, against Playwright's own snapshot of names that need each kind of escape.
+  const probe = await context.newPage();
+  const subject = `Re: "April" \\ it's`, from = `"Ann \\ Bo" Lee`;
+  await probe.setContent(`<h2></h2><div></div>`);
+  await probe.evaluate(([h, t]) => {
+    document.querySelector("h2").textContent = h;
+    document.querySelector("div").textContent = t;
+  }, [subject, `${from} <ann@example.com>`]);
+  const decoded = opened(await probe.locator("body").ariaSnapshot());
+  const decodes = decoded.heading === subject && decoded.sender === from;
+  console.log(`${decodes ? "ok  " : "FAIL"} the snapshot's names decode to their text (${JSON.stringify(decoded)})`);
+  if (!decodes) failed++;
+  await probe.close();
+  const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.getByRole("option").first().waitFor({ timeout: 60000 });
   await page.waitForTimeout(1000);
@@ -52,11 +91,9 @@ try {
     const snap = await page.locator("body").ariaSnapshot();
     const shown = snap.slice(snap.indexOf('- button "Reply"'));
     const pane = shown.toLowerCase();
-    // What opened, as the reading pane names it: its heading (the subject) and the sender before
-    // their address. A row's label starts "<sender>, <subject>", so the row that was selected is
-    // the one that opened only if both match; several results can share a subject (`invoice`).
-    const heading = shown.match(/- heading "(.*)" \[level=2\]/)?.[1];
-    const sender = shown.match(/- text: "(.*?) </)?.[1];
+    // A row's label starts "<sender>, <subject>", so the row that was selected is the one that
+    // opened only if both match; several results can share a subject (`invoice`).
+    const { heading, sender } = opened(shown);
     const checks = {
       "the first result differs from the list before": after[0] != null && after[0].text !== before,
       "the first result is selected, and only it": after[0]?.selected === true && after.filter((r) => r.selected).length === 1,
