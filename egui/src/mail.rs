@@ -259,8 +259,13 @@ struct Parsed {
     fields: [Vec<String>; 3],
 }
 
+/// The parse reading the store makes of each message, with the view's parser.
+fn index_message(bytes: &[u8]) -> Option<mail_parser::Message<'_>> {
+    parser().parse(bytes)
+}
+
 fn parse_one(folder: usize, file: String, raw: Raw, bytes: &[u8], flags: &[String]) -> Option<Parsed> {
-    let m = MessageParser::default().parse(bytes)?;
+    let m = index_message(bytes)?;
     let mid = m.message_id().map(bracket).unwrap_or_else(|| bracket(&file));
     let refs: Vec<String> = m.references().map(|l| l.iter().map(bracket).collect()).unwrap_or_default();
     let irt = m.in_reply_to().and_then(|l| l.iter().next().map(bracket));
@@ -610,7 +615,7 @@ impl Attachment {
         if let Some(d) = &self.image {
             return d.clone();
         }
-        view_parser()
+        parser()
             .parse(&self.message[..])
             .and_then(|m| m.part(self.part).map(|p| Arc::from(p.decoded().into_owned())))
             .unwrap_or_else(|| Arc::from([]))
@@ -626,17 +631,18 @@ pub struct Body {
     pub attachments: Vec<Attachment>,
 }
 
-/// The parser the message view and its attachments use. An attached message that is
-/// transfer-encoded (a forwarded `.eml` in base64, say) stays one opaque part: it is decoded on
-/// Open or Save like any other file (FAIRNESS B11), not when its message opens. `open` and
+/// The parser reading the store, the message view and its attachments use. An attached message
+/// that is transfer-encoded (a forwarded `.eml` in base64, say) stays one opaque part: it is
+/// decoded on Open or Save like any other file (FAIRNESS B11), not when the store is read or its
+/// message opens; the index needs only the message's headers and root parts. `open` and
 /// `Attachment::data` must share it, so a part keeps its id between the two parses.
-fn view_parser() -> MessageParser {
+fn parser() -> MessageParser {
     MessageParser::new().max_encoded_nesting(0)
 }
 
 pub fn open(bytes: &[u8]) -> Body {
     let mut body = Body { text: String::new(), flowed: false, html: None, cid: HashMap::new(), attachments: Vec::new() };
-    let Some(m) = view_parser().parse(bytes) else { return body };
+    let Some(m) = parser().parse(bytes) else { return body };
     body.text = body_text(&m);
     let mut message: Option<Arc<[u8]>> = None;
     for part in m.root().parts() {
@@ -1101,7 +1107,7 @@ mod tests {
     }
 
     /// FAIRNESS B11: an attached message in base64 is one file, decoded on Open or Save, not when
-    /// the message holding it opens.
+    /// the store is read or the message holding it opens.
     #[test]
     fn an_encoded_attached_message_is_decoded_on_open_or_save() {
         let inner = [
@@ -1153,7 +1159,15 @@ mod tests {
         // parser leaves it one opaque part.
         let inner_named = |m: &mail_parser::Message| m.parts().any(|p| p.attachment_name() == Some("inner.txt"));
         assert!(inner_named(&MessageParser::default().parse(raw.as_bytes()).expect("message")));
-        assert!(!inner_named(&view_parser().parse(raw.as_bytes()).expect("message")));
+        assert!(!inner_named(&parser().parse(raw.as_bytes()).expect("message")));
+        assert!(!inner_named(&index_message(raw.as_bytes()).expect("message")));
+
+        // The index has the message's own text and its attachment, and none of the inner words.
+        let p = parse_one(0, "Inbox/00000.eml".into(), Raw::Bytes(Arc::from(raw.as_bytes())), raw.as_bytes(), &[])
+            .expect("indexed");
+        assert_eq!(p.msg.snippet, "Forwarded.");
+        assert!(p.msg.attachments);
+        assert_eq!(p.fields[2], ["forwarded"]);
 
         let body = open(raw.as_bytes());
         assert_eq!(body.text.trim(), "Forwarded.");
