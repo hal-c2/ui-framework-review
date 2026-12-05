@@ -63,8 +63,9 @@ fn local_storage() -> Option<web_sys::Storage> {
 }
 
 /// A draft's storage key and Message-ID part. The page's other tabs share its localStorage and
-/// can count to the same file number, so the id is the time (fixed-width hex, so keys sort in
-/// the order they were saved) and 64 random bits.
+/// can count to the same file number, so the id is the time in ms (fixed-width hex, so keys sort
+/// by it; drafts kept in one ms, or across a clock step back, sort by the random part) and 64
+/// random bits.
 pub fn draft_id() -> String {
     let r = || (js_sys::Math::random() * 4_294_967_296.0) as u32;
     format!("{:012x}-{:08x}{:08x}", js_sys::Date::now() as u64, r(), r())
@@ -76,7 +77,7 @@ pub fn keep_draft(id: &str, raw: &[u8]) -> Result<(), wasm_bindgen::JsValue> {
     s.set_item(&format!("{DRAFTS}{id}"), &String::from_utf8_lossy(raw))
 }
 
-/// The drafts this page's earlier visits and other tabs kept, in the order they were saved.
+/// The drafts this page's earlier visits and other tabs kept, by id (time in ms, then random).
 fn kept_drafts() -> Vec<Vec<u8>> {
     let Some(s) = local_storage() else { return Vec::new() };
     let mut out: Vec<(String, Vec<u8>)> = (0..s.length().unwrap_or(0))
