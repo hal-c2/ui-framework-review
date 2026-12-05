@@ -166,11 +166,11 @@ class Store {
     if (found) _attachmentsFound.add(null);
   }
 
-  /// Puts every body not in the index yet into it, 8 ms at a time so frames keep coming while it runs
+  /// Puts every body not in the index yet into it, [slice] at a time so frames keep coming while it runs
   /// (the list is up before it starts): on the web every body, natively only drafts saved meanwhile.
-  Future<void> index() async {
+  Future<void> index({Duration slice = const Duration(milliseconds: 8)}) async {
     final all = [...mails];
-    final slice = Stopwatch()..start();
+    final spent = Stopwatch()..start();
     var found = false;
     for (var i = 0; i < all.length; i++) {
       final mail = all[i];
@@ -179,11 +179,11 @@ class Store {
         _indexBody(mail, null);
         found |= unread && mail.body.attachments > 0;
       }
-      if (slice.elapsedMilliseconds >= 8) {
+      if (spent.elapsed >= slice) {
         if (found) _attachmentsFound.add(null);
         found = false;
         await Future<void>.delayed(Duration.zero);
-        slice.reset();
+        spent.reset();
       }
     }
     if (found) _attachmentsFound.add(null);

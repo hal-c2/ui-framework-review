@@ -48,14 +48,19 @@ class AppModel extends ChangeNotifier {
   final _content = Expando<Content>();
   StreamSubscription<void>? _attachments;
 
-  Future<void> load() async {
-    store = await platform.loadStore();
+  /// Reads the store, shows its list, then reads the bodies for search: with the platform's [open] and
+  /// [index] unless a test gives its own.
+  Future<void> load({
+    Future<Store> Function() open = platform.loadStore,
+    Future<void> Function(Store) index = platform.indexStore,
+  }) async {
+    store = await open();
     // A row's paperclip shows once the bodies read after the first frame find its attachment.
     _attachments = store!.attachmentsFound.listen((_) => notifyListeners());
     _refresh();
     // The list is up before the bodies are read for search; a query typed meanwhile answers once they are.
     await WidgetsBinding.instance.endOfFrame;
-    await platform.indexStore(store!);
+    await index(store!);
     _refresh();
   }
 
