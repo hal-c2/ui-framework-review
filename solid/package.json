@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "check": "tsc --noEmit",
-    "test:search": "node test/search-cases.mjs"
+    "test:search": "node test/search-cases.mjs",
+    "test:transfer": "node test/transfer.mjs"
   },
   "dependencies": {
     "@solid-primitives/i18n": "3.0.1",

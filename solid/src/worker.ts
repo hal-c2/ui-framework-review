@@ -1,6 +1,6 @@
 // Parses a slice of one folder's mbox off the main thread.
 import { fileName } from "./folder.ts";
-import { type Body, bodyOf, type Folder, parse, type Summary, summarise } from "./mail.ts";
+import { type Body, bodyOf, type Folder, parse, type Summary, summarise, transferOf } from "./mail.ts";
 import { unescapeMessage } from "./mbox.ts";
 
 /** A slice's messages, in order: each one's summary, and the body opening it shows. */
@@ -53,6 +53,5 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
     out.bodies.push(bodyOf(parsed));
   }
   // The parts' decoded bytes move to the page instead of being copied.
-  const bytes = new Set(out.bodies.flatMap((b) => b.parts.map((p) => p.bytes)));
-  self.postMessage(out, { transfer: [...bytes] });
+  self.postMessage(out, { transfer: transferOf(out.bodies) });
 };
