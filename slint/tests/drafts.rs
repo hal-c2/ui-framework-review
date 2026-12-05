@@ -31,18 +31,17 @@ fn kept_drafts_are_numbered_after_the_store_s_own() {
 }
 
 /// PR #20 review: kept drafts restored in one batch give the store adding them one by one gives:
-/// the same files, the same conversations, and each word finds the same drafts.
+/// the same files, the same conversations, and each word finds the same drafts. The second draft
+/// answers the first, so the batch also has to thread a reply to a draft restored with it.
 #[test]
 fn a_batch_of_kept_drafts_is_the_store_one_by_one_gives() {
-    let raws: Vec<Vec<u8>> = [
-        ("One", "Aaaabatchonly words.", None),
-        ("Re: One", "Mmmbatchonly reply.", Some("<draft-1@example.com>")),
-        ("Three", "Zzzzbatchonly last.", None),
-    ]
-    .iter()
-    .enumerate()
-    .map(|(i, (subject, body, reply))| draft("nia@example.org", "", subject, body, *reply, &[], &format!("b{i}")))
-    .collect();
+    let first_raw = draft("nia@example.org", "", "One", "Aaaabatchonly words.", None, &[], "b0");
+    let first_id = message_id(&first_raw);
+    let raws: Vec<Vec<u8>> = vec![
+        first_raw,
+        draft("nia@example.org", "", "Re: One", "Mmmbatchonly reply.", Some(&first_id), &[], "b1"),
+        draft("nia@example.org", "", "Three", "Zzzzbatchonly last.", None, &[], "b2"),
+    ];
     let base = || {
         let mut store = Store::empty();
         store.add(DRAFTS, "Drafts/00004.eml".to_string(), draft("ola@example.org", "", "Kept", "Store word.", None, &[], "4"));
@@ -72,6 +71,9 @@ fn a_batch_of_kept_drafts_is_the_store_one_by_one_gives() {
         "Drafts/00006.eml",
         "Drafts/00007.eml"
     ]);
+    let thread_of = |file: &str| batch.msgs.iter().find(|m| m.file == file).map(|m| m.thread).expect(file);
+    assert_eq!(thread_of("Drafts/00005.eml"), thread_of("Drafts/00006.eml"), "the reply shares its draft's conversation");
+    assert_ne!(thread_of("Drafts/00005.eml"), thread_of("Drafts/00007.eml"));
     for q in ["aaaabatchonly", "mmmbatchonly", "zzzzbatchonly", "store"] {
         assert_eq!(batch.search(DRAFTS, q).0.len(), 1, "{q}");
     }
