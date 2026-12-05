@@ -95,7 +95,8 @@ fn only_images_with_a_content_id_are_decoded_when_a_message_opens() {
 /// PR #20 review: an inline image labelled `application/octet-stream`, or with no type at all,
 /// still reaches the image decoder when the HTML shows its Content-ID in an `<img>` and its bytes
 /// are an image's. A generic part the HTML does not show, and a PDF the HTML points an `<img>` at,
-/// are not decoded when the message opens.
+/// do not come back. That the PDF is never decoded whole, only its first bytes, is
+/// `store::tests::a_generic_part_is_decoded_whole_only_when_its_prefix_is_an_image`.
 #[test]
 fn a_generic_part_shown_by_an_html_image_is_sniffed() {
     let raw = [
