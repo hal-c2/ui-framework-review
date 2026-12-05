@@ -6,7 +6,10 @@
 // in their preludes testing the names read (`@supports (--v: "…")`,
 // `@container style(--i: url(…))`, `style(--i: "…")`, `style(--w: var(--i))`,
 // `@media (--w: 1)`), an image's `type(var(--t))`, URLs used again so a style
-// query can hold, rare unbalanced input) behind one rule that reads them, has
+// query can hold, `image-set()`s on `body`, the container the queries read,
+// compared with each other and read through `--u`
+// (`style(--a: var(--b))`, `style(--a: image-set(var(--u)))`), rare
+// unbalanced input) behind one rule that reads them, has
 // `tests/rule_lists.rs` sanitise each, and loads both in Chromium:
 //
 // - unsafe: the sanitised sheet changes a text (`--v` and `--w`, and what
@@ -96,6 +99,22 @@ function sheet(rnd) {
     const v = name === "--i" && chance(0.3) ? `"http://r/${url()}" type(var(--t))` : value(name);
     return `${BOX[name]}{${name}:${v}${chance(0.2) ? " !important" : ""}}`;
   };
+  // On `body`, which every `#c` rule's style query reads (CodeRabbit
+  // 4810935232): `--a` and `--b` are `image-set()`s of a URL or of `--u`,
+  // which `--b`'s and the query's `image-set(var(--u))` read through its
+  // shadow, so two that held one URL must still hold one nothing. Mostly
+  // URLs generated before, so the queries hold often.
+  const bodyDecl = () => {
+    // An image that reads one, so `--b` gets a shadow of its own.
+    if (chance(0.15)) return "#c{background-image:var(--b)}";
+    const near = () => `"http://r/${chance(0.6) ? old() : url()}"`;
+    const set = () => (chance(0.5) ? "image-set(var(--u))" : `image-set(${near()})`);
+    const decls = [];
+    if (chance(0.7)) decls.push(`--u:${near()}`);
+    if (chance(0.7)) decls.push(`--a:${set()}`);
+    if (chance(0.7)) decls.push(`--b:${set()}`);
+    return `body{${decls.join(";")}}`;
+  };
   const stray = () => pick([";", "<!--", "-->", "}"]);
   const atRule = () => pick(["@layer a, b;", "@foo;", "@foo bar {}", "@foo x"]);
   const inner = () => pick(["color: red;", "--x: {a:b}"]);
@@ -111,6 +130,9 @@ function sheet(rnd) {
       // 4810423653): `--i` is only an image elsewhere.
       "@container style(--w: var(--i))",
       "@container style(--v: var(--x, var(--i)))",
+      "@container style(--a: var(--b))",
+      "@container style(--a: image-set(var(--u)))",
+      `@container style(--b: image-set("http://r/${old()}"))`,
       "@media (--w: 1)",
       "@media all",
       "@supports (color:red)",
@@ -129,7 +151,7 @@ function sheet(rnd) {
   const item = (depth, nested) => {
     const r = rnd();
     if (r < 0.32) return reg();
-    if (r < 0.42) return decl();
+    if (r < 0.42) return chance(0.4) ? bodyDecl() : decl();
     if (r < 0.47) return pick([".z{color:red}", "#y{}"]);
     if (r < 0.6) return stray();
     if (r < 0.68) return atRule();

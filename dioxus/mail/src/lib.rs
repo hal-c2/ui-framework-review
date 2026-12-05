@@ -914,8 +914,12 @@ fn css_urls_in(
 /// or dropped): `data:,` with a fragment of its own for each URL, over the
 /// whole message, which loads the same nothing as `data:,`. One `data:,` for
 /// every URL would make `style(--poster: url(b.png))` hold where `--poster`
-/// is `url(a.png)` (CodeRabbit 4810423656). Only a sender who writes these
-/// very `data:` URLs can still match one, and only in their own message.
+/// is `url(a.png)` (CodeRabbit 4810423656). A shadow of a name a condition
+/// compares numbers its URLs the same way, since a compared value can read
+/// the shadow (`--b: image-set(var(--u))`): the URL it copies and the one
+/// written out elsewhere come to one nothing (CodeRabbit 4810935232). Only a
+/// sender who writes these very `data:` URLs can still match one, and only
+/// in their own message.
 #[derive(Default)]
 struct Nothing(RefCell<HashMap<String, usize>>);
 
@@ -1459,7 +1463,9 @@ enum List {
     /// style query compares them with are, so they are rewritten where
     /// those are, but it gets no shadow (which would end the condition).
     /// `--v`, and each name it reads with `var()`, is tested: read as text,
-    /// so its declarations keep their value and images read a shadow.
+    /// so its declarations keep their value and images read a shadow. A
+    /// name it reads in an image's place (`image-set(var(--u))`) reads the
+    /// shadow there, as a declaration does.
     Condition,
 }
 
@@ -1669,11 +1675,21 @@ fn vars_walk<'i>(
                             let name = name.to_string();
                             v.names.insert(name.clone());
                             // A condition reads a value to compare it, and
-                            // puts it nowhere: no use, and no image, but what
-                            // it compares stays as the sender wrote it
-                            // (CodeRabbit 4810423653).
+                            // puts it nowhere: no use, but what it compares
+                            // stays as the sender wrote it (CodeRabbit
+                            // 4810423653). Read in an image's place
+                            // (`style(--a: image-set(var(--u)))`) it reads the
+                            // shadow, as the declaration of `--a` it is
+                            // compared with does, so a blocked URL comes to
+                            // the same nothing on both sides (CodeRabbit
+                            // 4810935232).
                             if nested == List::Condition {
                                 v.tested(&name);
+                                if image {
+                                    v.each(Class::Element, |u| {
+                                        u.image.insert(name.clone());
+                                    });
+                                }
                             } else {
                                 v.each(class, |u| {
                                     if image {
@@ -1785,8 +1801,9 @@ fn css_walk<'i>(
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         // A stylesheet or a font, never an image: blanked, and not counted.
         let fetch = !(after_import || block.fonts);
-        // Compared by a condition, so each URL that comes to nothing does so
-        // apart from the others ([`Nothing`]).
+        // Compared by a condition, or copied into the shadow of a name that
+        // is, which a compared value can read: each URL that comes to nothing
+        // does so apart from the others ([`Nothing`]).
         let tested = at.as_deref().is_some_and(|n| block.message.all.tested.contains(n));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => {
@@ -1995,7 +2012,6 @@ fn register<'i>(
         let value = p.slice(body.0..body.1);
         let mut copy = Vec::new();
         if property_walk(&mut cssparser::Parser::new(value), Strings::Shadow, name, &all, &mut copy).is_ok() {
-            untested(&mut copy);
             let (from, to) = (body.0.byte_index(), body.1.byte_index());
             edits.push(CssEdit::Register { at: rule, name: name.to_string(), body: (from, to), edits: copy });
         }
@@ -2048,18 +2064,7 @@ fn shadow_of(name: &str, at: usize, value: &str, block: &Block<'_>) -> Option<Cs
     }
     let mut edits = Vec::new();
     css_walk(&mut cssparser::Parser::new(value), List::Value, Strings::Shadow, Some(name), block, &mut edits).ok()?;
-    untested(&mut edits);
     Some(CssEdit::Shadow { at: end, name: name.to_string(), value: Some((at, end)), important: false, edits })
-}
-
-/// A shadow's URLs, which only images read: no condition compares them, so
-/// each one that comes to nothing is the same `data:,`.
-fn untested(edits: &mut [CssEdit]) {
-    for e in edits {
-        if let CssEdit::Url { tested, .. } = e {
-            *tested = false;
-        }
-    }
 }
 
 /// Whether a declaration's value is a CSS-wide keyword, with or without
