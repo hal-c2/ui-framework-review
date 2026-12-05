@@ -14,19 +14,73 @@ mod store;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast as _;
 
-/// A file's bytes, or `None` when the request failed or did not answer 2xx. An empty 200 is an
-/// empty folder, not a failure. The status decides before the body is read, so a failed folder
-/// is reported without waiting for a body that may never finish.
+/// How long a read may wait for its next bytes: for the response to a request, then for each
+/// part of its body. A server that stops sending fails the read, and with it a required folder
+/// fails the store, as a 404 does; a body that keeps moving is read however long it takes in
+/// all. It is longer than flags.json's 5 s grace because firing here fails the whole store
+/// rather than dropping optional flags, and an honest server can be quiet for seconds: the
+/// harness's server.mjs gzips each mbox on its first request in one synchronous call, serving
+/// nothing else meanwhile (1.7 s for the large store's three big mboxes at load 19), and a
+/// lossy network's retransmission backs off 1 + 2 + 4 + 8 s.
+#[cfg(target_arch = "wasm32")]
+const STALL_MS: i32 = 30_000;
+
+/// `what`'s output, or `None` when `ms` pass first.
+#[cfg(target_arch = "wasm32")]
+async fn within<T>(ms: i32, what: impl std::future::Future<Output = T>) -> Option<T> {
+    use futures::future::{Either, select};
+    match select(std::pin::pin!(what), std::pin::pin!(sleep(ms))).await {
+        Either::Left((v, _)) => Some(v),
+        Either::Right(_) => None,
+    }
+}
+
+/// A file's bytes, or `None` when the request failed, did not answer 2xx, or stalled for
+/// STALL_MS. An empty 200 is an empty folder, not a failure. The status decides before the body
+/// is read, so a failed folder is reported without waiting for a body that may never finish.
 #[cfg(target_arch = "wasm32")]
 async fn fetch(path: String) -> Option<Vec<u8>> {
     use wasm_bindgen_futures::JsFuture;
     let scope: web_sys::WorkerGlobalScope = js_sys::global().unchecked_into();
-    let resp: web_sys::Response = JsFuture::from(scope.fetch_with_str(&path)).await.ok()?.unchecked_into();
-    if !resp.ok() {
-        return None;
+    let abort = web_sys::AbortController::new().ok()?;
+    let init = web_sys::RequestInit::new();
+    init.set_signal(Some(&abort.signal()));
+    let read = async {
+        let resp = within(STALL_MS, JsFuture::from(scope.fetch_with_str_and_init(&path, &init))).await?.ok()?;
+        let resp: web_sys::Response = resp.unchecked_into();
+        if !resp.ok() {
+            return None;
+        }
+        let Some(body) = resp.body() else { return Some(Vec::new()) };
+        // The parts stay in JS until the body is complete, then are copied into wasm once, at
+        // its exact size, as `array_buffer()` and one copy did.
+        let reader: web_sys::ReadableStreamDefaultReader = body.get_reader().unchecked_into();
+        let (parts, mut len) = (js_sys::Array::new(), 0);
+        loop {
+            let next = within(STALL_MS, JsFuture::from(reader.read())).await?.ok()?;
+            if js_sys::Reflect::get(&next, &"done".into()).ok()?.is_truthy() {
+                break;
+            }
+            let part: js_sys::Uint8Array = js_sys::Reflect::get(&next, &"value".into()).ok()?.dyn_into().ok()?;
+            len += part.length() as usize;
+            parts.push(&part);
+        }
+        let mut bytes = vec![0; len];
+        let mut at = 0;
+        for part in parts.iter() {
+            let part: js_sys::Uint8Array = part.unchecked_into();
+            let n = part.length() as usize;
+            part.copy_to(&mut bytes[at..at + n]);
+            at += n;
+        }
+        Some(bytes)
+    };
+    let bytes = read.await;
+    if bytes.is_none() {
+        // Lets go of a request that stalled, so its connection is not held for nothing.
+        abort.abort();
     }
-    let body = JsFuture::from(resp.array_buffer().ok()?).await.ok()?;
-    Some(js_sys::Uint8Array::new(&body).to_vec())
+    bytes
 }
 
 /// How long flags.json may still take once the four mboxes are in. It is requested with them and
@@ -35,13 +89,22 @@ async fn fetch(path: String) -> Option<Vec<u8>> {
 #[cfg(target_arch = "wasm32")]
 const FLAGS_GRACE_MS: i32 = 5_000;
 
-/// Resolves after `ms`, on the worker's own timer.
+/// Resolves after `ms`, on the worker's own timer, which is cleared if the wait is dropped first.
 #[cfg(target_arch = "wasm32")]
 async fn sleep(ms: i32) {
+    struct Clear(i32);
+    impl Drop for Clear {
+        fn drop(&mut self) {
+            let scope: web_sys::WorkerGlobalScope = js_sys::global().unchecked_into();
+            scope.clear_timeout_with_handle(self.0);
+        }
+    }
     let scope: web_sys::WorkerGlobalScope = js_sys::global().unchecked_into();
+    let mut id = 0;
     let timer = js_sys::Promise::new(&mut |resolve, _| {
-        let _ = scope.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+        id = scope.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms).unwrap_or(0);
     });
+    let _clear = Clear(id);
     let _ = wasm_bindgen_futures::JsFuture::from(timer).await;
 }
 
@@ -50,11 +113,11 @@ fn main() {
     console_error_panic_hook::set_once();
     wasm_bindgen_futures::spawn_local(async {
         let scope: web_sys::DedicatedWorkerGlobalScope = js_sys::global().unchecked_into();
-        // A folder that could not be read fails the whole store, as soon as it fails: the page
-        // shows its read-failure message instead of empty folders. flags.json stays optional, as
-        // the native reader (`Store::open_dir`) has it: it is fetched beside the mboxes, and once
-        // they are in it gets FLAGS_GRACE_MS more, headers and body, before the store goes
-        // without it.
+        // A folder that could not be read fails the whole store, as soon as it fails or stalls
+        // for STALL_MS: the page shows its read-failure message instead of empty folders.
+        // flags.json stays optional, as the native reader (`Store::open_dir`) has it: it is
+        // fetched beside the mboxes, and once they are in it gets FLAGS_GRACE_MS more, headers
+        // and body, before the store goes without it.
         use futures::future::{Either, select, try_join_all};
         let mboxes = store::FOLDERS.iter().map(|f| async move { fetch(format!("store/{f}.mbox")).await.ok_or(()) });
         let mboxes = std::pin::pin!(try_join_all(mboxes));
