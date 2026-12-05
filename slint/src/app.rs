@@ -906,8 +906,6 @@ fn set_thumb(shown: usize, k: usize, buf: SharedPixelBuffer<Rgba8Pixel>) {
     }
 }
 
-/// Builds the window over `store` and wires its callbacks; the caller runs it.
-/// Puts the store read on another thread in place of the empty one the window started with.
 /// Puts the worker's store in place of the empty one the window started on. A draft saved
 /// before the worker answered is in both (localStorage keeps it), at another index: what was
 /// selected, open or being answered is found again by its Message-ID, and let go if it is gone.
@@ -935,6 +933,7 @@ pub fn set_store(store: Store) {
     c.push_open();
 }
 
+/// Builds the window over `store` and wires its callbacks; the caller runs it.
 pub fn start(store: Store, platform: Platform) -> AppWindow {
     let ui = AppWindow::new().expect("the window opens");
     let state = Rc::new(RefCell::new(State {
