@@ -5,7 +5,7 @@
       "file": "slint/src/bin/store-worker.rs",
       "lines": [
         17,
-        152
+        163
       ]
     },
     {
@@ -28,40 +28,40 @@
       "step": "one mbox per folder becomes the store's items, in the .eml files' order",
       "file": "slint/src/store.rs",
       "lines": [
-        544,
-        555
+        564,
+        575
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        474,
-        508
+        494,
+        528
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        426,
-        466
+        446,
+        486
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        557,
-        609
+        577,
+        629
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        705,
-        732
+        725,
+        752
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        734,
-        791
+        754,
+        811
       ]
     },
     {
@@ -235,7 +235,7 @@
       "file": "slint/src/store.rs",
       "lines": [
         209,
-        401
+        421
       ]
     },
     {
