@@ -50,7 +50,7 @@ the store, search, sanitising and drafts.
     can't read the content height, so the frame is not sized to its content.
 - **Remote images**: blank boxes of the declared size until "Load images", then fetched through `store/remote/`
   (`Remote::StoreProxy`), as a mail service's image proxy would. CSS `url()` in `style` attributes and `<style>`
-  blocks goes the same way (mail-core `css_urls`); a host the proxy does not serve is dropped, not fetched. An `@import` and an `@font-face` source are dropped before and after Load images, never proxied.
+  blocks goes the same way (mail-core `css_urls`); a host the proxy does not serve is dropped, not fetched. An `@import` keeps its rule and an `@font-face` its `src`, but each URL becomes `"data:,"` before and after Load images, which the frame policy refuses (`style-src 'unsafe-inline'`, `default-src 'none'`): never proxied, fetched or counted.
 - **Attachments**: image previews and Open/Save use blob URLs made from the decoded parts (`platform::ObjUrl`,
   revoked when dropped). Save is a download; Open opens a new tab.
 - **Virtualisation**: a hand-written windowed list. Rows are 72 px tall; the list renders the rows in view plus 4
