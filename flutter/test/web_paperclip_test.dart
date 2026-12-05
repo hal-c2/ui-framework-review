@@ -39,33 +39,32 @@ void main() {
   testWidgets('a row in view gains its paperclip while the web\'s indexing runs, before it completes', (tester) async {
     final model = AppModel();
     await tester.pumpWidget(list(model));
-    // A slice is one body, so the indexing can be stepped one body per frame.
+    // A slice is one body. Between slices the index waits on a zero-length timer, and a pump with no
+    // duration moves the test's clock not at all: the index stays after its first slice until a pump that
+    // does, so the frame in between shows what that one slice told the rows.
     final loading = model.load(open: () async => store, index: (s) => s.index(slice: Duration.zero));
-    await tester.pump();
-    await tester.pump();
 
-    final row = model.rows.first;
-    expect(row.thread.first.head.subject, 'Plans 0');
+    // The first frame draws the rows, the conversation with the attachment on top, and reads no body; the
+    // index starts after it and its first slice reads that conversation's older message.
+    await tester.pump();
+    expect(model.rows.first.thread.first.head.subject, 'Plans 0');
     expect(find.byType(ConversationRow), findsNWidgets(others + 1));
     expect(find.byIcon(Icons.attach_file), findsNothing);
+    expect(store.mails.where(store.inIndex), hasLength(1));
 
-    // Each pump lets the indexing take one more body; stop at the first frame that draws the paperclip.
-    var pumps = 0;
-    while (find.byIcon(Icons.attach_file).evaluate().isEmpty && pumps < 4 * store.mails.length) {
-      await tester.pump();
-      pumps++;
-    }
-    expect(find.byIcon(Icons.attach_file), findsOneWidget, reason: 'the paperclip never showed');
+    // The next frame has the paperclip, with the rest of the bodies still unread.
+    await tester.pump();
+    expect(store.indexed, isFalse);
+    expect(store.mails.where(store.inIndex), hasLength(1));
     expect(
-      store.indexed,
-      isFalse,
-      reason: 'the paperclip showed only once every body was read: no redraw on the attachment event',
+      find.byIcon(Icons.attach_file),
+      findsOneWidget,
+      reason: 'the slice found the attachment, but the row was not drawn again: no redraw on the attachment event',
     );
-    expect(store.mails.where((m) => !store.inIndex(m)), isNotEmpty);
 
     // The rest of the indexing ends, and the paperclip stays.
-    for (pumps = 0; !store.indexed && pumps < 4 * store.mails.length; pumps++) {
-      await tester.pump();
+    for (var pumps = 0; !store.indexed && pumps <= store.mails.length; pumps++) {
+      await tester.pump(Duration.zero);
     }
     expect(store.indexed, isTrue);
     await loading;
