@@ -89,23 +89,34 @@ async fn fetch(path: String) -> Option<Vec<u8>> {
 #[cfg(target_arch = "wasm32")]
 const FLAGS_GRACE_MS: i32 = 5_000;
 
-/// Resolves after `ms`, on the worker's own timer, which is cleared if the wait is dropped first.
+/// Resolves after `ms`, on the worker's own timer. A wait dropped first clears its timer and lets
+/// go of the callback, so a race the other side wins leaves nothing behind: `within` runs one per
+/// body chunk. The timer signals a Rust channel rather than settling a JS promise, because a
+/// `JsFuture` keeps its callbacks, and itself, until its promise settles, and a cleared timer's
+/// promise never would.
 #[cfg(target_arch = "wasm32")]
 async fn sleep(ms: i32) {
-    struct Clear(i32);
-    impl Drop for Clear {
+    use wasm_bindgen::closure::Closure;
+    struct Timer {
+        id: i32,
+        _fire: Closure<dyn FnMut()>,
+    }
+    impl Drop for Timer {
+        // Runs before the fields drop: the timer is cleared before its callback is let go of,
+        // so it can never call one that is gone.
         fn drop(&mut self) {
             let scope: web_sys::WorkerGlobalScope = js_sys::global().unchecked_into();
-            scope.clear_timeout_with_handle(self.0);
+            scope.clear_timeout_with_handle(self.id);
         }
     }
     let scope: web_sys::WorkerGlobalScope = js_sys::global().unchecked_into();
-    let mut id = 0;
-    let timer = js_sys::Promise::new(&mut |resolve, _| {
-        id = scope.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms).unwrap_or(0);
+    let (fired, done) = futures::channel::oneshot::channel::<()>();
+    let fire = Closure::once(move || {
+        let _ = fired.send(());
     });
-    let _clear = Clear(id);
-    let _ = wasm_bindgen_futures::JsFuture::from(timer).await;
+    let id = scope.set_timeout_with_callback_and_timeout_and_arguments_0(fire.as_ref().unchecked_ref(), ms).unwrap_or(0);
+    let _timer = Timer { id, _fire: fire };
+    let _ = done.await;
 }
 
 #[cfg(target_arch = "wasm32")]
