@@ -911,27 +911,34 @@ fn set_thumb(shown: usize, k: usize, buf: SharedPixelBuffer<Rgba8Pixel>) {
 /// selected, open or being answered is found again by its Message-ID, and let go if it is gone.
 pub fn set_store(store: Store) {
     let c = ctx();
-    {
-        let mut s = c.state.borrow_mut();
-        let old = std::mem::replace(&mut s.store, store);
-        let selected = s.selected.and_then(|t| old.threads.get(t as usize)?.msgs.first().copied());
-        s.selected = selected.and_then(|i| s.store.same_message(&old, i)).map(|i| s.store.msgs[i].thread);
-        s.reply_to = s.reply_to.and_then(|i| s.store.same_message(&old, i));
-        let shown = s.open.as_ref().and_then(|o| s.store.same_message(&old, o.shown));
-        match shown {
-            Some(shown) => {
-                let t = s.store.msgs[shown].thread;
-                let earlier = s.store.threads[t as usize].msgs.iter().copied().filter(|&i| i != shown).collect();
-                let o = s.open.as_mut().expect("an open message");
-                (o.shown, o.thread, o.earlier) = (shown, t, earlier);
-            }
-            None => s.open = None,
-        }
-    }
+    swap_store(&mut c.state.borrow_mut(), store);
     c.refresh(true);
     c.push_counts();
     c.push_open();
 }
+
+/// `set_store`'s change to the state, apart from the window it then redraws, so that it can be
+/// tested without one (tests/unit/swap_store.rs).
+fn swap_store(s: &mut State, store: Store) {
+    let old = std::mem::replace(&mut s.store, store);
+    let selected = s.selected.and_then(|t| old.threads.get(t as usize)?.msgs.first().copied());
+    s.selected = selected.and_then(|i| s.store.same_message(&old, i)).map(|i| s.store.msgs[i].thread);
+    s.reply_to = s.reply_to.and_then(|i| s.store.same_message(&old, i));
+    let shown = s.open.as_ref().and_then(|o| s.store.same_message(&old, o.shown));
+    match shown {
+        Some(shown) => {
+            let t = s.store.msgs[shown].thread;
+            let earlier = s.store.threads[t as usize].msgs.iter().copied().filter(|&i| i != shown).collect();
+            let o = s.open.as_mut().expect("an open message");
+            (o.shown, o.thread, o.earlier) = (shown, t, earlier);
+        }
+        None => s.open = None,
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/unit/swap_store.rs"]
+mod swap_store_tests;
 
 /// Builds the window over `store` and wires its callbacks; the caller runs it.
 pub fn start(store: Store, platform: Platform) -> AppWindow {
