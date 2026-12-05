@@ -37,6 +37,10 @@ const transfer = transferOf(bodies);
 check("the transfer list holds whole ArrayBuffers only", transfer.every((b) => b instanceof ArrayBuffer && !ArrayBuffer.isView(b)));
 check("each buffer is listed once", transfer.length === new Set(transfer).size, `${transfer.length} buffers`);
 const sent = bodies[0].parts.map((p) => Buffer.from(new Uint8Array(p.bytes))); // copies, kept after the transfer
+// What has to move, read off the parts themselves rather than from `transferOf`, so a list that
+// leaves a buffer out (and lets postMessage copy it) fails below.
+const expected = bodies.flatMap((b) => b.parts.map((p) => p.bytes));
+check("every part's bytes are a whole ArrayBuffer", expected.length > 0 && expected.every((b) => b instanceof ArrayBuffer), `${expected.length} parts`);
 
 const { port1, port2 } = new MessageChannel();
 const got = new Promise((r) => port2.once("message", r));
@@ -50,7 +54,8 @@ const done = await Promise.race([got, new Promise((r) => setTimeout(() => r(null
 port1.close();
 port2.close();
 check("the slice arrives", done != null);
-check("the sent buffers moved instead of being copied", transfer.every((b) => b.byteLength === 0));
+const copied = expected.filter((b) => b.byteLength > 0).length;
+check("every part's buffer moved instead of being copied", copied === 0, `${copied} of ${expected.length} copied`);
 const parts = done?.bodies?.[0]?.parts ?? [];
 const want = { "": png, "notes.txt": Buffer.from("plain notes"), "invite.ics": Buffer.from("BEGIN:VCALENDAR\nSUMMARY:Café\nEND:VCALENDAR\n") /* decoded from Latin-1, re-encoded as UTF-8 */ };
 for (const [name, bytes] of Object.entries(want)) {
