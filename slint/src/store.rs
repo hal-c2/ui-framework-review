@@ -278,7 +278,7 @@ pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attach
             let mime = format!("{t}/{s}");
             Attachment {
                 name: p.attachment_name().unwrap_or("attachment").to_string(),
-                size: p.decoded_len(),
+                size: decoded_size(&p),
                 image: mime.starts_with("image/").then(|| Arc::new(p.decoded().into_owned())),
                 // An image is decoded already; only the others keep the message to decode from.
                 message: if mime.starts_with("image/") { Arc::default() } else { raw.clone() },
@@ -287,6 +287,32 @@ pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attach
             }
         })
         .collect()
+}
+
+/// The size `p.decoded()` would return, counted without decoding: what the card shows and what
+/// Save writes. mail-parser's own `decoded_len` counts base64 without decoding only while every
+/// byte is a symbol, white space or `=`; one stray byte (a `!`, a `-`) makes it decode the whole
+/// part into a new buffer just to measure it, and opening the message would decode the file
+/// after all (PR #20 review). So base64 is counted here, by the rules of the decoder `decoded()`
+/// falls back to on such input, which on well-formed input are the strict decoder's too.
+fn decoded_size(p: &mail_parser::MessagePart) -> usize {
+    match p.encoding() {
+        mail_parser::Encoding::Base64 => base64_size(p.raw_body()),
+        // Quoted-printable and the identity encodings are counted without a buffer already.
+        _ => p.decoded_len(),
+    }
+}
+
+/// The length mail-parser 1.0.2's tolerant base64 decoder gives `raw`: symbols fill groups of
+/// four, each three bytes; a `=` closes the group, three symbols giving two bytes, two one, one
+/// none; the end of the input closes it as `=` does; every other byte is skipped.
+fn base64_size(raw: &[u8]) -> usize {
+    raw.split(|&b| b == b'=')
+        .map(|run| {
+            let n = run.iter().filter(|&&b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/').count();
+            n / 4 * 3 + [0, 0, 1, 2][n % 4]
+        })
+        .sum()
 }
 
 /// `cid:` targets: Content-ID (without brackets) to decoded bytes. Only images: they are all a
@@ -1137,5 +1163,44 @@ mod tests {
             assert_eq!(head.get(..n), Some(&whole[..n]), "case {case}: {:?}", String::from_utf8_lossy(&body));
             assert_eq!(head.len(), n, "case {case}");
         }
+    }
+
+    /// Property (PR #20 review): the size counted for a base64 attachment is the length that
+    /// mail-parser's decoder gives it, well formed or not. Seeded random bodies of symbols, white
+    /// space (SP, HT, CR, LF, VT, FF), `=` anywhere, bytes outside the alphabet (`!`, `-`, `_`,
+    /// `.`, `:`, NUL, 8-bit) and now and then a run of thousands of symbols, as a long line of a
+    /// real file is.
+    #[test]
+    fn the_counted_base64_size_is_the_decoded_length_for_any_body() {
+        let mut state = 0x2545_f491_4f6c_dd1du64;
+        let mut next = move |n: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % n as u64) as usize
+        };
+        const SYMBOLS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        const SPACE: &[u8] = b" \t\r\n\x0b\x0c";
+        const STRAY: &[u8] = b"!-_.:\0\x80\xc3\xff";
+        let (mut malformed, mut padded) = (0, 0);
+        for case in 0..4000 {
+            let mut body = Vec::new();
+            for _ in 0..next(200) {
+                match next(20) {
+                    0..=11 => body.push(SYMBOLS[next(SYMBOLS.len())]),
+                    12 | 13 => body.push(SPACE[next(SPACE.len())]),
+                    14 => body.extend_from_slice(b"\r\n"),
+                    15 | 16 => body.push(b'='),
+                    17 | 18 => body.push(STRAY[next(STRAY.len())]),
+                    _ => body.extend((0..4000 + next(5000)).map(|_| SYMBOLS[next(SYMBOLS.len())])),
+                }
+            }
+            let (decoded, bad) = mail_parser::Encoding::Base64.decode_checked(&body);
+            malformed += usize::from(bad);
+            padded += usize::from(!bad && body.contains(&b'='));
+            assert_eq!(super::base64_size(&body), decoded.len(), "case {case}: {:?}", String::from_utf8_lossy(&body));
+        }
+        // Both of mail-parser's paths were taken, the strict count's and the tolerant decoder's.
+        assert!(malformed > 1000 && padded > 50, "malformed {malformed}, well-formed with padding {padded}");
     }
 }
