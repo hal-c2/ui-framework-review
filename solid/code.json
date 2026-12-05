@@ -26,5 +26,5 @@
     "index.html",
     "vite.config.ts"
   ],
-  "note": "The whole app. Not counted: test/search-cases.mjs (the search check), package files, the lock file and node_modules. The icons are corpus/icons, read at build time."
+  "note": "The whole app. Not counted: test/search-cases.mjs (the search check), test/transfer.mjs (the worker transfer check), package files, the lock file and node_modules. The icons are corpus/icons, read at build time."
 }

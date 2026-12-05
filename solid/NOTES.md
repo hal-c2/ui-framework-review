@@ -22,6 +22,7 @@ node harness/web/server.mjs builds/solid 8900 --store $S/review3/corpus-large
 - The build needs no `--canvas` and no `--isolate`.
 - `npm run check` type-checks the project.
 - `npm run test:search` runs the search cases from `corpus/search-cases.json` against `search.ts`.
+- `npm run test:transfer` posts a slice's bodies the way the worker does, through a `MessageChannel` with `transferOf`'s list. The message has an inline `cid:` image, a plain attachment, and a calendar attachment, which postal-mime re-encodes as a `Uint8Array`. The test checks that the list holds whole `ArrayBuffer`s only, that the buffers move rather than being copied, and that each part's bytes arrive. With `ownBytes` handing back the calendar view itself, `postMessage` throws the start-up's `DataCloneError` and 7 of its 10 checks fail.
 
 ## MIME: postal-mime, in a worker pool
 

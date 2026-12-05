@@ -88,8 +88,8 @@ export function isAttachment(a: Email["attachments"][number]): boolean {
   return a.disposition === "attachment";
 }
 
-// postal-mime gives most parts an ArrayBuffer, but a text part it re-encodes as a Uint8Array
-// (and it types the field as a string too). A transfer list takes only whole ArrayBuffers, so a
+// postal-mime gives most parts an ArrayBuffer, but a calendar part (text/calendar,
+// application/ics) it re-encodes as a Uint8Array (and it types the field as a string too). A transfer list takes only whole ArrayBuffers, so a
 // view becomes a buffer of exactly its bytes.
 const ownBytes = (content: unknown): ArrayBuffer =>
   content instanceof ArrayBuffer
@@ -146,3 +146,7 @@ export function summarise(home: Folder, file: string, { email, text }: Parsed): 
     bodyWords: unique(words(text)),
   };
 }
+
+/** The buffers a slice's bodies hand to the page: each part's bytes once, every one a whole
+ * `ArrayBuffer` (`ownBytes`), as a transfer list must be. `test/transfer.mjs` posts one. */
+export const transferOf = (bodies: Body[]): ArrayBuffer[] => [...new Set(bodies.flatMap((b) => b.parts.map((p) => p.bytes)))];
