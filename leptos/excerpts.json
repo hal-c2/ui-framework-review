@@ -192,16 +192,16 @@
       "step": "sanitise with ammonia: links, cid: and remote images, CSS url()",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1812,
-        1877
+        2018,
+        2083
       ]
     },
     {
       "step": "the frame document with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1890,
-        1922
+        2096,
+        2128
       ]
     },
     {
@@ -232,8 +232,8 @@
       "step": "Plain: paragraphs with quote depth and links",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        1933,
-        1969
+        2139,
+        2175
       ]
     },
     {
@@ -316,24 +316,24 @@
       "step": "the reply's fields",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2078,
-        2091
+        2284,
+        2297
       ]
     },
     {
       "step": "address rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2100,
-        2122
+        2306,
+        2328
       ]
     },
     {
       "step": "length rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2127,
-        2133
+        2333,
+        2339
       ]
     },
     {
@@ -364,8 +364,8 @@
       "step": "the draft's RFC 5322 bytes",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2145,
-        2171
+        2351,
+        2377
       ]
     }
   ]
