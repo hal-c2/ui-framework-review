@@ -73,7 +73,7 @@
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
         763,
-        2265
+        2270
       ]
     },
     {
@@ -124,8 +124,8 @@
       "step": "To required and each address valid, subject and body limits",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2436,
-        2476
+        2441,
+        2481
       ]
     },
     {
