@@ -289,9 +289,12 @@ pub fn attachments(msg: &mail_parser::Message, raw: &Arc<Vec<u8>>) -> Vec<Attach
         .collect()
 }
 
-/// `cid:` targets: Content-ID (without brackets) to decoded bytes.
+/// `cid:` targets: Content-ID (without brackets) to decoded bytes. Only images: they are all a
+/// `cid:` can show, and any other part with a Content-ID (a PDF, say) is decoded on Open or Save
+/// like any attachment (FAIRNESS B11), not when its message opens.
 pub fn inline_parts(msg: &mail_parser::Message) -> HashMap<String, Vec<u8>> {
     msg.parts()
+        .filter(|p| !p.is_multipart() && ctype(p).0 == "image")
         .filter_map(|p| {
             let id = p.content_id()?.trim().trim_start_matches('<').trim_end_matches('>').to_string();
             Some((id, p.decoded().into_owned()))
