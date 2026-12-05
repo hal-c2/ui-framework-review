@@ -524,6 +524,14 @@ impl Store {
         self.push(parsed.into_iter().collect());
     }
 
+    /// The index in `self` of `other`'s message `i`, found by its Message-ID: the web build's
+    /// window runs on an empty store until the worker answers, and what was selected, open or
+    /// being answered then is found again in the worker's store.
+    pub fn same_message(&self, other: &Store, i: usize) -> Option<usize> {
+        let mid = &other.msgs.get(i)?.mid;
+        self.msgs.iter().position(|m| &m.mid == mid)
+    }
+
     /// Adds kept drafts to `folder` in this order, numbered from `first` on as `Drafts/NNNNN.eml`
     /// does (a draft that does not parse takes no number). However many there are, the
     /// vocabulary is merged and every message's ids remapped once, and the conversations are
