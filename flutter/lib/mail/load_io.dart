@@ -1,7 +1,7 @@
 // The native store: the `.eml` files under $MAIL_STORE (SPEC §1), read in a few isolates (`Isolate.run`)
 // that the UI isolate awaits. Every message's header section is read before the list shows, with the
-// bodies the Inbox's first rows show, one batch at most. The other bodies follow in the list's order while
-// it is up. An isolate reads a batch of bodies and splits them into words of a vocabulary of its own (a
+// bodies the Inbox's first rows show, one batch at most. The other bodies follow while it is up, their
+// batches handed out in the list's order. An isolate reads a batch of bodies and splits them into words of a vocabulary of its own (a
 // segment of the search index), so the UI isolate takes each batch in without touching a word.
 //
 // Inside an isolate the files are read with dart:io's synchronous calls: the isolate has nothing else to
@@ -85,6 +85,10 @@ Future<(List<Body>, Vocabulary, List<Int32List>)> _segment(List<String> paths) =
 });
 
 /// [mails]' bodies into [store]'s index, a segment of at most [_batch] at a time, [_workers] at once.
+/// The batches are handed out in [mails]' order, and each goes into the store as soon as its isolate is
+/// done: a later batch can show its paperclips before a slower earlier one. Nothing on screen depends on
+/// that order (SPEC §2 says which rows carry the mark, not when), and holding a finished batch back for
+/// the one before it would only show it later.
 Future<void> _index(Store store, List<Mail> mails, int batch) async {
   var next = 0;
   Future<void> worker() async {
@@ -159,7 +163,7 @@ Future<Store> fromDirectory(String dir) async {
   return store;
 }
 
-/// The other bodies of [store] into its search index, in the list's order.
+/// The other bodies of [store] into its search index, their batches handed out in the list's order.
 Future<void> indexDirectory(Store store, String dir) async {
   await _index(store, [
     for (final m in listOrder(store))
