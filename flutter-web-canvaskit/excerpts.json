@@ -4,8 +4,8 @@
       "step": "start-up: read the store, show the list, then index the bodies",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        48,
-        55
+        51,
+        65
       ]
     },
     {
@@ -52,16 +52,16 @@
       "step": "add a message: subject and sender words, its thread",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        115,
-        131
+        124,
+        140
       ]
     },
     {
       "step": "group a folder into conversations, newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        178,
-        200
+        201,
+        223
       ]
     },
     {
@@ -94,8 +94,8 @@
       "step": "the query re-filters the rows; a query waits for the index",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        57,
-        78
+        67,
+        88
       ]
     },
     {
@@ -118,8 +118,8 @@
       "step": "index every body, 8 ms at a time",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        155,
-        168
+        169,
+        191
       ]
     },
     {
@@ -134,24 +134,24 @@
       "step": "which vocabulary words a query word matches",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        82,
-        94
+        86,
+        98
       ]
     },
     {
       "step": "score each conversation (subject 4, sender 2, body 1), rank, ties newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        202,
-        253
+        225,
+        276
       ]
     },
     {
       "step": "the ranges to mark in a text",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        259,
-        279
+        282,
+        302
       ]
     },
     {
@@ -168,16 +168,16 @@
       "step": "open a conversation",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        87,
-        100
+        97,
+        110
       ]
     },
     {
       "step": "parse the newest message: text, HTML, attachments",
       "file": "flutter/lib/mail/parse.dart",
       "lines": [
-        145,
-        186
+        165,
+        185
       ]
     },
     {
@@ -208,8 +208,8 @@
       "step": "Load images: remember the URLs and re-sanitise with them",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        117,
-        125
+        127,
+        135
       ]
     },
     {
@@ -247,11 +247,11 @@
       ]
     },
     {
-      "step": "collect them with their decoded names; the size counted from the encoded part, the bytes decoded when Open, Save or a preview asks",
+      "step": "collect them with their decoded names; the size counted from the encoded part (a quoted-printable one is decoded to count it), the bytes decoded when Open, Save or a preview asks",
       "file": "flutter/lib/mail/parse.dart",
       "lines": [
         106,
-        165
+        163
       ]
     },
     {
@@ -348,8 +348,8 @@
       "step": "Save draft: build the RFC 5322 message and add it to Drafts",
       "file": "flutter/lib/app/model.dart",
       "lines": [
-        190,
-        212
+        200,
+        222
       ]
     },
     {
