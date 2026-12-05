@@ -564,3 +564,95 @@ fn a_registration_left_open_at_the_end_gets_no_copy_and_keeps_its_text() {
         assert!(!s.html.contains("store/remote/"), "{}", s.html);
     }
 }
+
+const REG: &str = r#"@property --v { syntax: "*"; inherits: false; initial-value: "http://localhost:8737/remote/hero.png"; }"#;
+const IMAGE: &str = ".hero::before { background-image: image-set(var(--v)); }";
+
+#[test]
+fn review_4809604046_a_registration_after_a_top_level_cdo_or_cdc_is_one() {
+    // A browser skips `<!--` and `-->` between a stylesheet's rules, so
+    // each of these registers `--v` and its image shows the initial value.
+    for css in [
+        format!("<!-- {REG} {IMAGE} -->"),
+        format!("<!--\n{REG}\n-->\n<!--\n{IMAGE}\n-->"),
+        format!(".label {{ content: \"Hi\"; }} --> {REG} <!-- --> {IMAGE}"),
+        format!("-->{REG}{IMAGE}"),
+        format!("<!--{REG}-->{IMAGE}<!--"),
+    ] {
+        let html = format!("<style>{css}</style>");
+        for (load, image) in [(false, None), (true, Some("store/remote/hero.png"))] {
+            let ((_, b0), (_, b1), s) = computed(&html, load);
+            assert_eq!(b0.image.as_deref(), Some("http://localhost:8737/remote/hero.png"), "{css}");
+            assert_eq!(b1.image.filter(|u| u != "data:,").as_deref(), image, "load {load}: {}", s.html);
+            assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "load {load}: {}", s.html);
+            assert!(!s.html.contains("localhost:8737"), "load {load}: {}", s.html);
+        }
+    }
+}
+
+#[test]
+fn a_registration_after_a_cdo_between_comments_is_one() {
+    let html = format!("<style>/* a */ <!-- /* b */ --> /* c */ {REG} {IMAGE}</style>");
+    for (load, copy) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        let s = sanitise(&opened(&html), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "load {load}: {}", s.html);
+        assert!(s.html.contains(&format!(r#"initial-value: "{copy}";"#)), "load {load}: {}", s.html);
+    }
+}
+
+#[test]
+fn a_wrapped_registration_that_is_text_and_an_image_gets_its_shadows_copy() {
+    let html = format!(
+        "<style><!-- {REG} --> <!-- .hero::before {{ content: var(--v); background-image: image-set(var(--v)); }} --></style>"
+    );
+    for (load, image) in [(false, None), (true, Some("store/remote/hero.png"))] {
+        let ((_, b0), (_, b1), s) = computed(&html, load);
+        assert_eq!(b1.content, b0.content, "load {load}: the text stays: {}", s.html);
+        assert_eq!(b1.image.filter(|u| u != "data:,").as_deref(), image, "load {load}: {}", s.html);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "{}", s.html);
+        let copy = image.unwrap_or("data:,");
+        // The copy goes where the rule starts, right after the `<!--` and
+        // before the whitespace the sender wrote there.
+        assert!(
+            s.html.contains(&format!(
+                r#"<style><!--@property --mail-image--v{{ syntax: "*"; inherits: false; initial-value: "{copy}"; }} {REG} -->"#
+            )),
+            "{}",
+            s.html
+        );
+    }
+}
+
+#[test]
+fn a_font_or_an_import_after_a_top_level_cdo_or_cdc_is_still_no_image() {
+    let html = r#"<style><!-- @import "https://tracker.example/s.css"; --> <!-- @font-face { font-family: F; src: url(http://localhost:8737/remote/f.woff) format("woff"); } --></style>"#;
+    for load in [false, true] {
+        let s = sanitise(&opened(html), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (0, 0), "load {load}: {}", s.html);
+        for gone in ["s.css", "f.woff"] {
+            assert!(!s.html.contains(gone), "load {load}: {gone}: {}", s.html);
+        }
+    }
+}
+
+#[test]
+fn a_cdo_inside_a_block_or_a_string_is_not_skipped() {
+    // Inside `@media`'s block, `<!-- @property --v {…}` is a style rule
+    // with a selector no browser accepts: `--v` stays unregistered, and the
+    // string is text that nothing reads.
+    let nested = format!("<style>@media all {{ <!-- {REG} }} {IMAGE}</style>");
+    for load in [false, true] {
+        let ((_, _), (_, b1), s) = computed(&nested, load);
+        assert_eq!(b1.image, None, "load {load}: {}", s.html);
+        assert_eq!((s.remote, s.blocked), (0, 0), "load {load}: {}", s.html);
+        assert!(s.html.contains(&format!("<!-- {REG} }}")), "load {load}: {}", s.html);
+    }
+    // A `<!--` in a string is text: the rule after it still registers.
+    let quoted = format!("<style>.label {{ content: \"<!--\"; }} {REG} {IMAGE}</style>");
+    for (load, copy) in [(false, "data:,"), (true, "store/remote/hero.png")] {
+        let s = sanitise(&opened(&quoted), load, Remote::StoreProxy);
+        assert_eq!((s.remote, s.blocked), (1, usize::from(!load)), "load {load}: {}", s.html);
+        assert!(s.html.contains(r#"content: "<!--";"#), "load {load}: {}", s.html);
+        assert!(s.html.contains(&format!(r#"initial-value: "{copy}";"#)), "load {load}: {}", s.html);
+    }
+}

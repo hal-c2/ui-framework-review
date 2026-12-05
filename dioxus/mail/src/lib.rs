@@ -866,22 +866,23 @@ fn css_url(
 /// `css` with every URL it could fetch an image from replaced by what `f`
 /// makes of it, `url("data:,")` (nothing) where `f` gives none. Tokenised
 /// as a browser would, so escapes and comments cannot hide a `url(`; CSS
-/// nested too deep to walk is dropped whole.
+/// nested too deep to walk is dropped whole. `css` is a stylesheet.
 pub fn css_urls(css: &str, f: &dyn Fn(&str) -> Option<String>) -> String {
     let mut vars = VarUses::default();
-    vars.scan(css);
-    css_urls_in(css, &vars.close(), f)
+    vars.scan(css, true);
+    css_urls_in(css, true, &vars.close(), f)
 }
 
-/// [`css_urls`], with `vars` what `var()` does with each custom property
-/// over the whole message ([`VarUses`]).
-fn css_urls_in(css: &str, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>) -> String {
+/// [`css_urls`] for a stylesheet (`sheet`) or a style attribute, with
+/// `vars` what `var()` does with each custom property over the whole
+/// message ([`VarUses`]).
+fn css_urls_in(css: &str, sheet: bool, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>) -> String {
     let mut edits = Vec::new();
     // A style attribute's text is a declaration block for its element; a
     // stylesheet's top level holds none.
     let top = Block { message: vars, class: Class::Element, fonts: false };
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, Strings::Text, None, &top, &mut edits).is_err() {
+    if css_walk(&mut p, sheet, Strings::Text, None, &top, &mut edits).is_err() {
         return String::new();
     }
     // A shadow copies its declaration's value, and a `url()` in it is
@@ -1204,9 +1205,10 @@ struct VarUses {
 }
 
 impl VarUses {
-    fn scan(&mut self, css: &str) {
+    /// Reads a stylesheet (`sheet`) or a style attribute.
+    fn scan(&mut self, css: &str, sheet: bool) {
         let mut p = cssparser::Parser::new(css);
-        let _ = vars_walk(&mut p, false, None, Class::Element, self);
+        let _ = vars_walk(&mut p, sheet, false, None, Class::Element, self);
     }
 
     /// `f` on [`VarUses::all`], and on the uses of the rules for `class`.
@@ -1370,8 +1372,11 @@ impl Block<'_> {
     }
 }
 
+/// What `var()` does in the CSS `p` walks; `top` when that is a
+/// stylesheet's top level ([`boundary`]).
 fn vars_walk<'i>(
     p: &mut cssparser::Parser<'i>,
+    top: bool,
     image: bool,
     prop: Option<&str>,
     class: Class,
@@ -1380,18 +1385,26 @@ fn vars_walk<'i>(
     use cssparser::Token as T;
     let mut custom_name: Option<String> = None;
     let mut custom: Option<String> = None;
-    // Where the current rule's prelude starts.
+    // Where the current rule's prelude starts, and whether nothing but
+    // whitespace and comments has come since.
     let mut rule = p.position();
+    let mut bare = true;
     loop {
         let from = p.position();
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
             Err(_) => return Ok(()),
         };
+        let was_bare = bare;
+        bare = bare && matches!(tok, T::WhiteSpace(_) | T::Comment(_));
         let after_name = custom_name.take();
         let at = custom.clone().or_else(|| prop.map(str::to_string));
         match tok {
             T::WhiteSpace(_) | T::Comment(_) => custom_name = after_name,
+            T::CDO | T::CDC if boundary(top, was_bare) => {
+                rule = p.position();
+                bare = true;
+            }
             T::Ident(ref name) if name.starts_with("--") => {
                 v.names.insert(name.to_string());
                 custom_name = Some(name.to_string());
@@ -1406,6 +1419,7 @@ fn vars_walk<'i>(
             T::Semicolon => {
                 custom = None;
                 rule = p.position();
+                bare = true;
             }
             T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
                 p.parse_nested_block(|p| {
@@ -1430,27 +1444,40 @@ fn vars_walk<'i>(
                         }
                     }
                     // The fallback, which can hold its own `var()`.
-                    vars_walk(p, image, at.as_deref(), class, v)
+                    vars_walk(p, false, image, at.as_deref(), class, v)
                 })?;
             }
             T::Function(ref name) => {
                 let lower = name.to_ascii_lowercase();
                 let inner = (image || lower.contains("image") || lower.contains("cross-fade")) && lower != "type";
-                p.parse_nested_block(|p| vars_walk(p, inner, at.as_deref(), class, v))?;
+                p.parse_nested_block(|p| vars_walk(p, false, inner, at.as_deref(), class, v))?;
             }
             // A rule's declarations (and the rules nested in them), unless
             // this is a custom property's `{…}` value.
             T::CurlyBracketBlock if at.is_none() => {
                 let (inner, _) = rule_class(p.slice(rule..from), class);
-                p.parse_nested_block(|p| vars_walk(p, image, None, inner, v))?;
+                p.parse_nested_block(|p| vars_walk(p, false, image, None, inner, v))?;
                 rule = p.position();
+                bare = true;
             }
             T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| vars_walk(p, image, at.as_deref(), class, v))?;
+                p.parse_nested_block(|p| vars_walk(p, false, image, at.as_deref(), class, v))?;
             }
             _ => {}
         }
     }
+}
+
+/// Whether a `<!--` or `-->` is skipped: at a stylesheet's top level, where
+/// a rule can start (nothing but whitespace and comments since the last
+/// one ended), a browser ignores it, as it lets a stylesheet be wrapped in
+/// an HTML comment (CSS Syntax: a list of rules with the top-level flag).
+/// So `<!-- @property --v {…} -->` registers `--v`, and the rule after it
+/// starts after it. Anywhere else (a prelude already begun, inside a
+/// block, a style attribute) it is a token of what it is in; inside a
+/// string or a comment it is text, and never a token at all.
+fn boundary(top: bool, bare: bool) -> bool {
+    top && bare
 }
 
 /// Whether a declaration's value ends in `!important`.
@@ -1464,8 +1491,11 @@ fn important(value: &str) -> bool {
     matches!(&last, [Some(T::Delim('!')), Some(T::Ident(i))] if i.eq_ignore_ascii_case("important"))
 }
 
+/// The edits for the CSS `p` walks; `top` when that is a stylesheet's top
+/// level ([`boundary`]).
 fn css_walk<'i>(
     p: &mut cssparser::Parser<'i>,
+    top: bool,
     strings: Strings,
     prop: Option<&str>,
     block: &Block<'_>,
@@ -1480,8 +1510,10 @@ fn css_walk<'i>(
     // The declaration at this level that gets a shadow, and where its value
     // starts.
     let mut shadowed: Option<(String, cssparser::SourcePosition)> = None;
-    // Where the current rule's prelude starts.
+    // Where the current rule's prelude starts, and whether nothing but
+    // whitespace and comments has come since.
     let mut rule = p.position();
+    let mut bare = true;
     loop {
         let from = p.position();
         let start = from.byte_index();
@@ -1494,6 +1526,8 @@ fn css_walk<'i>(
                 return Ok(());
             }
         };
+        let was_bare = bare;
+        bare = bare && matches!(tok, T::WhiteSpace(_) | T::Comment(_));
         let after_import = std::mem::take(&mut import);
         let after_name = std::mem::take(&mut custom_name);
         let here = if custom.is_some() && strings == Strings::Text { Strings::Custom } else { strings };
@@ -1505,6 +1539,12 @@ fn css_walk<'i>(
             T::WhiteSpace(_) | T::Comment(_) => {
                 import = after_import;
                 custom_name = after_name;
+            }
+            // The prelude of the rule after it (`@property`, `@font-face`, a
+            // selector) starts after it.
+            T::CDO | T::CDC if boundary(top, was_bare) => {
+                rule = p.position();
+                bare = true;
             }
             T::AtKeyword(ref name) if name.eq_ignore_ascii_case("import") => import = true,
             T::Ident(ref name) if name.starts_with("--") => custom_name = Some(name.to_string()),
@@ -1520,6 +1560,7 @@ fn css_walk<'i>(
                 }
                 custom = None;
                 rule = p.position();
+                bare = true;
             }
             T::UnquotedUrl(u) => {
                 edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: u.to_string(), whole: true, fetch })
@@ -1540,7 +1581,7 @@ fn css_walk<'i>(
                         }
                         _ => p.reset(&state),
                     }
-                    css_walk(p, here, at.as_deref(), block, edits)
+                    css_walk(p, false, here, at.as_deref(), block, edits)
                 })?;
             }
             T::Function(name) if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src") => {
@@ -1571,26 +1612,28 @@ fn css_walk<'i>(
                 } else {
                     here
                 };
-                p.parse_nested_block(|p| css_walk(p, inner, at.as_deref(), block, edits))?;
+                p.parse_nested_block(|p| css_walk(p, false, inner, at.as_deref(), block, edits))?;
             }
             T::CurlyBracketBlock if matches!(here, Strings::Custom | Strings::Shadow) => {
                 // A custom property's `{…}` value.
-                p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
+                p.parse_nested_block(|p| css_walk(p, false, here, at.as_deref(), block, edits))?;
             }
             T::CurlyBracketBlock if strings == Strings::Text && registration(p.slice(rule..from)).is_some() => {
                 let name = registration(p.slice(rule..from)).unwrap_or_default();
                 register(p, rule.byte_index(), &name, block, edits)?;
                 rule = p.position();
+                bare = true;
             }
             T::CurlyBracketBlock => {
                 // A rule's declarations, for the boxes its prelude picks.
                 let (class, fonts) = rule_class(p.slice(rule..from), block.class);
                 let inner = Block { message: block.message, class, fonts: block.fonts || fonts };
-                p.parse_nested_block(|p| css_walk(p, strings, at.as_deref(), &inner, edits))?;
+                p.parse_nested_block(|p| css_walk(p, false, strings, at.as_deref(), &inner, edits))?;
                 rule = p.position();
+                bare = true;
             }
             T::ParenthesisBlock | T::SquareBracketBlock => {
-                p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
+                p.parse_nested_block(|p| css_walk(p, false, here, at.as_deref(), block, edits))?;
             }
             _ => {}
         }
@@ -1667,7 +1710,7 @@ fn property_walk<'i>(
             let initial = matches!(p.next(), Ok(T::Ident(d)) if d.eq_ignore_ascii_case("initial-value"))
                 && matches!(p.next(), Ok(T::Colon));
             if initial {
-                return css_walk(p, strings, Some(name), block, edits);
+                return css_walk(p, false, strings, Some(name), block, edits);
             }
             while p.next().is_ok() {}
             Ok(())
@@ -1690,7 +1733,7 @@ fn shadow_of(name: &str, at: usize, value: &str, block: &Block<'_>) -> Option<Cs
         return Some(CssEdit::Shadow { at: end, name: name.to_string(), value: None, important, edits: Vec::new() });
     }
     let mut edits = Vec::new();
-    css_walk(&mut cssparser::Parser::new(value), Strings::Shadow, Some(name), block, &mut edits).ok()?;
+    css_walk(&mut cssparser::Parser::new(value), false, Strings::Shadow, Some(name), block, &mut edits).ok()?;
     Some(CssEdit::Shadow { at: end, name: name.to_string(), value: Some((at, end)), important: false, edits })
 }
 
@@ -1785,8 +1828,9 @@ fn attr_value(v: &str) -> String {
     v.replace('&', "&amp;").replace('\u{a0}', "&nbsp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-/// `html` with each of `spans`' CSS passed through `f`.
-fn restyle(html: &str, spans: &[(usize, usize, bool)], f: &dyn Fn(&str) -> String) -> String {
+/// `html` with each of `spans`' CSS passed through `f`, with whether it is
+/// a stylesheet.
+fn restyle(html: &str, spans: &[(usize, usize, bool)], f: &dyn Fn(&str, bool) -> String) -> String {
     let mut out = String::with_capacity(html.len());
     let mut at = 0;
     for &(start, end, attr) in spans {
@@ -1794,14 +1838,14 @@ fn restyle(html: &str, spans: &[(usize, usize, bool)], f: &dyn Fn(&str) -> Strin
         let css = &html[start..end];
         if attr {
             let text = attr_text(css);
-            let to = f(&text);
+            let to = f(&text, false);
             if to == *text {
                 out.push_str(css);
             } else {
                 out.push_str(&attr_value(&to));
             }
         } else {
-            out.push_str(&f(css));
+            out.push_str(&f(css, true));
         }
         at = end;
     }
@@ -1866,11 +1910,11 @@ pub fn sanitise(o: &Opened, load: bool, remote: Remote) -> Sanitised {
     let mut vars = VarUses::default();
     for &(start, end, attr) in &spans {
         let css = &clean[start..end];
-        vars.scan(&if attr { attr_text(css) } else { Cow::Borrowed(css) });
+        vars.scan(&if attr { attr_text(css) } else { Cow::Borrowed(css) }, !attr);
     }
     let vars = vars.close();
-    let clean = restyle(&clean, &spans, &|css| {
-        css_urls_in(css, &vars, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
+    let clean = restyle(&clean, &spans, &|css, sheet| {
+        css_urls_in(css, sheet, &vars, &|u| css_url(u, load, remote, &inline, &blocked, &seen))
     });
     Sanitised {
         html: clean,
