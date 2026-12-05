@@ -28,8 +28,8 @@
       "step": "headers only (each file read to its blank line), then add each message, and the bodies the Inbox's first rows show, one batch at most",
       "file": "flutter/lib/mail/load_io.dart",
       "lines": [
-        122,
-        160
+        126,
+        164
       ]
     },
     {
@@ -44,16 +44,16 @@
       "step": "add a message: subject and sender words, its thread",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        124,
-        140
+        125,
+        141
       ]
     },
     {
       "step": "group a folder into conversations, newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        201,
-        223
+        199,
+        221
       ]
     },
     {
@@ -95,7 +95,7 @@
       "file": "flutter/lib/mail/load_io.dart",
       "lines": [
         76,
-        101
+        105
       ]
     },
     {
@@ -110,8 +110,8 @@
       "step": "take a segment into the index: only references change hands",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        151,
-        167
+        152,
+        166
       ]
     },
     {
@@ -134,16 +134,16 @@
       "step": "score each conversation (subject 4, sender 2, body 1), rank, ties newest first",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        225,
-        276
+        223,
+        274
       ]
     },
     {
       "step": "the ranges to mark in a text",
       "file": "flutter/lib/mail/store.dart",
       "lines": [
-        282,
-        302
+        280,
+        300
       ]
     },
     {
