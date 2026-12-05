@@ -91,3 +91,56 @@ fn only_images_with_a_content_id_are_decoded_when_a_message_opens() {
     let names: Vec<String> = mail::store::attachments(&msg, &raw).iter().map(|a| a.name.clone()).collect();
     assert!(names.contains(&"report.pdf".to_string()), "{names:?}");
 }
+
+/// PR #20 review: an inline image labelled `application/octet-stream`, or with no type at all,
+/// still reaches the image decoder when the HTML shows its Content-ID in an `<img>` and its bytes
+/// are an image's. A generic part the HTML does not show, and a PDF the HTML points an `<img>` at,
+/// are not decoded when the message opens.
+#[test]
+fn a_generic_part_shown_by_an_html_image_is_sniffed() {
+    let raw = [
+        "From: a@example.com",
+        "To: b@example.com",
+        "Subject: generic inline parts",
+        "MIME-Version: 1.0",
+        "Content-Type: multipart/related; boundary=\"b\"",
+        "",
+        "--b",
+        "Content-Type: text/html",
+        "",
+        "<p><img src=\"cid:octet@x\"><img src=\"cid:untyped@x\"><img src=\"cid:pdf@x\"></p>",
+        "--b",
+        "Content-Type: application/octet-stream; name=\"octet.png\"",
+        "Content-ID: <octet@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        "iVBORw0KGgo=",
+        "--b",
+        "Content-ID: <untyped@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        "iVBORw0KGgo=",
+        "--b",
+        "Content-Type: application/octet-stream; name=\"unshown.png\"",
+        "Content-ID: <unshown@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        "iVBORw0KGgo=",
+        "--b",
+        "Content-Type: application/octet-stream; name=\"report.pdf\"",
+        "Content-ID: <pdf@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        "JVBERi0xLjQK",
+        "--b--",
+        "",
+    ]
+    .join("\r\n");
+    let msg = mail::store::parse(raw.as_bytes()).unwrap();
+    let inline = mail::store::inline_parts(&msg);
+    let mut keys: Vec<&String> = inline.keys().collect();
+    keys.sort();
+    assert_eq!(keys, ["octet@x", "untyped@x"]);
+    assert_eq!(inline["octet@x"], b"\x89PNG\r\n\x1a\n");
+    assert_eq!(inline["untyped@x"], b"\x89PNG\r\n\x1a\n");
+}
