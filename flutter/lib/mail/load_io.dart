@@ -75,16 +75,29 @@ Future<List<T>> _inIsolates<T>(List<String> paths, T Function(String) read) asyn
   return [for (final p in parts) ...p];
 }
 
-/// A message's body. In an isolate.
-Body _body(String path) => parseBody(File(path).readAsBytesSync());
+/// A message's body; null when its file cannot be read (gone since its headers were read, say), so the
+/// other messages of its batch still come in. In an isolate.
+Body? _body(String path) {
+  final Uint8List data;
+  try {
+    data = File(path).readAsBytesSync();
+  } on FileSystemException {
+    return null;
+  }
+  return parseBody(data);
+}
 
 /// The bodies of [paths], read in an isolate, with the ids of each one's words in a vocabulary of
-/// their own.
-Future<(List<Body>, Vocabulary, List<Int32List>)> _segment(List<String> paths) => Isolate.run(() {
+/// their own; a body whose file could not be read is null, with no words.
+Future<(List<Body?>, Vocabulary, List<Int32List>)> _segment(List<String> paths) => Isolate.run(() {
   final bodies = [for (final p in paths) _body(p)];
   final segment = Vocabulary();
-  return (bodies, segment, [for (final b in bodies) segment.ids(words(b.text))]);
+  return (bodies, segment, [for (final b in bodies) segment.ids(words(b?.text ?? ''))]);
 });
+
+/// What the index holds for a message whose file could not be read: no text and no attachment, as a
+/// message with no text part reads.
+final _unreadable = Body(text: '', attachments: 0, html: false);
 
 /// Who reads [store]'s bodies, and which are being read now: the batches the index hands out and the
 /// bodies rows ask for ([Store.request]) never take the same message twice.
@@ -108,13 +121,18 @@ final class _Reader {
   }
 
   Future<void> _answer() async {
-    while (_asked.isNotEmpty) {
-      final take = _asked.length.clamp(0, _batch);
-      final part = _take(_asked.sublist(0, take));
-      _asked.removeRange(0, take);
-      if (part.isNotEmpty) await _read(part);
+    try {
+      while (_asked.isNotEmpty) {
+        final take = _asked.length.clamp(0, _batch);
+        final part = _take(_asked.sublist(0, take));
+        _asked.removeRange(0, take);
+        if (part.isNotEmpty) await _read(part, settle: false);
+      }
+    } finally {
+      // Cleared whatever happened, so the next row's ask starts a batch and the index does not wait on
+      // this one again.
+      _answering = null;
     }
-    _answering = null;
   }
 
   /// Those of [mails] no isolate has read or is reading, now marked as being read.
@@ -123,11 +141,35 @@ final class _Reader {
       if (!store.inIndex(m) && _reading.add(m)) m,
   ];
 
-  /// [part]'s bodies, read in an isolate, into the store's index.
-  Future<void> _read(List<Mail> part) async {
+  /// [part]'s bodies, read in an isolate, into the store's index. A message whose file could not be read
+  /// goes in with no text when the index reads it ([settle]), so search still becomes ready and the store
+  /// does not read it again on the UI isolate; a row's ask lets it go instead ([Store.release]), so the row
+  /// asks again the next time it is drawn and the index's batch still has it to read.
+  Future<void> _read(List<Mail> part, {required bool settle}) async {
     try {
       final (bodies, segment, ids) = await _segment([for (final m in part) m.source as String]);
-      store.put(part, bodies, segment, ids);
+      final take = [
+        for (var i = 0; i < part.length; i++)
+          if (settle || bodies[i] != null) i,
+      ];
+      if (take.length < part.length) {
+        store.release([
+          for (var i = 0; i < part.length; i++)
+            if (bodies[i] == null) part[i],
+        ]);
+      }
+      if (take.isNotEmpty) {
+        store.put(
+          [for (final i in take) part[i]],
+          [for (final i in take) bodies[i] ?? _unreadable],
+          segment,
+          [for (final i in take) ids[i]],
+        );
+      }
+    } catch (_) {
+      // The isolate itself failed: nothing of [part] came in, and its rows may ask again.
+      if (!settle) store.release(part);
+      rethrow;
     } finally {
       _reading.removeAll(part);
     }
@@ -146,7 +188,7 @@ final class _Reader {
         while (next < mails.length && part.length < batch) {
           part.addAll(_take([mails[next++]]));
         }
-        if (part.isNotEmpty) await _read(part);
+        if (part.isNotEmpty) await _read(part, settle: true);
       }
     }
 
@@ -156,6 +198,10 @@ final class _Reader {
     for (var answering = _answering; answering != null; answering = _answering) {
       await answering;
     }
+    // A row's batch lets go of a message whose file it could not read, and the batches above skipped it
+    // while that batch had it: it goes in here, with no text if its file still cannot be read.
+    final rest = _take(mails);
+    if (rest.isNotEmpty) await _read(rest, settle: true);
   }
 }
 

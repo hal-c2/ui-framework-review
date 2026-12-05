@@ -149,6 +149,10 @@ class Store {
     if (_asked.add(mail)) request!(mail);
   }
 
+  /// Messages whose bodies a [request] asked for and could not get (their files could not be read): asked
+  /// for again the next time their rows are drawn.
+  void release(Iterable<Mail> mails) => _asked.removeAll(mails);
+
   /// A message from its headers; [body] when it is at hand already (a saved draft).
   Mail add(String folder, String file, Source source, Head head, Iterable<String> flags, {Body? body}) {
     final mail = Mail(
