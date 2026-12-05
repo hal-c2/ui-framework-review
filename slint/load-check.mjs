@@ -22,11 +22,16 @@
 // worker has to outwait the stall window or the slices. In the flags.json and stalled Inbox cases,
 // the proxy must have received the worker's request and still be holding it, unanswered, when the
 // worker answers: a worker that skips that request, or gets its answer elsewhere, fails them. In
+// the flags.json cases that request must also still be open when the worker's counts reach the
+// proxy, before its answer reaches the page: a worker that closed it first, and so did not go on
+// without flags while the request still hung, fails them (PR #20 review). In
 // the stalled Inbox cases the worker must also have closed (aborted) that request before its
 // answer reaches the page: the page ends the worker once it has the store, which would close the
 // request anyway, so only a close the proxy sees before the answer is forwarded is the worker's
 // own (PR #20 review). The slow Inbox must have been sent whole, over more than the stall window,
-// before the worker answers.
+// before the worker posts its answer: the probe notes when the worker called postMessage
+// (`postedAt`), a second before the answer reaches the page, and the slow Inbox's last byte must
+// have gone out by then (PR #20 review; both clocks are this machine's).
 // The proxy also serves the worker's script with a probe before it (`workerProbe`), which counts the
 // worker's body reads and its live wasm-bindgen callbacks: those the glue registers for finalization
 // and has not unregistered or seen finalized. Between the worker's first store request and its
@@ -131,7 +136,8 @@ async function serve(storeDir, at) {
 // of it) that are neither unregistered nor finalized, notes that count at the worker's first store
 // request, and counts body reads. The worker's answer goes to the page a second late: first the
 // counts go to the proxy's /__probe, taken once requests the worker stopped waiting for (the other
-// mboxes when one fails) have had time to settle and run their callbacks.
+// mboxes when one fails) have had time to settle and run their callbacks. `postedAt` is when the
+// worker posted, before that second.
 function workerProbe() {
   const Registry = self.FinalizationRegistry;
   const send = self.fetch.bind(self);
@@ -165,8 +171,9 @@ function workerProbe() {
     return send(input, init);
   };
   self.postMessage = function (...args) {
+    const postedAt = Date.now();
     setTimeout(() => {
-      const counts = JSON.stringify({ atRequest, atAnswer: live.size, reads });
+      const counts = JSON.stringify({ atRequest, atAnswer: live.size, reads, postedAt });
       send("/__probe", { method: "POST", body: counts }).finally(() => answer(...args));
     }, 1000);
   };
@@ -177,13 +184,15 @@ function workerProbe() {
 // before it. `holding(file)` counts the requests for that file it has received and not finished
 // answering; `released(file)` those the page closed first; `trickle` says when the slow Inbox
 // started and finished; `probe()` is the last counts the worker sent, with `inboxClosed`, how many
-// Inbox.mbox requests the page had closed when they came: the probe holds the worker's answer
+// Inbox.mbox requests the page had closed when they came, and `flagsOpen`, how many flags.json
+// requests were still open then, neither closed nor answered: the probe holds the worker's answer
 // until it has sent them, so that is before the answer reaches the page.
 async function front(at, backend, flags, inbox) {
   const held = [];
   const trickle = { start: 0, end: 0 };
   let counts = null;
   const released = (file) => held.filter((h) => h.file === file && h.released).length;
+  const open = (file) => held.filter((h) => h.file === file && !h.released && !h.res.writableFinished).length;
   const hold = (file, res) => {
     const h = { file, res, released: false };
     res.on("close", () => (h.released = !res.writableFinished));
@@ -195,7 +204,7 @@ async function front(at, backend, flags, inbox) {
       const body = [];
       req.on("data", (d) => body.push(d));
       req.on("end", () => {
-        counts = { ...JSON.parse(Buffer.concat(body).toString()), inboxClosed: released("Inbox.mbox") };
+        counts = { ...JSON.parse(Buffer.concat(body).toString()), inboxClosed: released("Inbox.mbox"), flagsOpen: open("flags.json") };
         res.end();
       });
       return;
@@ -352,6 +361,13 @@ try {
         await page.close();
         continue;
       }
+      const flagsOpen = probe()?.flagsOpen;
+      if (c.flags !== "absent" && !(flagsOpen >= 1)) {
+        ok = false;
+        console.log(`FAIL ${c.name}: the flags.json request was already closed when the worker answered (open: ${flagsOpen}, held: ${flagsHeld}, closed: ${released("flags.json")})`);
+        await page.close();
+        continue;
+      }
       const inboxHeld = holding("Inbox.mbox");
       if ((c.inbox === "silent" || c.inbox === "stalled") && inboxHeld < 1) {
         ok = false;
@@ -360,9 +376,11 @@ try {
         continue;
       }
       const trickledMs = trickle.end - trickle.start;
-      if (c.inbox === "trickled" && !(trickle.end && trickledMs > stallMs)) {
+      const postedAt = probe()?.postedAt;
+      if (c.inbox === "trickled" && !(trickle.end && trickledMs > stallMs && trickle.end <= postedAt)) {
         ok = false;
-        console.log(`FAIL ${c.name}: the worker answered before the slow Inbox was sent whole over more than ${stallMs / 1000} s (sent ${trickle.end ? `in ${trickledMs} ms` : "in part"})`);
+        const posted = postedAt ? `${postedAt - trickle.start} ms after the first slice` : "at no time the probe saw";
+        console.log(`FAIL ${c.name}: the worker answered before the slow Inbox was sent whole over more than ${stallMs / 1000} s (sent ${trickle.end ? `in ${trickledMs} ms` : "in part"}, the worker posted ${posted})`);
         await page.close();
         continue;
       }
@@ -390,12 +408,12 @@ try {
       const inbox = await until(page, shot, (text) => text.includes(words(c.want)), "Inbox");
       const pass = inbox.includes(words(c.want)) && !inbox.includes(words(c.not));
       ok &&= pass;
-      const flagsNote = c.flags === "absent" ? "" : `the proxy held ${flagsHeld} flags.json request(s) unanswered; `;
+      const flagsNote = c.flags === "absent" ? "" : `the proxy held ${flagsHeld} flags.json request(s) unanswered, ${flagsOpen} still open when the worker answered; `;
       const inboxNote = {
         served: "",
         silent: `the proxy held ${inboxHeld} Inbox.mbox request(s) unanswered, the worker closed ${counts.inboxClosed} before its answer; `,
         stalled: `the proxy held ${inboxHeld} Inbox.mbox request(s) with half the body sent, the worker closed ${counts.inboxClosed} before its answer; `,
-        trickled: `the proxy sent Inbox.mbox in ${slices} slices over ${trickledMs} ms; `,
+        trickled: `the proxy sent Inbox.mbox in ${slices} slices over ${trickledMs} ms, the worker posted ${postedAt - trickle.end} ms after the last; `,
       }[c.inbox];
       const probeNote = `the worker read ${counts.reads} body parts and kept ${grew} callbacks past its first store request (${c.allowance} allowed); `;
       console.log(`${pass ? "PASS" : "FAIL"} ${c.name}: the worker answered after ${tookMs} ms; ${probeNote}${flagsNote}${inboxNote}Drafts has the kept draft; the Inbox wants "${c.want}", reads ${JSON.stringify(inbox.slice(0, 300))}`);
