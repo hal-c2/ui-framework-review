@@ -878,7 +878,7 @@ fn css_urls_in(css: &str, vars: &MessageVars, f: &dyn Fn(&str) -> Option<String>
     let mut top = VarUses::default();
     top.scan(css, false);
     let mut p = cssparser::Parser::new(css);
-    if css_walk(&mut p, Strings::Text, None, &Block::new(&top, vars), &mut edits).is_err() {
+    if css_walk(&mut p, Strings::Text, None, &Block::new(&top, vars, None), &mut edits).is_err() {
         return String::new();
     }
     let mut out = String::with_capacity(css.len());
@@ -984,6 +984,10 @@ struct VarUses {
     text: HashSet<String>,
     /// For each custom property declared, the ones its own value uses.
     uses: HashMap<String, HashSet<String>>,
+    /// For each rule's selector, the names its declaration blocks put into
+    /// an image ([`selector_key`]). Rules with one selector match the same
+    /// elements, so one's declaration reaches what another's uses do.
+    by_selector: HashMap<String, HashSet<String>>,
 }
 
 /// Over every stylesheet and style attribute of a message (a property set
@@ -997,6 +1001,17 @@ struct MessageVars {
     text: HashSet<String>,
     /// In both: the names whose image uses go through a [`shadow`].
     both: HashSet<String>,
+    /// [`VarUses::by_selector`], over the whole message.
+    by_selector: HashMap<String, HashSet<String>>,
+}
+
+/// A rule's selector as written, its whitespace runs made one space, so the
+/// same selector in two rules (or two stylesheets) is one key. Selectors
+/// written differently that match the same elements are not joined: their
+/// declarations reach only their own rule's uses, or the message's when the
+/// rule has none.
+fn selector_key(prelude: &str) -> String {
+    prelude.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 impl VarUses {
@@ -1009,6 +1024,17 @@ impl VarUses {
 
     fn scan_parser(&mut self, p: &mut cssparser::Parser<'_>) {
         let _ = vars_walk(p, false, None, false, self);
+    }
+
+    fn merge(&mut self, o: VarUses) {
+        self.image.extend(o.image);
+        self.text.extend(o.text);
+        for (k, v) in o.uses {
+            self.uses.entry(k).or_default().extend(v);
+        }
+        for (k, v) in o.by_selector {
+            self.by_selector.entry(k).or_default().extend(v);
+        }
     }
 
     fn close(self) -> MessageVars {
@@ -1026,7 +1052,7 @@ impl VarUses {
         let image = closure(self.image.clone());
         let text = closure(self.text.clone());
         let both = image.intersection(&text).cloned().collect();
-        MessageVars { image, text, both }
+        MessageVars { image, text, both, by_selector: self.by_selector }
     }
 }
 
@@ -1049,6 +1075,9 @@ impl std::ops::BitOrAssign for Reaches {
 struct Block<'a> {
     here: &'a VarUses,
     message: &'a MessageVars,
+    /// What the rules with this block's selector put into an image, over
+    /// the message ([`VarUses::by_selector`]); none for a style attribute.
+    same: Option<&'a HashSet<String>>,
     /// For each name, the properties declared here whose value uses it:
     /// `here.uses` turned round, once per block.
     users: HashMap<&'a str, Vec<&'a str>>,
@@ -1056,7 +1085,7 @@ struct Block<'a> {
 }
 
 impl<'a> Block<'a> {
-    fn new(here: &'a VarUses, message: &'a MessageVars) -> Self {
+    fn new(here: &'a VarUses, message: &'a MessageVars, same: Option<&'a HashSet<String>>) -> Self {
         let mut users: HashMap<&str, Vec<&str>> = HashMap::new();
         for (user, names) in &here.uses {
             for name in names {
@@ -1065,11 +1094,12 @@ impl<'a> Block<'a> {
                 }
             }
         }
-        Block { here, message, users, reaches: RefCell::default() }
+        Block { here, message, same, users, reaches: RefCell::default() }
     }
 
     fn own(&self, name: &str) -> Reaches {
-        Reaches { image: self.here.image.contains(name), text: self.here.text.contains(name) }
+        let image = self.here.image.contains(name) || self.same.is_some_and(|s| s.contains(name));
+        Reaches { image, text: self.here.text.contains(name) }
     }
 
     fn in_message(&self, name: &str) -> Reaches {
@@ -1077,7 +1107,7 @@ impl<'a> Block<'a> {
     }
 
     /// Where this block's declaration of `name` ends up. The block's own
-    /// uses decide first, directly or through the properties it declares
+    /// uses, and the image uses of rules with its selector, decide first, directly or through the properties it declares
     /// from `name` (`.hero { --v: "…"; background: image-set(var(--v)) }`),
     /// so a name reused in another rule does not change it. A declaration
     /// its block does not use reaches what the message puts the name into.
@@ -1158,7 +1188,10 @@ fn vars_walk<'i>(
     use cssparser::Token as T;
     let mut custom_name: Option<String> = None;
     let mut custom: Option<String> = None;
+    // Where the current rule's selector starts.
+    let mut rule = p.position();
     loop {
+        let from = p.position();
         let tok = match p.next_including_whitespace_and_comments() {
             Ok(t) => t.clone(),
             Err(_) => return Ok(()),
@@ -1172,7 +1205,10 @@ fn vars_walk<'i>(
                 v.uses.entry(after_name.clone().unwrap_or_default()).or_default();
                 custom = after_name;
             }
-            T::Semicolon => custom = None,
+            T::Semicolon => {
+                custom = None;
+                rule = p.position();
+            }
             T::Function(ref name) if name.eq_ignore_ascii_case("var") => {
                 p.parse_nested_block(|p| {
                     if let Ok(T::Ident(name)) = p.next().cloned() {
@@ -1202,7 +1238,17 @@ fn vars_walk<'i>(
             }
             // A nested rule's declarations are its own block, unless this is
             // a custom property's `{…}` value.
-            T::CurlyBracketBlock if !nested && at.is_none() => {}
+            T::CurlyBracketBlock if !nested && at.is_none() => rule = p.position(),
+            T::CurlyBracketBlock if at.is_none() => {
+                let selector = selector_key(p.slice(rule..from));
+                let mut inner = VarUses::default();
+                p.parse_nested_block(|p| vars_walk(p, image, None, nested, &mut inner))?;
+                if !inner.image.is_empty() {
+                    v.by_selector.entry(selector).or_default().extend(inner.image.iter().cloned());
+                }
+                v.merge(inner);
+                rule = p.position();
+            }
             T::CurlyBracketBlock | T::ParenthesisBlock | T::SquareBracketBlock => {
                 p.parse_nested_block(|p| vars_walk(p, image, at.as_deref(), nested, v))?;
             }
@@ -1232,6 +1278,8 @@ fn css_walk<'i>(
     // The declaration at this level that gets a shadow, and where its value
     // starts.
     let mut shadowed: Option<(String, cssparser::SourcePosition)> = None;
+    // Where the current rule's selector starts.
+    let mut rule = p.position();
     loop {
         let from = p.position();
         let start = from.byte_index();
@@ -1267,6 +1315,7 @@ fn css_walk<'i>(
                     edits.extend(shadow_of(&name, value.byte_index(), p.slice(value..from), block));
                 }
                 custom = None;
+                rule = p.position();
             }
             T::UnquotedUrl(u) => {
                 edits.push(CssEdit::Url { start, end: p.position().byte_index(), url: u.to_string(), whole: true })
@@ -1330,13 +1379,15 @@ fn css_walk<'i>(
             }
             T::CurlyBracketBlock => {
                 // A rule's declarations: a block of their own, read first.
+                let same = block.message.by_selector.get(&selector_key(p.slice(rule..from)));
                 p.parse_nested_block(|p| {
                     let start = p.state();
                     let mut here = VarUses::default();
                     here.scan_parser(p);
                     p.reset(&start);
-                    css_walk(p, strings, at.as_deref(), &Block::new(&here, block.message), edits)
+                    css_walk(p, strings, at.as_deref(), &Block::new(&here, block.message, same), edits)
                 })?;
+                rule = p.position();
             }
             T::ParenthesisBlock | T::SquareBracketBlock => {
                 p.parse_nested_block(|p| css_walk(p, here, at.as_deref(), block, edits))?;
