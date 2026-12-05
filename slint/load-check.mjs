@@ -11,9 +11,12 @@
 // so the case first waits for it there: a page that never applies the worker's result fails, even
 // where the empty list it starts with reads the same. Then the Inbox must say "Could not read the
 // mail" for the 404 and "No conversations match" for the others, each without the other's text.
-// A worker that never answers within 30 s fails the case. Needs harness/web's `npm ci`, Chromium
-// (PLAYWRIGHT_BROWSERS_PATH) and tesseract with English data. Run it off-screen; Chromium loads
-// only from 127.0.0.1. Exit 0 when every case reads as expected.
+// A worker that never answers within 30 s fails the case. In the two flags.json cases, the proxy
+// must have received the worker's flags.json request and still be holding it, unanswered, when the
+// worker answers: a worker that skips that request, or gets its answer elsewhere, fails them.
+// Needs harness/web's `npm ci`, Chromium (PLAYWRIGHT_BROWSERS_PATH) and tesseract with English
+// data. Run it off-screen; Chromium loads only from 127.0.0.1. Exit 0 when every case reads as
+// expected.
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -72,6 +75,7 @@ async function serve(storeDir, at) {
 }
 
 // Passes every request through to server.mjs at `backend`, except flags.json when it is to hang.
+// `holding()` counts the flags.json requests it has received and not answered.
 async function front(at, backend, flags) {
   const held = new Set();
   const proxy = http.createServer((req, res) => {
@@ -91,11 +95,13 @@ async function front(at, backend, flags) {
     req.pipe(up);
   });
   await new Promise((resolve) => proxy.listen(at, "127.0.0.1", resolve));
-  return () => {
+  const close = () => {
     for (const res of held) res.destroy();
     proxy.closeAllConnections();
     proxy.close();
   };
+  const holding = () => [...held].filter((res) => !res.writableFinished).length;
+  return { close, holding };
 }
 
 // The canvas's words and where they are, in CSS pixels.
@@ -138,7 +144,7 @@ let ok = true;
 try {
   for (const [i, c] of cases.entries()) {
     const server = await serve(c.store, port + 100 + i);
-    const close = await front(port + i, port + 100 + i, c.flags);
+    const { close, holding } = await front(port + i, port + 100 + i, c.flags);
     try {
       // One pixel per point: at two, this build draws the window at twice its size, cropped, and
       // its input stays at one, so a click would land elsewhere than the word it aims at.
@@ -169,6 +175,14 @@ try {
         await page.close();
         continue;
       }
+      // Without this, a worker that never asked the proxy for flags.json would pass the case.
+      const flagsHeld = holding();
+      if (c.flags !== "absent" && flagsHeld < 1) {
+        ok = false;
+        console.log(`FAIL ${c.name}: the proxy never received a flags.json request to hold before the worker answered`);
+        await page.close();
+        continue;
+      }
       const drafts = await until(page, shot, (text) => text.includes(words(kept.subject)), "Drafts");
       if (!drafts.includes(words(kept.subject))) {
         ok = false;
@@ -179,7 +193,8 @@ try {
       const inbox = await until(page, shot, (text) => text.includes(words(c.want)), "Inbox");
       const pass = inbox.includes(words(c.want)) && !inbox.includes(words(c.not));
       ok &&= pass;
-      console.log(`${pass ? "PASS" : "FAIL"} ${c.name}: Drafts has the kept draft; the Inbox wants "${c.want}", reads ${JSON.stringify(inbox.slice(0, 300))}`);
+      const flagsNote = c.flags === "absent" ? "" : `the proxy held ${flagsHeld} flags.json request(s) unanswered; `;
+      console.log(`${pass ? "PASS" : "FAIL"} ${c.name}: ${flagsNote}Drafts has the kept draft; the Inbox wants "${c.want}", reads ${JSON.stringify(inbox.slice(0, 300))}`);
       await page.close();
     } finally {
       close();
