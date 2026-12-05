@@ -4,7 +4,9 @@
 // once with all four mbox files empty (HTTP 200, no flags.json, which is optional). Headless
 // Chromium opens each; the window is a canvas, so its text is read from a screenshot with
 // tesseract. The first must say "Could not read the mail" and the second "No conversations match",
-// each without the other's text. Needs harness/web's `npm ci`, Chromium (PLAYWRIGHT_BROWSERS_PATH)
+// each without the other's text. Each case reads the canvas only after the store worker has
+// answered, so the empty list the window starts with cannot pass for an empty store; a worker that
+// never answers within 30 s fails the case. Needs harness/web's `npm ci`, Chromium (PLAYWRIGHT_BROWSERS_PATH)
 // and tesseract with English data. Run it off-screen; Chromium loads only from 127.0.0.1.
 // Exit 0 when both cases read as expected.
 import { spawn, execFileSync } from "node:child_process";
@@ -17,7 +19,8 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT || path.join(repo, "harness/web/node_modules/playwright"));
+// PLAYWRIGHT may name the package relative to where the check is run from.
+const { chromium } = require(path.resolve(process.env.PLAYWRIGHT || path.join(repo, "harness/web/node_modules/playwright")));
 
 const dist = path.resolve(process.argv[2] || path.join(repo, "builds/slint-wasm"));
 const port = Number(process.argv[3] || 8893);
@@ -59,10 +62,33 @@ try {
     try {
       // Twice the pixels per point, so tesseract reads the 13 px list text.
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+      // Every worker the page starts marks the page when it posts or fails, before the app sees it.
+      await page.addInitScript(() => {
+        const Base = window.Worker;
+        window.Worker = class extends Base {
+          constructor(...args) {
+            super(...args);
+            const done = () => (window.__storeReplied = true);
+            this.addEventListener("message", done);
+            this.addEventListener("error", done);
+          }
+        };
+      });
       await page.goto(`http://127.0.0.1:${port + i}/`);
       const shot = path.join(work, `${i}.png`);
       let text = "";
       // The worker answers within seconds on the empty stores; 30 s covers a loaded machine.
+      const replied = await page
+        .waitForFunction(() => window.__storeReplied === true, null, { timeout: 30000 })
+        .then(() => true, () => false);
+      if (!replied) {
+        ok = false;
+        console.log(`FAIL ${c.name}: the store worker did not answer within 30 s`);
+        await page.close();
+        continue;
+      }
+      // Two frames for the window to draw what the worker sent.
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       for (let t = 0; t < 30 && !words(text).includes(words(c.want)); t++) {
         await page.waitForTimeout(1000);
         await page.screenshot({ path: shot });
