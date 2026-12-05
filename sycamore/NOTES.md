@@ -40,7 +40,7 @@
   Links get `target=_blank rel="noopener noreferrer"` and open in a new tab. Remote images are an
   empty box of their declared size until "Load images", then load through the server's
   `store/remote/` proxy. CSS `url()` in `style` attributes and `<style>` blocks goes the same way
-  (mail-core `css_urls`); a host the proxy does not serve is dropped, not fetched.
+  (mail-core `css_urls`); a host the proxy does not serve is dropped, not fetched. An `@import` and an `@font-face` source are dropped before and after Load images, never proxied.
 - **What it can't render**: web fonts (`@font-face` and `<link>` stylesheets are blocked by the
   CSP: text falls back to the sheet's Noto Sans), `<link rel=stylesheet>` and any remote CSS,
   `background-image: url(http…)` in CSS before images are loaded (then it comes through

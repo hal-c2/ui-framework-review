@@ -58,7 +58,7 @@ and sign-ext features that rustc 1.98 emits.
       `allow-popups`
   - Remote images are held until "Load images". After that they come through the store's `store/remote/` proxy
     (`Remote::StoreProxy`), never straight from their hosts. CSS `url()` in `style` attributes and `<style>`
-    blocks goes the same way (mail-core `css_urls`); a host the proxy does not serve is dropped.
+    blocks goes the same way (mail-core `css_urls`); a host the proxy does not serve is dropped. An `@import` and an `@font-face` source are dropped before and after Load images, never proxied.
   - It can't render:
     - web fonts: `<link>` is removed, and the CSP has no `font-src`, so `@font-face` downloads are refused and the
       text falls back to the frame's Noto Sans
