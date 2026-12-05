@@ -5,7 +5,7 @@
       "file": "slint/src/bin/store-worker.rs",
       "lines": [
         17,
-        54
+        58
       ]
     },
     {
@@ -28,40 +28,40 @@
       "step": "one mbox per folder becomes the store's items, in the .eml files' order",
       "file": "slint/src/store.rs",
       "lines": [
-        443,
-        454
+        446,
+        457
       ]
     },
     {
       "step": "split an mbox and undo mboxrd quoting",
       "file": "slint/src/store.rs",
       "lines": [
-        373,
-        407
+        376,
+        410
       ]
     },
     {
       "step": "parse each message with mail-parser into a summary, on every core",
       "file": "slint/src/store.rs",
       "lines": [
-        325,
-        365
+        328,
+        368
       ]
     },
     {
       "step": "load the flags and group messages into threads",
       "file": "slint/src/store.rs",
       "lines": [
-        456,
-        508
+        459,
+        511
       ]
     },
     {
       "step": "one row per conversation in the open folder, newest first",
       "file": "slint/src/store.rs",
       "lines": [
-        596,
-        623
+        607,
+        634
       ]
     },
     {
@@ -110,16 +110,16 @@
       "step": "store the query and refresh",
       "file": "slint/src/app.rs",
       "lines": [
-        946,
-        950
+        966,
+        970
       ]
     },
     {
       "step": "rank the folder's conversations (SPEC §3)",
       "file": "slint/src/store.rs",
       "lines": [
-        625,
-        682
+        636,
+        693
       ]
     },
     {
@@ -224,8 +224,8 @@
       "step": "only http(s) and mailto links open",
       "file": "slint/src/app.rs",
       "lines": [
-        1002,
-        1007
+        1022,
+        1027
       ]
     }
   ],
@@ -235,7 +235,7 @@
       "file": "slint/src/store.rs",
       "lines": [
         209,
-        300
+        303
       ]
     },
     {
@@ -266,8 +266,8 @@
       "step": "preview, open and save",
       "file": "slint/src/app.rs",
       "lines": [
-        979,
-        1001
+        999,
+        1021
       ]
     }
   ],
@@ -300,8 +300,8 @@
       "step": "Rust answers the validate callback",
       "file": "slint/src/app.rs",
       "lines": [
-        1008,
-        1008
+        1028,
+        1028
       ]
     },
     {
