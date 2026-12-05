@@ -656,3 +656,87 @@ fn a_cdo_inside_a_block_or_a_string_is_not_skipped() {
         assert!(s.html.contains(&format!(r#"initial-value: "{copy}";"#)), "load {load}: {}", s.html);
     }
 }
+
+/// A registration whose initial value is text, so nothing is counted.
+const TEXT_REG: &str = r#"@property --v { syntax: "*"; inherits: false; initial-value: "original"; }"#;
+
+#[test]
+fn review_4809718327_a_top_level_semicolon_does_not_end_a_rule() {
+    // At a stylesheet's top level `;` ends only an at-rule: a qualified
+    // rule runs on to its `{…}`, so `; <!-- @property --v {…}` is one rule
+    // whose selector no browser accepts (the `<!--` comes after it has
+    // begun, so it is not skipped either). `--v` is never registered and
+    // `content` stays `normal`. A copy put before `@property` would end
+    // that rule and set the original free, and `content` would become
+    // "original".
+    let html = format!(
+        "<style>; <!-- {TEXT_REG} .hero {{ content: var(--v); background-image: image-set(var(--v)); }}</style>"
+    );
+    for load in [false, true] {
+        let ((e0, _), (e1, _), s) = computed(&html, load);
+        assert_eq!(e0.content, None, "the cascade drops the rule, as a browser does");
+        assert_eq!((e1.content, e1.image), (e0.content, e0.image), "load {load}: {}", s.html);
+        assert!(!s.html.contains("@property --mail-image"), "load {load}: {}", s.html);
+        assert!(s.html.contains(&format!("; <!-- {TEXT_REG}")), "load {load}: {}", s.html);
+    }
+}
+
+/// Whether the sanitised `css` (in a `<style>`, the `.hero` rule reading
+/// `--v` as text and as an image after it) copies `--v`'s registration for
+/// its shadow: `syntax` and `inherits` as written, and `"original"`, which
+/// an image would read as a relative URL, as nothing.
+fn copies(css: &str, load: bool) -> bool {
+    let html = format!(r#"<style>{css} .hero {{ content: var(--v); background-image: image-set(var(--v)); }}</style>"#);
+    let s = sanitise(&opened(&html), load, Remote::StoreProxy);
+    assert_eq!((s.remote, s.blocked), (0, 0), "load {load}: {}", s.html);
+    assert!(s.html.contains(TEXT_REG), "the registration stays as written: {}", s.html);
+    let copy = r#"@property --mail-image--v{ syntax: "*"; inherits: false; initial-value: "data:,"; }"#;
+    assert_eq!(s.html.matches("@property --mail-image").count(), s.html.matches(copy).count(), "{}", s.html);
+    s.html.contains(copy)
+}
+
+#[test]
+fn a_registration_counts_only_where_a_browser_reads_one() {
+    // Each was checked in Chromium (check/rule-lists.mjs runs thousands
+    // like them): a registration that does not count gets no copy, and one
+    // that does gets its copy.
+    let swallowed = [
+        // A qualified rule runs past `;` to its `{…}`, at the top level
+        // and in a group rule's list of rules.
+        format!("; {TEXT_REG}"),
+        format!(".a {{}} ; {TEXT_REG}"),
+        format!("}} {TEXT_REG}"),
+        format!("@media all {{ ; {TEXT_REG} }}"),
+        format!("@media all {{ color: red; {TEXT_REG} }}"),
+        format!("@supports (color: red) {{ <!-- {TEXT_REG} }}"),
+        format!("@layer l {{ ; {TEXT_REG} }}"),
+        // Nothing registers inside a style rule or a declaration at-rule.
+        format!(".a {{ {TEXT_REG} }}"),
+        format!(".a {{ @media all {{ {TEXT_REG} }} }}"),
+        format!("@font-face {{ {TEXT_REG} }}"),
+        format!("@scope (.a) {{ <!-- {TEXT_REG} }}"),
+        // An at-rule's prelude runs to its `;` or its `{…}`.
+        format!("@foo {TEXT_REG}"),
+    ];
+    let registered = [
+        TEXT_REG.to_string(),
+        format!("@layer a, b; {TEXT_REG}"),
+        format!("@foo }} ; {TEXT_REG}"),
+        format!("--x: {{a:b}} {TEXT_REG}"),
+        format!("@media all {{ {TEXT_REG} }}"),
+        format!("@media all {{ @foo; {TEXT_REG} }}"),
+        format!("@supports (color: red) {{ @layer l {{ {TEXT_REG} }} }}"),
+        // `@scope` holds declarations as a style rule does: `;` ends one.
+        format!("@scope (.a) {{ ; {TEXT_REG} }}"),
+        format!("@scope (.a) {{ color: red; {TEXT_REG} }}"),
+        format!("@scope (.a) {{ @media all {{ {TEXT_REG} }} }}"),
+    ];
+    for load in [false, true] {
+        for css in &swallowed {
+            assert!(!copies(css, load), "load {load}: {css}");
+        }
+        for css in &registered {
+            assert!(copies(css, load), "load {load}: {css}");
+        }
+    }
+}

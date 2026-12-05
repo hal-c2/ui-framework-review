@@ -4,9 +4,11 @@
 //! copy (nothing before Load images, the store's proxy after). Every
 //! arrangement of a fixed set of declarations over one to three rules is
 //! enumerated, in every order and every split, and checked against a small
-//! cascade ([`cascade`]) in both load states, and again with every rule
+//! cascade ([`cascade`]) in both load states, again with every rule
 //! wrapped in `<!--` and `-->` (review 4809604046), which a browser skips
-//! between a stylesheet's rules.
+//! between a stylesheet's rules, and again so wrapped after a stray `;`
+//! (review 4809718327), which makes the first rule's prelude `; <!-- …`,
+//! one rule a browser drops whole.
 
 mod cascade;
 
@@ -62,6 +64,19 @@ fn splits<T: Clone>(items: &[T]) -> Vec<Vec<Vec<T>>> {
     out
 }
 
+/// How [`html`] writes a message's rules.
+#[derive(Clone, Copy, PartialEq)]
+enum Wrap {
+    /// As they are.
+    None,
+    /// Each between `<!--` and `-->`.
+    Comment,
+    /// As [`Wrap::Comment`], after a `;`: a top-level `;` does not end a
+    /// rule, so the first rule's prelude starts with it and no browser
+    /// keeps the rule.
+    Stray,
+}
+
 /// Where a run of declarations goes.
 #[derive(Clone, Copy, PartialEq)]
 enum At {
@@ -71,17 +86,16 @@ enum At {
 
 /// A message: its runs, each a rule (with some whitespace around its
 /// selector, so rules written differently are still the same selector,
-/// and with `wrap` between `<!--` and `-->`) or the element's style
-/// attribute.
-fn html(runs: &[(At, Vec<String>)], wrap: bool) -> String {
+/// written as `wrap` says) or the element's style attribute.
+fn html(runs: &[(At, Vec<String>)], wrap: Wrap) -> String {
     const PAD: [(&str, &str); 3] = [("", " "), ("\n  ", "\n"), (" ", "\t")];
-    let mut css = String::new();
+    let mut css = if wrap == Wrap::Stray { ";".to_string() } else { String::new() };
     let mut style = String::new();
     for (i, (at, decls)) in runs.iter().enumerate() {
         match at {
             At::Rule(sel) => {
                 let (a, b) = PAD[i % 3];
-                let (open, close) = if wrap { ("<!--", "-->") } else { ("", "") };
+                let (open, close) = if wrap == Wrap::None { ("", "") } else { ("<!--", "-->") };
                 css.push_str(&format!("{open}{a}{sel}{b}{{ {}; }}{close}\n", decls.join("; ")));
             }
             At::Style => style = decls.join(";"),
@@ -155,8 +169,8 @@ fn plain(k: usize) -> String {
 }
 
 /// Runs `place` on every family with up to `max` aliases, every order and
-/// every split, its rules as written and wrapped, and fails with what went
-/// wrong. Returns how many arrangements were checked.
+/// every split, its rules written each way [`Wrap`] has, and fails with
+/// what went wrong. Returns how many arrangements were checked.
 fn enumerate(
     max: usize,
     alias: &dyn Fn(usize) -> String,
@@ -173,13 +187,15 @@ fn enumerate(
                 let items = family(aliases, image, text, alias, extra);
                 for order in orders(&items) {
                     for split in splits(&order) {
-                        for (runs, wrap) in place(&split).into_iter().flat_map(|r| [(r.clone(), false), (r, true)]) {
-                            n += 1;
-                            let h = html(&runs, wrap);
-                            let wrong: Vec<String> =
-                                [false, true].into_iter().filter_map(|load| check(&h, urls, exact, load)).collect();
-                            if !wrong.is_empty() {
-                                failures.push(wrong.join("\n"));
+                        for runs in place(&split) {
+                            for wrap in [Wrap::None, Wrap::Comment, Wrap::Stray] {
+                                n += 1;
+                                let h = html(&runs, wrap);
+                                let wrong: Vec<String> =
+                                    [false, true].into_iter().filter_map(|load| check(&h, urls, exact, load)).collect();
+                                if !wrong.is_empty() {
+                                    failures.push(wrong.join("\n"));
+                                }
                             }
                         }
                     }
@@ -211,23 +227,23 @@ const REVIEWERS_CSS: &str = ".hero::before { --v: \"http://localhost:8737/remote
 #[test]
 fn every_arrangement_of_one_pseudo_elements_rules_keeps_its_text_and_rewrites_its_image() {
     // 0 aliases: 3 items, 6 orders x 4 splits; 1: 4 x 24 x 7; 2: 9 x 120 x 11;
-    // each as written and wrapped.
+    // each as written, wrapped, and wrapped after a stray `;`.
     let (n, failures) = enumerate(2, &plain, &[], 1, &same(BEFORE), true);
-    report("same ::before rules", n, 2 * (24 + 672 + 11_880), &failures);
+    report("same ::before rules", n, 3 * (24 + 672 + 11_880), &failures);
 }
 
 #[test]
 fn every_arrangement_with_a_later_url_keeps_its_text_and_rewrites_its_image() {
     let extra = [format!("--v: \"{OTHER}\"")];
     let (n, failures) = enumerate(1, &plain, &extra, 2, &same(BEFORE), true);
-    report("a second URL", n, 2 * (24 * 7 + 4 * 120 * 11), &failures);
+    report("a second URL", n, 3 * (24 * 7 + 4 * 120 * 11), &failures);
 }
 
 #[test]
 fn every_arrangement_with_a_later_text_value_keeps_its_text_and_rewrites_its_image() {
     let extra = ["--v: \"Hello\"".to_string()];
     let (n, failures) = enumerate(1, &plain, &extra, 1, &same(BEFORE), true);
-    report("a text redefinition", n, 2 * (24 * 7 + 4 * 120 * 11), &failures);
+    report("a text redefinition", n, 3 * (24 * 7 + 4 * 120 * 11), &failures);
 }
 
 #[test]
@@ -246,14 +262,14 @@ fn every_arrangement_with_an_important_url_keeps_its_text_and_rewrites_its_image
         ]
     };
     let (n, failures) = enumerate(1, &plain, &extra, 1, &important, true);
-    report("an !important URL", n, 2 * (24 * 7 + 4 * 120 * 11), &failures);
+    report("an !important URL", n, 3 * (24 * 7 + 4 * 120 * 11), &failures);
 }
 
 #[test]
 fn every_arrangement_through_a_fallback_keeps_its_text_and_rewrites_its_image() {
     let fallback = |k: usize| format!("{}: var(--missing, var({}))", CHAIN[k], CHAIN[k - 1]);
     let (n, failures) = enumerate(2, &fallback, &[], 1, &same(BEFORE), true);
-    report("aliases through fallbacks", n, 2 * (24 + 672 + 11_880), &failures);
+    report("aliases through fallbacks", n, 3 * (24 + 672 + 11_880), &failures);
 }
 
 #[test]
@@ -275,7 +291,7 @@ fn every_arrangement_over_rules_and_a_style_attribute_keeps_its_text_and_rewrite
     };
     let (n, failures) = enumerate(1, &plain, &[], 1, &place, true);
     // Per order, splits into 1, 2 and 3 runs have 2, 3 and 4 placings.
-    report("rules and a style attribute", n, 2 * (6 * (2 + 2 * 3 + 4) + 4 * 24 * (2 + 3 * 3 + 3 * 4)), &failures);
+    report("rules and a style attribute", n, 3 * (6 * (2 + 2 * 3 + 4) + 4 * 24 * (2 + 3 * 3 + 3 * 4)), &failures);
 }
 
 #[test]
@@ -294,7 +310,7 @@ fn every_arrangement_over_an_element_and_its_before_keeps_its_text_and_rewrites_
             .collect()
     };
     let (n, failures) = enumerate(1, &plain, &[], 1, &place, false);
-    report("an element and its ::before", n, 2 * (6 * (2 + 2 * 4 + 8) + 4 * 24 * (2 + 3 * 4 + 3 * 8)), &failures);
+    report("an element and its ::before", n, 3 * (6 * (2 + 2 * 4 + 8) + 4 * 24 * (2 + 3 * 4 + 3 * 8)), &failures);
 }
 
 /// Each run for the element or its `::before`, after `reg`.
@@ -327,5 +343,5 @@ fn every_arrangement_of_a_registered_property_keeps_its_text_and_rewrites_its_im
             failures.extend(f);
         }
     }
-    report("a registered property", n, 2 * 4 * (6 * (2 + 2 * 4 + 8) + 4 * 24 * (2 + 3 * 4 + 3 * 8)), &failures);
+    report("a registered property", n, 3 * 4 * (6 * (2 + 2 * 4 + 8) + 4 * 24 * (2 + 3 * 4 + 3 * 8)), &failures);
 }
