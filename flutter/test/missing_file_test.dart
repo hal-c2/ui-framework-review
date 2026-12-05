@@ -1,7 +1,8 @@
 // Natively a message file can be gone by the time its body is read (deleted after its headers were). The
 // isolate that reads it still brings in the other bodies of its batch: a row asked for after it gets its
 // snippet, the missing one is asked for again the next time its row is drawn, and the reading after the
-// first frame takes it into the index with no text, so search becomes ready. Nothing is thrown at the app.
+// first frame takes it into the index with no text, so search becomes ready, also when it starts while a
+// row's batch still holds the gone file. Nothing is thrown at the app.
 import 'dart:async';
 import 'dart:io';
 
@@ -139,6 +140,64 @@ void main() {
         expect(m.snippet, '', reason: 'a gone file has no text');
         expect(_found(store, m), isEmpty);
       }
+    });
+  });
+
+  test('the reading after the first frame starts while a row batch holding a gone file is still being read: '
+      'it waits for that batch, takes the gone one in once the batch lets it go, and search becomes ready', () async {
+    final dir = _make();
+    dirs.add(dir);
+    final store = await fromDirectory(dir.path);
+    // The gone file comes first in the store: were the store's own pass after the reading to get to it on the
+    // UI isolate, it would throw there before it reached the held one.
+    final [gone, held, after, unasked] = store.mails.where((m) => m.folder == 'Sent').toList();
+    File(gone.source as String).deleteSync();
+    // The held message's file becomes a named pipe with its bytes kept aside: the row isolate that reads it
+    // blocks until [release] writes them, so its batch stays in flight for as long as the test needs.
+    final heldPath = held.source as String;
+    final bytes = File('$heldPath.bytes')..writeAsBytesSync(File(heldPath).readAsBytesSync());
+    File(heldPath).deleteSync();
+    expect(Process.runSync('mkfifo', [heldPath]).exitCode, 0, reason: 'mkfifo');
+    var released = false;
+    // `cat > pipe` opens the pipe for writing, which waits for the row isolate's reader.
+    Future<void> release() async {
+      if (released) return;
+      released = true;
+      expect((await Process.run('sh', ['-c', r'cat "$1" > "$2"', 'sh', bytes.path, heldPath])).exitCode, 0);
+    }
+
+    // A test that fails before the release still lets the row isolate go: opened for reading and writing, the
+    // pipe takes the bytes without waiting for a reader.
+    addTearDown(() async {
+      if (!released) await Process.run('sh', ['-c', r'exec 3<>"$2" && cat "$1" >&3', 'sh', bytes.path, heldPath]);
+    });
+
+    await _noUncaught(() async {
+      // Three rows drawn in one frame ask together: one batch, the gone file between two readable ones.
+      expect(held.snippet, '');
+      expect(gone.snippet, '');
+      expect(after.snippet, '');
+      // The batch starts on the turn after the asks and marks its messages as being read before it awaits its
+      // isolate, which blocks on the held file: the reading after the first frame starts with it in flight.
+      await Future<void>.delayed(Duration.zero);
+      expect([gone, held, after].where(store.inIndex), isEmpty, reason: 'the row batch is held');
+      final indexing = _indexAll(store, dir);
+      // Every other body comes in, the unasked Sent one too, while the row batch is still held: the reading
+      // after the first frame left the batch's three out, and search is not ready before the batch is done.
+      for (final m in store.mails.where((m) => ![gone, held, after].contains(m))) {
+        await _inIndex(store, m, 'a body outside the held row batch');
+      }
+      expect([gone, held, after].where(store.inIndex), isEmpty, reason: 'the row batch is held');
+      expect(store.indexed, isFalse, reason: 'search ready while a row batch was still being read');
+
+      await release();
+      await indexing;
+      for (final m in [held, after, unasked]) {
+        expect(m.snippet, _snippet(m));
+        expect(_found(store, m), [m]);
+      }
+      expect(gone.snippet, '', reason: 'a gone file has no text');
+      expect(_found(store, gone), isEmpty);
     });
   });
 }
