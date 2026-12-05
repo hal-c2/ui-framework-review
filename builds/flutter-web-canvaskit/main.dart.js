@@ -87747,11 +87747,9 @@ i.oq()
 p=t.H,o=q.w,n=!1,m=0
 case 2:if(!(m<j.length)){s=4
 break}l=j[m]
-if(l.y==null){k=l.x
-q.Sy(l,null)
-if(k==null){k=l.x
-k=(k==null?l.x=A.aHK(l.a.a.$1(l.d)):k).b>0}else k=!1
-n=B.lJ.Dt(n,k)}s=i.gasZ()>=8000?5:6
+if(l.y==null){q.Sy(l,null)
+k=l.x
+n=B.lJ.Dt(n,(k==null?l.x=A.aHK(l.a.a.$1(l.d)):k).b>0)}s=i.gasZ()>=8000?5:6
 break
 case 5:if(n){if(!o.gqK())A.aa(o.qn())
 o.m4(null)}s=7
