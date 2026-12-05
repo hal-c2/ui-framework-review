@@ -86,8 +86,8 @@
       "step": "store the query and refresh",
       "file": "slint/src/app.rs",
       "lines": [
-        965,
-        969
+        972,
+        976
       ]
     },
     {
@@ -200,8 +200,8 @@
       "step": "only http(s) and mailto links open",
       "file": "slint/src/app.rs",
       "lines": [
-        1021,
-        1026
+        1028,
+        1033
       ]
     }
   ],
@@ -242,8 +242,8 @@
       "step": "preview, open and save",
       "file": "slint/src/app.rs",
       "lines": [
-        998,
-        1020
+        1005,
+        1027
       ]
     }
   ],
@@ -276,8 +276,8 @@
       "step": "Rust answers the validate callback",
       "file": "slint/src/app.rs",
       "lines": [
-        1027,
-        1027
+        1034,
+        1034
       ]
     },
     {
