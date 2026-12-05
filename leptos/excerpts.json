@@ -12,16 +12,16 @@
       "step": "split an mbox and add each message to the store (mail-parser)",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        475,
-        483
+        501,
+        509
       ]
     },
     {
       "step": "summarise and thread one message",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        405,
-        445
+        412,
+        471
       ]
     },
     {
@@ -36,8 +36,8 @@
       "step": "one row per conversation in the open folder, newest first",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        511,
-        548
+        559,
+        596
       ]
     },
     {
@@ -134,8 +134,8 @@
       "step": "search the index, best first",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        587,
-        609
+        635,
+        657
       ]
     },
     {
@@ -184,24 +184,24 @@
       "step": "MIME: text and HTML bodies, attachments, cid: parts",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        705,
-        737
+        753,
+        785
       ]
     },
     {
       "step": "sanitise with ammonia: links, cid: and remote images, CSS url()",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2157,
-        2225
+        2205,
+        2273
       ]
     },
     {
       "step": "the frame document with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2238,
-        2270
+        2286,
+        2318
       ]
     },
     {
@@ -232,8 +232,8 @@
       "step": "Plain: paragraphs with quote depth and links",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2281,
-        2317
+        2329,
+        2365
       ]
     },
     {
@@ -250,8 +250,8 @@
       "step": "attachment parts from the MIME tree",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        705,
-        737
+        753,
+        785
       ]
     },
     {
@@ -316,24 +316,24 @@
       "step": "the reply's fields",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2426,
-        2439
+        2474,
+        2487
       ]
     },
     {
       "step": "address rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2448,
-        2470
+        2496,
+        2518
       ]
     },
     {
       "step": "length rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2475,
-        2481
+        2523,
+        2529
       ]
     },
     {
@@ -364,8 +364,8 @@
       "step": "the draft's RFC 5322 bytes",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2493,
-        2519
+        2541,
+        2567
       ]
     }
   ]

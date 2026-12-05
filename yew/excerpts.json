@@ -12,16 +12,16 @@
       "step": "split an mbox and add each message to the store (mail-parser)",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        475,
-        483
+        501,
+        509
       ]
     },
     {
       "step": "parse one message: sender, date, snippet, thread",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        405,
-        445
+        412,
+        471
       ]
     },
     {
@@ -36,8 +36,8 @@
       "step": "one row per conversation in the open folder, newest first",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        511,
-        548
+        559,
+        596
       ]
     },
     {
@@ -126,8 +126,8 @@
       "step": "score indexed messages, keep matching conversations, best first",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        587,
-        609
+        635,
+        657
       ]
     },
     {
@@ -160,8 +160,8 @@
       "step": "open: HTML and text parts, cid parts, attachments",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        705,
-        737
+        753,
+        785
       ]
     },
     {
@@ -176,16 +176,16 @@
       "step": "ammonia: no scripts, handlers, forms or frames; cid: inlined; remote images held or proxied",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2157,
-        2225
+        2205,
+        2273
       ]
     },
     {
       "step": "the frame document with its CSP",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2238,
-        2270
+        2286,
+        2318
       ]
     },
     {
@@ -208,8 +208,8 @@
       "step": "plain text to paragraphs, quote depth and links",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2281,
-        2294
+        2329,
+        2342
       ]
     }
   ],
@@ -276,16 +276,16 @@
       "step": "reply fields from the original",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2426,
-        2439
+        2474,
+        2487
       ]
     },
     {
       "step": "address rules",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2461,
-        2470
+        2509,
+        2518
       ]
     },
     {
@@ -316,8 +316,8 @@
       "step": "the draft's RFC 5322 bytes (mail-builder)",
       "file": "dioxus/mail/src/lib.rs",
       "lines": [
-        2493,
-        2519
+        2541,
+        2567
       ]
     }
   ]
