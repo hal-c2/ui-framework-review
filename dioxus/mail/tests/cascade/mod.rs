@@ -7,7 +7,8 @@
 //! its fallback when the name is unset or in a cycle. An `@property`
 //! rule (`syntax`, `inherits`, `initial-value`) registers a name: unset, or
 //! invalid when computed, it inherits only with `inherits: true` and
-//! otherwise takes its initial value.
+//! otherwise takes its initial value. A `<!--` or `-->` before a rule is
+//! skipped, as a browser skips it at a stylesheet's top level.
 
 #![allow(dead_code)]
 
@@ -54,12 +55,23 @@ fn decls(body: &str, inline: bool) -> Vec<Decl> {
         .collect()
 }
 
+/// A top-level rule's prelude, after the `<!--` and `-->` before it.
+fn prelude(mut sel: &str) -> &str {
+    loop {
+        sel = sel.trim_start();
+        match sel.strip_prefix("<!--").or_else(|| sel.strip_prefix("-->")) {
+            Some(rest) => sel = rest,
+            None => return sel,
+        }
+    }
+}
+
 fn for_box(css: &str, attr: Option<&str>, selector: &str) -> Vec<Decl> {
     let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut out = Vec::new();
     for rule in css.split('}') {
         let Some((sel, body)) = rule.split_once('{') else { continue };
-        if sel.split(',').any(|s| norm(s) == selector) {
+        if prelude(sel).split(',').any(|s| norm(s) == selector) {
             out.extend(decls(body, false));
         }
     }
@@ -91,7 +103,7 @@ fn registry(css: &str) -> HashMap<String, Reg> {
     let mut out = HashMap::new();
     for rule in css.split('}') {
         let Some((sel, body)) = rule.split_once('{') else { continue };
-        let Some(name) = sel.trim().strip_prefix("@property") else { continue };
+        let Some(name) = prelude(sel).trim().strip_prefix("@property") else { continue };
         let d = decls(body, false);
         let get = |k: &str| d.iter().rev().find(|x| x.name == k).map(|x| x.value.clone());
         let (Some(syntax), Some(inherits)) = (get("syntax"), get("inherits")) else { continue };
