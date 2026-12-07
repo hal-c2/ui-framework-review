@@ -53,120 +53,120 @@ impl std::fmt::Debug for Inner {
     }
 }
 
-#[derive(Debug, QmlObject)]
-#[qml(module = "Inbox", name = "Store")]
+#[derive(Debug, LjosObject)]
+#[ljos(module = "Inbox", name = "Store")]
 pub struct Store {
     // What the views write.
-    #[qml(notify)]
+    #[ljos(notify)]
     pub query: String,
     /// "light", "dark" or "system".
-    #[qml(notify)]
+    #[ljos(notify)]
     pub look: String,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub system_dark: bool,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub reduced: bool,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub lang: String,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub plain: bool,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub previewing: bool,
     /// The image the preview shows: its name and its `data:` URL.
-    #[qml(notify)]
+    #[ljos(notify)]
     pub preview_name: String,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub preview_url: String,
     /// `r` in the list on a conversation not yet open: reply once it is.
-    #[qml(notify)]
+    #[ljos(notify)]
     pub reply_when_open: bool,
 
     // What the store says.
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub ready: bool,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub total: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub progress: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub note: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub folder: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub selected_id: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub open_id: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub selected_index: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub row_count: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub searching: bool,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub has_open: bool,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub open_starred: bool,
     /// The open conversation's newest message: its header, its text.
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_file: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_subject: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_name: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_addr: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_to: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_to_more: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_cc: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_cc_more: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_date: f64,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_text: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub shown_has_html: bool,
     /// Its attachments (roles `shown::CARD_ROLES`) and the messages before
     /// it, oldest first (`shown::EARLIER_ROLES`), as list models.
-    #[qml(notify, readonly, object = "Records")]
+    #[ljos(notify, readonly, object = "Records")]
     pub cards: Option<ObjectId>,
-    #[qml(notify, readonly, object = "Records")]
+    #[ljos(notify, readonly, object = "Records")]
     pub earlier: Option<ObjectId>,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub thread_length: i32,
     /// The newest message's HTML, sanitised, and how many of its remote
     /// images are still blocked.
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub html: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub blocked: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub images_loading: i32,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub composing: bool,
     /// What a new draft starts with.
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub draft_to: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub draft_cc: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub draft_subject: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub draft_body: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub dark: bool,
     /// The search highlight: light yellow, dark amber.
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub highlight: String,
     /// Goes up with every change of the messages, for bindings that call
     /// `count` to run again.
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub rev: i32,
 
-    #[qml(skip)]
+    #[ljos(skip)]
     pub inner: Inner,
 }
 
@@ -286,12 +286,12 @@ fn count_files(dir: &Path) -> usize {
         .count()
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Store {
-    #[qml(signal)]
+    #[ljos(signal)]
     fn opened();
 
-    #[qml(on_complete)]
+    #[ljos(on_complete)]
     fn completed(cx: &Cx) -> Result<(), EngineError> {
         let inner = state(cx)?;
         let rows = inner.borrow().rows.clone();
@@ -340,7 +340,7 @@ impl Store {
 
     /// The folder's unread count (Drafts: every draft); `rev` is passed so
     /// a binding that shows it runs again when the messages change.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn count(cx: &Cx, folder: String, _rev: i32) -> Result<i32, EngineError> {
         let inner = state(cx)?;
         let st = inner.borrow();
@@ -349,7 +349,7 @@ impl Store {
         Ok(if f == mailstore::DRAFTS { mail.folder_len(f) } else { mail.folder_unread(f) } as i32)
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn set_folder(cx: &Cx, name: String) -> Result<(), EngineError> {
         if cx.get(Store::FOLDER)? == name {
             return Ok(());
@@ -360,12 +360,12 @@ impl Store {
         refresh(cx)
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn close(cx: &Cx) -> Result<(), EngineError> {
         close(cx)
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn select_at(cx: &Cx, i: i32) -> Result<(), EngineError> {
         let inner = state(cx)?;
         let id = {
@@ -383,14 +383,14 @@ impl Store {
 
     /// Shows a conversation: marked read, its messages oldest first, the
     /// newest expanded.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn open(cx: &Cx, id: String) -> Result<(), EngineError> {
         open(cx, &id)
     }
 
     /// Expands earlier message `row` of the open conversation in place,
     /// or collapses it.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn toggle_expanded(cx: &Cx, row: i32) -> Result<(), EngineError> {
         let Some(e) = state(cx)?.borrow().earlier.clone() else { return Ok(()) };
         if row < 0 || row as usize >= e.table.len() {
@@ -401,20 +401,20 @@ impl Store {
         Ok(())
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn toggle_read(cx: &Cx, id: String) -> Result<(), EngineError> {
         let unread = with_row(cx, &id, |mail, r| mail.unread(r))?.unwrap_or(false);
         mark_read(cx, &id, unread)
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn mark_unread(cx: &Cx, id: String) -> Result<(), EngineError> {
         mark_read(cx, &id, false)
     }
 
     /// Stars every message of the conversation here, or unstars them all
     /// when any is starred.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn toggle_star(cx: &Cx, id: String) -> Result<(), EngineError> {
         let inner = state(cx)?;
         let folder = folder_index(&cx.get(Store::FOLDER)?);
@@ -433,7 +433,7 @@ impl Store {
     /// Moves the conversation's Inbox messages to Archive (in this run's
     /// memory, as SPEC §1 keeps every edit but drafts and saves); the list's
     /// row leaves with its animation and the next row is opened.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn archive(cx: &Cx, id: String) -> Result<(), EngineError> {
         if id.is_empty() || cx.get(Store::FOLDER)? != "Inbox" {
             return Ok(());
@@ -464,14 +464,14 @@ impl Store {
         }
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn reply(cx: &Cx) -> Result<(), EngineError> {
         reply(cx)
     }
 
     /// Replies to conversation `id`: at once when it is the one open,
     /// else as soon as it has opened.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn reply_to(cx: &Cx, id: String) -> Result<(), EngineError> {
         if cx.get(Store::OPEN_ID)? == id && cx.get(Store::HAS_OPEN)? {
             return reply(cx);
@@ -482,7 +482,7 @@ impl Store {
 
     /// Writes the draft as a new file in MAIL_DRAFTS_DIR, never over one
     /// that is there, and adds it to Drafts.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn save_draft(cx: &Cx, to: String, cc: String, subject: String, body: String) -> Result<(), EngineError> {
         let inner = state(cx)?;
         let result = {
@@ -514,7 +514,7 @@ impl Store {
     /// Writes the open message's attachment `part` as a new file in
     /// MAIL_SAVE_DIR (else MAIL_DRAFTS_DIR), named after it, and gives its
     /// URL, or "" when nothing was written.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn save_attachment(cx: &Cx, part: i32) -> Result<String, EngineError> {
         let inner = state(cx)?;
         let got = {
@@ -559,7 +559,7 @@ impl Store {
         }
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn discard(cx: &Cx) -> Result<(), EngineError> {
         cx.set(Store::COMPOSING, false)
     }
@@ -567,7 +567,7 @@ impl Store {
     /// Load images: each blocked image of the open message, fetched on a
     /// thread and made a data: URL, since the rich text reads no network
     /// address. The document is laid out again once, when all are in.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn load_images(cx: &Cx) -> Result<(), EngineError> {
         let inner = state(cx)?;
         let (request, wanted) = {

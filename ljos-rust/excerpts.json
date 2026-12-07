@@ -58,7 +58,7 @@
     },
     {
       "step": "the list: Ljós's ListView over the Store, the keyboard in QML calling the Store",
-      "file": "ljos-rust/qml/MessageList.qml",
+      "file": "ljos-rust/qml/MessageList.ljos",
       "lines": [
         55,
         133
@@ -66,7 +66,7 @@
     },
     {
       "step": "one row: unread bar, avatar, sender (count), date, subject, snippet",
-      "file": "ljos-rust/qml/MessageRow.qml",
+      "file": "ljos-rust/qml/MessageRow.ljos",
       "lines": [
         9,
         149
@@ -76,7 +76,7 @@
   "search": [
     {
       "step": "the search field writes the query to the Store",
-      "file": "ljos-rust/qml/TopBar.qml",
+      "file": "ljos-rust/qml/TopBar.ljos",
       "lines": [
         26,
         49
@@ -150,7 +150,7 @@
     },
     {
       "step": "Ljós's stock rich text on a white sheet",
-      "file": "ljos-rust/qml/Reader.qml",
+      "file": "ljos-rust/qml/Reader.ljos",
       "lines": [
         344,
         356
@@ -176,7 +176,7 @@
     },
     {
       "step": "the cards in a horizontal strip",
-      "file": "ljos-rust/qml/Reader.qml",
+      "file": "ljos-rust/qml/Reader.ljos",
       "lines": [
         401,
         408
@@ -184,7 +184,7 @@
     },
     {
       "step": "one card: thumbnail or icon, name, type and size",
-      "file": "ljos-rust/qml/AttachmentCard.qml",
+      "file": "ljos-rust/qml/AttachmentCard.ljos",
       "lines": [
         10,
         124
@@ -218,7 +218,7 @@
     },
     {
       "step": "the composer binds its checks to what is typed",
-      "file": "ljos-rust/qml/Composer.qml",
+      "file": "ljos-rust/qml/Composer.ljos",
       "lines": [
         18,
         24
@@ -226,7 +226,7 @@
     },
     {
       "step": "the message under each field",
-      "file": "ljos-rust/qml/Composer.qml",
+      "file": "ljos-rust/qml/Composer.ljos",
       "lines": [
         51,
         61

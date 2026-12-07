@@ -56,7 +56,7 @@ fn key_of(id: &str) -> RowKey {
     h.finish()
 }
 
-impl QmlListModel for Model {
+impl LjosListModel for Model {
     fn row_count(&self) -> usize {
         self.0.borrow().len()
     }
