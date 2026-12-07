@@ -52,40 +52,40 @@
       "step": "the open folder's conversations, searched",
       "file": "declare/app/app.ts",
       "lines": [
-        85,
-        92
+        66,
+        73
       ]
     },
     {
       "step": "a conversation as a row record",
-      "file": "declare/app/app.ts",
+      "file": "declare/app/rows.ts",
       "lines": [
-        122,
-        151
+        56,
+        102
       ]
     },
     {
       "step": "the rows as the list's dataset contents",
       "file": "declare/app/app.ts",
       "lines": [
-        154,
-        159
+        76,
+        81
       ]
     },
     {
       "step": "the derived Dataset the list reads",
       "file": "declare/app/mail.declare",
       "lines": [
-        239,
-        240
+        240,
+        241
       ]
     },
     {
       "step": "the Table: virtualized rows, selection, keys (PageUp/PageDown by 10, u/s/e/r)",
       "file": "declare/app/mail.declare",
       "lines": [
-        464,
-        486
+        496,
+        520
       ]
     },
     {
@@ -102,16 +102,16 @@
       "step": "the search field: every key, Escape, Down and Return",
       "file": "declare/app/mail.declare",
       "lines": [
-        423,
-        436
+        424,
+        438
       ]
     },
     {
       "step": "Down from the field selects the first result",
       "file": "declare/app/mail.declare",
       "lines": [
-        443,
-        451
+        467,
+        483
       ]
     },
     {
@@ -164,10 +164,10 @@
     },
     {
       "step": "wrap them in Mark tags for HTMLText",
-      "file": "declare/app/app.ts",
+      "file": "declare/app/rows.ts",
       "lines": [
-        99,
-        110
+        33,
+        44
       ]
     },
     {
@@ -192,16 +192,16 @@
       "step": "parse the opened message in full; cid parts become blob URLs",
       "file": "declare/app/app.ts",
       "lines": [
-        242,
-        273
+        164,
+        195
       ]
     },
     {
       "step": "the frame document, rebuilt when Load images flips",
       "file": "declare/app/app.ts",
       "lines": [
-        288,
-        295
+        210,
+        217
       ]
     },
     {
@@ -224,48 +224,48 @@
       "step": "the remote-image bar",
       "file": "declare/app/mail.declare",
       "lines": [
-        551,
-        558
+        585,
+        592
       ]
     },
     {
       "step": "the DOMIsland that provides the document",
       "file": "declare/app/mail.declare",
       "lines": [
-        566,
-        576
+        600,
+        612
       ]
     },
     {
       "step": "the page module mounts a sandboxed iframe into the island and follows doc and label",
       "file": "declare/app/host.ts",
       "lines": [
-        7,
-        20
+        14,
+        33
       ]
     },
     {
       "step": "find the island's element once it exists",
       "file": "declare/app/host.ts",
       "lines": [
-        24,
-        36
+        37,
+        49
       ]
     },
     {
       "step": "Plain: the text part with quote levels and links",
       "file": "declare/app/app.ts",
       "lines": [
-        417,
-        430
+        339,
+        352
       ]
     },
     {
       "step": "Plain paragraphs as HTMLText",
       "file": "declare/app/mail.declare",
       "lines": [
-        577,
-        583
+        613,
+        619
       ]
     }
   ],
@@ -274,16 +274,16 @@
       "step": "attachment cards for the opened message",
       "file": "declare/app/app.ts",
       "lines": [
-        467,
-        483
+        389,
+        405
       ]
     },
     {
       "step": "the strip",
       "file": "declare/app/mail.declare",
       "lines": [
-        586,
-        596
+        622,
+        632
       ]
     },
     {
@@ -298,40 +298,40 @@
       "step": "a card press: image preview, else the Open/Save menu",
       "file": "declare/app/mail.declare",
       "lines": [
-        385,
-        392
+        386,
+        393
       ]
     },
     {
       "step": "the Open/Save menu",
       "file": "declare/app/mail.declare",
       "lines": [
-        393,
-        399
+        394,
+        400
       ]
     },
     {
       "step": "open a part as a blob URL",
       "file": "declare/app/app.ts",
       "lines": [
-        490,
-        493
+        412,
+        415
       ]
     },
     {
       "step": "save a part",
       "file": "declare/app/app.ts",
       "lines": [
-        496,
-        505
+        418,
+        427
       ]
     },
     {
       "step": "the image preview dialog",
       "file": "declare/app/mail.declare",
       "lines": [
-        648,
-        658
+        684,
+        694
       ]
     }
   ],
@@ -340,16 +340,16 @@
       "step": "reply: prefilled To, Re: subject, quoted body",
       "file": "declare/app/app.ts",
       "lines": [
-        518,
-        532
+        440,
+        454
       ]
     },
     {
       "step": "open the composer and focus the body",
       "file": "declare/app/mail.declare",
       "lines": [
-        354,
-        368
+        355,
+        369
       ]
     },
     {
@@ -364,40 +364,40 @@
       "step": "the error message for each field",
       "file": "declare/app/app.ts",
       "lines": [
-        534,
-        550
+        456,
+        472
       ]
     },
     {
       "step": "errors checked as you type; Save only when none",
       "file": "declare/app/mail.declare",
       "lines": [
-        347,
-        352
+        348,
+        353
       ]
     },
     {
       "step": "fields with their errors under them",
       "file": "declare/app/mail.declare",
       "lines": [
-        601,
-        644
+        637,
+        680
       ]
     },
     {
       "step": "save",
       "file": "declare/app/mail.declare",
       "lines": [
-        373,
-        379
+        374,
+        380
       ]
     },
     {
       "step": "save the draft as a real message",
       "file": "declare/app/app.ts",
       "lines": [
-        553,
-        565
+        475,
+        487
       ]
     },
     {

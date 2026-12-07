@@ -22,7 +22,7 @@
   ],
   "validation": [
     {"step": "The To field's check", "file": "qt/src/store.cpp", "lines": [532, 557]},
-    {"step": "Composer messages and the save gate", "file": "qt/qml/Composer.qml", "lines": [14, 38]},
+    {"step": "Composer messages and the save gate", "file": "qt/qml/Composer.qml", "lines": [14, 39]},
     {"step": "Draft saved to MAIL_DRAFTS_DIR", "file": "qt/src/mail.cpp", "lines": [550, 567]}
   ]
 }
