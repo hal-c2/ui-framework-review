@@ -4,7 +4,7 @@
    "env",
    "{target:ljos-rust}/release/inbox-ljos-rust"
   ],
-  "note": "Ljós at ljos-ui cf0ded7e7: Ljós dialect QML compiled ahead of time (include_qml!, bindings to Rust), the store, search, threading, MIME (mail-parser 1.0.2) and sanitiser (ammonia 4.2.5) in Rust as native types and a list model; opt 3 thin LTO, not stripped, native Wayland"
+  "note": "Ljós at ljos-ui d15df8203: Ljós files (.ljos) compiled ahead of time (include_qml!, bindings to Rust), the store, search, threading, MIME (mail-parser 1.0.2) and sanitiser (ammonia 4.2.5) in Rust as native types and a list model; opt 3 thin LTO, not stripped, native Wayland"
  },
  "qtquick": {
   "command": [

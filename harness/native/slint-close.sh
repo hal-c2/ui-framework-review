@@ -25,7 +25,7 @@ import json, os, sys
 repo, apps_path, manifest, x = sys.argv[1:]
 sys.path.insert(0, os.path.join(repo, "harness", "native"))
 import apps as apps_file
-main = os.path.join(repo, "ljos", "Main.qml")
+main = os.path.join(repo, "ljos", "Main.ljos")
 session = [
     {"name": "settle", "wait": 1500},
     {"name": "settings", "click": [0.0859, 0.9550]},

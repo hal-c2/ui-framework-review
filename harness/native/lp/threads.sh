@@ -10,7 +10,7 @@ export LJOS_CUA_HOME=${LJOS_CUA_HOME:-$h/cua}
 app=$1; shift
 sb="$("$sandbox_script" env)"
 if [ "$app" = ljos ]; then
-  cmd=("$ljos" run "$repo/ljos/Main.qml")
+  cmd=("$ljos" run "$repo/ljos/Main.ljos")
 else
   mapfile -t cmd < <(python3 -c 'import sys; sys.path.insert(0, sys.argv[3]); import apps; print("\n".join(apps.load(sys.argv[1])[sys.argv[2]]["command"]))' "${APPS:-$h/apps-fair.json}" "$app" "$h")
 fi
