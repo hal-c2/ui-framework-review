@@ -85,18 +85,20 @@
          ["Open the newsletter: settle", "ms", (rt) => get(rt, "session", "steps", "open heavy HTML", "settle_ms")],
          ["Open the survey: settle", "ms", (rt) => get(rt, "session", "steps", "open large attachment", "settle_ms")],
          ["Peak memory", "MiB", (rt) => rt.session?.peak_memory_mib], ["Idle CPU", "%", (rt) => rt.session?.idle_cpu_percent]];
-    const envs = e.kind === "web" ? web.filter((b) => r.web?.[key]?.[b.key]) : native.filter((p) => p.runtimes[key]);
+    const envs = e.kind === "web" ? web.filter((b) => r.web?.[key]?.[b.key]) : native.filter((p) => p.runtimes[key] && !p.notRun);
+    const notRun = e.kind === "web" ? [] : native.filter((p) => p.runtimes[key] && p.notRun);
     const src = (env) => (e.kind === "web" ? r.web[key][env.key] : env.runtimes[key]);
     const cells = rows.map(([t, u, f]) => [t, u, envs.map((env) => reading(f(src(env), env)))]).filter(([, , c]) => c.some(Boolean));
     const failed = e.kind === "web" ? envs.filter((b) => src(b).cannot).map((b) => `${b.label}: ${src(b).cannot}`)
       : envs.flatMap((p) => (src(p).failed || []).map((w) => `${p.label}: ${w}`));
-    if (cells.length || failed.length) {
+    if (cells.length || failed.length || notRun.length) {
       main.append(el("h2", { text: "Its numbers" }));
       if (cells.length) main.append(el("p", { class: "about" }, "Medians, with the lowest and highest run under each. Every entry side by side is on ", el("a", { href: "results.html", text: "the results page" }), "."),
         el("div", { class: "scroll" }, el("table", { class: "metric" },
           el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Measure" }), envs.map((env) => el("th", { scope: "col", text: env.label })))),
           el("tbody", {}, cells.map(([t, u, c]) => el("tr", {}, el("th", { scope: "row", text: `${t}, ${u}` }),
             c.map((x) => (x ? el("td", { class: "num" }, el("span", { class: "v", text: x.text }), x.sub ? el("span", { class: "sub", text: x.sub }) : null) : el("td")))))))));
+      for (const p of notRun) main.append(el("p", { class: "notice", text: `${p.label}: not run. ${p.notRun}` }));
       if (failed.length) main.append(el("h3", { text: "Runs that did not count" }), list(failed));
     }
   }

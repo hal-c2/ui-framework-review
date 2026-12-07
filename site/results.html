@@ -15,7 +15,8 @@
 <main>
   <h1>Results</h1>
   <p class="lede">Every number the harness measured, one table per measure, with every entry that has a
-    number in it. Native apps ran in four passes, the browsers in three; each is a column. A cell is the
+    number in it. Each native pass and each browser is a column; a native pass that did not run has
+    no column, and “Where it ran” says why. A cell is the
     median of the runs, with the lowest and highest run and the spread under it. Lower is better unless
     a table says otherwise; the best cell of a column is in bold.</p>
   <nav class="toc" id="toc" aria-label="On this page"></nav>
@@ -62,11 +63,12 @@
       "Every native app ran off-screen in a headless sway of its own, driven by ljos bench; the passes run one after another and, within a pass, the apps take turns (harness/native/run.sh rotates the order each round), so a busy stretch of the machine falls on every app alike. The web builds ran in Playwright, every entry once per browser per round (harness/web/like.sh). A pass whose load average went over 15 is marked loaded.");
     const rows = native.map((p) => el("tr", {},
       el("th", { scope: "row", text: p.label }), el("td", { text: p.about }),
-      el("td", { class: "num" + (p.load?.loaded ? " warn" : "") }, p.load ? `${num(p.load.min)}–${num(p.load.max)}${p.load.loaded ? ", loaded" : ""}` : ""),
+      el("td", { class: "num" + (p.load?.loaded ? " warn" : "") }, p.notRun ? "not run" : p.load ? `${num(p.load.min)}–${num(p.load.max)}${p.load.loaded ? ", loaded" : ""}` : ""),
       el("td", {}, el("pre", { class: "env", text: (p.env || "").split(" ").join("\n") }))));
     where.append(el("h3", { text: "Native passes" }), el("div", { class: "scroll" }, el("table", { class: "facts" },
       el("thead", {}, el("tr", {}, ["Pass", "Renderer", "Load average", "Driver environment, the same for every app"].map((h) => el("th", { scope: "col", text: h })))),
       el("tbody", {}, rows))));
+    for (const p of native.filter((p) => p.notRun)) where.append(el("p", { class: "notice", text: `${p.label}: not run. ${p.notRun}` }));
     if (web.length) where.append(el("h3", { text: "Browsers" }), el("p", { class: "about", text: "The web reports carry no load average." }),
       el("div", { class: "scroll" }, el("table", { class: "facts" },
         el("thead", {}, el("tr", {}, ["Browser", "Renderer", "Version"].map((h) => el("th", { scope: "col", text: h })))),

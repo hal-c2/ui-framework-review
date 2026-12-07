@@ -57,6 +57,8 @@ function environments(r) {
   const native = Object.entries(r?.native || {}).map(([k, p]) => ({
     kind: "native", key: k, label: p.label, about: p.renderer, env: p.env, load: p.load,
     runtimes: p.runtimes || {}, shown: p.list_shown?.runtimes || {}, notes: p.meta?.notes,
+    // A pass that did not run at all: aggregate3.py keeps it, with why, and no numbers.
+    notRun: p.not_recorded?.code === "pass_not_run" ? p.not_recorded.why : null,
   }));
   const web = Object.keys(r?.web_renderers || {}).map((b) => ({
     kind: "web", key: b, label: BROWSERS[b] || b, about: r.web_renderers[b],
