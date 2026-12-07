@@ -1,5 +1,5 @@
 //! The icons of corpus/icons/ (drawn for the comparison, MIT) as SVG path
-//! data for Glyph.qml's `PathSvg`, the same set as `ljos/logic/icons.ts`.
+//! data for Glyph.ljos's `PathSvg`, the same set as `ljos/logic/icons.ts`.
 //! Each is a 16 × 16 box stroked 1.4 wide.
 
 /// The path of icon `name`; an unknown name draws the plain file.

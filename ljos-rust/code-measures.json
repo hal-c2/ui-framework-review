@@ -1,7 +1,7 @@
 {
- "tokens": 37334,
- "chars": 189133,
- "gzip": 47450,
+ "tokens": 38297,
+ "chars": 194269,
+ "gzip": 48892,
  "files": 33,
  "per_file": [
   {
@@ -17,27 +17,27 @@
   {
    "file": "src/store.rs",
    "tokens": 6934,
-   "chars": 31152
+   "chars": 31221
   },
   {
    "file": "src/model.rs",
    "tokens": 2029,
-   "chars": 9156
+   "chars": 9157
   },
   {
    "file": "src/shown.rs",
    "tokens": 1580,
-   "chars": 7304
+   "chars": 7326
   },
   {
    "file": "src/records.rs",
    "tokens": 1324,
-   "chars": 6010
+   "chars": 6022
   },
   {
    "file": "src/singletons.rs",
    "tokens": 1029,
-   "chars": 5429
+   "chars": 5464
   },
   {
    "file": "src/format.rs",
@@ -47,7 +47,7 @@
   {
    "file": "src/icons.rs",
    "tokens": 135,
-   "chars": 2997
+   "chars": 2998
   },
   {
    "file": "src/save.rs",
@@ -61,8 +61,8 @@
   },
   {
    "file": "../cxx-qt/mailstore/src/lib.rs",
-   "tokens": 5310,
-   "chars": 22765
+   "tokens": 6273,
+   "chars": 27761
   },
   {
    "file": "../cxx-qt/mailstore/src/remote.rs",
@@ -80,95 +80,95 @@
    "chars": 11352
   },
   {
-   "file": "qml/AttachmentCard.qml",
+   "file": "qml/AttachmentCard.ljos",
    "tokens": 469,
    "chars": 2931
   },
   {
-   "file": "qml/Avatar.qml",
+   "file": "qml/Avatar.ljos",
    "tokens": 79,
    "chars": 501
   },
   {
-   "file": "qml/Composer.qml",
+   "file": "qml/Composer.ljos",
    "tokens": 674,
    "chars": 4404
   },
   {
-   "file": "qml/EarlierRow.qml",
+   "file": "qml/EarlierRow.ljos",
    "tokens": 446,
    "chars": 3042
   },
   {
-   "file": "qml/Field.qml",
+   "file": "qml/Field.ljos",
    "tokens": 134,
    "chars": 1042
   },
   {
-   "file": "qml/FolderRow.qml",
+   "file": "qml/FolderRow.ljos",
    "tokens": 278,
    "chars": 1738
   },
   {
-   "file": "qml/Glyph.qml",
+   "file": "qml/Glyph.ljos",
    "tokens": 75,
    "chars": 533
   },
   {
-   "file": "qml/Main.qml",
+   "file": "qml/Main.ljos",
    "tokens": 386,
    "chars": 3010
   },
   {
-   "file": "qml/MessageList.qml",
+   "file": "qml/MessageList.ljos",
    "tokens": 748,
    "chars": 4824
   },
   {
-   "file": "qml/MessageRow.qml",
+   "file": "qml/MessageRow.ljos",
    "tokens": 564,
    "chars": 3520
   },
   {
-   "file": "qml/PlainBody.qml",
+   "file": "qml/PlainBody.ljos",
    "tokens": 173,
    "chars": 1413
   },
   {
-   "file": "qml/Preview.qml",
+   "file": "qml/Preview.ljos",
    "tokens": 220,
    "chars": 1584
   },
   {
-   "file": "qml/Reader.qml",
+   "file": "qml/Reader.ljos",
    "tokens": 1607,
    "chars": 11770
   },
   {
-   "file": "qml/SettingsDialog.qml",
+   "file": "qml/SettingsDialog.ljos",
    "tokens": 484,
    "chars": 4317
   },
   {
-   "file": "qml/Sidebar.qml",
+   "file": "qml/Sidebar.ljos",
    "tokens": 208,
    "chars": 1319
   },
   {
-   "file": "qml/TextButton.qml",
+   "file": "qml/TextButton.ljos",
    "tokens": 135,
    "chars": 828
   },
   {
-   "file": "qml/ToolbarButton.qml",
+   "file": "qml/ToolbarButton.ljos",
    "tokens": 88,
    "chars": 550
   },
   {
-   "file": "qml/TopBar.qml",
+   "file": "qml/TopBar.ljos",
    "tokens": 242,
    "chars": 1567
   }
  ],
- "note": "The Rust store, list model, singletons, formatting and icon paths (as the ljos entry counts logic/icons.ts), the shared mailstore crate's source (it lives in cxx-qt/mailstore, as qt-bridge counts it; remote.rs too, which this entry calls to load images) and the QML (Ljós's dialect, the ljos entry's views with their logic moved to Rust). Not counted, as the ljos entry does not count check.ts or ja.po: src/check.rs (the search check), build.rs, the Cargo files and lock, tests/, ljostypes.json (generated) and i18n/ja.po."
+ "note": "The Rust store, list model, singletons, formatting and icon paths (as the ljos entry counts logic/icons.ts), the shared mailstore crate's source (it lives in cxx-qt/mailstore, as qt-bridge counts it; remote.rs too, which this entry calls to load images) and the Ljós files (.ljos, the ljos entry's views with their logic moved to Rust). Not counted, as the ljos entry does not count check.ts or ja.po: src/check.rs (the search check), build.rs, the Cargo files and lock, tests/, ljostypes.json (generated) and i18n/ja.po."
 }

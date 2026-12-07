@@ -16,9 +16,9 @@ path = "src/main.rs"
 [dependencies]
 # The facade with the shell (the window) and nothing else of its defaults:
 # no media, camera, collation, WOFF or bundled monospace face.
-ljos = { git = "https://github.com/hal-c2/ljos-ui", rev = "cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88", default-features = false, features = ["shell"] }
+ljos = { git = "https://github.com/hal-c2/ljos-ui", rev = "d15df8203f85b9d7106f79c3311bd25cd41fcbc3", default-features = false, features = ["shell", "standard"] }
 # The `.po` reader, for the Japanese catalogue.
-ljos_i18n = { git = "https://github.com/hal-c2/ljos-ui", rev = "cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88", default-features = false, features = ["po"] }
+ljos_i18n = { git = "https://github.com/hal-c2/ljos-ui", rev = "d15df8203f85b9d7106f79c3311bd25cd41fcbc3", default-features = false, features = ["po"] }
 # The store, search, threading, MIME and sanitiser the CXX-Qt and Qt-bridge
 # entries use: mail-parser 1.0.2, mail-builder 2.0.1, ammonia 4.2.5.
 mailstore = { path = "../cxx-qt/mailstore" }
@@ -27,7 +27,7 @@ serde_json = "=1.0.154"
 anyhow = "1"
 
 [build-dependencies]
-ljos = { git = "https://github.com/hal-c2/ljos-ui", rev = "cf0ded7e7f2ca3a3520d032d09d6953b31ce6f88", default-features = false, features = ["build"] }
+ljos = { git = "https://github.com/hal-c2/ljos-ui", rev = "d15df8203f85b9d7106f79c3311bd25cd41fcbc3", default-features = false, features = ["build"] }
 
 [profile.release]
 opt-level = 3

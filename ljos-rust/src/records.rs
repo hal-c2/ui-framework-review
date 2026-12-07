@@ -77,7 +77,7 @@ impl Table {
     }
 }
 
-impl QmlListModel for Table {
+impl LjosListModel for Table {
     fn row_count(&self) -> usize {
         self.0.borrow().rows.len()
     }
@@ -94,12 +94,12 @@ impl QmlListModel for Table {
 }
 
 /// A list the store fills: rows under fixed roles, and how many there are.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Inbox", name = "Records", uncreatable)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Inbox", name = "Records", uncreatable)]
 pub struct Records {
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub count: i32,
-    #[qml(skip)]
+    #[ljos(skip)]
     pub table: Table,
 }
 
@@ -135,14 +135,14 @@ pub const PARA_ROLES: &[&str] = &["level", "text"];
 /// A plain text as paragraphs (`format::paragraphs`): a list model with the
 /// roles `level` (how deep it is quoted) and `text` (styled text, links
 /// made clickable), made again whenever `text` changes.
-#[derive(Debug, QmlObject)]
-#[qml(module = "Inbox", name = "Paragraphs")]
+#[derive(Debug, LjosObject)]
+#[ljos(module = "Inbox", name = "Paragraphs")]
 pub struct Paragraphs {
-    #[qml(notify)]
+    #[ljos(notify)]
     pub text: String,
-    #[qml(notify, readonly)]
+    #[ljos(notify, readonly)]
     pub count: i32,
-    #[qml(skip)]
+    #[ljos(skip)]
     pub table: Table,
 }
 
@@ -163,9 +163,9 @@ fn fill(cx: &Cx) -> Result<(), EngineError> {
     cx.set(Paragraphs::COUNT, n)
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Paragraphs {
-    #[qml(on_complete)]
+    #[ljos(on_complete)]
     fn completed(cx: &Cx) -> Result<(), EngineError> {
         let table = cx.with::<Paragraphs, _>(|p| p.table.clone())?;
         table.attach(cx.engine, cx.this)?;
