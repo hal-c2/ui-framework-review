@@ -16,6 +16,8 @@ spread_pct is (max - min) / median: how far apart the runs landed, not a
 confidence interval. Only runs whose outcome is Ok count; the others are listed
 under `failed`. Each entry's code measures (<entry>/code-measures.json, from
 code-measures.py) and its facts (ENTRIES-3.json) go in as they are.
+EARLIER_RESULTS=<RESULTS.json> with EARLIER_WHY="…" keeps that file's run of each
+native pass measured again under the pass's `earlier_runs`.
 """
 import json
 import os
@@ -391,6 +393,20 @@ def build():
             nr = {"code": "pass_not_run", "why": why}
             passes[p] = {**PASSES[p], "meta": {}, "list_shown": None, "load": None, "not_recorded": nr, "runtimes": {
                 n: {"session": {"runs": 0}, "scroll": {"runs": 0}, "failed": [], "not_recorded": nr} for n in names}}
+    # EARLIER_RESULTS=<RESULTS.json> (with EARLIER_WHY="…"): a pass measured again keeps the earlier
+    # file's run of it under earlier_runs, as aggregate2.py kept a rerun's first run, so the numbers
+    # it replaces stay in this file and not only in git history. A pass the earlier file did not
+    # run has nothing to keep.
+    if os.environ.get("EARLIER_RESULTS"):
+        why = os.environ.get("EARLIER_WHY") or sys.exit("aggregate3: EARLIER_RESULTS needs EARLIER_WHY")
+        earlier = json.load(open(os.environ["EARLIER_RESULTS"]))["native"]
+        for p, e in earlier.items():
+            if p not in passes or not passes[p].get("runtimes") or passes[p].get("not_recorded"):
+                continue
+            if e.get("not_recorded") or not e.get("runtimes"):
+                continue
+            kept = {k: e[k] for k in ("meta", "load", "runtimes", "list_shown", "remeasured") if e.get(k) is not None}
+            passes[p]["earlier_runs"] = list(e.get("earlier_runs") or []) + [{"why": why, **kept}]
     wb = web(f"{R}/web")
     # Every reading of every web record; records from before session.mjs read the load have none, and
     # then there is no web_load.
@@ -508,6 +524,11 @@ for p, d in passes.items():
     if (d.get("load") or {}).get("note"):
         lines.append(f"\n**{d['load']['note'][0].upper() + d['load']['note'][1:]}.**")
     lines += remeasured_lines(d.get("remeasured"), f"native.{p}.runtimes.<entry>.superseded")
+    for i, e in enumerate(d.get("earlier_runs") or []):
+        el = (e.get("load") or {})
+        load = f", load average {el['min']:.1f}-{el['max']:.1f}" if el.get("min") is not None else ""
+        lines.append(f"\n**An earlier run of this pass ({(e.get('meta') or {}).get('date') or 'undated'}{load}) is kept in"
+                     f" RESULTS.json under `native.{p}.earlier_runs[{i}]`.** {e.get('why') or ''}".rstrip())
     g = lambda n: nat[n]
     table(lines, f"Native, {d['label']}: start, memory, idle (median (min–max))", order, [
         ("runs (session)", lambda m: str(m["session"].get("runs", 0))),
