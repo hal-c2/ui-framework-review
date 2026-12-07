@@ -61,7 +61,9 @@ def replace(slot_old, slot_new, e, date, new_date):
     """`date` is the date of the run the slot's numbers came from when the slot does not say; an
     entry replaced before carries its own (`measured`), since the pass's date is still the first
     run's."""
-    if e not in slot_new:
+    # A pass that did not run (aggregate3.py's `pass_not_run`) has a placeholder for every entry,
+    # with no runs: it measured nothing, so it replaces nothing.
+    if e not in slot_new or (slot_new[e].get("not_recorded") or {}).get("code") == "pass_not_run":
         return False
     before = slot_old.get(e)
     after = dict(slot_new[e])
@@ -112,6 +114,13 @@ else:
         if not got:
             continue
         replaced.update(got)
+        if o.get("not_recorded"):
+            # The pass did not run before, and now has numbers: it is a pass that ran. Entries the
+            # new run did not measure keep their own `not_recorded`.
+            del o["not_recorded"]
+            for k in ("meta", "load"):
+                if not o.get(k):
+                    o[k] = d.get(k)
         if d.get("list_shown"):
             # A pass aggregated without the list-shown probe takes the new run's probe as it is,
             # with only the replaced entries in it.
