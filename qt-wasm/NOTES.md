@@ -5,8 +5,11 @@
 large store, and the §9 session goes through to the end. Search agreement in the page (`check.sh`)
 agrees 28/28 on both sets. The qt entry's fixes for Escape and for 6.11 (below) are in this build.
 The 21:14 rebuild takes the qt entry's sanitiser fix (3e4f431); `check.sh` was run again after it.
-The 2026-12-07 rebuild takes the qt entry's 12-04 changes (store read and HTML fitted off the GUI
-thread, 5f9fce2–3a8a825) for the round-4 re-measure; `check.sh` was not run again after it.
+The 2026-12-07 rebuild takes the qt entry's 12-04 changes (5f9fce2–3a8a825) for the round-4
+re-measure; `check.sh` was not run again after it. Those changes read the store and fit the HTML
+off the GUI thread only where Qt has threads. This build's `wasm_singlethread` kit has none, so it
+takes their `#else` branches: `Mail::start` opens the store inline and `updateHtml` sanitises and
+fits the HTML inline, on the GUI thread, as before.
 
 ## What it is
 
