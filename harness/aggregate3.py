@@ -382,6 +382,15 @@ def build():
                 one["not_recorded"] = {"code": "no_frame", "why": "no step of the session changed a frame, so its still"
                                        " window cannot be told from a shown list", "runs": one["runs"], "of": one["runs"]}
         passes[p] = {**info, "meta": meta, "runtimes": nat, "list_shown": shown, "load": load_of(nat)}
+    # A pass that ran no app at all (its sandbox never came up) keeps its place: every runtime the other
+    # passes measured is marked not recorded there, with the cause caveats3.json gives, so the gap shows
+    # as a gap and not as a pass that was never planned.
+    names = list(dict.fromkeys(n for d in passes.values() for n in d["runtimes"]))
+    for p, why in (CAVEATS.get("passes_not_recorded") or {}).items():
+        if p in PASSES and not (passes.get(p) or {}).get("runtimes"):
+            nr = {"code": "pass_not_run", "why": why}
+            passes[p] = {**PASSES[p], "meta": {}, "list_shown": None, "load": None, "not_recorded": nr, "runtimes": {
+                n: {"session": {"runs": 0}, "scroll": {"runs": 0}, "failed": [], "not_recorded": nr} for n in names}}
     wb = web(f"{R}/web")
     # Every reading of every web record; records from before session.mjs read the load have none, and
     # then there is no web_load.
@@ -398,6 +407,8 @@ def build():
         "web": wb,
         "web_load": web_load,
         "web_load_by_browser": web_load_by_browser,
+        "web_not_recorded": {b: {"code": "browser_not_run", "why": why} for b, why in (CAVEATS.get("browsers_not_recorded") or {}).items()
+                             if b in WEB_RENDERERS and not any(b in bs for bs in wb.values())},
         "code": code_measures(),
         "caveats": CAVEATS,
         "entries": json.load(open(entries_path)) if os.path.exists(entries_path) else None,
@@ -491,6 +502,9 @@ for p, d in passes.items():
     nat = d["runtimes"]
     order = [n for n in NATIVE_ORDER if n in nat] + [n for n in nat if n not in NATIVE_ORDER]
     lines.append(f"\n## Native, {d['label']}\n\nRenderer: {d['renderer']}. Environment, the same for every app: `{d['env']}`.")
+    if d.get("not_recorded"):
+        lines.append(f"\n**Not recorded for any entry ({', '.join(order)}):** {d['not_recorded']['why']}")
+        continue
     if (d.get("load") or {}).get("note"):
         lines.append(f"\n**{d['load']['note'][0].upper() + d['load']['note'][1:]}.**")
     lines += remeasured_lines(d.get("remeasured"), f"native.{p}.runtimes.<entry>.superseded")
@@ -552,6 +566,9 @@ worder = [n for n in WEB_ORDER if n in wb] + sorted(n for n in wb if n not in WE
 for browser in WEB_RENDERERS:
     cols = [n for n in worder if browser in wb[n]]
     if not cols:
+        nr = (results.get("web_not_recorded") or {}).get(browser)
+        if nr:
+            lines.append(f"\n## Web, {browser}\n\n{WEB_RENDERERS[browser]}.\n\n**Not recorded for any entry ({', '.join(worder)}):** {nr['why']}")
         continue
     g = lambda n, b=browser: wb[n][b]
     version = next((wb[n][browser]["version"] for n in cols if wb[n][browser].get("version")), "")
