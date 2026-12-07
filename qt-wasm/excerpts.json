@@ -13,7 +13,7 @@
     {"step": "Highlights drawn behind the matched spans", "file": "qt/qml/Marked.qml", "lines": [1, 56]}
   ],
   "html": [
-    {"step": "Sanitiser: Qt's HTML reader, then a walk that blocks remote images, resolves cid: and unlinks unsafe anchors; fit to 516 px", "file": "qt/src/sanitize.cpp", "lines": [99, 169]},
+    {"step": "Sanitiser: Qt's HTML reader, then a walk that blocks remote images, resolves cid: and unlinks unsafe anchors; fit to 516 px", "file": "qt/src/sanitize.cpp", "lines": [70, 169]},
     {"step": "Rendered HTML and the app's own fetch of remote images", "file": "qt/src/mail.cpp", "lines": [329, 432]},
     {"step": "A fresh rich-text Text per HTML", "file": "qt/qml/MessageView.qml", "lines": [205, 241]}
   ],
