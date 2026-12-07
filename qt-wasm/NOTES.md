@@ -1,11 +1,12 @@
 # Mail in Qt Quick for WebAssembly: implementation notes
 
-**Status, 2026-11-29: built, run and checked.** `builds/qt-wasm/` is this build of the mail app,
-8.6 MB (8 641 681 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the
-large store, and the §9 session goes through to the end. Search agreement in the page (`check.sh`)
-agrees 28/28 on both sets. The qt entry's fixes for Escape and for 6.11 (below) are in this build.
-The 21:14 rebuild takes the qt entry's sanitiser fix (3e4f431); `check.sh` was run again after it.
-The 2026-12-07 rebuild takes the qt entry's 12-04 changes (5f9fce2–3a8a825) for the round-4
+**Status, 2026-12-07: rebuilt for the round-4 re-measure; `check.sh` last ran on an earlier build.**
+`builds/qt-wasm/` is the 2026-12-07 rebuild of the mail app, 8.6 MB against the 25 MB limit.
+The 2026-11-29 build (8 641 681 bytes) was built, run and checked: it ran in headless Chromium on the
+small and the large store, the §9 session went through to the end, and search agreement in the page
+(`check.sh`) agreed 28/28 on both sets. The qt entry's fixes for Escape and for 6.11 (below) are in
+both builds. The 21:14 rebuild took the qt entry's sanitiser fix (3e4f431); `check.sh` was run again
+after it. The 2026-12-07 rebuild takes the qt entry's 12-04 changes (5f9fce2–3a8a825) for the round-4
 re-measure; `check.sh` was not run again after it. Those changes read the store and fit the HTML
 off the GUI thread only where Qt has threads. This build's `wasm_singlethread` kit has none, so it
 takes their `#else` branches: `Mail::start` opens the store inline and `updateHtml` sanitises and
