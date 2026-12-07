@@ -1,101 +1,101 @@
 {
- "tokens": 26818,
- "chars": 130977,
- "gzip": 30440,
+ "tokens": 26817,
+ "chars": 130989,
+ "gzip": 30450,
  "files": 29,
  "per_file": [
   {
-   "file": "AttachmentCard.qml",
+   "file": "AttachmentCard.ljos",
    "tokens": 457,
    "chars": 2794
   },
   {
-   "file": "Avatar.qml",
+   "file": "Avatar.ljos",
    "tokens": 71,
    "chars": 510
   },
   {
-   "file": "Composer.qml",
+   "file": "Composer.ljos",
    "tokens": 645,
    "chars": 4298
   },
   {
-   "file": "EarlierRow.qml",
+   "file": "EarlierRow.ljos",
    "tokens": 449,
    "chars": 2973
   },
   {
-   "file": "Field.qml",
+   "file": "Field.ljos",
    "tokens": 134,
    "chars": 1042
   },
   {
-   "file": "FolderRow.qml",
+   "file": "FolderRow.ljos",
    "tokens": 278,
    "chars": 1738
   },
   {
-   "file": "Glyph.qml",
+   "file": "Glyph.ljos",
    "tokens": 72,
    "chars": 548
   },
   {
-   "file": "Main.qml",
+   "file": "Main.ljos",
    "tokens": 346,
    "chars": 2752
   },
   {
-   "file": "MessageList.qml",
+   "file": "MessageList.ljos",
    "tokens": 766,
    "chars": 4907
   },
   {
-   "file": "MessageRow.qml",
+   "file": "MessageRow.ljos",
    "tokens": 659,
    "chars": 3598
   },
   {
-   "file": "PlainBody.qml",
+   "file": "PlainBody.ljos",
    "tokens": 183,
    "chars": 1399
   },
   {
-   "file": "Preview.qml",
+   "file": "Preview.ljos",
    "tokens": 224,
    "chars": 1574
   },
   {
-   "file": "Reader.qml",
+   "file": "Reader.ljos",
    "tokens": 1689,
    "chars": 11951
   },
   {
-   "file": "SettingsDialog.qml",
+   "file": "SettingsDialog.ljos",
    "tokens": 482,
    "chars": 4304
   },
   {
-   "file": "Sidebar.qml",
+   "file": "Sidebar.ljos",
    "tokens": 213,
    "chars": 1346
   },
   {
-   "file": "Store.qml",
+   "file": "Store.ljos",
    "tokens": 2615,
    "chars": 12267
   },
   {
-   "file": "TextButton.qml",
+   "file": "TextButton.ljos",
    "tokens": 135,
    "chars": 828
   },
   {
-   "file": "ToolbarButton.qml",
+   "file": "ToolbarButton.ljos",
    "tokens": 88,
    "chars": 550
   },
   {
-   "file": "TopBar.qml",
+   "file": "TopBar.ljos",
    "tokens": 240,
    "chars": 1554
   },
@@ -116,8 +116,8 @@
   },
   {
    "file": "logic/mail.lts",
-   "tokens": 5654,
-   "chars": 21393
+   "tokens": 5653,
+   "chars": 21405
   },
   {
    "file": "logic/mime.lts",
@@ -135,7 +135,7 @@
    "chars": 16490
   },
   {
-   "file": "source/Source.qml",
+   "file": "source/Source.ljos",
    "tokens": 851,
    "chars": 4287
   },
@@ -150,5 +150,5 @@
    "chars": 5506
   }
  ],
- "note": "The app's QML and TypeScript, and source/ (reading the .eml store: FolderListModel, typed fetch on file: URLs, base64). Not counted: run.sh (turning MAIL_* into arguments, G1, and the read and write grants), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."
+ "note": "The app's Ljós files (.ljos) and TypeScript, and source/ (reading the .eml store: FolderListModel, typed fetch on file: URLs, base64). Not counted: run.sh (turning MAIL_* into arguments, G1, and the read and write grants), logic/check.ts and check-search.py (the search check), i18n/ja.po (translations)."
 }

@@ -1,19 +1,19 @@
 # Ljós: the mail app (round 3)
 
 SPEC.md's mail reader, written the way a Ljós team would write it today:
-- Ljós's own dialect: `import Ljos.Ui/Core/Controls/Design`.
+- Ljós's own dialect: `.ljos` files (Ljós's API, DIALECT §4.23), `import Ljos.Ui/Core/Controls/Design`.
 - TypeScript for the logic (`logic/*.ts`).
 - t`` for every string, with `plural()` for counts, and a Japanese catalogue in `i18n/ja.po`.
 
-The same QML and TS also build the three web entries (`../ljos-web/`). Only `source/` (where the mail comes from) differs; see "Per entry" below.
+The same `.ljos` and TS files also build the three web entries (`../ljos-web/`). Only `source/` (where the mail comes from) differs; see "Per entry" below.
 
-- **Ljós:** hal-c2/ljos-ui at `fc79f7039` (2026-12-01). The `ljos` CLI is built release from that commit (rustc 1.98.1). MIT. Round 3 measured `cf0ded7e7` (2026-11-29), which has no `--allow-read` and so cannot run the app since it reads with `fetch`; the re-measure below is on `fc79f7039`.
+- **Ljós:** hal-c2/ljos-ui at `d15df8203` (2026-12-07), main after the `.ljos` rename: the app's components are `.ljos` files and the Rust API has its new names (see "On ljos-ui main" below). The `ljos` CLI is built release from that commit (rustc 1.98.1). MIT. Round 3 measured `cf0ded7e7` (2026-11-29), which has no `--allow-read` and so cannot run the app since it reads with `fetch`; the round-3 re-measure below is on `fc79f7039` (2026-12-01), when the files were still `.qml`.
 - **ljos-web:** hal-c2/ljos-web at `04d02307` (2026-12-01; round 3: `c8e9f5ec`). MIT.
 - **Third-party code in the app:** none. Every line under `ufr/ljos/` is the app's own. The icons are corpus/icons' paths, inlined in `logic/icons.ts`.
 
 ## Build and run
 
-There is nothing to build for the app: `ljos run` compiles the QML when it loads it (see the next section). The `ljos` binary is built once through capped:
+There is nothing to build for the app: `ljos run` compiles the `.ljos` files when it loads them (see the next section). The `ljos` binary is built once through capped:
 
 ```
 cd <ljos-ui clone> && CARGO_TARGET_DIR=$S/shared-target/ljos-ui CAPPED_MIN_FREE_G=90 \
@@ -22,25 +22,25 @@ cd <ljos-ui clone> && CARGO_TARGET_DIR=$S/shared-target/ljos-ui CAPPED_MIN_FREE_
 
 Run it with `MAIL_STORE=<store> [MAIL_DRAFTS_DIR=…] [MAIL_SAVE_DIR=…] LJOS=<ljos> ljos/run.sh [--size 1280x800] [--headless]`.
 
-`run.sh` is `ljos run --allow-read=$MAIL_STORE [--allow-read --allow-write=$MAIL_DRAFTS_DIR] [--allow-read --allow-write=$MAIL_SAVE_DIR] [opts] ljos/Main.qml -- --store $MAIL_STORE --drafts $MAIL_DRAFTS_DIR --save $MAIL_SAVE_DIR`. The harness's apps JSON entry is therefore:
+`run.sh` is `ljos run --allow-read=$MAIL_STORE [--allow-read --allow-write=$MAIL_DRAFTS_DIR] [--allow-read --allow-write=$MAIL_SAVE_DIR] [opts] ljos/Main.ljos -- --store $MAIL_STORE --drafts $MAIL_DRAFTS_DIR --save $MAIL_SAVE_DIR`. The harness's apps JSON entry is therefore:
 
 ```
 "ljos": {"command": ["env", "LJOS={target:ljos}/release/ljos", "{repo}/ljos/run.sh", "--size", "1280x800"]}
 ```
 
-It is not `ljos run ljos/Main.qml`: a script cannot read the environment (G1), and `fetch` reaches only the directories the run grants.
+It is not `ljos run ljos/Main.ljos`: a script cannot read the environment (G1), and `fetch` reaches only the directories the run grants.
 
-To run the search check: `ljos run --allow-read=<store> --headless ljos/Main.qml -- --store <store> --search-check 2> log`, then `python3 ljos/check-search.py <small|large> log`. It runs the app's own store and search code (`logic/check.ts`) over every case of `corpus/search-cases.json`.
+To run the search check: `ljos run --allow-read=<store> --headless ljos/Main.ljos -- --store <store> --search-check 2> log`, then `python3 ljos/check-search.py <small|large> log`. It runs the app's own store and search code (`logic/check.ts`) over every case of `corpus/search-cases.json`.
 
 ## How the QML is compiled
 
-All paths are in `$S/review3/ljos-ui`.
+All paths are in a hal-c2/ljos-ui checkout at `d15df8203`.
 
 **`ljos run` compiles at load, in memory. Nothing is written.**
 
-- `crates/ljos_cli/src/run.rs:741-756` starts a `ljos-compile` thread while the window opens. `run.rs:762-805` joins it before the first frame needs the tree.
-- `compile()` (`run.rs:404-419`) opens an `OnDemand` source over the directory. `ljos_compiler/src/compile.rs:46-113` takes each `.qml` (and each `.ts` it imports) to Ljós's IR when it is first needed.
-  - TypeScript is type-checked by Ljós's checker, then stripped by oxc (`ljos_compiler/src/script/module.rs:1-10`).
+- `crates/ljos_cli/src/run.rs:876-899` starts a `ljos-compile` thread while the window opens. `run.rs:902-950` joins it (`compiled()`, `run.rs:476-482`) before the first frame needs the tree.
+- `compile()` (`run.rs:458-473`) opens an `OnDemand` source over the directory (`ljos_cli/src/demand.rs:62`). `ljos_compiler/src/compile.rs:47-65` (`compile_file`, with `compile_alone` at `182-278`) takes each `.ljos` (and each `.ts`/`.lts` it imports) to Ljós's IR when it is first needed.
+  - TypeScript is type-checked by Ljós's checker, then its types are erased in place (`ljos_compiler/src/script/module.rs:1-10`).
 - `source.compile_ahead()` then compiles the scripts to QuickJS bytecode on the same thread (`ljos_js/src/ahead.rs:1-10`), so the hosts read bytecode instead of parsing.
 - So the startup of the `ljos` entry includes, in this order:
   - the compile of 29 files and about 4 400 lines, on its own thread while the window is made;
@@ -49,20 +49,20 @@ All paths are in `$S/review3/ljos-ui`.
 
 **Ahead of time exists, but only for an app's own Rust program. There is no `ljos compile` and no precompiled bundle `ljos run` can load.**
 
-- A `build.rs` calls `ljos::build::compile_dir_with_types` (`crates/ljos/src/build.rs:1-67`).
-- The program then runs `ljos::App::new(..).source(include_qml!("qml.pack")).compiled(include_compiled!("qml.rs")).root("Main").run()` (`crates/ljos/src/lib.rs:290-317`).
+- A `build.rs` calls `ljos::build::compile_dirs_with_types_to_rust` (`crates/ljos/src/build.rs:277-283`; the module's docs are `build.rs:1-109`). It packs `.ljos` and `.qml` files alike.
+- The program then runs `ljos::App::new(..).source(include_qml!("qml.pack")).compiled(include_compiled!("qml.rs")).root("Main").run()` (`crates/ljos/src/app.rs:385`, `435`, `446`, `785`; the macros at `crates/ljos/src/lib.rs:324-355`).
 - `qml.pack` is the IR. `qml.rs` is the bindings compiled to Rust. The program links no parser.
 - Examples: `examples/aot_spike`, `examples/user-shell`, `crates/ljos_facade_aot`.
-- An `ljos-aot` entry would be such a crate (`ufr/ljos-aot/`: Cargo.toml, build.rs, main.rs, `ljos/` as its QML dir), run with the same arguments after `--`.
-- DECISION: not built this round. The lanes file makes it optional, and the drive sat at capped's 90 G floor (exit 75) for most of the round. The startup it would save is the compile thread's share; parsing the mail is the same.
+- An `ljos-aot` entry would be such a crate (`ufr/ljos-aot/`: Cargo.toml, build.rs, main.rs, `ljos/` as its QML dir), run with the same arguments after `--`. `../ljos-rust/` is the entry that compiles ahead of time, with its logic moved to Rust.
+- DECISION (round 3): not built. The lanes file makes it optional, and the drive sat at capped's 90 G floor (exit 75) for most of the round. The startup it would save is the compile thread's share; parsing the mail is the same.
 
 ## Stock means, need by need
 
 | Need | How (stock Ljós) | Gap |
 |---|---|---|
-| Environment | None in the dialect: `run.sh` passes the variables as arguments after `--`, read from `App.arguments` (`Store.qml` `arg()`) | G1 |
-| Directory listing | `FolderListModel` (Ljos.Core) over each store folder, one per folder (`source/Source.qml`) | G11 |
-| Reading files | `fetch` on `file:` URLs from typed TS (`source/files.lts`), in a `Task` (`source/Source.qml`); the run grants `--allow-read` | — |
+| Environment | None in the dialect: `run.sh` passes the variables as arguments after `--`, read from `App.arguments` (`Store.ljos` `arg()`) | G1 |
+| Directory listing | `FolderListModel` (Ljos.Core) over each store folder, one per folder (`source/Source.ljos`) | G11 |
+| Reading files | `fetch` on `file:` URLs from typed TS (`source/files.lts`), in a `Task` (`source/Source.ljos`); the run grants `--allow-read` | — |
 | MIME | own TS, `logic/mime.lts`: postal-mime cannot run (no TextDecoder/Blob, no bare npm imports) | G4 |
 | HTML | `Text { format: Text.RichText }`, Ljós's stock HTML subset, in a scrolling `Flickable` | G6, G13, G15 |
 | Sanitising | own allowlist in TS (`logic/view.lts`) over the tokens `Mail.scan` reads: there is no stock sanitiser | G14 |
@@ -147,9 +147,19 @@ Own, `sanitise` in `logic/view.lts` (G14): an allowlist of elements and attribut
 - **The survey's 4th card is past the window edge** at SPEC's geometry: the attachment strip scrolls sideways to it.
 - **The large store's list is empty for its first 27–32 s** in round 3's first-frame pass (6.9 s headless with `fetch`), while it loads (see Session). The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms. Reading 12 012 files that way takes about 21 s; the MIME parse and the word index take the other 5–7 s. The entry reads no more than SPEC asks and the egui and Qt entries read.
 
+## On ljos-ui main
+
+ljos-ui `d15df8203` reads Ljós's own API files as `.ljos` (DIALECT §4.23) and renamed its Rust API. The app moved with it as a port: no new features, no performance work.
+
+- `ljos migrate` (dry run, then `--write`) renamed the components `X.qml` → `X.ljos` (19 files). It kept `source/Source.qml` as `.qml`, since it imports `Qt.labs.folderlistmodel`; that file was renamed by hand to `source/Source.ljos` (the web copy's `../ljos-web/source/Source.ljos` too), because a `.qml` file may not import `Ljos.*` and a `.ljos` file may import `Qt.labs.folderlistmodel`. Run again with the `ljos` from `d15df8203`, `migrate` reports "0 files, 0 lowered, 0 kept".
+- `run.sh`, the harness (`harness/native/run.sh`, `slint-close.sh`, `lp/threads.sh`) and `excerpts.json` name `Main.ljos` and the `.ljos` files; every excerpt's line range was checked against the files.
+- The dialect: `mail.lts`'s text/plain-or-html pick is a `match`. The other `else if` chains stay `if`, since each tests ranges or several values (see DECISIONs).
+- `ljos check`: 30 files, 0 errors, 3 warnings (`Avatar.ljos:20` text-unbounded-dynamic, `MessageList.ljos:123` motion-layout-property, `SettingsDialog.ljos:14` layout-fixed-size).
+- Search check (`check-search.py`): 28/28 on the small and on the large store.
+
 ## Per entry
 
-- **`ljos`:** this directory. `source/Source.qml` reads the `.eml` files (FolderListModel + `fetch`).
+- **`ljos`:** this directory. `source/Source.ljos` reads the `.eml` files (FolderListModel + `fetch`).
 - **`ljos-web`, `ljos-web-wasm`, `ljos-web-compile`:** every file here except `source/`, `run.sh` and `check-search.py`. `../ljos-web/source/` reads `store/*.mbox` over `fetch` and splits it (`mbox.ts`), and has a TS base64 (G20).
   - Load images fetches `store/remote/<name>`, next to the page.
   - Save and Save draft keep in memory (G19).
@@ -170,23 +180,23 @@ Own, `sanitise` in `logic/view.lts` (G14): an allowlist of elements and attribut
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print`: 26 818 tokens, 130 977 chars, 30 440 gzip bytes, 29 files, for the tree as it is (`fetch` in `files.lts`, Promise answers from `Source.qml`, `.lts` measured as written; prettier 3.10.1, `ljos fmt` from `fc79f7039`). Round 3's tree (XHR and `read.js`) measured 25 892 tokens, 120 936 chars, 28 257 gzip bytes.
+`LJOS=<ljos> PRETTIER=<prettier> python3 harness/code-measures.py ljos --print` (`.ljos` files are formatted with `ljos fmt`): 26 817 tokens, 130 989 chars, 30 450 gzip bytes, 29 files, for the tree as it is on ljos-ui main (`.ljos` files, `.lts` measured as written; prettier 3.10.1, `ljos fmt` from `d15df8203`). Before the move (`.qml`, `ljos fmt` from `fc79f7039`): 26 818 tokens, 130 977 chars, 30 440 gzip bytes; the one-token difference is `mail.lts`'s text/plain-or-html pick, now a `match`. Round 3's tree (XHR and `read.js`) measured 25 892 tokens, 120 936 chars, 28 257 gzip bytes.
 
 ## Idioms (round 4 rewrite)
 
 Round 4 rewrote the app into Ljós's own idioms with the behaviour unchanged: TC39 `match`/`is` (Ljós's `.lts` modules and QML scripts), union types for every stringly kind, exhaustive matches with no `default` where the kinds are closed, guards, or-patterns and object patterns. The next round measures all entries together; the numbers in this file (session, scroll, code measures above) stay round 3's. `code-measures.json` was regenerated for the rewrite (`.lts` measured as written, see the last NOTE).
 
 - **NOTE:** files — `logic/{mail,mime,view,compose,saved}.ts` and `source/files.ts` → `.lts`, since `match`/`is` parse only in `.lts`; `tsconfig.json` (`extends ./.ljos/tsconfig.base.json`, which `ljos check` writes) added. `check.ts`, `flags.ts`, `icons.ts`, `base64.ts` keep `.ts`: nothing in them branches on a kind.
-- **NOTE:** `MessageList.qml` keys — an `if/else if` chain on `event.key`/`event.text` ending `else { return }` → one `match (event)` arm a key: `when { key: Key.Return or Key.Enter }`, `when { text: "u" } and if (chosen)`, `default: handled = false`.
-- **NOTE:** `MessageList.qml` `r` — the reply-or-open-then-reply branch inline in the handler → `Store.replyTo(id)`, so the arm is one call.
-- **NOTE:** `TopBar.qml` keys — `if (key === Escape) … else if (key === Down)` → `match (event) { when { key: Key.Escape }: …; when { key: Key.Down }: …; default: handled = false }`.
-- **NOTE:** `Composer.qml`, `Reader.qml`, `Preview.qml` — `event.key === Key.Escape` → `event is { key: Key.Escape }`.
-- **NOTE:** `FolderRow.qml`, `EarlierRow.qml`, `TextButton.qml`, `AttachmentCard.qml` — `key === Return || key === Enter || key === Space` → `event is { key: Key.Return or Key.Enter or Key.Space }`.
-- **NOTE:** `Sidebar.qml` — `modelData: string` and an `if` per folder with Drafts as the fall-through → `Mail.Folder` and an exhaustive `match` with no `default`.
-- **NOTE:** `Store.qml` `look` — `property string look` ("light", "dark" or "system" in a comment) → `View.Look`; `dark` is an exhaustive `match (store.look)` instead of `=== "dark" || (=== "system" && …)`.
-- **NOTE:** `Store.qml` notes — `store.note = …; console.log/warn(store.note)` pairs → `say(note)`/`warn(note)`.
-- **NOTE:** `Store.qml` results — `if (r.kind === "lost") { … r.why }` and `r.kind === "read" ? r.raw : ""` → `if (r is { kind: "lost", let why })` and `match (r) { when { kind: "read", let raw }: raw; when { kind: "lost" }: "" }`; the same for the draft (`kept`) and attachment (`saved`/`kept`, `read`/`lost`) answers.
-- **NOTE:** `Composer.qml` `message` — `field: string` with two `if`s → `Compose.AddressProblem` and an exhaustive `match`; the Not-an-address line stays its own function (`notAddress`) so its t`` id (and `ja.po`) is unchanged.
+- **NOTE:** `MessageList.ljos` keys — an `if/else if` chain on `event.key`/`event.text` ending `else { return }` → one `match (event)` arm a key: `when { key: Key.Return or Key.Enter }`, `when { text: "u" } and if (chosen)`, `default: handled = false`.
+- **NOTE:** `MessageList.ljos` `r` — the reply-or-open-then-reply branch inline in the handler → `Store.replyTo(id)`, so the arm is one call.
+- **NOTE:** `TopBar.ljos` keys — `if (key === Escape) … else if (key === Down)` → `match (event) { when { key: Key.Escape }: …; when { key: Key.Down }: …; default: handled = false }`.
+- **NOTE:** `Composer.ljos`, `Reader.ljos`, `Preview.ljos` — `event.key === Key.Escape` → `event is { key: Key.Escape }`.
+- **NOTE:** `FolderRow.ljos`, `EarlierRow.ljos`, `TextButton.ljos`, `AttachmentCard.ljos` — `key === Return || key === Enter || key === Space` → `event is { key: Key.Return or Key.Enter or Key.Space }`.
+- **NOTE:** `Sidebar.ljos` — `modelData: string` and an `if` per folder with Drafts as the fall-through → `Mail.Folder` and an exhaustive `match` with no `default`.
+- **NOTE:** `Store.ljos` `look` — `property string look` ("light", "dark" or "system" in a comment) → `View.Look`; `dark` is an exhaustive `match (store.look)` instead of `=== "dark" || (=== "system" && …)`.
+- **NOTE:** `Store.ljos` notes — `store.note = …; console.log/warn(store.note)` pairs → `say(note)`/`warn(note)`.
+- **NOTE:** `Store.ljos` results — `if (r.kind === "lost") { … r.why }` and `r.kind === "read" ? r.raw : ""` → `if (r is { kind: "lost", let why })` and `match (r) { when { kind: "read", let raw }: raw; when { kind: "lost" }: "" }`; the same for the draft (`kept`) and attachment (`saved`/`kept`, `read`/`lost`) answers.
+- **NOTE:** `Composer.ljos` `message` — `field: string` with two `if`s → `Compose.AddressProblem` and an exhaustive `match`; the Not-an-address line stays its own function (`notAddress`) so its t`` id (and `ja.po`) is unchanged.
 - **NOTE:** `compose.lts` — the check's fields were `string` → `AddressProblem = "" | "required" | "address"`, `LengthProblem = "" | "long"`; `to` from a `let` and `if/else if` → `match (d.to.trim()) { when "": "required"; when if (!allValid(d.to)): "address"; default: "" }`.
 - **NOTE:** `view.lts` types — `icon: string` (kinds in a comment) → `Icon`; new `Look`.
 - **NOTE:** `view.lts` sanitiser — four `let`s and an `if` ladder per attribute → `match ({ key, element })` for whether an attribute is kept, the image's own attributes in a `Map`, and the source by scheme as `lower is /^https?:/` then `match (lower) { when /^cid:/ …; when /^data:image\// …; default: "" }`.
@@ -202,10 +212,10 @@ Round 4 rewrote the app into Ljós's own idioms with the behaviour unchanged: TC
 - **NOTE:** `mime.lts` — `encoding: string` ("" for 7bit/8bit) → `Encoding = "base64" | "quoted-printable" | "none"` from `encodingOf`; the body's decode is an exhaustive `match (p.encoding)`; charset and the encoded-word `b`/`B` are or-pattern matches.
 - **NOTE:** `saved.lts` `fileName` — `last === "" || last === "." || last === ".."` → `when "" or "." or "..": "attachment"`.
 - **NOTE:** `source/files.lts` `describe` — `switch (f.kind)` with a `return` per case → `const what = match (f) { when { kind: "status", let status }: …; … }` with no `default`, then one `return`.
-- **NOTE:** `source/Source.qml` — `read`, `createText` and `createBytes` took a `done:` callback; they now return a `Promise` (`Promise<Saved.Reread>`, `Promise<Saved.Saved>`) from `files.lts`'s new `reread` and `save`. `Store.qml` reads them with `.then(...)`, and `saveAttachment` with `await` inside one async arrow function, so a lost read and a kept save are each one `is` pattern before the next step.
+- **NOTE:** `source/Source.ljos` — `read`, `createText` and `createBytes` took a `done:` callback; they now return a `Promise` (`Promise<Saved.Reread>`, `Promise<Saved.Saved>`) from `files.lts`'s new `reread` and `save`. `Store.ljos` reads them with `.then(...)`, and `saveAttachment` with `await` inside one async arrow function, so a lost read and a kept save are each one `is` pattern before the next step.
 - **NOTE:** `source/files.lts` — the hand-written queue (`queued`, `creating`, `drain()`) that kept creates in order → `createInTurn`, which chains each create onto the promise of the one before (`lastCreate`). The order and the first-free-name rule are as before: two Saves of `workshop-files.zip` wrote `workshop-files.zip` then `workshop-files-2.zip`, byte for byte the same.
-- **NOTE:** `../ljos-web/source/Source.qml` — the page writes no file and reads from memory, so its answers are ready at once; `saved.lts`'s `rereadNow`/`savedNow` wrap them in a promise, so both sources have one shape.
-- **NOTE:** kept: `saveAttachment`'s `then: (url) => void` (the card passes it; a promise there would change `AttachmentCard.qml` for no gain) and `Qt.labs.folderlistmodel`'s `FolderListModel` (Ljós has no other folder listing yet).
+- **NOTE:** `../ljos-web/source/Source.ljos` — the page writes no file and reads from memory, so its answers are ready at once; `saved.lts`'s `rereadNow`/`savedNow` wrap them in a promise, so both sources have one shape.
+- **NOTE:** kept: `saveAttachment`'s `then: (url) => void` (the card passes it; a promise there would change `AttachmentCard.ljos` for no gain) and `Qt.labs.folderlistmodel`'s `FolderListModel` (Ljós has no other folder listing yet).
 - **NOTE:** `../ljos-web/search-check.mjs` — Node cannot load `.lts`, so it compiles `logic/` and `source/` with ljos-web's `qmlc --emit js` into `app/.node/` and loads that (`QMLC` and `LJOS_WEB_DIR` in its environment); before, Node stripped the `.ts` types itself.
 - **NOTE:** `../ljos-web/build.sh` copies the app without `.ljos/` and `tsconfig.json` (DECISION below); `../ljos-web/compile/build.mjs` lists `.lts` with `.ts` (before, the in-page compile entry shipped 26 of the 31 sources).
 - **NOTE:** `harness/code-measures.py` measures `.lts` as written (no formatter parses `match` yet: prettier 3.10.1 refuses it, `ljos fmt` takes QML only). Tokens compare with the round-3 `.ts`; chars and gzip only roughly, since prettier no longer normalises those files.
@@ -250,5 +260,7 @@ Every gap is in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, each with where it is i
 - **DECISION:** loading progress is shown in the list, refreshed at most every 100 ms. The list itself appears once the whole store is read: filling it as messages arrive would run the search over a growing box on every refresh.
 - **DECISION:** the web copy of the app leaves out `.ljos/` (generated by `ljos check`) and `tsconfig.json` (its `extends` names that generated file); Vite and the manifest read both.
 - **DECISION:** `.lts` is measured as written; no formatter parses `match` yet.
-- **DECISION:** code measures format the QML with `ljos fmt` (a wrapper given as `QMLFORMAT`). Qt's qmlformat cannot parse Ljós's dialect (typed parameters, t``, `import Ljos.*`).
+- **DECISION:** code measures format the `.ljos` files with `ljos fmt`, which `harness/code-measures.py` uses for every `.ljos` file. Qt's qmlformat cannot parse Ljós's dialect (typed parameters, t``, `import Ljos.*`).
 - **DECISION:** the attachment strip scrolls sideways when its cards are wider than the pane.
+- **DECISION:** `source/Source.ljos` is a `.ljos` file although `ljos migrate` kept it as `.qml`: it imports `Ljos.*` beside `Qt.labs.folderlistmodel`, which only a `.ljos` file may do.
+- **DECISION:** the `else if` chains in `view.lts` (drop depth), `compose.lts` (UTF-8 ranges), `mime.lts` (decode ranges, address states) and `Source.ljos` (waiting/all read) stay `if`: each tests a range or several values, which `match` on one value does not express.

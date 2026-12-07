@@ -3,7 +3,7 @@ import Ljos.Core
 import Ljos.Controls
 
 // Settings (SPEC §6): a modal dialog, 480 × 360 in the middle of the
-// window (Main.qml places it), with Language, Theme and Reduce motion. Ljós's Dialog dims the
+// window (Main.ljos places it), with Language, Theme and Reduce motion. Ljós's Dialog dims the
 // window and keeps input from it, Escape closes it, and focus goes into it.
 // Its own style fades it in and drops it at once; SPEC §7 has it scale
 // 0.96 → 1 and fade both ways in 150 ms, so it is given both transitions.
