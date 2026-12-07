@@ -292,10 +292,10 @@ export function body(m: Mime.Message): Body {
             attachments.push(p)
             continue
         }
-        if (p.type === "text/plain") {
-            plain ??= p
-        } else if (p.type === "text/html") {
-            html ??= p
+        match (p.type) {
+            when "text/plain": plain ??= p;
+            when "text/html": html ??= p;
+            default: undefined;
         }
     }
     const text = plain !== undefined ? Mime.text(m, plain).replace(/\r\n/g, "\n") : html !== undefined ? htmlText(Mime.text(m, html)) : ""

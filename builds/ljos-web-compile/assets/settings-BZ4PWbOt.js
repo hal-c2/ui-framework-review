@@ -1,1 +1,0 @@
-export{n as Settings}from"./QtCore-Cygm7RhH.js";

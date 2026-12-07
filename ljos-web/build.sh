@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds the mail app for the web, the three ways ljos-web runs Ljós's QML.
-# The app is ../ljos: every QML and TypeScript file is shared, and only
+# Builds the mail app for the web, the three ways ljos-web runs Ljós's files.
+# The app is ../ljos: every .ljos and TypeScript file is shared, and only
 # source/ (where the mail comes from) is this directory's. It is put
 # together in app/ (git-ignored) and built into ../builds/<entry>/:
 #
-#   ljos-web          qmlc compiles the QML to Solid components at build time
+#   ljos-web          qmlc compiles the .ljos files to Solid components at build time
 #   ljos-web-wasm     the same, with Ljós's reactive kernel as wasm
-#   ljos-web-compile  the page compiles the QML itself (compile/)
+#   ljos-web-compile  the page compiles the .ljos files itself (compile/)
 #   app               only puts app/ together (for search-check.mjs)
 #
 #   LJOS_WEB_DIR=<clone of hal-c2/ljos-web> QMLC=<its qmlc> ljos-web/build.sh [ljos-web|ljos-web-wasm|ljos-web-compile]…

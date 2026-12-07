@@ -1,0 +1,1 @@
+import{Pt as e,dt as t}from"./object-CEhtTGMD.js";function n(e,n,r){return t(e.$owner,n,r)}function r(t,n){let r=e(t,n);if(r.explicit()||r.placed!==void 0)return!0;let i=t.anchors;return i.fill?!0:n===`width`?!!(i.left&&i.right):!!(i.top&&i.bottom)}function i(e){let t=new CSSStyleSheet;t.replaceSync(e),document.adoptedStyleSheets.push(t)}export{i as n,r,n as t};

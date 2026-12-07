@@ -1,0 +1,1 @@
+import"./Basic-DmbTMvwz.js";import{I as e}from"./object-CEhtTGMD.js";e.set(`QtQuick.Controls`,`QtQuick.Controls.Basic`);

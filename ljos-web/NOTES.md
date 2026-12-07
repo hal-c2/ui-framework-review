@@ -1,9 +1,9 @@
 # Ljós on the web: the mail app, three ways (round 3)
 
-The three web entries build the same app as the native one, `../ljos/`: its QML, TypeScript and `i18n/ja.po`, written in Ljós's dialect (`import Ljos.*`, TS, t``). Only `source/`, where the mail comes from, is this directory's. `../ljos/NOTES.md` covers the app itself: MIME, HTML, sanitiser, search, the stock means and the gaps. This file covers what differs on the web.
+The three web entries build the same app as the native one, `../ljos/`: its `.ljos` files, TypeScript and `i18n/ja.po`, written in Ljós's dialect (`import Ljos.*`, TS, t``). Only `source/`, where the mail comes from, is this directory's. `../ljos/NOTES.md` covers the app itself: MIME, HTML, sanitiser, search, the stock means and the gaps. This file covers what differs on the web.
 
-- **ljos-web:** a read-only clone of hal-c2/ljos-web at `04d02307` (2026-12-01; round 3: `c8e9f5ec`), MIT. Nothing was pushed to it.
-- **qmlc:** that clone's, built debug through capped (`$S/shared-target/ljos-web/debug/qmlc`), rustc 1.98.1.
+- **ljos-web:** a read-only clone of hal-c2/ljos-web at main `32a68ef6` (2026-12-07, the first main that reads `.ljos` files; before: `04d02307`, round 3: `c8e9f5ec`), MIT. Nothing was pushed to it.
+- **qmlc:** that clone's, built debug through capped (`$S/shared-target/ljos-web/debug/qmlc`, copied out to `$R/ljos-entry/targets/ljos-web/qmlc`), rustc 1.98.1. It keeps its name; it compiles `.ljos` and `.qml` files alike.
 - **Third-party code in the app:** none. The builds bundle ljos-web's runtime and Solid, as its site builder does.
 
 ## Build and run
@@ -16,28 +16,30 @@ LJOS_WEB_DIR=<ljos-web clone> QMLC=<its qmlc> ljos-web/build.sh [ljos-web|ljos-w
 
 | Entry | Built by | Size |
 |---|---|---:|
-| `ljos-web` | `mise run build:site app --out builds/ljos-web` in the clone | 624 KB |
-| `ljos-web-wasm` | the same, with `LJOS_KERNEL=wasm` | 724 KB |
-| `ljos-web-compile` | `node compile/build.mjs app builds/ljos-web-compile` | 18 MB |
+| `ljos-web` | `mise run build:site app --out builds/ljos-web` in the clone | 649 KB |
+| `ljos-web-wasm` | the same, with `LJOS_KERNEL=wasm` | 738 KB |
+| `ljos-web-compile` | `node compile/build.mjs app builds/ljos-web-compile` | 19 MB |
 
 The clone needs, once:
 - `mise run packages`;
 - `build:compiler`, `build:kernel` and `build:wasm-compiler` (cargo through `CAPPED_MIN_FREE_G=90 $S/bin/capped`, `CARGO_TARGET_DIR=$S/shared-target/ljos-web`).
 
+On ljos-web main `32a68ef6` the bundles are split differently (`Text` and `richedit` are chunks of their own) and are 2–4 % larger than at `04d02307` (624 KB, 713 KB, 18.2 MB): ljos-web's runtime changed, not the app. The `.ljos` port changes only names. The three builds were made once, at main, and never at an earlier head. Each one loaded once in headless Chromium (`unshare -rn`, small store): the list shows the Inbox and the page logs no error.
+
 Each build loads from `./` and fetches `store/…` relative to the page. None carries a store of its own. Serve one with `node harness/web/server.mjs builds/<entry> <port> --store <store>`.
 
-## How the QML is compiled, per entry
+## How the Ljós files are compiled, per entry
 
 All paths are in the ljos-web clone.
 
 - **`ljos-web`: ahead of time, by qmlc, to Solid components.**
-  - The Vite plugin compiles each `.qml` import as it is loaded, by spawning `qmlc` (`packages/runtime/vite.js:1-25`, `:500`).
-  - The `.ts` modules a QML file imports go through `qmlc` too.
-  - The page ships JavaScript only. No QML is parsed or compiled in the browser.
-  - The reactive graph is Solid's signals, the default kernel (`vite.js:119-129`, `kernelNamed`).
+  - The Vite plugin compiles each `.ljos` import as it is loaded, by spawning `qmlc` (`packages/runtime/vite.js:1-25`, `:491-496`).
+  - The `.ts` modules a `.ljos` file imports go through `qmlc` too.
+  - The page ships JavaScript only. No Ljós file is parsed or compiled in the browser.
+  - The reactive graph is Solid's signals, the default kernel (`vite.js:138-147`, `kernelNamed`).
 - **`ljos-web-wasm`: the same compile, on another kernel.**
-  - `LJOS_KERNEL=wasm` makes the bundle resolve `#kernel` to Ljós's own graph compiled to wasm (`vite.js:119-132`).
-  - The QML is still compiled by qmlc at build time. The page fetches and instantiates the kernel's wasm before mounting.
+  - `LJOS_KERNEL=wasm` makes the bundle resolve `#kernel` to Ljós's own graph compiled to wasm (`vite.js:138-150`).
+  - The `.ljos` files are still compiled by qmlc at build time. The page fetches and instantiates the kernel's wasm before mounting.
 - **`ljos-web-compile`: compiled in the page.**
   - `compile/host/main.js` fetches the app's sources (`src/`, listed by `src/files.json`).
   - It compiles them with ljos-web's wasm compiler, `ljos-web/compiler` (`packages/runtime/compiler/index.js:1-12`: the wasm and the linker come with a dynamic import), then mounts the result.
@@ -107,8 +109,8 @@ DECISION: Ljós's stock rich text, as on native, not an `<iframe>`.
   - reads the mboxes over `fetch` and splits them (`mbox.ts`: mboxrd `>From` unquoting, LF to CRLF). The result is byte-identical to the `.eml` files on both stores.
   - Load images fetches `store/remote/<name>` beside the page (`remoteBase`).
 - **`source/base64.ts`:** plain TS. qmlc ignores an ambient `declare function atob` and has no `atob` (G20). Natively it wraps the engine's.
-- **Save and Save draft:** kept in memory, as natively. There is no download API in QML on the web (G19).
-- **`new Map<…>()` in QML functions:** the maps come from TS helpers (`View.shownByIndex()`, `View.textByKey()`), because qmlc leaves `new` type arguments in (G21). Native uses the same helpers, so the app stays one.
+- **Save and Save draft:** kept in memory, as natively. There is no download API in Ljós on the web (G19).
+- **`new Map<…>()` in `.ljos` functions:** the maps come from TS helpers (`View.shownByIndex()`, `View.textByKey()`), because qmlc leaves `new` type arguments in (G21). Native uses the same helpers, so the app stays one.
 
 ## Shots
 
@@ -116,7 +118,7 @@ DECISION: Ljós's stock rich text, as on native, not an `<iframe>`.
 
 ## Code measures
 
-`QMLFORMAT=<a wrapper: exec ljos fmt - < "$1"> PRETTIER=<prettier> python3 harness/code-measures.py ljos-web --print`: 25 720 tokens, 125 322 chars, 29 087 gzip bytes, 28 files (the shared app plus `source/`, as it is now: `.lts`, Promise answers). Round 3 measured 26 285 tokens, 121 785 chars, 28 461 gzip bytes.
+`LJOS=<ljos> PRETTIER=<prettier> python3 harness/code-measures.py ljos-web --print`: 25 719 tokens, 125 334 chars, 29 097 gzip bytes, 28 files (the shared app plus `source/`, as it is now: `.lts`, Promise answers). Before the `.ljos` rename: 25 720 / 125 322 / 29 087; round 3 measured 26 285 tokens, 121 785 chars, 28 461 gzip bytes.
 
 ## Gaps
 
@@ -124,6 +126,8 @@ G19–G21 are ljos-web's. They are in `$S/leads/launch/REVIEW-3-LJOS-GAPS.md`, e
 
 ## DECISIONs
 
+- **DECISION:** the web entries are built with ljos-web at main `32a68ef6`, the first main that reads `.ljos` files, and not at an earlier PR head. ljos-web keeps the name `qmlc` for its compiler.
+- **DECISION:** `source/Source.qml` is renamed by hand to `Source.ljos`, as the native `ljos/source/` is (`../ljos/NOTES.md`, On ljos-ui main).
 - **DECISION:** one app for native and web; the web swaps `source/` only.
 - **DECISION:** stock rich text for HTML, not an iframe.
 - **DECISION:** the search check runs in Node over the app's own TS (no command line on the web).
