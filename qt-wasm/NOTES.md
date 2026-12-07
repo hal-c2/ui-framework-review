@@ -1,10 +1,12 @@
 # Mail in Qt Quick for WebAssembly: implementation notes
 
 **Status, 2026-11-29: built, run and checked.** `builds/qt-wasm/` is this build of the mail app,
-8.6 MB (8 619 799 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the
+8.6 MB (8 641 681 bytes) against the 25 MB limit. It runs in headless Chromium on the small and the
 large store, and the §9 session goes through to the end. Search agreement in the page (`check.sh`)
 agrees 28/28 on both sets. The qt entry's fixes for Escape and for 6.11 (below) are in this build.
 The 21:14 rebuild takes the qt entry's sanitiser fix (3e4f431); `check.sh` was run again after it.
+The 2026-12-07 rebuild takes the qt entry's 12-04 changes (store read and HTML fitted off the GUI
+thread, 5f9fce2–3a8a825) for the round-4 re-measure; `check.sh` was not run again after it.
 
 ## What it is
 
@@ -33,7 +35,7 @@ node harness/web/server.mjs builds/qt-wasm 8820 --store $S/review3/corpus-large
   with no DOM to query.
 - `build.sh` writes the following:
   - `inbox.js` (260 KB) and `qtloader.js`;
-  - `inbox.wasm.gz` (7.7 MB, gzip -9; the raw wasm is 22.5 MB);
+  - `inbox.wasm.gz` (7.8 MB, gzip -9; the raw wasm is 22.6 MB);
   - `index.html`;
   - `fonts/` (600 KB), cut from the system Noto fonts by `fonts.mjs` and `emoji.py` to the
     characters `chars.py` collected. Those are the characters in the store and the Japanese
