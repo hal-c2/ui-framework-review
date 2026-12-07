@@ -10,8 +10,9 @@ and nothing else (no generated code, corpus, lock files or vendored libraries):
   {"files": ["src/main.rs", "ui/app.slint"], "note": "build.rs only compiles the .slint"}
 
 An entry whose language is a dialect its standard formatter cannot parse names its own in
-"formatters", by key: {"formatters": {"qmlformat": "ljos-fmt"}} formats Ljós's QML with
-`ljos fmt` ($LJOS or `ljos`), since Qt's qmlformat rejects typed parameters, t`` and Ljos imports.
+"formatters", by key: {"formatters": {"qmlformat": "ljos-fmt"}} formats QML with `ljos fmt`
+($LJOS or `ljos`). A Ljós file (`.ljos`) is always formatted with `ljos fmt`, its own formatter,
+since Qt's qmlformat rejects typed parameters, t`` and Ljos imports.
 
 For each file the measure is taken on a copy with its comments stripped and
 then run through the language's standard formatter, so neither comments nor
@@ -23,7 +24,7 @@ dense or loose formatting move a number:
   gzip     bytes of the formatted copies, concatenated in file order, gzip -9
   files    how many files
 
-Formatters: rustfmt, clang-format, qmlformat, dart format ($DART or `dart`),
+Formatters: rustfmt, clang-format, qmlformat, ljos fmt, dart format ($DART or `dart`),
 prettier ($PRETTIER or `prettier`), slint-lsp format ($SLINT_LSP or
 `slint-lsp`), Declare's own canon formatter ($DECLARE_FORMAT, else
 declare/upstream/tools/format.mjs, the clone declare/build.sh pins). A language whose formatter is missing stops the run: a number
@@ -45,7 +46,8 @@ from pygments.token import Comment, String, Text, Whitespace
 
 # extension -> (Pygments lexer, formatter key)
 LANGS = {
-    ".rs": ("rust", "rustfmt"), ".qml": ("qml", "qmlformat"), ".js": ("javascript", "prettier"),
+    ".rs": ("rust", "rustfmt"), ".qml": ("qml", "qmlformat"), ".ljos": ("qml", "ljos-fmt"),
+    ".js": ("javascript", "prettier"),
     ".mjs": ("javascript", "prettier"), ".ts": ("typescript", "prettier"), ".tsx": ("tsx", "prettier"),
     ".jsx": ("jsx", "prettier"), ".css": ("css", "prettier"), ".html": ("html", "prettier"),
     ".dart": ("dart", "dart"), ".cpp": ("cpp", "clang-format"), ".cc": ("cpp", "clang-format"),

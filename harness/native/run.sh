@@ -10,7 +10,7 @@
 #   run.sh [runtimes, comma separated; default: every entry of apps.json] [session|scroll|all]
 #
 # apps.json (or APPS=<file>): {"<runtime>": {"command": [program, args…], "note": "…"}}; the
-# runtime `ljos` is `ljos run ljos/Main.qml -- --store …`, as ljos/run.sh starts it, and needs no entry. Every runtime gets MAIL_STORE,
+# runtime `ljos` is `ljos run ljos/Main.ljos -- --store …`, as ljos/run.sh starts it, and needs no entry. Every runtime gets MAIL_STORE,
 # MAIL_DRAFTS_DIR and MAIL_SAVE_DIR through --app-env (SPEC §1). Placeholders in apps.json
 # ({repo}, {target:<app>}) are filled in by apps.py.
 # ROUNDS (default: as many as runtimes) rounds of one run per runtime, each round a `ljos bench`
@@ -61,7 +61,7 @@ missing = [n for n in names if n != "ljos" and n not in apps]
 if missing:
     sys.exit(f"run.sh: no command in apps.json for {', '.join(missing)}")
 apps_file.check(apps, [n for n in names if n != "ljos"], "run.sh")
-main = os.path.join(repo, "ljos", "Main.qml")
+main = os.path.join(repo, "ljos", "Main.ljos")
 store, drafts, saved = (os.environ[k] for k in ("MAIL_STORE", "MAIL_DRAFTS_DIR", "MAIL_SAVE_DIR"))
 # Ljós's app takes the store as arguments, its dialect reading no environment (ljos/NOTES.md G1), and
 # reads and writes its files with fetch, which reaches what the run lets it, as ljos/run.sh starts it.
