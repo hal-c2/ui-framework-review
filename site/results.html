@@ -73,7 +73,8 @@
       el("div", { class: "scroll" }, el("table", { class: "facts" },
         el("thead", {}, el("tr", {}, ["Browser", "Renderer", "Version"].map((h) => el("th", { scope: "col", text: h })))),
         el("tbody", {}, web.map((b) => el("tr", {}, el("th", { scope: "row", text: b.label }), el("td", { text: b.about }), el("td", { class: "num", text: b.version || "" })))))));
-    const m0 = Object.values(r.native || {})[0]?.meta?.machine;
+    // A pass that did not run has no meta, and may come first.
+    const m0 = Object.values(r.native || {}).find((p) => p.meta?.machine)?.meta.machine;
     if (m0) where.append(el("p", { text: `The machine: ${m0.cpu}, ${m0.cpus} CPUs, ${num(m0.memory_bytes / 2 ** 30)} GiB, Linux ${m0.kernel}. Native clocks start at process start (ljos bench), web clocks at navigation start (harness/web/session.mjs).` }));
 
     sec("open", "Opening the folder cold",
