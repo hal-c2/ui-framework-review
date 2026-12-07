@@ -1,5 +1,5 @@
 // The icons of corpus/icons/ (drawn for the comparison, MIT), as SVG path
-// data for Glyph.qml's PathSvg: Ljós's own Icon set (Lucide) has no paper
+// data for Glyph.ljos's PathSvg: Ljós's own Icon set (Lucide) has no paper
 // plane, archive box, reply arrow or paperclip (NOTES.md, gap G16), so the
 // whole set is these, in one hand. Rects and circles are written as paths.
 // Generated from the SVGs; each is a 16 × 16 box stroked 1.4 wide.

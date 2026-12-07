@@ -531,7 +531,7 @@ export function highlight(text: string, query: string, background: string): stri
     return ranges.length > 0 ? marked(text, ranges, background) : ""
 }
 
-// Empty maps for Store.qml's functions: ljos-web's qmlc cannot parse type
+// Empty maps for Store.ljos's functions: ljos-web's qmlc cannot parse type
 // arguments on `new` inside a QML function (gap G21), so they are made here.
 export function shownByIndex(): Map<number, Shown> {
     return new Map<number, Shown>()

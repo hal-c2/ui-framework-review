@@ -2,7 +2,7 @@
   "list": [
     {
       "step": "start the store: flags.json, then every message in a Task, eight reads in flight; a reply only queues its text, parsed in turns of at most 30 ms",
-      "file": "ljos/source/Source.qml",
+      "file": "ljos/source/Source.ljos",
       "lines": [
         54,
         110
@@ -18,7 +18,7 @@
     },
     {
       "step": "hand each message to the box as it arrives",
-      "file": "ljos/Store.qml",
+      "file": "ljos/Store.ljos",
       "lines": [
         100,
         122
@@ -50,7 +50,7 @@
     },
     {
       "step": "the list: Ljós's ListView, which creates only the rows in sight",
-      "file": "ljos/MessageList.qml",
+      "file": "ljos/MessageList.ljos",
       "lines": [
         56,
         134
@@ -58,7 +58,7 @@
     },
     {
       "step": "one row: unread bar, avatar, sender (count), date, subject, snippet",
-      "file": "ljos/MessageRow.qml",
+      "file": "ljos/MessageRow.ljos",
       "lines": [
         10,
         141
@@ -68,7 +68,7 @@
   "search": [
     {
       "step": "the search field writes the query to the store",
-      "file": "ljos/TopBar.qml",
+      "file": "ljos/TopBar.ljos",
       "lines": [
         26,
         48
@@ -76,7 +76,7 @@
     },
     {
       "step": "the list's rows are a binding on folder and query",
-      "file": "ljos/Store.qml",
+      "file": "ljos/Store.ljos",
       "lines": [
         74,
         74
@@ -142,7 +142,7 @@
   "html": [
     {
       "step": "open a conversation: read and parse each message",
-      "file": "ljos/Store.qml",
+      "file": "ljos/Store.ljos",
       "lines": [
         193,
         245
@@ -174,7 +174,7 @@
     },
     {
       "step": "Ljós's stock rich text on a light sheet",
-      "file": "ljos/Reader.qml",
+      "file": "ljos/Reader.ljos",
       "lines": [
         336,
         362
@@ -182,7 +182,7 @@
     },
     {
       "step": "Load images: fetch each, make it a data: URL",
-      "file": "ljos/Store.qml",
+      "file": "ljos/Store.ljos",
       "lines": [
         373,
         417
@@ -208,7 +208,7 @@
     },
     {
       "step": "the cards in a horizontal strip",
-      "file": "ljos/Reader.qml",
+      "file": "ljos/Reader.ljos",
       "lines": [
         406,
         413
@@ -216,7 +216,7 @@
     },
     {
       "step": "one card: thumbnail or icon, name, type and size",
-      "file": "ljos/AttachmentCard.qml",
+      "file": "ljos/AttachmentCard.ljos",
       "lines": [
         10,
         112
@@ -224,7 +224,7 @@
     },
     {
       "step": "Save: the decoded bytes, as a new file in MAIL_SAVE_DIR (HEAD for a free name, then PUT)",
-      "file": "ljos/Store.qml",
+      "file": "ljos/Store.ljos",
       "lines": [
         332,
         361
@@ -250,7 +250,7 @@
     },
     {
       "step": "the message under each field",
-      "file": "ljos/Composer.qml",
+      "file": "ljos/Composer.ljos",
       "lines": [
         54,
         64
@@ -258,7 +258,7 @@
     },
     {
       "step": "Save is enabled only for a valid draft",
-      "file": "ljos/Composer.qml",
+      "file": "ljos/Composer.ljos",
       "lines": [
         151,
         161
@@ -266,7 +266,7 @@
     },
     {
       "step": "Save draft: RFC 5322 text into Drafts, a new file in MAIL_DRAFTS_DIR (HEAD for a free name, then PUT)",
-      "file": "ljos/Store.qml",
+      "file": "ljos/Store.ljos",
       "lines": [
         310,
         330

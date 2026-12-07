@@ -12,5 +12,5 @@ grants=(--allow-read="${MAIL_STORE:?}")
 for dir in "${MAIL_DRAFTS_DIR:-}" "${MAIL_SAVE_DIR:-}"; do
   [ -n "$dir" ] && grants+=(--allow-read="$dir" --allow-write="$dir")
 done
-exec "${LJOS:-ljos}" run "${grants[@]}" "$@" "$here/Main.qml" -- \
+exec "${LJOS:-ljos}" run "${grants[@]}" "$@" "$here/Main.ljos" -- \
   --store "$MAIL_STORE" --drafts "${MAIL_DRAFTS_DIR:-}" --save "${MAIL_SAVE_DIR:-}"
