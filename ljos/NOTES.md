@@ -45,7 +45,7 @@ All paths are in a hal-c2/ljos-ui checkout at `d15df8203`.
 - So the startup of the `ljos` entry includes, in this order:
   - the compile of 29 files and about 4 400 lines, on its own thread while the window is made;
   - first paint (199 ms on the large store, answering at 217 ms): it comes before any mail is read;
-  - reading and parsing 12 012 messages, incrementally, eight reads in flight, parsed in turns of at most 30 ms. Meanwhile the list says "Loading mail… n of 12 012". This took 6.9 s headless with `fetch` (8.5 s with round 3's XHR at machine load 37), and 27–32 s in round 3's interleaved first-frame pass (software GL, a window on the sandbox's display, load 10–60). The list fills when the last message is in.
+  - reading and parsing 12 012 messages, incrementally, eight reads in flight, parsed in turns of at most 30 ms. Meanwhile the list says "Loading mail… n of 12 012". This took 6.9 s headless with `fetch` (8.5 s with round 3's XHR at machine load 37), and 27–32 s in round 3's interleaved first-frame pass (software GL, a window on the sandbox's display, load 10–60). In the 2026-12-07 re-measure, on ljos-ui `d15df8203`, the list was shown and still after a median of 5.0–5.9 s in the three software passes (`results-tables.md`, "list shown and still"). The list fills when the last message is in.
 
 **Ahead of time exists, but only for an app's own Rust program. There is no `ljos compile` and no precompiled bundle `ljos run` can load.**
 
@@ -145,7 +145,7 @@ Own, `sanitise` in `logic/view.lts` (G14): an allowlist of elements and attribut
 - **The newsletter does not look like the newsletter** (G15): no colours, boxes or widths.
 - **Highlighted rows show unhighlighted text when they would elide** (G13).
 - **The survey's 4th card is past the window edge** at SPEC's geometry: the attachment strip scrolls sideways to it.
-- **The large store's list is empty for its first 27–32 s** in round 3's first-frame pass (6.9 s headless with `fetch`), while it loads (see Session). The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms. Reading 12 012 files that way takes about 21 s; the MIME parse and the word index take the other 5–7 s. The entry reads no more than SPEC asks and the egui and Qt entries read.
+- **The large store's list is empty until every message is read** (a median of 5.0–5.9 s in the 2026-12-07 re-measure's software passes, against 0.26–0.50 s for `ljos-rust` and 0.23–0.51 s for egui), while it loads (see Session). That is this entry's choice: it fills the list when the last message is parsed and indexed. Its idle CPU after start (about a third of a core) and its idle wakeups come from that load: the harness's 10 s idle window opens once the window has drawn nothing new for 300 ms (about 0.3 s after start in every pass's runs), so it covers the seconds the store is still being read and parsed, and the "Loading mail…" line redraws at most every 100 ms. Round 3's 27–32 s came mostly from Ljós (gap G23 of the review's notes): each read's reply reached script only at the start of a frame, which waits for the display. ljos-ui `ce1e69290` ("a finished reply reaches script between frames") changed that before `d15df8203`, which the re-measure ran. The entry reads no more than SPEC asks and the egui and Qt entries read.
 
 ## On ljos-ui main
 
