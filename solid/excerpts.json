@@ -184,16 +184,16 @@
       "step": "parse the opened message in full; cid parts become blob URLs",
       "file": "solid/src/opened.ts",
       "lines": [
-        29,
-        60
+        30,
+        56
       ]
     },
     {
       "step": "the frame document, rebuilt when Load images flips",
       "file": "solid/src/opened.ts",
       "lines": [
-        62,
-        66
+        58,
+        62
       ]
     },
     {
@@ -216,16 +216,16 @@
       "step": "the remote-image bar",
       "file": "solid/src/MessageView.tsx",
       "lines": [
-        169,
-        174
+        166,
+        171
       ]
     },
     {
       "step": "the sandboxed iframe, or the plain text",
       "file": "solid/src/MessageView.tsx",
       "lines": [
-        181,
-        187
+        178,
+        184
       ]
     },
     {
@@ -242,32 +242,32 @@
       "step": "attachment parts as blob URLs",
       "file": "solid/src/opened.ts",
       "lines": [
-        47,
-        53
+        46,
+        51
       ]
     },
     {
       "step": "the strip",
       "file": "solid/src/MessageView.tsx",
       "lines": [
-        189,
-        193
+        186,
+        190
       ]
     },
     {
       "step": "a card: image preview, or Open/Save popover",
       "file": "solid/src/MessageView.tsx",
       "lines": [
-        104,
-        137
+        101,
+        134
       ]
     },
     {
       "step": "the image preview dialog",
       "file": "solid/src/MessageView.tsx",
       "lines": [
-        85,
-        102
+        82,
+        99
       ]
     },
     {
@@ -284,8 +284,8 @@
       "step": "reply: prefilled To, Re: subject, quoted body",
       "file": "solid/src/state.ts",
       "lines": [
-        136,
-        148
+        131,
+        143
       ]
     },
     {
@@ -300,8 +300,8 @@
       "step": "errors checked as you type",
       "file": "solid/src/state.ts",
       "lines": [
-        157,
-        169
+        152,
+        164
       ]
     },
     {
@@ -316,8 +316,8 @@
       "step": "save the draft as a real message",
       "file": "solid/src/state.ts",
       "lines": [
-        171,
-        184
+        166,
+        181
       ]
     },
     {

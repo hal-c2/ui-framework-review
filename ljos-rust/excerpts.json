@@ -20,8 +20,8 @@
       "step": "the shared store reads every .eml (mail-parser) and threads it",
       "file": "cxx-qt/mailstore/src/lib.rs",
       "lines": [
-        285,
-        313
+        307,
+        336
       ]
     },
     {
@@ -94,8 +94,8 @@
       "step": "the shared store's word index answers the query",
       "file": "cxx-qt/mailstore/src/lib.rs",
       "lines": [
-        348,
-        363
+        455,
+        471
       ]
     },
     {

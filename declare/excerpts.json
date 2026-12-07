@@ -240,16 +240,16 @@
       "step": "the page module mounts a sandboxed iframe into the island and follows doc and label",
       "file": "declare/app/host.ts",
       "lines": [
-        7,
-        20
+        14,
+        33
       ]
     },
     {
       "step": "find the island's element once it exists",
       "file": "declare/app/host.ts",
       "lines": [
-        24,
-        36
+        37,
+        49
       ]
     },
     {
