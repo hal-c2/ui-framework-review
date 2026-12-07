@@ -1,1 +1,0 @@
-import{C as e,T as t,V as n}from"./object-u7MQvBaw.js";var r={TextHeuristicRole:0,NoRole:1,WindowRole:2},i=n(`SystemMenu`,e,{enums:r,properties:{role:r.TextHeuristicRole}}),a=n(`SystemMenu`,e,{enums:r,attached:i}),o=t(`Ljos`,`ErrorBoundary`),s=t(`Ljos`,`SelectionScope`);export{o as ErrorBoundary,s as SelectionScope,a as SystemMenu};

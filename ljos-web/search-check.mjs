@@ -1,7 +1,7 @@
 // The web entries' search check. A page has no command line (ljos-web's
 // App.arguments is always empty), so the page's own modules run here in
 // Node instead, on the store the page fetches: source/mbox.ts splits the
-// folders' mboxes as Source.qml does, logic/mail.lts indexes and searches,
+// folders' mboxes as Source.ljos does, logic/mail.lts indexes and searches,
 // logic/check.ts prints each case, the web's source/base64.ts decodes.
 // Node strips TypeScript's types but has no `match` or `is`, so the
 // modules are first compiled to JavaScript by the qmlc the build uses,

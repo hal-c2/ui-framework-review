@@ -32,7 +32,7 @@ const compiler = createCompiler({
 const paths = JSON.parse(await text("files.json"));
 const files = Object.fromEntries(await Promise.all(paths.map(async (path) => [path, await text(path)])));
 const started = performance.now();
-const made = await compiler.compile({ files, entry: "Main.qml", aliases: [] });
+const made = await compiler.compile({ files, entry: "Main.ljos", aliases: [] });
 globalThis.__ljosCompileMs = performance.now() - started;
 console.log(`compiled in the page: ${Math.round(globalThis.__ljosCompileMs)} ms`);
 if (made.diagnostics) {

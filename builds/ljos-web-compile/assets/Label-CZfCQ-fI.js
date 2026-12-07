@@ -1,0 +1,1 @@
+import{y as e}from"./solid-CRoHUv34.js";import{m as t}from"./object-CEhtTGMD.js";import{_ as n}from"./TextArea-D9trgPse.js";function r(i){let a=i.$self??t();return e(n,{$self:a,$given:i,$is:r,get color(){return a.palette.windowText},get children(){return i.children}})}Object.setPrototypeOf(r,n);export{r as t};

@@ -1,101 +1,101 @@
 {
- "tokens": 25720,
- "chars": 125322,
- "gzip": 29087,
+ "tokens": 25719,
+ "chars": 125334,
+ "gzip": 29097,
  "files": 28,
  "per_file": [
   {
-   "file": "../ljos/AttachmentCard.qml",
+   "file": "../ljos/AttachmentCard.ljos",
    "tokens": 457,
    "chars": 2794
   },
   {
-   "file": "../ljos/Avatar.qml",
+   "file": "../ljos/Avatar.ljos",
    "tokens": 71,
    "chars": 510
   },
   {
-   "file": "../ljos/Composer.qml",
+   "file": "../ljos/Composer.ljos",
    "tokens": 645,
    "chars": 4298
   },
   {
-   "file": "../ljos/EarlierRow.qml",
+   "file": "../ljos/EarlierRow.ljos",
    "tokens": 449,
    "chars": 2973
   },
   {
-   "file": "../ljos/Field.qml",
+   "file": "../ljos/Field.ljos",
    "tokens": 134,
    "chars": 1042
   },
   {
-   "file": "../ljos/FolderRow.qml",
+   "file": "../ljos/FolderRow.ljos",
    "tokens": 278,
    "chars": 1738
   },
   {
-   "file": "../ljos/Glyph.qml",
+   "file": "../ljos/Glyph.ljos",
    "tokens": 72,
    "chars": 548
   },
   {
-   "file": "../ljos/Main.qml",
+   "file": "../ljos/Main.ljos",
    "tokens": 346,
    "chars": 2752
   },
   {
-   "file": "../ljos/MessageList.qml",
+   "file": "../ljos/MessageList.ljos",
    "tokens": 766,
    "chars": 4907
   },
   {
-   "file": "../ljos/MessageRow.qml",
+   "file": "../ljos/MessageRow.ljos",
    "tokens": 659,
    "chars": 3598
   },
   {
-   "file": "../ljos/PlainBody.qml",
+   "file": "../ljos/PlainBody.ljos",
    "tokens": 183,
    "chars": 1399
   },
   {
-   "file": "../ljos/Preview.qml",
+   "file": "../ljos/Preview.ljos",
    "tokens": 224,
    "chars": 1574
   },
   {
-   "file": "../ljos/Reader.qml",
+   "file": "../ljos/Reader.ljos",
    "tokens": 1689,
    "chars": 11951
   },
   {
-   "file": "../ljos/SettingsDialog.qml",
+   "file": "../ljos/SettingsDialog.ljos",
    "tokens": 482,
    "chars": 4304
   },
   {
-   "file": "../ljos/Sidebar.qml",
+   "file": "../ljos/Sidebar.ljos",
    "tokens": 213,
    "chars": 1346
   },
   {
-   "file": "../ljos/Store.qml",
+   "file": "../ljos/Store.ljos",
    "tokens": 2615,
    "chars": 12267
   },
   {
-   "file": "../ljos/TextButton.qml",
+   "file": "../ljos/TextButton.ljos",
    "tokens": 135,
    "chars": 828
   },
   {
-   "file": "../ljos/ToolbarButton.qml",
+   "file": "../ljos/ToolbarButton.ljos",
    "tokens": 88,
    "chars": 550
   },
   {
-   "file": "../ljos/TopBar.qml",
+   "file": "../ljos/TopBar.ljos",
    "tokens": 240,
    "chars": 1554
   },
@@ -116,8 +116,8 @@
   },
   {
    "file": "../ljos/logic/mail.lts",
-   "tokens": 5654,
-   "chars": 21393
+   "tokens": 5653,
+   "chars": 21405
   },
   {
    "file": "../ljos/logic/mime.lts",
@@ -130,7 +130,7 @@
    "chars": 16490
   },
   {
-   "file": "source/Source.qml",
+   "file": "source/Source.ljos",
    "tokens": 659,
    "chars": 3030
   },
@@ -145,5 +145,5 @@
    "chars": 858
   }
  ],
- "note": "Shared by ljos-web, ljos-web-wasm and ljos-web-compile: the native app's QML and TS (../ljos/) with this directory's source/ (fetching store/*.mbox, mboxrd splitting, a TS base64). Not counted: build.sh, manifest.mjs and compile/ (build glue and the in-page compile host), i18n/ja.po."
+ "note": "Shared by ljos-web, ljos-web-wasm and ljos-web-compile: the native app's Ljós files and TS (../ljos/) with this directory's source/ (fetching store/*.mbox, mboxrd splitting, a TS base64). Not counted: build.sh, manifest.mjs and compile/ (build glue and the in-page compile host), i18n/ja.po."
 }

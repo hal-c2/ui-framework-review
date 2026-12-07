@@ -1,7 +1,7 @@
 // Writes <dir>/ljos-site.json (default app/), the manifest `ljos-web build-site` asks for,
 // of app/ as it stands. Same shape as ljos-web's own site tests write
 // (packages/runtime/site-tests/bundle.js): every file with its size, the
-// modules its qmldirs name, the imports its QML names, ljos-web's commit.
+// modules its qmldirs name, the imports its QML and Ljós files name, ljos-web's commit.
 // Run again after any change under app/ — the builder refuses a file the
 // manifest does not say, or one whose size changed.
 import { spawnSync } from "node:child_process";
@@ -32,7 +32,7 @@ for (const path of paths.filter((path) => path.endsWith("qmldir"))) {
 }
 const own = new Set(modules.map(({ module }) => module));
 const imports = new Set();
-for (const path of paths.filter((path) => path.endsWith(".qml"))) {
+for (const path of paths.filter((path) => /\.(?:qml|ljos)$/.test(path))) {
   for (const [, uri] of readFileSync(join(dir, path), "utf8").matchAll(/^\s*import\s+([A-Za-z_][\w.]*)/gm)) {
     if (!own.has(uri)) imports.add(uri);
   }
@@ -41,7 +41,7 @@ const written = {
   format: "ljos-site",
   version: 1,
   target: "web",
-  entry: "Main.qml",
+  entry: "Main.ljos",
   ...(paths.includes("theme.json") ? { theme: "theme.json" } : {}),
   blocks,
   files: paths.map((path) => ({ path, bytes: statSync(join(dir, path)).size })),

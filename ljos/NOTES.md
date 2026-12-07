@@ -8,7 +8,7 @@ SPEC.md's mail reader, written the way a Ljós team would write it today:
 The same `.ljos` and TS files also build the three web entries (`../ljos-web/`). Only `source/` (where the mail comes from) differs; see "Per entry" below.
 
 - **Ljós:** hal-c2/ljos-ui at `d15df8203` (2026-12-07), main after the `.ljos` rename: the app's components are `.ljos` files and the Rust API has its new names (see "On ljos-ui main" below). The `ljos` CLI is built release from that commit (rustc 1.98.1). MIT. Round 3 measured `cf0ded7e7` (2026-11-29), which has no `--allow-read` and so cannot run the app since it reads with `fetch`; the round-3 re-measure below is on `fc79f7039` (2026-12-01), when the files were still `.qml`.
-- **ljos-web:** hal-c2/ljos-web at `04d02307` (2026-12-01; round 3: `c8e9f5ec`). MIT.
+- **ljos-web:** hal-c2/ljos-web at main `32a68ef6` (2026-12-07, the first main that reads `.ljos` files; before: `04d02307`, round 3: `c8e9f5ec`). MIT.
 - **Third-party code in the app:** none. Every line under `ufr/ljos/` is the app's own. The icons are corpus/icons' paths, inlined in `logic/icons.ts`.
 
 ## Build and run
