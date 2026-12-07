@@ -3,6 +3,9 @@
  "not_measured": {
   "firefox": "A UI drawn into one canvas is timed by its frames' pixels through Chromium's screencast (harness/web/run.sh, session.mjs --canvas), which Firefox does not offer, so those entries have Chromium numbers only. This is the harness's limit, not the entries'."
  },
+ "passes_not_recorded": {
+  "gpu": "The GPU pass did not run in the 2026-12-07 re-measure. The machine's amdgpu driver was stalling in its device queries that morning: the sandbox's Xwayland waited in the kernel (amdgpu_dpm_get_sclk) for minutes, so the sandbox never came up (\"desktop:cua: timed out waiting for Xwayland\") and no app was started. The pass was tried once, after the three software passes, and not repeated. The machine then rebooted at 12:21 onto a newer kernel and the driver answered again, which is why the web tables have chromium-gpu numbers (measured from 13:17, on the AMD Radeon 8060S) while this pass has none: the native passes were over by then, and a pass measured hours after the others, under a different kernel, would not be comparable with them. The GPU numbers measured before (round 3 and its re-measures) are in this file's git history, not mixed into this run."
+ },
  "notes": [
   {
    "where": "native",
@@ -46,7 +49,17 @@
   {
    "where": "native and web",
    "entries": [],
-   "text": "The machine was shared with other work during the runs, at load averages from about 5 to 150 (each pass's and browser's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine. Read the median, and compare entries within one pass or browser, where they shared the same conditions. Where entries were re-measured later, the heading says which, under what load, and how much an unchanged entry run alongside as a control moved; every web entry in a browser's tables comes from the same re-measurement."
+   "text": "The machine was shared with other work during the runs, at load averages from about 4 to 414 (each pass's and browser's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine. Read the median, and compare entries within one pass or browser, where they shared the same conditions. Every number in this file comes from one campaign on 2026-12-07, every entry measured in the same passes and browsers over five rounds; earlier rounds' numbers are in this file's git history."
+  },
+  {
+   "where": "native",
+   "entries": [],
+   "text": "The three software passes of the 2026-12-07 re-measure ran with the machine's GPU device nodes hidden from the sandbox (a private /dev/dri, through unshare), because the amdgpu driver was stalling that day (see the GPU pass). Each pass's renderer is the one its heading names; no entry could reach the GPU."
+  },
+  {
+   "where": "web",
+   "entries": [],
+   "text": "The 2026-12-07 re-measure's web rounds were measured in two sittings: rounds 1 to 3 from 10:06, and rounds 4 and 5 from 12:25, after the machine rebooted at 12:21 (its kernel went from 7.2.15 to 7.3.6) and lost the run in its fourth round. The same commit, harness, store and browsers measured both; each run's own load is in its row."
   },
   {
    "where": "native",
@@ -54,7 +67,7 @@
     "qtquick",
     "qtquick-jit"
    ],
-   "text": "Start-up includes the entry parsing every message's headers at start, one at a time, behind the one lock it holds around KMime (KMime's charset cache is not thread-safe). That is the entry's design, not Qt Quick's start-up cost; cxx-qt and qt-bridge, the same QML over a Rust store, start in about half the time."
+   "text": "Start-up includes the entry parsing every message with KMime, one at a time behind the one lock it holds around setContent and parse() (KMime's charset caches are not thread-safe). Reading the parsed headers, decoding the body text and walking the parts run unlocked on every core (FAIRNESS B4), and the rows come after the window's first frame. Opening a message and saving a draft still hold the lock for all their KMime work (qt/NOTES.md, \"MIME: KMime\"). That is the entry's design, not Qt Quick's start-up cost."
   },
   {
    "where": "native and web",
@@ -87,7 +100,7 @@
    "entries": [
     "egui"
    ],
-   "text": "On PageDown egui draws two frames per key: in the traced run the bench's press and release mostly land in different frames, and egui asks for one more pass after each pass with input. Those passes were never discarded and laid out once (egui/NOTES.md, \"Re-measure lane\"); the ~36 ms PageDown lag is about two vsyncs. Its ~36 ms lags on open heavy HTML and open large attachment were not profiled: they may be egui's discard-and-repaint pass or the entry laying out twice. On llvmpipe most of its session CPU is the software rasteriser drawing the whole window each frame. Its 3.7 s start-up in the entry's own session did not come back in later spot checks (0.26 to 0.5 s). Its idle frames are the text caret's 0.6 s blink."
+   "text": "On PageDown egui draws two frames per key: in the traced run the bench's press and release mostly land in different frames, and egui asks for one more pass after each pass with input. Those passes were never discarded and laid out once (egui/NOTES.md, \"Re-measure lane\"); the ~36 ms PageDown lag is about two vsyncs. Its ~36 ms lags on open heavy HTML and open large attachment were not profiled: they may be egui's discard-and-repaint pass or the entry laying out twice. On llvmpipe most of its session CPU is the software rasteriser drawing the whole window each frame. Its 3.7 s start-up in round 3's own session did not come back in later spot checks (0.26 to 0.5 s) or in the 2026-12-07 re-measure. Its idle frames are the text caret's 0.6 s blink."
   },
   {
    "where": "web",
@@ -123,7 +136,7 @@
    "entries": [
     "dioxus-desktop"
    ],
-   "text": "Round 3 was measured while the entry read the store's 12 000 files one after another before the list showed, which \"list shown and still\" includes. It now reads and parses them on up to 16 threads, as the other Rust entries do, and the window still shows first."
+   "text": "The entry reads and parses the store's 12 000 files on up to 16 threads, as the other Rust entries do, and the window shows first. Round 3's numbers were measured while it read them one after another before the list showed, which \"list shown and still\" includes; this run measured the threaded reading."
   },
   {
    "where": "native",
@@ -166,14 +179,6 @@
     "declare-canvas"
    ],
    "text": "Search runs once typing pauses for 150 ms (SPEC §3) and reuses unchanged rows; only the canvas build hides the HTML body under dialogs. PageDown's long frames and the memory are Declare's: its rich-text row lines mark each recycled row as touched, so the virtualised Table keeps every row it has built (traced; declare/NOTES.md). The app's own row cache keeps a record per conversation either way; with only the row line's touch exempted, the same session stays at 447 MB, against 1 739 MB without (spot check)."
-  },
-  {
-   "where": "web",
-   "entries": [
-    "flutter-web-canvaskit",
-    "flutter-web-skwasm"
-   ],
-   "text": "In Chromium (software), one of the five start-ups of each recorded no first answering frame, so that cell is the median of four. The probe was not traced; the likely cause is that it took a header which finished opening after its last poll as the new \"before\", so later clicks on the same row never counted as opening it. harness/web/session.mjs no longer does that. A run lost this way is a slow one, so these two cells may read a little faster than a full five would. They were not re-run alone, so that each browser's tables stay one run."
   }
  ]
 }
