@@ -3,9 +3,6 @@
  "not_measured": {
   "firefox": "A UI drawn into one canvas is timed by its frames' pixels through Chromium's screencast (harness/web/run.sh, session.mjs --canvas), which Firefox does not offer, so those entries have Chromium numbers only. This is the harness's limit, not the entries'."
  },
- "passes_not_recorded": {
-  "gpu": "The GPU pass did not run in the 2026-12-07 re-measure. The machine's amdgpu driver was stalling in its device queries that morning: the sandbox's Xwayland waited in the kernel (amdgpu_dpm_get_sclk) for minutes, so the sandbox never came up (\"desktop:cua: timed out waiting for Xwayland\") and no app was started. The pass was tried once, after the three software passes, and not repeated. The machine then rebooted at 12:21 onto a newer kernel and the driver answered again, which is why the web tables have chromium-gpu numbers (measured from 13:17, on the AMD Radeon 8060S) while this pass has none: the native passes were over by then, and a pass measured hours after the others, under a different kernel, would not be comparable with them. The GPU numbers measured before (round 3 and its re-measures) are in this file's git history, not mixed into this run."
- },
  "notes": [
   {
    "where": "native",
@@ -49,12 +46,12 @@
   {
    "where": "native and web",
    "entries": [],
-   "text": "The machine was shared with other work during the runs, at load averages from about 4 to 414 (each pass's and browser's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine. Read the median, and compare entries within one pass or browser, where they shared the same conditions. Every number in this file comes from one campaign on 2026-12-07, every entry measured in the same passes and browsers over five rounds; earlier rounds' numbers are in this file's git history."
+   "text": "The machine was shared with other work during the runs, at load averages from about 3.94 to 77.51 in the native passes and 9.46 to 413.63 in the browsers (each pass's and browser's own range is printed under its heading, and each run's load is in its row). A cell with a wide min–max came from runs on a loaded machine. Read the median, and compare entries within one pass or browser, where they shared the same conditions. Every native number in this file comes from one campaign on 2026-12-13, every entry measured in all four passes over five rounds, on one boot of kernel 7.3.6-11-omarchy; the web numbers come from the 2026-12-07 campaign. Earlier rounds' numbers are in this file's git history and, for a pass measured again, under its earlier_runs."
   },
   {
    "where": "native",
    "entries": [],
-   "text": "The three software passes of the 2026-12-07 re-measure ran with the machine's GPU device nodes hidden from the sandbox (a private /dev/dri, through unshare), because the amdgpu driver was stalling that day (see the GPU pass). Each pass's renderer is the one its heading names; no entry could reach the GPU."
+   "text": "The three software passes gave the sandbox no GPU (its compositor draws with pixman) but left the machine's render node where an app could open it, as every round before 2026-12-07 did. A probe sampled every running app every 5 s through the whole campaign (10,278 samples): dioxus-native and iced held /dev/dri/renderD128 open in those passes (their Vulkan setup opens the node when the app starts: libvulkan_radeon.so), and the GPU reported itself busy at all in 0.26 % of 7,715 samples while they did, against 27 % of 2,563 samples in the GPU pass. So they opened the device and drew on the CPU, and each pass's renderer is the one its heading names. The 2026-12-07 re-measure, alone among the rounds, hid the node from the sandbox entirely, because the amdgpu driver was stalling that day."
   },
   {
    "where": "web",
