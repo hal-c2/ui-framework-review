@@ -79,6 +79,12 @@ gzip by `harness/web/server.mjs` with the large store beside each page.
 into `RESULTS.json` and `results-tables.md`. Only runs whose outcome is Ok count; the others are
 listed under `failed` with their reason.
 
+```sh
+EARLIER_RESULTS=<RESULTS.json> EARLIER_WHY="…" python3 harness/aggregate3.py [results dir] [out dir]   # keep that file's run of each native pass measured again
+FROM_RESULTS=RESULTS.json python3 harness/aggregate3.py [results dir]   # the tables alone, from a RESULTS.json already written
+python3 harness/test_aggregate3.py   # the script's own test: what a pass measured again keeps
+```
+
 **The pictures.** Both scripts drive the apps through `harness/shots/plan.json`, the session's own
 clicks and keys, and take seven pictures per entry in the light theme and the dark, at
 1280 × 800 on the small store.
